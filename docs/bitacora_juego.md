@@ -72,6 +72,37 @@ Al empezar se elige uno de tres caminos:
 - Durante las maniobras el joystick no mueve el barco y la cámara lo sigue.
 - Cada puerto tiene dos amarraderos, uno a cada lado del muelle; se usa el más cercano.
 
+### 4.2 Las ciudades y sus mercancías ✅
+
+![Mercancías del juego](mercancias.png)
+
+Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su especialidad. Esto es lo que se sabe por las fuentes antiguas (la Biblia, Homero, textos asirios) y la arqueología; de las ciudades pequeñas hay menos datos.
+
+- **Tiro**: la **púrpura**, el tinte del caracol múrex, carísimo (hacían falta miles de caracoles para teñir un poco de tela), con el que teñía **tejidos de lana** para reyes y sacerdotes. Sobre todo era el **gran mercado intermediario**: Ezequiel (cap. 27) describe su comercio de plata, hierro, estaño y plomo de Tarsis, caballos de Anatolia, marfil y ébano, lana de Damasco, vino y especias. También **joyería**, **marfiles tallados**, cuencos de metal y construcción de barcos. Fundó colonias por todo el Mediterráneo (Cartago, según la tradición hacia el 814 a.C.). Como era una isla, le faltaban **agua, cereales y madera**.
+- **Ushu**: la despensa de Tiro en tierra firme: **agua dulce** de sus manantiales, **cereales, huertos** y leña.
+- **Sidón**: **púrpura** (se ha encontrado un enorme montón de conchas de múrex junto a la ciudad) y **tejidos bordados** que ya alababa Homero; **objetos de plata labrada** (la *Ilíada* menciona una crátera de plata sidonia) y barcos y marineros. Su fama por el vidrio soplado es posterior (hacia el siglo I a.C.).
+- **Sarepta**: las excavaciones hallaron un barrio industrial con **hornos de alfarero** (ánforas y vajilla), instalaciones de **púrpura** y **prensas de aceite**. Famosa por la historia bíblica de Elías y la viuda.
+- **Aczib**: pequeño puerto agrícola; sus tumbas, muy ricas, tienen **cerámica fenicia**, figurillas y joyas. Daba salida al **aceite, el vino y el grano** de su comarca.
+- **Aco**: puerto natural de Galilea y del valle de Jezreel, la zona más fértil: por allí salían **trigo, aceite y vino**. La **arena del río Belo** se usó para hacer vidrio (la leyenda de Plinio que sitúa allí su invención es muy posterior).
+- **Berito**: la menos documentada en esta época (su fama llega con la escuela de derecho romana). Lo razonable para el juego es **madera** de las montañas cercanas y **vino**. El gran puerto del cedro era Biblos, un poco más al norte.
+
+| Ciudad | ▲ Produce (se compra barato) | ▼ Necesita (se vende caro) |
+|---|---|---|
+| Tiro | Tejidos de púrpura, joyas, marfil tallado | Agua dulce, trigo, madera de cedro, metales en bruto |
+| Ushu | Agua dulce, trigo, verduras y fruta | Herramientas, cerámica y ánforas |
+| Sarepta | Cerámica y ánforas, aceite de oliva, tejidos de púrpura | Trigo, metales en bruto |
+| Aczib | Aceite de oliva, vino, cerámica y ánforas | Tejidos de púrpura, joyas |
+| Sidón | Tejidos de púrpura, plata labrada | Lana, metales en bruto, trigo |
+| Aco | Trigo, aceite de oliva, vino, arena para vidrio | Tejidos de púrpura, cerámica y ánforas |
+| Berito | Madera de cedro, vino | Tejidos de púrpura, cerámica y ánforas, trigo |
+
+**En el juego**:
+- Debajo del nombre de cada ciudad hay dos filas de **iconos**: **▲ verde** con lo que produce y **▼ ocre** con lo que necesita. Al alejar mucho el zoom solo se ve el nombre.
+- **Tocando el nombre** de una ciudad se abre una **ficha** con los nombres de sus mercancías; se cierra tocando fuera.
+- Las 15 mercancías tienen iconos dibujados en estilo antiguo (no emojis), para que se vean igual en todos los móviles.
+
+![Tiro con sus mercancías](demo_mercancias.png)
+
 ## 5. Navegación ✅
 
 ### 5.1 Timón
@@ -152,6 +183,7 @@ Al empezar se elige uno de tres caminos:
 | Zoom | Pellizcar o botones − / + | Rueda o botones |
 | Centrar cámara | Botón «Centrar» | C |
 | Atracar / zarpar | Botón abajo en el centro | Clic en el botón |
+| Ver las mercancías de una ciudad | Tocar su nombre | Clic en su nombre |
 | Ir a una zona | Tocar el minimapa | Clic en el minimapa |
 
 ## 11. Probar en el móvil ✅
@@ -165,7 +197,7 @@ Al empezar se elige uno de tres caminos:
 
 - Barcos de otras facciones (trirreme griega, barco egipcio, pirata).
 - Ampliar el mapa: Biblos y Dor, después Chipre, Egipto y Grecia, con las ciudades de cada civilización.
-- Comercio en los puertos: al atracar se abrirá el mercado.
+- Comercio en los puertos: al atracar se abrirá el mercado, con precios según lo que cada ciudad produce y necesita.
 - Elección de rol (mercante, pirata o soldado) y su jugabilidad: comercio, abordajes, escoltas y combate.
 - Elección del motor definitivo y publicación en Google Play y App Store (de momento hay APK de pruebas para Android).
 
@@ -183,3 +215,4 @@ Al empezar se elige uno de tres caminos:
 | 2026-12-08 | Aviso de puerto solo con el nombre; abrigo de la costa: junto a tierra el viento es más flojo y con viento en contra se avanza despacio |
 | 2026-12-08 | Atracar y zarpar: botón en los puertos, maniobra automática a remo, amarras y remos recogidos |
 | 2026-12-08 | Atraque y salida 1,5 s más rápidos; bajíos junto a la costa y bahías en los puertos; costa uniforme; montañas del Líbano con nieve y monte Carmelo |
+| 2026-12-08 | Mercancías: lo que produce y necesita cada ciudad, con iconos bajo su nombre y ficha al tocarlo |

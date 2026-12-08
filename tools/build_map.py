@@ -77,12 +77,25 @@ CITIES = [
 ]
 FACTIONS = {"fenicios": {"nombre": "Fenicios", "color": "#7b2d8e"}}
 
+# mercancías: lo que cada ciudad PRODUCE (barato) y lo que NECESITA (caro), según su historia
+# (ver docs/bitacora_juego.md, "Las ciudades y sus mercancías"). Catálogo e iconos en src/goods.js
+GOODS = {
+    "tiro":    {"produce": ["purpura", "joyas", "marfil"],          "needs": ["agua", "trigo", "madera", "metales"]},
+    "ushu":    {"produce": ["agua", "trigo", "verduras"],           "needs": ["herramientas", "ceramica"]},
+    "sarepta": {"produce": ["ceramica", "aceite", "purpura"],       "needs": ["trigo", "metales"]},
+    "aczib":   {"produce": ["aceite", "vino", "ceramica"],          "needs": ["purpura", "joyas"]},
+    "sidon":   {"produce": ["purpura", "plata"],                    "needs": ["lana", "metales", "trigo"]},
+    "aco":     {"produce": ["trigo", "aceite", "vino", "arena"],    "needs": ["purpura", "ceramica"]},
+    "berito":  {"produce": ["madera", "vino"],                      "needs": ["purpura", "ceramica", "trigo"]},
+}
+
 cities = []
 for cid, name, fac, c, p, size, desc in CITIES:
     cw = to_world(*c)
     if not on_land(cw):
         raise SystemExit(f"{name}: la ciudad cae en el mar {c}")
-    item = {"id": cid, "name": name, "faction": fac, "x": cw[0], "y": cw[1], "size": size, "desc": desc}
+    item = {"id": cid, "name": name, "faction": fac, "x": cw[0], "y": cw[1], "size": size, "desc": desc,
+            "produce": GOODS[cid]["produce"], "needs": GOODS[cid]["needs"]}
     if p:
         pw = to_world(*p)
         if on_land(pw):

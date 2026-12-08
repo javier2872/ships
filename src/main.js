@@ -34,7 +34,24 @@
     if (ptrs.size === 1) { cam.x -= dx / cam.z; cam.y -= dy / (cam.z * SE); freeCam = true; lastPan = now; }
     else if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; cam.z = clamp(pinch0.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d, 0.3, 2.5); }
   });
-  const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; };
+  // un toque corto (sin arrastrar) sobre la etiqueta de una ciudad abre su ficha de mercancías
+  const card = document.getElementById('cityCard');
+  let tap = null;
+  cv.addEventListener('pointerdown', e => { tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
+  function openCard(c) {
+    const row = (ids) => ids.map(id => `<span class="g"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)}</span>`).join('');
+    card.innerHTML = `<b>${c.name}</b><div class="r p"><i>▲ Produce</i>${row(c.produce || [])}</div><div class="r n"><i>▼ Necesita</i>${row(c.needs || [])}</div>`;
+    card.classList.add('on');
+  }
+  const up = e => {
+    if (tap && ptrs.size === 1 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && performance.now() - tap.t < 450) {
+      const c = land.labelAt(e.clientX, e.clientY);
+      if (c) openCard(c); else card.classList.remove('on');
+    }
+    tap = null;
+    ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null;
+  };
+  card.addEventListener('pointerdown', e => { e.stopPropagation(); card.classList.remove('on'); });
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); cam.z = clamp(cam.z * Math.exp(-e.deltaY * 0.0015), 0.3, 2.5); }, { passive: false });
 

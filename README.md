@@ -15,6 +15,7 @@ Todas las características del juego están descritas en la **[bitácora del jue
 
 - **Mapa real de la costa de Fenicia** (c. 800-600 a.C.): Tiro como isla y las ciudades de Sarepta, Aczib, Sidón, Aco y Berito, con puertos, aviso al llegar y costa con colisión.
 - **Relieve y profundidad**: montañas del Líbano en perspectiva (con nieve) y monte Carmelo; agua clara junto a la costa y bahías poco profundas en los puertos.
+- **Mercancías**: bajo el nombre de cada ciudad, iconos de lo que produce (▲) y lo que necesita (▼); tocando el nombre se ven sus nombres.
 - **Atracar y zarpar**: junto a un puerto aparece el botón «⚓ Atracar» y el barco atraca solo a remo junto al muelle; después, «⛵ Zarpar».
 
 - Barco fenicio en vectorial (SVG) con cámara alta oblicua estilo *Patrician*, 16 direcciones (cada 22,5°).
@@ -53,7 +54,8 @@ src/ship3d.js           barco 3D dibujado en tiempo real (rumbo continuo, escora
 src/ship.js             física del barco: timón, velocidad según viento, inercia, deriva, balanceo
 src/sea.js              mar: zonas de racha, olas, borreguitos, líneas de viento, estela
 src/compass.js          brújula del viento
-src/main.js             cámara, controles táctiles/teclado, minimapa, bucle
+src/goods.js            catálogo de mercancías e iconos dibujados
+src/main.js             cámara, controles táctiles/teclado, minimapa, ficha de ciudad, bucle
 assets/ships/fenicio/   16 sprites SVG del barco fenicio (NN_AAAA = índice y ángulo x10; 0° = derecha, 90° = arriba)
 tools/ship3d.py         generador de los sprites SVG
 tools/build_map.py      generador del mapa (datos del juego + docs/mapa_fenicia.svg)
@@ -73,6 +75,7 @@ mobile/debug.keystore   clave de firma de pruebas fija (permite actualizar el AP
 - Pellizcar, rueda o botones −/+: zoom.
 - «Arriar/Izar vela» (abajo a la derecha) o Espacio.
 - «⚓ Atracar» / «⛵ Zarpar» (abajo en el centro, junto a un puerto).
+- Tocar el nombre de una ciudad: ficha con lo que produce y necesita.
 
 ## Regenerar
 

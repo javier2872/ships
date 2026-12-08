@@ -2,7 +2,7 @@
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ORDER = ["noise.js", "wind.js", "map_fenicia.js", "ship3d.js", "ship.js", "land.js", "sea.js", "compass.js", "main.js"]
+ORDER = ["noise.js", "wind.js", "goods.js", "map_fenicia.js", "ship3d.js", "ship.js", "land.js", "sea.js", "compass.js", "main.js"]
 
 src = "\n\n".join(f"// ===== src/{name} =====\n" + open(os.path.join(ROOT, "src", name), encoding="utf-8").read() for name in ORDER)
 tpl = open(os.path.join(ROOT, "tools", "demo_template.html"), encoding="utf-8").read()

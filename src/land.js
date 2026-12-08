@@ -2,6 +2,7 @@
 // bajíos, relieve hacia las montañas del Líbano, colisión, ciudades con edificios, puertos,
 // nombres y aviso al entrar en un puerto.
 class Land {
+  static GOODS_MIN_ZOOM = 0.45;   // por debajo de este zoom solo se ve el nombre de la ciudad
   static SHELTER_MIN = 0.6;     // fuerza del viento junto a la costa
   static SHELTER_NEAR = 300;    // hasta ~3 km de la costa: abrigo máximo
   static SHELTER_FAR = 1200;    // a ~12 km el viento ya sopla con toda su fuerza
@@ -374,22 +375,41 @@ class Land {
     if (q.temple) { ctx.fillStyle = '#7b2d8e'; ctx.fillRect(x0 + w * 0.42, yTop - 8 * z, w * 0.16, 8 * z); }  // estandarte púrpura
   }
 
-  // nombres de ciudades y anclas de puerto (encima de todo)
+  // nombres de ciudades, mercancías (produce / necesita) y anclas de puerto (encima de todo)
   drawLabels(ctx, cam, VW, VH, hidePortOf = null) {
     const z = cam.z, SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
+    const showGoods = z >= Land.GOODS_MIN_ZOOM;
+    this.labelRects = [];
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const c of this.cities) {
       const [sx, sy] = toS(c.x, c.y - c.R * 0.7);
-      if (sx < -150 || sx > VW + 150 || sy < -80 || sy > VH + 80) continue;
+      if (sx < -150 || sx > VW + 150 || sy < -80 || sy > VH + 120) continue;
       const fac = this.map.factions[c.faction] || { color: '#555' };
       const fs = 12 + c.size * 2;
       ctx.font = `bold ${fs}px Georgia`;
-      const tw = ctx.measureText(c.name).width + 18, y = sy - 26;
+      const tw = ctx.measureText(c.name).width + 18, y = sy - 26 - (showGoods ? 40 : 0);
       ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(sx - tw / 2 + 2, y - fs * 0.8 + 2, tw, fs * 1.6, 8); ctx.fill();
       ctx.fillStyle = fac.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.roundRect(sx - tw / 2, y - fs * 0.8, tw, fs * 1.6, 8); ctx.fill();
       ctx.globalAlpha = 1; ctx.strokeStyle = '#f1e4c8'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = '#f6ecd4'; ctx.fillText(c.name, sx, y + 1);
+      let top = y - fs * 0.8, bottom = y + fs * 0.8, left = sx - tw / 2, right = sx + tw / 2;
+      if (showGoods) {
+        const rows = [['▲', c.produce || [], 'rgba(52,110,58,.9)'], ['▼', c.needs || [], 'rgba(160,100,32,.92)']];
+        let ry = y + fs * 0.8 + 4;
+        for (const [mark, ids, bg] of rows) {
+          if (!ids.length) continue;
+          const IS = 18, gap = 3, w = 16 + ids.length * (IS + gap) + 3, x0 = sx - w / 2;
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x0, ry, w, IS + 4, 6); ctx.fill();
+          ctx.strokeStyle = 'rgba(241,228,200,.7)'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 10px Georgia'; ctx.fillText(mark, x0 + 9, ry + IS / 2 + 2.5);
+          ids.forEach((id, k) => ctx.drawImage(Goods.icon(id), x0 + 16 + k * (IS + gap), ry + 2, IS, IS));
+          left = Math.min(left, x0); right = Math.max(right, x0 + w);
+          ry += IS + 7;
+        }
+        bottom = ry;
+      }
+      this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: right + 6, y1: bottom + 6 });
       if (c.port && c !== hidePortOf) {
         const [px, py] = toS(c.port[0], c.port[1]);
         ctx.fillStyle = 'rgba(20,30,40,.55)'; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
@@ -397,6 +417,12 @@ class Land {
       }
     }
     ctx.restore();
+  }
+
+  // ¿se ha tocado la etiqueta de una ciudad? (coordenadas de pantalla)
+  labelAt(x, y) {
+    for (const r of this.labelRects || []) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r.c;
+    return null;
   }
 
   // puerto más cercano dentro del radio

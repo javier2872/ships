@@ -25,6 +25,15 @@
          background:rgba(123,45,142,.88);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:14px;padding:8px 18px;text-align:center;max-width:46%;pointer-events:none}
   #toast.on{opacity:1;transform:translate(-50%,0)}
   #toast b{display:block;font-size:17px}
+  #cityCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:all .25s;
+            background:rgba(30,22,14,.92);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:16px;padding:14px 18px;max-width:min(80%,520px)}
+  #cityCard.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+  #cityCard b{display:block;font-size:20px;margin-bottom:8px;text-align:center}
+  #cityCard .r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0;padding:6px 10px;border-radius:10px}
+  #cityCard .p{background:rgba(52,110,58,.55)} #cityCard .n{background:rgba(160,100,32,.55)}
+  #cityCard i{font-style:normal;font-weight:bold;font-size:13px;min-width:86px}
+  #cityCard .g{display:inline-flex;align-items:center;gap:5px;font-size:14px}
+  #cityCard img{width:26px;height:26px}
   #help{position:absolute;left:50%;bottom:10px;max-width:50%;transform:translateX(-50%);color:rgba(246,236,212,.85);font-size:12px;text-shadow:0 1px 2px #000;text-align:center;pointer-events:none}
   @media (max-width:640px),(max-height:500px){#help{display:none}}
 </style>
@@ -41,7 +50,8 @@
 <canvas id="minimap"></canvas>
 <div id="toast"><b></b></div>
 <button id="dock"></button>
-<div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Arrastra el mar: mover la vista · Pellizca o rueda: zoom · Espacio: vela · C: centrar</div>
+<div id="cityCard"></div>
+<div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Arrastra el mar: mover la vista · Pellizca o rueda: zoom · Espacio: vela · C: centrar · Toca el nombre de una ciudad: sus mercancías</div>
 <script>
 // ===== src/noise.js =====
 // Ruido suave (value noise) con semilla: base del viento y de las formas de las islas.
@@ -142,10 +152,129 @@ class Wind {
 }
 
 
+// ===== src/goods.js =====
+// Mercancías del juego y sus iconos, dibujados con canvas en un estilo sencillo y antiguo
+// (se ven igual en todos los móviles). Cada icono se pinta una vez en un lienzo de 24×24
+// unidades a 3× y luego se copia donde haga falta.
+const Goods = (() => {
+  const LIST = {
+    purpura:     'Tejidos de púrpura',
+    joyas:       'Joyas',
+    marfil:      'Marfil tallado',
+    plata:       'Plata labrada',
+    ceramica:    'Cerámica y ánforas',
+    aceite:      'Aceite de oliva',
+    vino:        'Vino',
+    trigo:       'Trigo',
+    verduras:    'Verduras y fruta',
+    agua:        'Agua dulce',
+    madera:      'Madera de cedro',
+    lana:        'Lana',
+    metales:     'Metales en bruto',
+    herramientas:'Herramientas',
+    arena:       'Arena para vidrio',
+  };
+  const OUT = '#3a2410';
+  const P = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+  const fillStroke = (g, fill, lw = 1.2) => { g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = OUT; g.stroke(); };
+  const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); };
+
+  const DRAW = {
+    purpura(g) {                         // pieza de tela teñida, doblada
+      P(g, [[3, 8], [21, 6], [21, 18], [3, 20]]); fillStroke(g, '#7b2d8e');
+      P(g, [[3, 8], [21, 6], [21, 10], [3, 12]]); fillStroke(g, '#a14bb5', 0.8);
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(5, 15); g.lineTo(19, 13.5); g.stroke();
+    },
+    joyas(g) {                           // collar de oro con piedra
+      g.beginPath(); g.arc(12, 9, 7.5, 0.15 * Math.PI, 0.85 * Math.PI); g.lineWidth = 2.4; g.strokeStyle = '#d4a52c'; g.stroke();
+      circle(g, 12, 17.5, 3.4); fillStroke(g, '#2f7fb0');
+      circle(g, 11, 16.5, 1); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill();
+    },
+    marfil(g) {                          // colmillo de marfil
+      g.beginPath(); g.moveTo(4, 19); g.quadraticCurveTo(6, 5, 20, 4); g.quadraticCurveTo(10, 9, 9, 20); g.closePath(); fillStroke(g, '#efe3c2');
+      g.strokeStyle = 'rgba(120,100,60,.5)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(7, 17); g.quadraticCurveTo(9, 9, 17, 6); g.stroke();
+    },
+    plata(g) {                           // crátera de plata
+      g.beginPath(); g.moveTo(3, 7); g.lineTo(21, 7); g.quadraticCurveTo(20, 16, 13.5, 16.5); g.lineTo(10.5, 16.5); g.quadraticCurveTo(4, 16, 3, 7); g.closePath(); fillStroke(g, '#c9d0d6');
+      P(g, [[10.5, 16.5], [13.5, 16.5], [15, 21], [9, 21]]); fillStroke(g, '#aab3bb');
+      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(6, 9); g.quadraticCurveTo(7, 13, 10, 14); g.stroke();
+    },
+    ceramica(g) {                        // ánfora
+      g.beginPath(); g.moveTo(10, 3); g.lineTo(14, 3); g.lineTo(14, 6); g.quadraticCurveTo(19, 9, 17, 16); g.lineTo(12, 22); g.lineTo(7, 16);
+      g.quadraticCurveTo(5, 9, 10, 6); g.closePath(); fillStroke(g, '#c0683a');
+      g.strokeStyle = OUT; g.lineWidth = 1.1; g.beginPath(); g.moveTo(10, 6); g.quadraticCurveTo(6.5, 6, 7.5, 10); g.moveTo(14, 6); g.quadraticCurveTo(17.5, 6, 16.5, 10); g.stroke();
+      g.strokeStyle = 'rgba(40,20,10,.55)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(8, 12); g.lineTo(16, 12); g.stroke();
+    },
+    aceite(g) {                          // rama de olivo con aceitunas
+      g.strokeStyle = '#6b4a24'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(3, 20); g.quadraticCurveTo(10, 12, 21, 4); g.stroke();
+      for (const [x, y, a] of [[8, 12, -0.9], [13, 11, 0.6], [15, 6, -0.9], [18, 8, 0.7]]) {
+        g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.ellipse(0, 0, 4, 1.4, 0, 0, Math.PI * 2); g.fillStyle = '#7d9a4a'; g.fill(); g.restore();
+      }
+      for (const [x, y] of [[9, 17], [13, 15.5], [16.5, 12.5]]) { g.beginPath(); g.ellipse(x, y, 2.2, 2.8, 0.4, 0, Math.PI * 2); fillStroke(g, '#4d5a1e', 0.8); }
+    },
+    vino(g) {                            // racimo de uvas
+      for (const [x, y] of [[8, 9], [12, 9], [16, 9], [10, 13], [14, 13], [12, 17], [8, 13.5], [16, 13.5]]) { circle(g, x, y, 2.6); fillStroke(g, '#7a1f33', 0.8); }
+      g.beginPath(); g.ellipse(15, 4.5, 4, 2, -0.4, 0, Math.PI * 2); g.fillStyle = '#6f9a42'; g.fill();
+      g.strokeStyle = '#6b4a24'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(12, 6.5); g.lineTo(12, 3); g.stroke();
+    },
+    trigo(g) {                           // espiga de trigo
+      g.strokeStyle = '#a87a24'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(12, 22); g.lineTo(12, 4); g.stroke();
+      for (let k = 0; k < 4; k++) for (const s of [-1, 1]) {
+        g.save(); g.translate(12 + s * 1.6, 6.5 + k * 3.3); g.rotate(s * 0.5); g.beginPath(); g.ellipse(0, 0, 1.6, 2.6, 0, 0, Math.PI * 2); fillStroke(g, '#e0b44a', 0.7); g.restore();
+      }
+    },
+    verduras(g) {                        // granada y hoja
+      g.beginPath(); g.ellipse(9, 9, 6, 3, -0.6, 0, Math.PI * 2); fillStroke(g, '#6f9a42', 0.9);
+      circle(g, 13.5, 14.5, 6); fillStroke(g, '#c94b34');
+      P(g, [[11.5, 8.8], [13.5, 7.2], [15.5, 8.8], [13.5, 9.8]]); fillStroke(g, '#a53a26', 0.7);
+      circle(g, 11.5, 12.5, 1.4); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill();
+    },
+    agua(g) {                            // gota de agua
+      g.beginPath(); g.moveTo(12, 2.5); g.bezierCurveTo(16, 9, 19, 12, 19, 15.5); g.arc(12, 15.5, 7, 0, Math.PI); g.bezierCurveTo(5, 12, 8, 9, 12, 2.5); g.closePath(); fillStroke(g, '#3c8fd0');
+      g.beginPath(); g.ellipse(9.5, 15, 1.4, 2.6, 0.3, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.6)'; g.fill();
+    },
+    madera(g) {                          // cedro y tronco
+      P(g, [[12, 2], [19, 11], [15.5, 11], [20, 16], [4, 16], [8.5, 11], [5, 11]]); fillStroke(g, '#3f6b3a');
+      P(g, [[10.5, 16], [13.5, 16], [13.5, 21], [10.5, 21]]); fillStroke(g, '#7a4f28', 0.9);
+    },
+    lana(g) {                            // ovillo / vellón de lana
+      for (const [x, y, r] of [[8, 13, 4.5], [12, 10, 5], [16, 13, 4.5], [12, 15, 5]]) { circle(g, x, y, r); g.fillStyle = '#f3efe4'; g.fill(); }
+      for (const [x, y, r] of [[8, 13, 4.5], [12, 10, 5], [16, 13, 4.5], [12, 15, 5]]) { circle(g, x, y, r); g.lineWidth = 1; g.strokeStyle = OUT; g.stroke(); }
+      for (const [x, y, r] of [[8, 13, 3.6], [12, 10, 4.1], [16, 13, 3.6], [12, 15, 4.1]]) { circle(g, x, y, r); g.fillStyle = '#f3efe4'; g.fill(); }
+    },
+    metales(g) {                         // lingote de "piel de buey" de cobre
+      g.beginPath(); g.moveTo(3, 6); g.quadraticCurveTo(12, 9, 21, 6); g.quadraticCurveTo(18, 12, 21, 18); g.quadraticCurveTo(12, 15, 3, 18); g.quadraticCurveTo(6, 12, 3, 6); g.closePath();
+      fillStroke(g, '#b8683a');
+      g.strokeStyle = 'rgba(255,220,180,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(6, 8.5); g.quadraticCurveTo(12, 10.5, 18, 8.5); g.stroke();
+    },
+    herramientas(g) {                    // hacha / azuela
+      g.strokeStyle = '#7a4f28'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(6, 21); g.lineTo(16, 5); g.stroke();
+      g.beginPath(); g.moveTo(14, 4); g.quadraticCurveTo(21, 3, 22, 9); g.lineTo(17.5, 9.5); g.lineTo(15, 8); g.closePath(); fillStroke(g, '#9aa3a8');
+    },
+    arena(g) {                           // montón de arena con cuentas de vidrio
+      g.beginPath(); g.moveTo(2, 20); g.quadraticCurveTo(12, 4, 22, 20); g.closePath(); fillStroke(g, '#e6cf92');
+      for (const [x, y, c] of [[9, 16, '#3aa6b9'], [14, 14, '#58b56a'], [16.5, 18, '#3aa6b9']]) { circle(g, x, y, 1.7); fillStroke(g, c, 0.7); }
+    },
+  };
+
+  const SCALE = 3, cache = {};
+  function icon(id) {
+    if (cache[id]) return cache[id];
+    const cv = document.createElement('canvas'); cv.width = cv.height = 24 * SCALE;
+    const g = cv.getContext('2d'); g.scale(SCALE, SCALE); g.lineJoin = 'round';
+    (DRAW[id] || ((gg) => { circle(gg, 12, 12, 8); fillStroke(gg, '#999'); }))(g);
+    return (cache[id] = cv);
+  }
+  const name = id => LIST[id] || id;
+  const dataURL = id => icon(id).toDataURL();
+  return { LIST, icon, name, dataURL, ids: Object.keys(LIST) };
+})();
+
+
 // ===== src/map_fenicia.js =====
 // Generado por tools/build_map.py – no editar a mano.
 // Costa: Natural Earth 10m (dominio público). Escala 1 u = 10 m, norte arriba.
-const MAP = {"name":"Costa de Fenicia","cityScale":4,"reliefs":[{"name":"Monte Carmelo","x":4460.9,"y":13314.0,"r":900,"h":0.95}],"labels":[{"text":"Montes del Líbano","x":10315.8,"y":3106.6},{"text":"Monte Carmelo","x":5018.5,"y":12925.7}],"era":"c. 800-600 a.C.","w":11152,"h":13314,"metersPerUnit":10.0,"land":[[10160.8,-977.2],[10008.8,-491.1],[10011.1,-220.1],[10040.5,-178.6],[10090.4,-147.0],[10133.6,-94.6],[10138.1,6.4],[10099.6,52.0],[9945.3,54.4],[9884.0,76.0],[9816.7,186.2],[9704.8,451.6],[9625.3,544.7],[9683.6,550.0],[9697.1,566.7],[9694.2,612.8],[9645.8,703.5],[9557.3,924.3],[9498.3,998.8],[9362.9,1046.6],[9276.0,1040.8],[9143.5,1031.3],[9053.6,1081.4],[8990.0,1081.4],[8933.3,1031.3],[8826.7,985.2],[8704.1,965.4],[8604.3,998.8],[8554.4,1086.3],[8585.5,1177.5],[8642.9,1284.1],[8673.2,1415.1],[8670.9,1495.8],[8655.0,1956.3],[8618.0,2175.7],[8251.2,3069.2],[8257.2,3202.3],[8100.6,3302.5],[7991.7,3758.1],[7847.3,3883.6],[7905.4,3959.5],[7550.8,4922.4],[7531.1,5065.5],[7426.7,5393.7],[7184.0,5648.4],[6700.7,6018.9],[6738.6,6158.1],[6679.5,6295.3],[6510.1,6549.0],[6475.4,6703.4],[6469.2,7002.3],[6446.5,7148.5],[6271.1,7633.4],[6131.2,7839.7],[5932.2,7988.3],[6125.9,8270.0],[6085.0,8600.8],[5805.2,9207.2],[5771.9,9135.8],[5741.7,9121.4],[5685.7,9131.7],[5741.7,9207.2],[5678.2,9301.0],[5620.7,9427.5],[5554.1,9538.0],[5348.4,9624.8],[5248.6,9722.2],[5165.3,9847.4],[5107.9,9971.5],[5115.4,10005.4],[5115.4,10033.3],[5129.1,10046.9],[5171.5,10040.5],[5160.1,10089.3],[5160.1,10107.3],[5151.0,10112.8],[5107.9,10123.2],[5171.5,10199.0],[5128.4,10233.8],[5078.4,10303.3],[5038.3,10344.0],[5076.1,10536.3],[5036.8,10748.9],[4911.3,11107.8],[4846.9,11783.7],[4790.3,11948.4],[4905.2,12006.2],[4921.9,12139.8],[4884.0,12281.2],[4805.4,12572.3],[4765.3,12666.7],[4439.3,13018.8],[4356.2,13036.4],[4214.0,13008.4],[4025.6,12883.8],[3907.6,12854.9],[3769.3,12932.6],[3694.4,13157.0],[3643.7,14151.6],[13940.3,14151.6],[13940.3,-977.2]],"islands":[[[6000.8,8074.9],[5997.2,8017.1],[5964.3,7965.1],[5919.6,7920.6],[5869.9,7880.4],[5809.4,7849.9],[5738.7,7839.3],[5669.1,7847.9],[5605.8,7860.7],[5539.4,7867.0],[5463.9,7876.2],[5394.4,7905.7],[5356.1,7958.5],[5354.2,8019.4],[5368.9,8074.9],[5381.1,8125.7],[5394.9,8176.9],[5425.5,8224.9],[5475.8,8262.1],[5535.2,8289.7],[5598.1,8315.2],[5669.1,8336.1],[5746.4,8336.7],[5813.6,8306.9],[5857.9,8257.9],[5888.5,8210.1],[5925.4,8170.3],[5970.3,8128.1]]],"cities":[{"id":"tiro","name":"Tiro","faction":"fenicios","x":5669.1,"y":8074.9,"size":3,"desc":"Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.","port":[5576.1,7744.3]},{"id":"ushu","name":"Ushu","faction":"fenicios","x":6310.3,"y":8110.4,"size":1,"desc":"Tiro de tierra firme: huertos, agua y talleres frente a la isla."},{"id":"sarepta","name":"Sarepta","faction":"fenicios","x":6830.7,"y":5991.3,"size":1,"desc":"Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.","port":[6617.0,6024.6]},{"id":"aczib","name":"Aczib","faction":"fenicios","x":5185.8,"y":10562.4,"size":1,"desc":"Puerto fenicio al sur de Tiro, en la frontera con Israel.","port":[4999.9,10551.3]},{"id":"sidon","name":"Sidón","faction":"fenicios","x":7676.5,"y":4870.7,"size":3,"desc":"La gran rival de Tiro: vidrio, púrpura y astilleros.","port":[7462.7,4815.2]},{"id":"aco","name":"Aco","faction":"fenicios","x":4897.7,"y":11949.3,"size":2,"desc":"Puerto en la bahía, puerta de las caravanas hacia Damasco.","port":[4702.5,11982.6]},{"id":"berito","name":"Berito","faction":"fenicios","x":8875.3,"y":1165.0,"size":2,"desc":"Puerto del norte junto al cabo, entre Biblos y Sidón.","port":[8884.6,998.6]}],"factions":{"fenicios":{"nombre":"Fenicios","color":"#7b2d8e"}},"start":{"x":5576.1,"y":7677.7,"heading":3.141592653589793}};
+const MAP = {"name":"Costa de Fenicia","cityScale":4,"reliefs":[{"name":"Monte Carmelo","x":4460.9,"y":13314.0,"r":900,"h":0.95}],"labels":[{"text":"Montes del Líbano","x":10315.8,"y":3106.6},{"text":"Monte Carmelo","x":5018.5,"y":12925.7}],"era":"c. 800-600 a.C.","w":11152,"h":13314,"metersPerUnit":10.0,"land":[[10160.8,-977.2],[10008.8,-491.1],[10011.1,-220.1],[10040.5,-178.6],[10090.4,-147.0],[10133.6,-94.6],[10138.1,6.4],[10099.6,52.0],[9945.3,54.4],[9884.0,76.0],[9816.7,186.2],[9704.8,451.6],[9625.3,544.7],[9683.6,550.0],[9697.1,566.7],[9694.2,612.8],[9645.8,703.5],[9557.3,924.3],[9498.3,998.8],[9362.9,1046.6],[9276.0,1040.8],[9143.5,1031.3],[9053.6,1081.4],[8990.0,1081.4],[8933.3,1031.3],[8826.7,985.2],[8704.1,965.4],[8604.3,998.8],[8554.4,1086.3],[8585.5,1177.5],[8642.9,1284.1],[8673.2,1415.1],[8670.9,1495.8],[8655.0,1956.3],[8618.0,2175.7],[8251.2,3069.2],[8257.2,3202.3],[8100.6,3302.5],[7991.7,3758.1],[7847.3,3883.6],[7905.4,3959.5],[7550.8,4922.4],[7531.1,5065.5],[7426.7,5393.7],[7184.0,5648.4],[6700.7,6018.9],[6738.6,6158.1],[6679.5,6295.3],[6510.1,6549.0],[6475.4,6703.4],[6469.2,7002.3],[6446.5,7148.5],[6271.1,7633.4],[6131.2,7839.7],[5932.2,7988.3],[6125.9,8270.0],[6085.0,8600.8],[5805.2,9207.2],[5771.9,9135.8],[5741.7,9121.4],[5685.7,9131.7],[5741.7,9207.2],[5678.2,9301.0],[5620.7,9427.5],[5554.1,9538.0],[5348.4,9624.8],[5248.6,9722.2],[5165.3,9847.4],[5107.9,9971.5],[5115.4,10005.4],[5115.4,10033.3],[5129.1,10046.9],[5171.5,10040.5],[5160.1,10089.3],[5160.1,10107.3],[5151.0,10112.8],[5107.9,10123.2],[5171.5,10199.0],[5128.4,10233.8],[5078.4,10303.3],[5038.3,10344.0],[5076.1,10536.3],[5036.8,10748.9],[4911.3,11107.8],[4846.9,11783.7],[4790.3,11948.4],[4905.2,12006.2],[4921.9,12139.8],[4884.0,12281.2],[4805.4,12572.3],[4765.3,12666.7],[4439.3,13018.8],[4356.2,13036.4],[4214.0,13008.4],[4025.6,12883.8],[3907.6,12854.9],[3769.3,12932.6],[3694.4,13157.0],[3643.7,14151.6],[13940.3,14151.6],[13940.3,-977.2]],"islands":[[[6000.8,8074.9],[5997.2,8017.1],[5964.3,7965.1],[5919.6,7920.6],[5869.9,7880.4],[5809.4,7849.9],[5738.7,7839.3],[5669.1,7847.9],[5605.8,7860.7],[5539.4,7867.0],[5463.9,7876.2],[5394.4,7905.7],[5356.1,7958.5],[5354.2,8019.4],[5368.9,8074.9],[5381.1,8125.7],[5394.9,8176.9],[5425.5,8224.9],[5475.8,8262.1],[5535.2,8289.7],[5598.1,8315.2],[5669.1,8336.1],[5746.4,8336.7],[5813.6,8306.9],[5857.9,8257.9],[5888.5,8210.1],[5925.4,8170.3],[5970.3,8128.1]]],"cities":[{"id":"tiro","name":"Tiro","faction":"fenicios","x":5669.1,"y":8074.9,"size":3,"desc":"Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.","produce":["purpura","joyas","marfil"],"needs":["agua","trigo","madera","metales"],"port":[5576.1,7744.3]},{"id":"ushu","name":"Ushu","faction":"fenicios","x":6310.3,"y":8110.4,"size":1,"desc":"Tiro de tierra firme: huertos, agua y talleres frente a la isla.","produce":["agua","trigo","verduras"],"needs":["herramientas","ceramica"]},{"id":"sarepta","name":"Sarepta","faction":"fenicios","x":6830.7,"y":5991.3,"size":1,"desc":"Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.","produce":["ceramica","aceite","purpura"],"needs":["trigo","metales"],"port":[6617.0,6024.6]},{"id":"aczib","name":"Aczib","faction":"fenicios","x":5185.8,"y":10562.4,"size":1,"desc":"Puerto fenicio al sur de Tiro, en la frontera con Israel.","produce":["aceite","vino","ceramica"],"needs":["purpura","joyas"],"port":[4999.9,10551.3]},{"id":"sidon","name":"Sidón","faction":"fenicios","x":7676.5,"y":4870.7,"size":3,"desc":"La gran rival de Tiro: vidrio, púrpura y astilleros.","produce":["purpura","plata"],"needs":["lana","metales","trigo"],"port":[7462.7,4815.2]},{"id":"aco","name":"Aco","faction":"fenicios","x":4897.7,"y":11949.3,"size":2,"desc":"Puerto en la bahía, puerta de las caravanas hacia Damasco.","produce":["trigo","aceite","vino","arena"],"needs":["purpura","ceramica"],"port":[4702.5,11982.6]},{"id":"berito","name":"Berito","faction":"fenicios","x":8875.3,"y":1165.0,"size":2,"desc":"Puerto del norte junto al cabo, entre Biblos y Sidón.","produce":["madera","vino"],"needs":["purpura","ceramica","trigo"],"port":[8884.6,998.6]}],"factions":{"fenicios":{"nombre":"Fenicios","color":"#7b2d8e"}},"start":{"x":5576.1,"y":7677.7,"heading":3.141592653589793}};
 
 
 // ===== src/ship3d.js =====
@@ -618,6 +747,7 @@ class Ship {
 // bajíos, relieve hacia las montañas del Líbano, colisión, ciudades con edificios, puertos,
 // nombres y aviso al entrar en un puerto.
 class Land {
+  static GOODS_MIN_ZOOM = 0.45;   // por debajo de este zoom solo se ve el nombre de la ciudad
   static SHELTER_MIN = 0.6;     // fuerza del viento junto a la costa
   static SHELTER_NEAR = 300;    // hasta ~3 km de la costa: abrigo máximo
   static SHELTER_FAR = 1200;    // a ~12 km el viento ya sopla con toda su fuerza
@@ -990,22 +1120,41 @@ class Land {
     if (q.temple) { ctx.fillStyle = '#7b2d8e'; ctx.fillRect(x0 + w * 0.42, yTop - 8 * z, w * 0.16, 8 * z); }  // estandarte púrpura
   }
 
-  // nombres de ciudades y anclas de puerto (encima de todo)
+  // nombres de ciudades, mercancías (produce / necesita) y anclas de puerto (encima de todo)
   drawLabels(ctx, cam, VW, VH, hidePortOf = null) {
     const z = cam.z, SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
+    const showGoods = z >= Land.GOODS_MIN_ZOOM;
+    this.labelRects = [];
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const c of this.cities) {
       const [sx, sy] = toS(c.x, c.y - c.R * 0.7);
-      if (sx < -150 || sx > VW + 150 || sy < -80 || sy > VH + 80) continue;
+      if (sx < -150 || sx > VW + 150 || sy < -80 || sy > VH + 120) continue;
       const fac = this.map.factions[c.faction] || { color: '#555' };
       const fs = 12 + c.size * 2;
       ctx.font = `bold ${fs}px Georgia`;
-      const tw = ctx.measureText(c.name).width + 18, y = sy - 26;
+      const tw = ctx.measureText(c.name).width + 18, y = sy - 26 - (showGoods ? 40 : 0);
       ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(sx - tw / 2 + 2, y - fs * 0.8 + 2, tw, fs * 1.6, 8); ctx.fill();
       ctx.fillStyle = fac.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.roundRect(sx - tw / 2, y - fs * 0.8, tw, fs * 1.6, 8); ctx.fill();
       ctx.globalAlpha = 1; ctx.strokeStyle = '#f1e4c8'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = '#f6ecd4'; ctx.fillText(c.name, sx, y + 1);
+      let top = y - fs * 0.8, bottom = y + fs * 0.8, left = sx - tw / 2, right = sx + tw / 2;
+      if (showGoods) {
+        const rows = [['▲', c.produce || [], 'rgba(52,110,58,.9)'], ['▼', c.needs || [], 'rgba(160,100,32,.92)']];
+        let ry = y + fs * 0.8 + 4;
+        for (const [mark, ids, bg] of rows) {
+          if (!ids.length) continue;
+          const IS = 18, gap = 3, w = 16 + ids.length * (IS + gap) + 3, x0 = sx - w / 2;
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x0, ry, w, IS + 4, 6); ctx.fill();
+          ctx.strokeStyle = 'rgba(241,228,200,.7)'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 10px Georgia'; ctx.fillText(mark, x0 + 9, ry + IS / 2 + 2.5);
+          ids.forEach((id, k) => ctx.drawImage(Goods.icon(id), x0 + 16 + k * (IS + gap), ry + 2, IS, IS));
+          left = Math.min(left, x0); right = Math.max(right, x0 + w);
+          ry += IS + 7;
+        }
+        bottom = ry;
+      }
+      this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: right + 6, y1: bottom + 6 });
       if (c.port && c !== hidePortOf) {
         const [px, py] = toS(c.port[0], c.port[1]);
         ctx.fillStyle = 'rgba(20,30,40,.55)'; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
@@ -1013,6 +1162,12 @@ class Land {
       }
     }
     ctx.restore();
+  }
+
+  // ¿se ha tocado la etiqueta de una ciudad? (coordenadas de pantalla)
+  labelAt(x, y) {
+    for (const r of this.labelRects || []) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r.c;
+    return null;
   }
 
   // puerto más cercano dentro del radio
@@ -1275,7 +1430,24 @@ class Compass {
     if (ptrs.size === 1) { cam.x -= dx / cam.z; cam.y -= dy / (cam.z * SE); freeCam = true; lastPan = now; }
     else if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; cam.z = clamp(pinch0.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d, 0.3, 2.5); }
   });
-  const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; };
+  // un toque corto (sin arrastrar) sobre la etiqueta de una ciudad abre su ficha de mercancías
+  const card = document.getElementById('cityCard');
+  let tap = null;
+  cv.addEventListener('pointerdown', e => { tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
+  function openCard(c) {
+    const row = (ids) => ids.map(id => `<span class="g"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)}</span>`).join('');
+    card.innerHTML = `<b>${c.name}</b><div class="r p"><i>▲ Produce</i>${row(c.produce || [])}</div><div class="r n"><i>▼ Necesita</i>${row(c.needs || [])}</div>`;
+    card.classList.add('on');
+  }
+  const up = e => {
+    if (tap && ptrs.size === 1 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && performance.now() - tap.t < 450) {
+      const c = land.labelAt(e.clientX, e.clientY);
+      if (c) openCard(c); else card.classList.remove('on');
+    }
+    tap = null;
+    ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null;
+  };
+  card.addEventListener('pointerdown', e => { e.stopPropagation(); card.classList.remove('on'); });
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); cam.z = clamp(cam.z * Math.exp(-e.deltaY * 0.0015), 0.3, 2.5); }, { passive: false });
 
