@@ -85,11 +85,29 @@ class Land {
   // el barco no puede entrar en tierra: comprueba proa, centro y popa
   collide(ship, px, py) {
     const [fx, fy] = ship.fwd;
-    const hit = [0, 55, -55].some(k => this.inside(ship.x + fx * k, ship.y + fy * k));
+    const hit = [0, 55, -55].some(k => this.inside(ship.x + fx * k, ship.y + fy * k)) || this.hitsPier(ship);
     if (hit) { ship.x = px; ship.y = py; ship.v *= 0.25; ship.dvx = ship.dvy = 0; }
     ship.x = MathX.clamp(ship.x, 60, this.map.w - 60);
     ship.y = MathX.clamp(ship.y, 60, this.map.h - 60);
     return hit;
+  }
+
+  // ¿el casco toca algún muelle? El muelle es un segmento de 16 u de ancho; el casco se comprueba
+  // en 5 puntos a lo largo de la quilla y en ambos costados (±15 u)
+  hitsPier(ship) {
+    const [fx, fy] = ship.fwd, PIER_HALF = 8;
+    const pts = [];
+    for (const k of [-55, -27, 0, 27, 55]) for (const sd of [0, 15, -15]) pts.push([ship.x + fx * k - fy * sd, ship.y + fy * k + fx * sd]);
+    for (const c of this.ports) {
+      const p = c.pier; if (!p) continue;
+      if (Math.hypot(ship.x - p.x0, ship.y - p.y0) > 400) continue;          // muelle lejano
+      const dx = p.x1 - p.x0, dy = p.y1 - p.y0, L2 = dx * dx + dy * dy;
+      for (const [x, y] of pts) {
+        const t = MathX.clamp(((x - p.x0) * dx + (y - p.y0) * dy) / L2, 0, 1);
+        if (Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t) < PIER_HALF) return true;
+      }
+    }
+    return false;
   }
 
   // ---------------------------------------------------------------- textura del terreno
@@ -376,40 +394,74 @@ class Land {
   }
 
   // nombres de ciudades, mercancías (produce / necesita) y anclas de puerto (encima de todo)
-  drawLabels(ctx, cam, VW, VH, hidePortOf = null) {
+  // Etiquetas de las ciudades: nombre y, con zoom suficiente, filas ▲ produce / ▼ necesita.
+  // El bloque se coloca junto al extremo del muelle que toca la costa (no sobre el centro de la
+  // ciudad), así se lee bien al atracar. Para la ciudad del puerto cercano (focus) se prueban
+  // varias posiciones alrededor del muelle y se elige la que cabe en la zona libre de la pantalla
+  // (safe: sin brújula, minimapa, aviso ni botones) sin tapar el barco (shipRect).
+  drawLabels(ctx, cam, VW, VH, { hidePortOf = null, focus = null, safe = null, shipRect = null } = {}) {
     const z = cam.z, SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
     const showGoods = z >= Land.GOODS_MIN_ZOOM;
+    const IS = 18, GAP = 3;
     this.labelRects = [];
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const c of this.cities) {
-      const [sx, sy] = toS(c.x, c.y - c.R * 0.7);
-      if (sx < -150 || sx > VW + 150 || sy < -80 || sy > VH + 120) continue;
-      const fac = this.map.factions[c.faction] || { color: '#555' };
+      // tamaño del bloque
       const fs = 12 + c.size * 2;
       ctx.font = `bold ${fs}px Georgia`;
-      const tw = ctx.measureText(c.name).width + 18, y = sy - 26 - (showGoods ? 40 : 0);
-      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(sx - tw / 2 + 2, y - fs * 0.8 + 2, tw, fs * 1.6, 8); ctx.fill();
-      ctx.fillStyle = fac.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.roundRect(sx - tw / 2, y - fs * 0.8, tw, fs * 1.6, 8); ctx.fill();
-      ctx.globalAlpha = 1; ctx.strokeStyle = '#f1e4c8'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = '#f6ecd4'; ctx.fillText(c.name, sx, y + 1);
-      let top = y - fs * 0.8, bottom = y + fs * 0.8, left = sx - tw / 2, right = sx + tw / 2;
-      if (showGoods) {
-        const rows = [['▲', c.produce || [], 'rgba(52,110,58,.9)'], ['▼', c.needs || [], 'rgba(160,100,32,.92)']];
-        let ry = y + fs * 0.8 + 4;
-        for (const [mark, ids, bg] of rows) {
-          if (!ids.length) continue;
-          const IS = 18, gap = 3, w = 16 + ids.length * (IS + gap) + 3, x0 = sx - w / 2;
-          ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x0, ry, w, IS + 4, 6); ctx.fill();
-          ctx.strokeStyle = 'rgba(241,228,200,.7)'; ctx.lineWidth = 1; ctx.stroke();
-          ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 10px Georgia'; ctx.fillText(mark, x0 + 9, ry + IS / 2 + 2.5);
-          ids.forEach((id, k) => ctx.drawImage(Goods.icon(id), x0 + 16 + k * (IS + gap), ry + 2, IS, IS));
-          left = Math.min(left, x0); right = Math.max(right, x0 + w);
-          ry += IS + 7;
+      const tw = ctx.measureText(c.name).width + 18, nameH = fs * 1.6;
+      const rows = showGoods ? [['▲', c.produce || [], 'rgba(52,110,58,.9)'], ['▼', c.needs || [], 'rgba(160,100,32,.92)']].filter(r => r[1].length) : [];
+      const rowW = n => 16 + n * (IS + GAP) + 3;
+      const bw = Math.max(tw, ...rows.map(r => rowW(r[1].length))), bh = nameH + rows.length * (IS + 7) + (rows.length ? 4 : 0);
+      // punto de anclaje: extremo del muelle en la costa (o la ciudad si no hay muelle)
+      let cx, cy;
+      if (c.pier) {
+        const [ax, ay] = toS(c.pier.x1, c.pier.y1), [bx, by] = toS(c.pier.x0, c.pier.y0);
+        let dx = ax - bx, dy = ay - by; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;   // hacia tierra
+        const place = (ux, uy) => {                                    // bloque pegado al punto, en la dirección (ux, uy)
+          const k = 12 + Math.abs(ux) * bw / 2 + Math.abs(uy) * bh / 2;
+          return [ax + ux * k, ay + uy * k];
+        };
+        const cands = [place(dx, dy), place(-dy, dx), place(dy, -dx), place(0, -1), place(0, 1)];
+        [cx, cy] = cands[0];
+        if (c === focus && safe) {
+          const score = ([x, y]) => {
+            const r = { x0: x - bw / 2, y0: y - bh / 2, x1: x + bw / 2, y1: y + bh / 2 };
+            let o = Math.max(0, safe.x0 - r.x0) + Math.max(0, r.x1 - safe.x1) + Math.max(0, safe.y0 - r.y0) + Math.max(0, r.y1 - safe.y1);
+            if (shipRect) { const w = Math.min(r.x1, shipRect.x1) - Math.max(r.x0, shipRect.x0), h = Math.min(r.y1, shipRect.y1) - Math.max(r.y0, shipRect.y0); if (w > 0 && h > 0) o += Math.min(w, h); }
+            return o;
+          };
+          let best = cands[0], bs = Infinity;
+          for (const q of cands) { const sc = score(q); if (sc < bs - 0.5) { bs = sc; best = q; } }
+          // si aún no cabe del todo, se mete dentro de la zona libre
+          cx = MathX.clamp(best[0], safe.x0 + bw / 2, Math.max(safe.x0 + bw / 2, safe.x1 - bw / 2));
+          cy = MathX.clamp(best[1], safe.y0 + bh / 2, Math.max(safe.y0 + bh / 2, safe.y1 - bh / 2));
         }
-        bottom = ry;
+      } else {
+        const [sx, sy] = toS(c.x, c.y - c.R * 0.7); cx = sx; cy = sy - 26 - bh / 2;
       }
-      this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: right + 6, y1: bottom + 6 });
+      const top = cy - bh / 2, left = cx - bw / 2;
+      if (left > VW + 20 || left + bw < -20 || top > VH + 20 || top + bh < -20) continue;
+      // nombre
+      const fac = this.map.factions[c.faction] || { color: '#555' };
+      const y = top + nameH / 2;
+      ctx.font = `bold ${fs}px Georgia`;
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(cx - tw / 2 + 2, top + 2, tw, nameH, 8); ctx.fill();
+      ctx.fillStyle = fac.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.roundRect(cx - tw / 2, top, tw, nameH, 8); ctx.fill();
+      ctx.globalAlpha = 1; ctx.strokeStyle = '#f1e4c8'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#f6ecd4'; ctx.fillText(c.name, cx, y + 1);
+      // filas de mercancías
+      let ry = top + nameH + 4;
+      for (const [mark, ids, bg] of rows) {
+        const w = rowW(ids.length), x0 = cx - w / 2;
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x0, ry, w, IS + 4, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(241,228,200,.7)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 10px Georgia'; ctx.fillText(mark, x0 + 9, ry + IS / 2 + 2.5);
+        ids.forEach((id, k) => ctx.drawImage(Goods.icon(id), x0 + 16 + k * (IS + GAP), ry + 2, IS, IS));
+        ry += IS + 7;
+      }
+      this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: left + bw + 6, y1: top + bh + 6 });
       if (c.port && c !== hidePortOf) {
         const [px, py] = toS(c.port[0], c.port[1]);
         ctx.fillStyle = 'rgba(20,30,40,.55)'; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();

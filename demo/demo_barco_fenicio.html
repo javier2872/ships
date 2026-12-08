@@ -52,7 +52,7 @@
 <canvas id="compass" width="150" height="160"></canvas>
 <button id="sail">⛵ Arriar vela</button>
 <div id="btns">
-  <button id="mapBtn">🗺 Mapa</button>
+  <button id="mapBtn">Mapa</button>
   <div id="zoom"><button id="zout">−</button><button id="zin">+</button></div>
 </div>
 <div id="stick"><div id="knob"></div></div>
@@ -893,11 +893,29 @@ class Land {
   // el barco no puede entrar en tierra: comprueba proa, centro y popa
   collide(ship, px, py) {
     const [fx, fy] = ship.fwd;
-    const hit = [0, 55, -55].some(k => this.inside(ship.x + fx * k, ship.y + fy * k));
+    const hit = [0, 55, -55].some(k => this.inside(ship.x + fx * k, ship.y + fy * k)) || this.hitsPier(ship);
     if (hit) { ship.x = px; ship.y = py; ship.v *= 0.25; ship.dvx = ship.dvy = 0; }
     ship.x = MathX.clamp(ship.x, 60, this.map.w - 60);
     ship.y = MathX.clamp(ship.y, 60, this.map.h - 60);
     return hit;
+  }
+
+  // ¿el casco toca algún muelle? El muelle es un segmento de 16 u de ancho; el casco se comprueba
+  // en 5 puntos a lo largo de la quilla y en ambos costados (±15 u)
+  hitsPier(ship) {
+    const [fx, fy] = ship.fwd, PIER_HALF = 8;
+    const pts = [];
+    for (const k of [-55, -27, 0, 27, 55]) for (const sd of [0, 15, -15]) pts.push([ship.x + fx * k - fy * sd, ship.y + fy * k + fx * sd]);
+    for (const c of this.ports) {
+      const p = c.pier; if (!p) continue;
+      if (Math.hypot(ship.x - p.x0, ship.y - p.y0) > 400) continue;          // muelle lejano
+      const dx = p.x1 - p.x0, dy = p.y1 - p.y0, L2 = dx * dx + dy * dy;
+      for (const [x, y] of pts) {
+        const t = MathX.clamp(((x - p.x0) * dx + (y - p.y0) * dy) / L2, 0, 1);
+        if (Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t) < PIER_HALF) return true;
+      }
+    }
+    return false;
   }
 
   // ---------------------------------------------------------------- textura del terreno
@@ -1184,40 +1202,74 @@ class Land {
   }
 
   // nombres de ciudades, mercancías (produce / necesita) y anclas de puerto (encima de todo)
-  drawLabels(ctx, cam, VW, VH, hidePortOf = null) {
+  // Etiquetas de las ciudades: nombre y, con zoom suficiente, filas ▲ produce / ▼ necesita.
+  // El bloque se coloca junto al extremo del muelle que toca la costa (no sobre el centro de la
+  // ciudad), así se lee bien al atracar. Para la ciudad del puerto cercano (focus) se prueban
+  // varias posiciones alrededor del muelle y se elige la que cabe en la zona libre de la pantalla
+  // (safe: sin brújula, minimapa, aviso ni botones) sin tapar el barco (shipRect).
+  drawLabels(ctx, cam, VW, VH, { hidePortOf = null, focus = null, safe = null, shipRect = null } = {}) {
     const z = cam.z, SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
     const showGoods = z >= Land.GOODS_MIN_ZOOM;
+    const IS = 18, GAP = 3;
     this.labelRects = [];
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const c of this.cities) {
-      const [sx, sy] = toS(c.x, c.y - c.R * 0.7);
-      if (sx < -150 || sx > VW + 150 || sy < -80 || sy > VH + 120) continue;
-      const fac = this.map.factions[c.faction] || { color: '#555' };
+      // tamaño del bloque
       const fs = 12 + c.size * 2;
       ctx.font = `bold ${fs}px Georgia`;
-      const tw = ctx.measureText(c.name).width + 18, y = sy - 26 - (showGoods ? 40 : 0);
-      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(sx - tw / 2 + 2, y - fs * 0.8 + 2, tw, fs * 1.6, 8); ctx.fill();
-      ctx.fillStyle = fac.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.roundRect(sx - tw / 2, y - fs * 0.8, tw, fs * 1.6, 8); ctx.fill();
-      ctx.globalAlpha = 1; ctx.strokeStyle = '#f1e4c8'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = '#f6ecd4'; ctx.fillText(c.name, sx, y + 1);
-      let top = y - fs * 0.8, bottom = y + fs * 0.8, left = sx - tw / 2, right = sx + tw / 2;
-      if (showGoods) {
-        const rows = [['▲', c.produce || [], 'rgba(52,110,58,.9)'], ['▼', c.needs || [], 'rgba(160,100,32,.92)']];
-        let ry = y + fs * 0.8 + 4;
-        for (const [mark, ids, bg] of rows) {
-          if (!ids.length) continue;
-          const IS = 18, gap = 3, w = 16 + ids.length * (IS + gap) + 3, x0 = sx - w / 2;
-          ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x0, ry, w, IS + 4, 6); ctx.fill();
-          ctx.strokeStyle = 'rgba(241,228,200,.7)'; ctx.lineWidth = 1; ctx.stroke();
-          ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 10px Georgia'; ctx.fillText(mark, x0 + 9, ry + IS / 2 + 2.5);
-          ids.forEach((id, k) => ctx.drawImage(Goods.icon(id), x0 + 16 + k * (IS + gap), ry + 2, IS, IS));
-          left = Math.min(left, x0); right = Math.max(right, x0 + w);
-          ry += IS + 7;
+      const tw = ctx.measureText(c.name).width + 18, nameH = fs * 1.6;
+      const rows = showGoods ? [['▲', c.produce || [], 'rgba(52,110,58,.9)'], ['▼', c.needs || [], 'rgba(160,100,32,.92)']].filter(r => r[1].length) : [];
+      const rowW = n => 16 + n * (IS + GAP) + 3;
+      const bw = Math.max(tw, ...rows.map(r => rowW(r[1].length))), bh = nameH + rows.length * (IS + 7) + (rows.length ? 4 : 0);
+      // punto de anclaje: extremo del muelle en la costa (o la ciudad si no hay muelle)
+      let cx, cy;
+      if (c.pier) {
+        const [ax, ay] = toS(c.pier.x1, c.pier.y1), [bx, by] = toS(c.pier.x0, c.pier.y0);
+        let dx = ax - bx, dy = ay - by; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;   // hacia tierra
+        const place = (ux, uy) => {                                    // bloque pegado al punto, en la dirección (ux, uy)
+          const k = 12 + Math.abs(ux) * bw / 2 + Math.abs(uy) * bh / 2;
+          return [ax + ux * k, ay + uy * k];
+        };
+        const cands = [place(dx, dy), place(-dy, dx), place(dy, -dx), place(0, -1), place(0, 1)];
+        [cx, cy] = cands[0];
+        if (c === focus && safe) {
+          const score = ([x, y]) => {
+            const r = { x0: x - bw / 2, y0: y - bh / 2, x1: x + bw / 2, y1: y + bh / 2 };
+            let o = Math.max(0, safe.x0 - r.x0) + Math.max(0, r.x1 - safe.x1) + Math.max(0, safe.y0 - r.y0) + Math.max(0, r.y1 - safe.y1);
+            if (shipRect) { const w = Math.min(r.x1, shipRect.x1) - Math.max(r.x0, shipRect.x0), h = Math.min(r.y1, shipRect.y1) - Math.max(r.y0, shipRect.y0); if (w > 0 && h > 0) o += Math.min(w, h); }
+            return o;
+          };
+          let best = cands[0], bs = Infinity;
+          for (const q of cands) { const sc = score(q); if (sc < bs - 0.5) { bs = sc; best = q; } }
+          // si aún no cabe del todo, se mete dentro de la zona libre
+          cx = MathX.clamp(best[0], safe.x0 + bw / 2, Math.max(safe.x0 + bw / 2, safe.x1 - bw / 2));
+          cy = MathX.clamp(best[1], safe.y0 + bh / 2, Math.max(safe.y0 + bh / 2, safe.y1 - bh / 2));
         }
-        bottom = ry;
+      } else {
+        const [sx, sy] = toS(c.x, c.y - c.R * 0.7); cx = sx; cy = sy - 26 - bh / 2;
       }
-      this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: right + 6, y1: bottom + 6 });
+      const top = cy - bh / 2, left = cx - bw / 2;
+      if (left > VW + 20 || left + bw < -20 || top > VH + 20 || top + bh < -20) continue;
+      // nombre
+      const fac = this.map.factions[c.faction] || { color: '#555' };
+      const y = top + nameH / 2;
+      ctx.font = `bold ${fs}px Georgia`;
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(cx - tw / 2 + 2, top + 2, tw, nameH, 8); ctx.fill();
+      ctx.fillStyle = fac.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.roundRect(cx - tw / 2, top, tw, nameH, 8); ctx.fill();
+      ctx.globalAlpha = 1; ctx.strokeStyle = '#f1e4c8'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#f6ecd4'; ctx.fillText(c.name, cx, y + 1);
+      // filas de mercancías
+      let ry = top + nameH + 4;
+      for (const [mark, ids, bg] of rows) {
+        const w = rowW(ids.length), x0 = cx - w / 2;
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x0, ry, w, IS + 4, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(241,228,200,.7)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 10px Georgia'; ctx.fillText(mark, x0 + 9, ry + IS / 2 + 2.5);
+        ids.forEach((id, k) => ctx.drawImage(Goods.icon(id), x0 + 16 + k * (IS + GAP), ry + 2, IS, IS));
+        ry += IS + 7;
+      }
+      this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: left + bw + 6, y1: top + bh + 6 });
       if (c.port && c !== hidePortOf) {
         const [px, py] = toS(c.port[0], c.port[1]);
         ctx.fillStyle = 'rgba(20,30,40,.55)'; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
@@ -1459,7 +1511,9 @@ class Compass {
 // ===== src/regionmap.js =====
 // Mapa de la región a pantalla completa: la costa con las ciudades dibujadas encima, cada una
 // con su nombre y lo que produce (▲) y necesita (▼), y la posición de tu barco.
-// Es una pantalla bloqueada: solo se sale con la ✕ o con «Ver en el mar» en la ficha de una ciudad.
+// A la derecha, una leyenda explica las flechas (▲ produce, ▼ necesita) y cada mercancía; el título
+// va dentro del mapa, sobre el mar (la franja de arriba de la pantalla la tapa la barra del móvil).
+// Es una pantalla bloqueada: solo se sale con la ✕.
 class RegionMap {
   constructor(el, land, getShip, onCity) {
     this.el = el; this.land = land; this.getShip = getShip; this.onCity = onCity;
@@ -1490,11 +1544,88 @@ class RegionMap {
     const ys = cs.map(c => c.y), xs = cs.map(c => c.x);
     this.y0 = Math.max(0, Math.min(...ys) - 800); this.y1 = Math.min(M.h, Math.max(...ys) + 700);
     this.x0 = 0; this.x1 = Math.min(M.w, Math.max(...xs) + 1600);
-    const top = 44, bottom = 30, side = 16;
-    const s = Math.min((VH - top - bottom) / (this.y1 - this.y0), (VW - 2 * side - 60) / (this.x1 - this.x0));
+    this.legend = this.layoutLegend(this.ctx, VW, VH);
+    // el mapa ocupa todo el alto (con un margen arriba para la barra del móvil) y el ancho que deja la leyenda
+    const top = 26, bottom = 26, left = 12, right = this.legend.x - 12;   // abajo, el texto «Toca una ciudad…»
+    // si sobra ancho, el mapa se amplía hacia el oeste (más mar abierto) para que el título y las
+    // etiquetas de la izquierda quepan sobre el mar sin tapar las ciudades
+    const sH = (VH - top - bottom) / (this.y1 - this.y0), availW = right - left;
+    // al este, sitio para las etiquetas de la derecha (sobre tierra; el polígono de tierra llega a x ≈ 13900)
+    this.x1 = Math.min(13900, Math.max(...xs) + Math.max(1600, 175 / sH));
+    let s;
+    if ((this.x1 - this.x0) * sH <= availW) { s = sH; this.x0 = this.x1 - Math.min(availW / s, Math.max(this.x1, 1.25 * (this.y1 - this.y0))); }
+    else s = (availW - 20) / (this.x1 - this.x0);
     this.s = s;
     this.mapW = (this.x1 - this.x0) * s; this.mapH = (this.y1 - this.y0) * s;
-    this.ox = (VW - this.mapW) / 2; this.oy = top + (VH - top - bottom - this.mapH) / 2;
+    this.ox = left + (right - left - this.mapW) / 2; this.oy = top + (VH - top - bottom - this.mapH) / 2;
+  }
+
+  // leyenda (panel a la derecha, con la ✕ en la cabecera): qué significan ▲ y ▼ y el nombre de cada
+  // mercancía con su icono. Si no cabe en una columna, la lista de mercancías se reparte en varias
+  layoutLegend(g, VW, VH) {
+    const small = VH < 480, fs = small ? 10.5 : 12, rowH = small ? 16 : 19, IS = small ? 13 : 15, pad = 8;
+    const font = `${fs}px Georgia`, bold = `bold ${fs}px Georgia`;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    const tw = (t, f) => { g.font = f; return g.measureText(t).width; };
+    const arrows = [['▲', 'Produce', 'rgba(52,110,58,.95)'], ['▼', 'Necesita', 'rgba(160,100,32,.95)']];
+    const goods = [['h', 'Materias primas'], ...Goods.ids.filter(Goods.isRaw).map(id => ['g', id]),
+                   ['h', 'Elaborados'], ...Goods.ids.filter(id => !Goods.isRaw(id)).map(id => ['g', id])];
+    const headH = 52, arrowsH = arrows.length * rowH + 6;
+    const y = 8, h = VH - 16;
+    const rows = Math.max(4, Math.floor((h - headH - arrowsH - 2 * pad) / rowH));
+    const cols = Math.ceil(goods.length / rows), perCol = Math.ceil(goods.length / cols);
+    // los elaborados llevan detrás «←» y los iconos de lo que se necesita para hacerlos
+    const recipeW = id => Goods.isRaw(id) ? 0 : 6 + tw('←', font) + 3 + Goods.inputs(id).length * (IS + 2);
+    const colW = Math.max(...goods.map(([k, v]) => k === 'h' ? tw(v, `bold ${fs - 0.5}px Georgia`) : IS + 6 + tw(Goods.name(v), font) + recipeW(v))) + 12;
+    const w = Math.ceil(Math.max(cols * colW, ...arrows.map(a => 22 + tw(a[1], font)), 90) + 2 * pad);
+    g.restore();
+    const x = VW - w - 10;
+    const usedH = headH + arrowsH + perCol * rowH + 2 * pad;
+    return { x, y, w, h: Math.min(h, usedH), pad, fs, rowH, IS, font, bold, arrows, goods, perCol, colW, headH, arrowsH };
+  }
+
+  drawLegend(g) {
+    const L = this.legend, { x, y, w, h, pad, fs, rowH, IS } = L;
+    g.save();
+    g.fillStyle = 'rgba(246,236,212,.97)'; g.strokeStyle = '#5a3518'; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill(); g.stroke();
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillStyle = '#3e2410'; g.font = `bold ${fs + 3}px Georgia`; g.fillText('Leyenda', x + pad + 2, y + 28);   // la ✕ queda a la derecha
+    let ry = y + L.headH;
+    for (const [mark, text, bg] of L.arrows) {
+      g.fillStyle = bg; g.beginPath(); g.roundRect(x + pad, ry + 1, 16, rowH - 2, 4); g.fill();
+      g.fillStyle = '#f6ecd4'; g.font = `bold ${fs - 1}px Georgia`; g.textAlign = 'center'; g.fillText(mark, x + pad + 8, ry + rowH / 2 + 1);
+      g.textAlign = 'left'; g.fillStyle = '#3e2410'; g.font = L.font; g.fillText(text, x + pad + 22, ry + rowH / 2 + 1);
+      ry += rowH;
+    }
+    ry += 6;
+    g.strokeStyle = 'rgba(90,53,24,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + pad, ry - 3); g.lineTo(x + w - pad, ry - 3); g.stroke();
+    L.goods.forEach(([k, v], i) => {
+      const cx = x + pad + Math.floor(i / L.perCol) * L.colW, cy = ry + (i % L.perCol) * rowH + rowH / 2;
+      if (k === 'h') { g.fillStyle = '#7a5530'; g.font = `bold ${fs - 0.5}px Georgia`; g.fillText(v, cx, cy + 1); return; }
+      g.drawImage(Goods.icon(v), cx, cy - IS / 2, IS, IS);
+      g.fillStyle = '#3e2410'; g.font = L.font; g.fillText(Goods.name(v), cx + IS + 6, cy + 1);
+      if (!Goods.isRaw(v)) {                                             // receta: ← iconos de las materias
+        let rx = cx + IS + 6 + g.measureText(Goods.name(v)).width + 6;
+        g.fillStyle = '#7a5530'; g.fillText('←', rx, cy + 1); rx += g.measureText('←').width + 3;
+        for (const id of Goods.inputs(v)) { g.drawImage(Goods.icon(id), rx, cy - IS / 2, IS, IS); rx += IS + 2; }
+      }
+    });
+    g.restore();
+  }
+
+  // título dentro del mapa, en la esquina de arriba a la izquierda (sobre el mar)
+  drawTitle(g) {
+    const M = this.land.map, x = this.ox + 10, y = this.oy + 10;
+    g.save(); g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = 'bold 15px Georgia'; const w1 = g.measureText(M.name).width;
+    g.font = 'italic 11px Georgia'; const w = Math.max(w1, g.measureText(M.era).width) + 20, h = 40;
+    g.fillStyle = 'rgba(246,236,212,.93)'; g.strokeStyle = '#5a3518'; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(x, y, w, h, 8); g.fill(); g.stroke();
+    g.fillStyle = '#3e2410'; g.font = 'bold 15px Georgia'; g.fillText(M.name, x + 10, y + 13);
+    g.fillStyle = '#5a3d1e'; g.font = 'italic 11px Georgia'; g.fillText(M.era, x + 10, y + 30);
+    g.restore();
+    this.titleRect = { x0: x, y0: y, x1: x + w, y1: y + h };
   }
 
   toM(x, y) { return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s]; }
@@ -1517,10 +1648,7 @@ class RegionMap {
     const g = this.ctx, { VW, VH, DPR } = this;
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
     g.fillStyle = '#efe2c2'; g.fillRect(0, 0, VW, VH);
-    g.fillStyle = '#3e2410'; g.font = 'bold 17px Georgia'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.fillText(`🗺 ${this.land.map.name} · ${this.land.map.era}`, 14, 22);
-    g.font = '12px Georgia'; g.fillStyle = '#5a3d1e';
-    g.fillText('▲ produce (compra barato)   ▼ necesita (vende caro)   · Toca una ciudad para ver su ficha', 14, VH - 14);
+    g.textAlign = 'left'; g.textBaseline = 'middle';
 
     // mar y tierra
     g.save();
@@ -1552,6 +1680,11 @@ class RegionMap {
 
     g.restore();
     g.strokeStyle = '#5a3518'; g.lineWidth = 2; g.beginPath(); g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10); g.stroke();
+    this.drawTitle(g);
+    this.drawLegend(g);
+    g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5a3d1e'; g.font = 'italic 12px Georgia';
+    g.fillText('Toca una ciudad para ver su ficha', this.ox + this.mapW / 2, this.oy + this.mapH + 13);
+    g.restore();
 
     // ciudades: punto en su sitio y etiqueta al lado. De norte a sur se alternan a la izquierda
     // (en el mar) y a la derecha (sobre tierra) para que quepan; si dos de un mismo lado están
@@ -1561,12 +1694,14 @@ class RegionMap {
     const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
       const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS);
       const side = i % 2 === 0 ? -1 : 1;
-      const x = side < 0 ? Math.max(4, cx - 16 - sz.w) : Math.min(VW - 4 - sz.w, cx + 16);
+      const x = side < 0 ? Math.max(4, cx - 16 - sz.w) : Math.min(this.legend.x - 6 - sz.w, cx + 16);
       return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
     });
-    const GAP = 4, minY = 40, maxY = VH - 28;
+    const GAP = 4, maxY = this.oy + this.mapH - 4;
     for (const side of [-1, 1]) {
       const items = all.filter(it => it.side === side);
+      const T = this.titleRect, first = items[0];                     // la primera de la izquierda no tapa el título
+      const minY = side < 0 && first && first.x < T.x1 + 4 && first.x + first.w > T.x0 - 4 ? T.y1 + 6 : this.oy + 6;
       for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP);
       const last = items[items.length - 1];
       if (last && last.y + last.h > maxY) {
@@ -1577,6 +1712,17 @@ class RegionMap {
         items[0].y = minY;
         for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP);
       }
+    }
+    // una etiqueta de la izquierda que choca con una de la derecha (p. ej. Tiro, que está en una isla
+    // al oeste de la costa) se aparta más hacia el mar
+    for (const a of all.filter(it => it.side < 0)) for (const b of all.filter(it => it.side > 0))
+      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) a.x = Math.max(4, b.x - a.w - 4);
+    // ninguna etiqueta tapa el punto de otra ciudad: la de la izquierda se aparta hacia el mar y la
+    // de la derecha hacia tierra (sin pisar la leyenda)
+    for (let pass = 0; pass < 2; pass++) for (const a of all) for (const o of all) {
+      if (o === a || o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) continue;
+      if (a.side < 0) a.x = Math.max(4, o.cx - 10 - a.w);
+      else a.x = Math.min(this.legend.x - 6 - a.w, o.cx + 10);
     }
     for (const it of all) {                                                // líneas y puntos primero
       const fac = this.land.map.factions[it.c.faction] || { color: '#555' };
@@ -1742,6 +1888,16 @@ class UI {
   }
 
   // ---------------------------------------------------------------- cada fotograma
+  // zona libre de la pantalla para la etiqueta del puerto: sin brújula, minimapa ni botones de la
+  // derecha, por debajo del aviso de arriba y por encima de los botones de abajo
+  safeRect(VW, VH) {
+    if (this._safe && this._safe.VW === VW && this._safe.VH === VH) return this._safe;
+    const R = id => document.getElementById(id).getBoundingClientRect();
+    const right = Math.min(R('minimap').left, R('btns').left);
+    this._safe = { VW, VH, x0: R('compass').right + 8, x1: right - 8, y0: 64, y1: VH - 92 };
+    return this._safe;
+  }
+
   update(dt, VW, VH) {
     this.updatePort();
     this.compass.draw(this.ship);
@@ -1858,7 +2014,9 @@ class UI {
     land.draw(ctx, cam, VW, VH, t);
     const sx = (ship.x - cam.x) * cam.z + VW / 2, sy = (ship.y - cam.y) * SE * cam.z + VH / 2;
     ShipModel.render(ctx, sx, sy, cam.z, ship.renderState());
-    land.drawLabels(ctx, cam, VW, VH, ship.mode === 'sail' ? null : ship.port);
+    const z = cam.z, focus = ship.mode === 'sail' ? land.portNear(ship.x, ship.y) : ship.port;
+    land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === 'sail' ? null : ship.port, focus, safe: ui.safeRect(VW, VH),
+                                        shipRect: { x0: sx - 75 * z, y0: sy - 105 * z, x1: sx + 75 * z, y1: sy + 45 * z } });
     ui.update(dt, VW, VH);
     requestAnimationFrame(frame);
   }

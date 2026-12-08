@@ -132,6 +132,16 @@ class UI {
   }
 
   // ---------------------------------------------------------------- cada fotograma
+  // zona libre de la pantalla para la etiqueta del puerto: sin brújula, minimapa ni botones de la
+  // derecha, por debajo del aviso de arriba y por encima de los botones de abajo
+  safeRect(VW, VH) {
+    if (this._safe && this._safe.VW === VW && this._safe.VH === VH) return this._safe;
+    const R = id => document.getElementById(id).getBoundingClientRect();
+    const right = Math.min(R('minimap').left, R('btns').left);
+    this._safe = { VW, VH, x0: R('compass').right + 8, x1: right - 8, y0: 64, y1: VH - 92 };
+    return this._safe;
+  }
+
   update(dt, VW, VH) {
     this.updatePort();
     this.compass.draw(this.ship);

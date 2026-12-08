@@ -58,6 +58,8 @@ Al empezar se elige uno de tres caminos:
 | Berito | Fenicios | 75 km | Puerto del norte junto al cabo, entre Biblos y Sidón |
 
 - Cada ciudad tiene casas, un templo con estandarte púrpura y un **muelle**, con su nombre en una etiqueta del color de la facción y un **ancla** en el puerto.
+- La etiqueta (nombre y mercancías) va **junto al muelle, donde toca la costa**, así se lee bien al acercarse y al atracar. En el puerto cercano se coloca en la zona libre de la pantalla, sin quedar debajo de la brújula, el minimapa, el aviso ni los botones, y sin tapar el barco.
+- El **muelle es sólido**: el barco choca con él igual que con la costa y no lo puede atravesar.
 - Al acercarte a un puerto aparece el aviso **"⚓ Puerto de …"**.
 - **El juego es de ciudades con puerto**: todas las ciudades del mapa tienen puerto y muelle.
 
@@ -125,7 +127,10 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 
 ![Mapa de la región](mapa_region.png)
 
-- Se abre con el botón **«🗺 Mapa»** o **tocando el minimapa**.
+- Se abre con el botón **«Mapa»** o **tocando el minimapa**.
+- El título **«Costa de Fenicia · c. 800-600 a.C.»** va dentro del mapa, sobre el mar (arriba de la pantalla lo taparía la barra del móvil).
+- A la derecha hay una **leyenda**: qué significan las flechas (▲ Produce, ▼ Necesita) y el icono y nombre de las 15 mercancías; en los **elaborados** se ve además de qué se hacen (p. ej. «Herramientas ← hierro + madera», con iconos). En pantallas pequeñas la lista va en dos columnas.
+- Debajo del mapa: «Toca una ciudad para ver su ficha». Ninguna etiqueta tapa el punto de otra ciudad.
 - Muestra toda la costa con las ciudades **dibujadas encima**: cada una con su punto y, al lado, su nombre y los iconos de ▲ produce y ▼ necesita. Las etiquetas se alternan a izquierda (mar) y derecha (tierra) para que no se pisen, unidas con una línea a su ciudad. La flecha amarilla es tu barco.
 - **Tocando una ciudad** (o su etiqueta) se abre su ficha; la ficha se cierra con su ✕ o tocando el mapa de fondo, y vuelves al mapa.
 - Es una pantalla **bloqueada**: tocar fuera no la cierra; solo se sale con la **✕**.
@@ -190,7 +195,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | Abajo centro | Botón grande **⚓ Atracar** (junto a un puerto) / **⛵ Zarpar** (atracado) |
 | Arriba izquierda | **Brújula**: silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
 | Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo se abre el **mapa de la región** |
-| Derecha, bajo el minimapa | Botón **«🗺 Mapa»** y **zoom** (− / +) |
+| Derecha, bajo el minimapa | Botón **«Mapa»** y **zoom** (− / +) |
 | Abajo izquierda | **Joystick** para el rumbo |
 | Abajo derecha | Botón grande **Arriar / Izar vela** |
 
@@ -209,7 +214,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | Zoom | Pellizcar o botones − / + | Rueda o botones |
 | Atracar / zarpar | Botón abajo en el centro | Clic en el botón |
 | Ver las mercancías de una ciudad | Tocar su nombre (en el mar o en el mapa) | Clic en su nombre |
-| Mapa de la región | Botón «🗺 Mapa» o tocar el minimapa | Clic en el botón o en el minimapa |
+| Mapa de la región | Botón «Mapa» o tocar el minimapa | Clic en el botón o en el minimapa |
 
 ## 11. Probar en el móvil ✅
 
@@ -244,3 +249,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-08 | Mercancías: lo que produce y necesita cada ciudad, con iconos bajo su nombre y ficha al tocarlo |
 | 2026-12-08 | Cadenas de producción (materias primas y productos elaborados), vidrio, iconos nuevos; se quita el agua dulce |
 | 2026-12-08 | Solo ciudades con puerto (se quita Ushu). Mercancías revisadas: telas, cerámica sin receta, pescado salado, carne y cuero, sal y frutas; se quitan vidrio, joyas, marfil, arena y verduras. Mapa de la región con las ciudades dibujadas y sus mercancías. Cámara siempre fija en el barco. Pruebas automáticas antes de publicar el APK |
+| 2026-12-08 | Nombre y mercancías de cada ciudad junto a su muelle (se leen bien al atracar). Muelle sólido. Mapa de la región con leyenda de flechas y mercancías y el título dentro del mapa |

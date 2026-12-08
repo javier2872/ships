@@ -1,6 +1,8 @@
 // Mapa de la región a pantalla completa: la costa con las ciudades dibujadas encima, cada una
 // con su nombre y lo que produce (▲) y necesita (▼), y la posición de tu barco.
-// Es una pantalla bloqueada: solo se sale con la ✕ o con «Ver en el mar» en la ficha de una ciudad.
+// A la derecha, una leyenda explica las flechas (▲ produce, ▼ necesita) y cada mercancía; el título
+// va dentro del mapa, sobre el mar (la franja de arriba de la pantalla la tapa la barra del móvil).
+// Es una pantalla bloqueada: solo se sale con la ✕.
 class RegionMap {
   constructor(el, land, getShip, onCity) {
     this.el = el; this.land = land; this.getShip = getShip; this.onCity = onCity;
@@ -31,11 +33,88 @@ class RegionMap {
     const ys = cs.map(c => c.y), xs = cs.map(c => c.x);
     this.y0 = Math.max(0, Math.min(...ys) - 800); this.y1 = Math.min(M.h, Math.max(...ys) + 700);
     this.x0 = 0; this.x1 = Math.min(M.w, Math.max(...xs) + 1600);
-    const top = 44, bottom = 30, side = 16;
-    const s = Math.min((VH - top - bottom) / (this.y1 - this.y0), (VW - 2 * side - 60) / (this.x1 - this.x0));
+    this.legend = this.layoutLegend(this.ctx, VW, VH);
+    // el mapa ocupa todo el alto (con un margen arriba para la barra del móvil) y el ancho que deja la leyenda
+    const top = 26, bottom = 26, left = 12, right = this.legend.x - 12;   // abajo, el texto «Toca una ciudad…»
+    // si sobra ancho, el mapa se amplía hacia el oeste (más mar abierto) para que el título y las
+    // etiquetas de la izquierda quepan sobre el mar sin tapar las ciudades
+    const sH = (VH - top - bottom) / (this.y1 - this.y0), availW = right - left;
+    // al este, sitio para las etiquetas de la derecha (sobre tierra; el polígono de tierra llega a x ≈ 13900)
+    this.x1 = Math.min(13900, Math.max(...xs) + Math.max(1600, 175 / sH));
+    let s;
+    if ((this.x1 - this.x0) * sH <= availW) { s = sH; this.x0 = this.x1 - Math.min(availW / s, Math.max(this.x1, 1.25 * (this.y1 - this.y0))); }
+    else s = (availW - 20) / (this.x1 - this.x0);
     this.s = s;
     this.mapW = (this.x1 - this.x0) * s; this.mapH = (this.y1 - this.y0) * s;
-    this.ox = (VW - this.mapW) / 2; this.oy = top + (VH - top - bottom - this.mapH) / 2;
+    this.ox = left + (right - left - this.mapW) / 2; this.oy = top + (VH - top - bottom - this.mapH) / 2;
+  }
+
+  // leyenda (panel a la derecha, con la ✕ en la cabecera): qué significan ▲ y ▼ y el nombre de cada
+  // mercancía con su icono. Si no cabe en una columna, la lista de mercancías se reparte en varias
+  layoutLegend(g, VW, VH) {
+    const small = VH < 480, fs = small ? 10.5 : 12, rowH = small ? 16 : 19, IS = small ? 13 : 15, pad = 8;
+    const font = `${fs}px Georgia`, bold = `bold ${fs}px Georgia`;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    const tw = (t, f) => { g.font = f; return g.measureText(t).width; };
+    const arrows = [['▲', 'Produce', 'rgba(52,110,58,.95)'], ['▼', 'Necesita', 'rgba(160,100,32,.95)']];
+    const goods = [['h', 'Materias primas'], ...Goods.ids.filter(Goods.isRaw).map(id => ['g', id]),
+                   ['h', 'Elaborados'], ...Goods.ids.filter(id => !Goods.isRaw(id)).map(id => ['g', id])];
+    const headH = 52, arrowsH = arrows.length * rowH + 6;
+    const y = 8, h = VH - 16;
+    const rows = Math.max(4, Math.floor((h - headH - arrowsH - 2 * pad) / rowH));
+    const cols = Math.ceil(goods.length / rows), perCol = Math.ceil(goods.length / cols);
+    // los elaborados llevan detrás «←» y los iconos de lo que se necesita para hacerlos
+    const recipeW = id => Goods.isRaw(id) ? 0 : 6 + tw('←', font) + 3 + Goods.inputs(id).length * (IS + 2);
+    const colW = Math.max(...goods.map(([k, v]) => k === 'h' ? tw(v, `bold ${fs - 0.5}px Georgia`) : IS + 6 + tw(Goods.name(v), font) + recipeW(v))) + 12;
+    const w = Math.ceil(Math.max(cols * colW, ...arrows.map(a => 22 + tw(a[1], font)), 90) + 2 * pad);
+    g.restore();
+    const x = VW - w - 10;
+    const usedH = headH + arrowsH + perCol * rowH + 2 * pad;
+    return { x, y, w, h: Math.min(h, usedH), pad, fs, rowH, IS, font, bold, arrows, goods, perCol, colW, headH, arrowsH };
+  }
+
+  drawLegend(g) {
+    const L = this.legend, { x, y, w, h, pad, fs, rowH, IS } = L;
+    g.save();
+    g.fillStyle = 'rgba(246,236,212,.97)'; g.strokeStyle = '#5a3518'; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill(); g.stroke();
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillStyle = '#3e2410'; g.font = `bold ${fs + 3}px Georgia`; g.fillText('Leyenda', x + pad + 2, y + 28);   // la ✕ queda a la derecha
+    let ry = y + L.headH;
+    for (const [mark, text, bg] of L.arrows) {
+      g.fillStyle = bg; g.beginPath(); g.roundRect(x + pad, ry + 1, 16, rowH - 2, 4); g.fill();
+      g.fillStyle = '#f6ecd4'; g.font = `bold ${fs - 1}px Georgia`; g.textAlign = 'center'; g.fillText(mark, x + pad + 8, ry + rowH / 2 + 1);
+      g.textAlign = 'left'; g.fillStyle = '#3e2410'; g.font = L.font; g.fillText(text, x + pad + 22, ry + rowH / 2 + 1);
+      ry += rowH;
+    }
+    ry += 6;
+    g.strokeStyle = 'rgba(90,53,24,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + pad, ry - 3); g.lineTo(x + w - pad, ry - 3); g.stroke();
+    L.goods.forEach(([k, v], i) => {
+      const cx = x + pad + Math.floor(i / L.perCol) * L.colW, cy = ry + (i % L.perCol) * rowH + rowH / 2;
+      if (k === 'h') { g.fillStyle = '#7a5530'; g.font = `bold ${fs - 0.5}px Georgia`; g.fillText(v, cx, cy + 1); return; }
+      g.drawImage(Goods.icon(v), cx, cy - IS / 2, IS, IS);
+      g.fillStyle = '#3e2410'; g.font = L.font; g.fillText(Goods.name(v), cx + IS + 6, cy + 1);
+      if (!Goods.isRaw(v)) {                                             // receta: ← iconos de las materias
+        let rx = cx + IS + 6 + g.measureText(Goods.name(v)).width + 6;
+        g.fillStyle = '#7a5530'; g.fillText('←', rx, cy + 1); rx += g.measureText('←').width + 3;
+        for (const id of Goods.inputs(v)) { g.drawImage(Goods.icon(id), rx, cy - IS / 2, IS, IS); rx += IS + 2; }
+      }
+    });
+    g.restore();
+  }
+
+  // título dentro del mapa, en la esquina de arriba a la izquierda (sobre el mar)
+  drawTitle(g) {
+    const M = this.land.map, x = this.ox + 10, y = this.oy + 10;
+    g.save(); g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = 'bold 15px Georgia'; const w1 = g.measureText(M.name).width;
+    g.font = 'italic 11px Georgia'; const w = Math.max(w1, g.measureText(M.era).width) + 20, h = 40;
+    g.fillStyle = 'rgba(246,236,212,.93)'; g.strokeStyle = '#5a3518'; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(x, y, w, h, 8); g.fill(); g.stroke();
+    g.fillStyle = '#3e2410'; g.font = 'bold 15px Georgia'; g.fillText(M.name, x + 10, y + 13);
+    g.fillStyle = '#5a3d1e'; g.font = 'italic 11px Georgia'; g.fillText(M.era, x + 10, y + 30);
+    g.restore();
+    this.titleRect = { x0: x, y0: y, x1: x + w, y1: y + h };
   }
 
   toM(x, y) { return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s]; }
@@ -58,10 +137,7 @@ class RegionMap {
     const g = this.ctx, { VW, VH, DPR } = this;
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
     g.fillStyle = '#efe2c2'; g.fillRect(0, 0, VW, VH);
-    g.fillStyle = '#3e2410'; g.font = 'bold 17px Georgia'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.fillText(`🗺 ${this.land.map.name} · ${this.land.map.era}`, 14, 22);
-    g.font = '12px Georgia'; g.fillStyle = '#5a3d1e';
-    g.fillText('▲ produce (compra barato)   ▼ necesita (vende caro)   · Toca una ciudad para ver su ficha', 14, VH - 14);
+    g.textAlign = 'left'; g.textBaseline = 'middle';
 
     // mar y tierra
     g.save();
@@ -93,6 +169,11 @@ class RegionMap {
 
     g.restore();
     g.strokeStyle = '#5a3518'; g.lineWidth = 2; g.beginPath(); g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10); g.stroke();
+    this.drawTitle(g);
+    this.drawLegend(g);
+    g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5a3d1e'; g.font = 'italic 12px Georgia';
+    g.fillText('Toca una ciudad para ver su ficha', this.ox + this.mapW / 2, this.oy + this.mapH + 13);
+    g.restore();
 
     // ciudades: punto en su sitio y etiqueta al lado. De norte a sur se alternan a la izquierda
     // (en el mar) y a la derecha (sobre tierra) para que quepan; si dos de un mismo lado están
@@ -102,12 +183,14 @@ class RegionMap {
     const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
       const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS);
       const side = i % 2 === 0 ? -1 : 1;
-      const x = side < 0 ? Math.max(4, cx - 16 - sz.w) : Math.min(VW - 4 - sz.w, cx + 16);
+      const x = side < 0 ? Math.max(4, cx - 16 - sz.w) : Math.min(this.legend.x - 6 - sz.w, cx + 16);
       return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
     });
-    const GAP = 4, minY = 40, maxY = VH - 28;
+    const GAP = 4, maxY = this.oy + this.mapH - 4;
     for (const side of [-1, 1]) {
       const items = all.filter(it => it.side === side);
+      const T = this.titleRect, first = items[0];                     // la primera de la izquierda no tapa el título
+      const minY = side < 0 && first && first.x < T.x1 + 4 && first.x + first.w > T.x0 - 4 ? T.y1 + 6 : this.oy + 6;
       for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP);
       const last = items[items.length - 1];
       if (last && last.y + last.h > maxY) {
@@ -118,6 +201,17 @@ class RegionMap {
         items[0].y = minY;
         for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP);
       }
+    }
+    // una etiqueta de la izquierda que choca con una de la derecha (p. ej. Tiro, que está en una isla
+    // al oeste de la costa) se aparta más hacia el mar
+    for (const a of all.filter(it => it.side < 0)) for (const b of all.filter(it => it.side > 0))
+      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) a.x = Math.max(4, b.x - a.w - 4);
+    // ninguna etiqueta tapa el punto de otra ciudad: la de la izquierda se aparta hacia el mar y la
+    // de la derecha hacia tierra (sin pisar la leyenda)
+    for (let pass = 0; pass < 2; pass++) for (const a of all) for (const o of all) {
+      if (o === a || o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) continue;
+      if (a.side < 0) a.x = Math.max(4, o.cx - 10 - a.w);
+      else a.x = Math.min(this.legend.x - 6 - a.w, o.cx + 10);
     }
     for (const it of all) {                                                // líneas y puntos primero
       const fac = this.land.map.factions[it.c.faction] || { color: '#555' };

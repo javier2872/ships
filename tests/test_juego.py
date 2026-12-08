@@ -158,6 +158,23 @@ def test_puertos(b):
         check(f'{name}: aparece «⚓ Atracar», atraca junto al muelle y zarpa sin tocar tierra',
               r['boton'] == '⚓ Atracar' and r['atracado'] == 'docked' and r['err'] < 3 and r['aviso'].startswith('⚓ Atracado en')
               and r['boton2'] == '⛵ Zarpar' and r['remos'] > 0.8 and r['final'] == 'sail' and r['tierra'] == 0, r)
+    # el muelle es sólido: lanzado contra él a toda vela, el barco no lo atraviesa
+    for cid in ['tiro', 'sidon', 'aco', 'berito', 'sarepta', 'aczib']:
+        r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP};
+          const c = d.land.cities.find(c => c.id === '{cid}'), B = c.berths[0], p = c.pier;
+          const h = Math.atan2(B.ny, -B.nx);                        // proa hacia el muelle
+          d.wind.sample = () => ({{ dir: h, s: 1, vx: Math.cos(h), vy: -Math.sin(h) }});
+          const ux = p.x1 - p.x0, uy = p.y1 - p.y0, L = Math.hypot(ux, uy);
+          const side = () => ((d.ship.x - p.x0) * uy - (d.ship.y - p.y0) * ux) / L;   // distancia con signo a la línea del muelle
+          d.ship.mode = 'sail'; d.ship.berth = null; d.ship.sailUp = true; d.ship.reef = 1;
+          d.ship.x = B.x + B.nx * 160; d.ship.y = B.y + B.ny * 160; d.ship.h = h; d.ship.v = 90;
+          const along = () => ((d.ship.x - p.x0) * ux + (d.ship.y - p.y0) * uy) / L;
+          const s0 = Math.sign(side()); let cruza = false, minD = 1e9;
+          for (let t = 0; t < 5000; t += 50) {{ d.ship.h = h; await sleep(50); const a = along();
+            if (a > 0 && a < L) {{ if (Math.sign(side()) !== s0) cruza = true; minD = Math.min(minD, Math.abs(side())); }} }}
+          return {{ cruza, minD: Math.round(minD), v: Math.round(d.ship.v) }}; }}""")
+        check(f'{cid.capitalize()}: el muelle es sólido (el barco no lo atraviesa)', not r['cruza'] and r['minD'] > 8, r)
+    pg.evaluate(f"() => ({FIX_WIND})(0.5, 0.5)")
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 
@@ -190,15 +207,50 @@ def test_ui(b):
           const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
           return { btnsVela: hit(R('btns'), R('sail')), btnsMini: hit(R('btns'), R('minimap')), go: !!document.querySelector('.go') }; }""")
         check(f'[{tag}] los botones de la derecha no pisan la vela ni el minimapa', not r['btnsVela'] and not r['btnsMini'], r)
+        # atracado en cada amarradero: el nombre y los recursos del puerto se ven enteros, cerca del
+        # muelle y sin quedar debajo de la brújula, el minimapa, el aviso ni los botones
+        P = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, mal = [];
+          const R = id => document.getElementById(id).getBoundingClientRect();
+          const hit = (p, q) => p.x0 < q.right && q.left < p.x1 && p.y0 < q.bottom && q.top < p.y1;
+          for (const c of d.land.ports) for (const B of c.berths) {{
+            Object.assign(d.ship, {{ mode: 'docked', port: c, berth: B, x: B.x, y: B.y, h: B.h, v: 0, sailUp: false }});
+            d.cam.x = B.x; d.cam.y = B.y; await sleep(1200);
+            const L = d.land.labelRects.find(r => r.c === c);
+            if (!L) {{ mal.push(c.id + ': sin etiqueta'); continue; }}
+            const r = {{ x0: L.x0 + 6, y0: L.y0 + 6, x1: L.x1 - 6, y1: L.y1 - 6 }};
+            if (r.x0 < 0 || r.y0 < 0 || r.x1 > innerWidth || r.y1 > innerHeight) mal.push(c.id + ': fuera de la pantalla');
+            for (const id of ['compass', 'minimap', 'btns', 'sail', 'dock', 'toast']) if (hit(r, R(id))) mal.push(c.id + ': pisa #' + id);
+            const [qx, qy] = [(c.pier.x1 - d.cam.x) * d.cam.z + innerWidth / 2, (c.pier.y1 - d.cam.y) * ShipModel.SE * d.cam.z + innerHeight / 2];
+            const dist = Math.hypot(Math.max(r.x0 - qx, 0, qx - r.x1), Math.max(r.y0 - qy, 0, qy - r.y1));
+            if (dist > 140) mal.push(c.id + ': lejos del muelle (' + Math.round(dist) + ' px)');
+          }}
+          Object.assign(d.ship, {{ mode: 'sail', port: null, berth: null }});
+          return mal; }}""")
+        check(f'[{tag}] atracado, el nombre y los recursos del puerto se ven enteros junto al muelle', not P, P)
         # mapa de la región
         pg.click('#mapBtn'); pg.wait_for_timeout(400)
-        check(f'[{tag}] «🗺 Mapa» abre el mapa de la región', pg.evaluate("() => window.__demo.regionMap.isOpen"))
+        check(f'[{tag}] «Mapa» abre el mapa de la región', pg.evaluate("() => window.__demo.regionMap.isOpen"))
         L = pg.evaluate("""() => { const L = window.__demo.regionMap.hits.filter(h => h.label); const ov = [];
           for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j];
             if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) ov.push(a.c.id + '/' + b.c.id); }
-          return { n: L.length, ov, fuera: L.filter(h => h.x0 < 0 || h.x1 > innerWidth || h.y0 < 36 || h.y1 > innerHeight - 24).map(h => h.c.id),
+          const m = window.__demo.regionMap, T = m.titleRect, G = m.legend;
+          const pisa = (h, r) => h.x0 < r.x1 && r.x0 < h.x1 && h.y0 < r.y1 && r.y0 < h.y1;
+          return { n: L.length, ov, fuera: L.filter(h => h.x0 < 0 || h.y0 < 24 || h.y1 > innerHeight || pisa(h, T)
+                     || pisa(h, { x0: G.x, y0: G.y, x1: G.x + G.w, y1: G.y + G.h })).map(h => h.c.id),
                    pos: L.map(h => ({ id: h.c.id, x: (h.x0 + h.x1) / 2, y: (h.y0 + h.y1) / 2 })) }; }""")
-        check(f'[{tag}] las 6 ciudades aparecen en el mapa sin pisarse ni salirse', L['n'] == 6 and not L['ov'] and not L['fuera'], L)
+        check(f'[{tag}] las 6 ciudades aparecen en el mapa sin pisarse, sin salirse y sin tapar el título ni la leyenda', L['n'] == 6 and not L['ov'] and not L['fuera'], L)
+        G = pg.evaluate("""() => { const m = window.__demo.regionMap, G = m.legend, T = m.titleRect, x = document.querySelector('#regionMap .close').getBoundingClientRect();
+          return { titulo: T.x0 >= m.ox && T.y0 >= m.oy && T.x1 <= m.ox + m.mapW && T.y1 <= m.oy + m.mapH && T.y0 >= 24,
+                   leyenda: G.x >= m.ox + m.mapW && G.x + G.w <= innerWidth && G.y >= 0 && G.y + G.h <= innerHeight,
+                   aspa: x.left >= G.x && x.right <= G.x + G.w && x.bottom <= G.y + G.headH + 4,
+                   mercancias: G.goods.filter(g => g[0] === 'g').length, flechas: G.arrows.map(a => a[1]).join('/'),
+                   tapaPunto: m.hits.filter(h => h.label).flatMap(h => m.hits.filter(d => !d.label && d.c !== h.c)
+                     .filter(d => { const x = (d.x0 + d.x1) / 2, y = (d.y0 + d.y1) / 2; return x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1; })
+                     .map(d => h.c.id + '>' + d.c.id)) }; }""")
+        check(f'[{tag}] el título va dentro del mapa (lejos de la barra del móvil) y la leyenda, con las 15 mercancías, '
+              f'al lado sin pisar el mapa', G['titulo'] and G['leyenda'] and G['aspa'] and G['mercancias'] == 15
+              and G['flechas'] == 'Produce/Necesita', G)
+        check(f'[{tag}] ninguna etiqueta tapa el punto de otra ciudad', not G['tapaPunto'], G['tapaPunto'])
         pg.mouse.click(8, H / 2); pg.wait_for_timeout(300)
         check(f'[{tag}] el mapa está bloqueado: tocar fuera no lo cierra', pg.evaluate("() => window.__demo.regionMap.isOpen"))
         ok, info = True, {}
