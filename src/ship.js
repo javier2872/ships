@@ -10,7 +10,7 @@ class Ship {
       x, y, h: 0, desired: 0, v: 0, sailUp: true,
       yard: 0, fill: 0, bsign: 1, luff: 0, flap: 0, reef: 1,
       heel: 0, rollOsc: 0, pitchOsc: 0, bobZ: 0, t: 0, factor: 1, rel: 0,
-      wind: { dir: 0, s: 0, vx: 0, vy: 0 }, sternTrail: 0, idle: 0, adrift: 0, dvx: 0, dvy: 0, groundSpeed: 0,
+      wind: { dir: 0, s: 0, vx: 0, vy: 0 }, sternTrail: 0, idle: 0, adrift: 0, dvx: 0, dvy: 0, groundSpeed: 0, rowK: 0, rowDir: 1, rowPhase: 0,
     });
   }
 
@@ -23,16 +23,23 @@ class Ship {
     this.wind = w;
 
     // sin nadie al timón el barco se deja llevar: va girando hasta tener el viento por la popa
+    // (solo con la vela izada: con la vela recogida el viento no lo orienta)
     this.idle += dt;
-    this.adrift = smoothstep(Ship.IDLE_TIME, Ship.IDLE_TIME + 3, this.idle);
+    this.adrift = this.sailUp ? smoothstep(Ship.IDLE_TIME, Ship.IDLE_TIME + 3, this.idle) : 0;
     if (this.adrift > 0) {
       const toWind = wrap(w.dir - this.desired);
       this.desired = wrap(this.desired + clamp(toWind, -1, 1) * 0.25 * this.adrift * dt);
     }
 
     // timón: gira hacia el rumbo deseado; gobierna mejor cuanto más rápido va
-    const turnRate = 0.3 + 0.8 * clamp(this.v / Ship.BASE, 0, 1);
+    // con la vela arriada se vira a remo: una banda rema hacia delante y la otra cía
     const dh = wrap(this.desired - this.h);
+    const furled = this.reef < 0.55;
+    const turning = Math.abs(dh) > 0.03;
+    this.rowK = approach(this.rowK, furled && turning ? 1 : 0, dt, 0.35);
+    if (turning) this.rowDir = Math.sign(dh);
+    this.rowPhase = (this.rowPhase + dt * 0.85) % 1;          // una palada cada ~1,2 s
+    const turnRate = furled ? 0.32 * this.rowK : 0.3 + 0.8 * clamp(this.v / Ship.BASE, 0, 1);
     this.h = wrap(this.h + clamp(dh, -turnRate * dt, turnRate * dt));
 
     // ángulo del viento respecto a la proa: 0 = de popa (a favor), ±π = de proa (en contra)
@@ -69,10 +76,10 @@ class Ship {
     const px = w.vx - along * fx, py = w.vy - along * fy;
     const leeway = (12 + 18 * this.adrift) * sailEff;   // deriva lateral con la vela izada
     // con la vela arriada el barco se queda quieto; solo con viento fuerte/temporal deriva muy despacio
-    const furled = Ship.FURLED_MAX_DRIFT * smoothstep(0.7, 1.0, w.s) * (1 - sailEff);
+    const furledDrift = Ship.FURLED_MAX_DRIFT * smoothstep(0.7, 1.0, w.s) * (1 - sailEff);
     const wl = Math.hypot(w.vx, w.vy) || 1;
-    this.dvx = approach(this.dvx, px * leeway + w.vx / wl * furled, dt, 2.5);
-    this.dvy = approach(this.dvy, py * leeway + w.vy / wl * furled, dt, 2.5);
+    this.dvx = approach(this.dvx, px * leeway + w.vx / wl * furledDrift, dt, 2.5);
+    this.dvy = approach(this.dvy, py * leeway + w.vy / wl * furledDrift, dt, 2.5);
     const gvx = fx * this.v + this.dvx, gvy = fy * this.v + this.dvy;
     this.x += gvx * dt;
     this.y += gvy * dt;
@@ -93,6 +100,7 @@ class Ship {
       h: this.h, heel: this.heel + this.rollOsc, pitch: this.pitchOsc, bob: this.bobZ,
       yard: this.yard, fill: this.fill, bsign: this.bsign, luff: this.luff, flap: this.flap, reef: this.reef,
       speed01: MathX.clamp(this.v / (Ship.BASE * 2), 0, 1),
+      rowK: this.rowK, rowDir: this.rowDir, rowPhase: this.rowPhase,
     };
   }
 }

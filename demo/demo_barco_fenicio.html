@@ -198,7 +198,7 @@ const ShipModel = (() => {
   // ojos de proa
   for (const s of [1, -1]) disc([49, s * (halfW(49) * 0.9 + 0.3), 4.8], [0.25, s, 0.1], 3.2, 1.5, CREAM, { bias: -0.6, dotR: 0.8, dotCol: '#1a0f06' });
   // remos (se cortan con el agua al dibujar)
-  for (let x = -36; x < 40; x += 12) for (const s of [1, -1]) { const w = halfW(x); OARS.push({ a: [x, s * w * 0.97, zg(x) - 2.2], b: [x - 9, s * (w + 25), -3.5] }); }
+  for (let x = -36; x < 40; x += 12) for (const s of [1, -1]) { const w = halfW(x); OARS.push({ s, a: [x, s * w * 0.97, zg(x) - 2.2], b: [x - 9, s * (w + 25), -3.5] }); }
   // dos timones
   for (const s of [1, -1]) {
     const a = [-48, s * (halfW(-48) + 0.8), zg(-48) + 3], b = [-63, s * (halfW(-48) + 5), -1];
@@ -290,16 +290,27 @@ const ShipModel = (() => {
     ctx.fillStyle = 'rgba(47,93,110,.55)';
     for (const u of under) { ctx.beginPath(); u.s.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); }
     // remos: parte seca en la escena, parte mojada en el agua, salpicadura
+    // ciclo de palada: la pala empuja dentro del agua (proa -> popa) y vuelve por el aire.
+    // Al virar, la banda exterior rema hacia delante y la interior cía (al revés).
+    const ph = st.rowPhase || 0, rk = st.rowK || 0;
+    const drive = ph < 0.5;
+    const sweepF = drive ? 1 - 4 * ph : -1 + 4 * (ph - 0.5);          // +1 adelante .. -1 atrás
+    const lift = drive ? 0 : Math.sin(Math.PI * (ph - 0.5) * 2) * 6;
     for (const o of OARS) {
-      const a = Tw(o.a), b0 = Tw(o.b);
+      const sideDir = -o.s * (st.rowDir || 1);                        // +1 rema, -1 cía
+      const sweep = sideDir * sweepF * rk;
+      const tip = [o.b[0] + 11 * sweep, o.b[1] - o.s * 3 * Math.abs(sweep), o.b[2] + lift * rk];
+      const a = Tw(o.a), b0 = Tw(tip);
+      if (b0[2] >= 0) { addLine(a, b0, '#4a2c12', 1.5, -0.2); continue; }   // pala fuera del agua
       const t = a[2] / (a[2] - b0[2]);
       const b = [0, 1, 2].map(k => a[k] + (b0[k] - a[k]) * t);
       addLine(a, b, '#4a2c12', 1.5, -0.2);
       const P0 = proj(b), P1 = proj(b0);
       ctx.strokeStyle = 'rgba(47,93,110,.6)'; ctx.lineWidth = 1.5 * zoom;
       ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); ctx.lineTo(P1[0], P1[1]); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 0.7 * zoom;
-      ctx.beginPath(); ctx.ellipse(P0[0], P0[1], 2.3 * zoom, 2.3 * SE * zoom, 0, 0, Math.PI * 2); ctx.stroke();
+      const splash = rk > 0.05 && drive ? 1 + 1.4 * rk * (1 - ph * 2) : 1;  // salpica al entrar
+      ctx.strokeStyle = `rgba(255,255,255,${0.5 + 0.35 * rk * (drive ? 1 - ph * 2 : 0)})`; ctx.lineWidth = 0.7 * zoom * splash;
+      ctx.beginPath(); ctx.ellipse(P0[0], P0[1], 2.3 * splash * zoom, 2.3 * splash * SE * zoom, 0, 0, Math.PI * 2); ctx.stroke();
     }
     // ola de proa, según la velocidad
     const v = st.speed01;
@@ -376,7 +387,7 @@ class Ship {
       x, y, h: 0, desired: 0, v: 0, sailUp: true,
       yard: 0, fill: 0, bsign: 1, luff: 0, flap: 0, reef: 1,
       heel: 0, rollOsc: 0, pitchOsc: 0, bobZ: 0, t: 0, factor: 1, rel: 0,
-      wind: { dir: 0, s: 0, vx: 0, vy: 0 }, sternTrail: 0, idle: 0, adrift: 0, dvx: 0, dvy: 0, groundSpeed: 0,
+      wind: { dir: 0, s: 0, vx: 0, vy: 0 }, sternTrail: 0, idle: 0, adrift: 0, dvx: 0, dvy: 0, groundSpeed: 0, rowK: 0, rowDir: 1, rowPhase: 0,
     });
   }
 
@@ -389,16 +400,23 @@ class Ship {
     this.wind = w;
 
     // sin nadie al timón el barco se deja llevar: va girando hasta tener el viento por la popa
+    // (solo con la vela izada: con la vela recogida el viento no lo orienta)
     this.idle += dt;
-    this.adrift = smoothstep(Ship.IDLE_TIME, Ship.IDLE_TIME + 3, this.idle);
+    this.adrift = this.sailUp ? smoothstep(Ship.IDLE_TIME, Ship.IDLE_TIME + 3, this.idle) : 0;
     if (this.adrift > 0) {
       const toWind = wrap(w.dir - this.desired);
       this.desired = wrap(this.desired + clamp(toWind, -1, 1) * 0.25 * this.adrift * dt);
     }
 
     // timón: gira hacia el rumbo deseado; gobierna mejor cuanto más rápido va
-    const turnRate = 0.3 + 0.8 * clamp(this.v / Ship.BASE, 0, 1);
+    // con la vela arriada se vira a remo: una banda rema hacia delante y la otra cía
     const dh = wrap(this.desired - this.h);
+    const furled = this.reef < 0.55;
+    const turning = Math.abs(dh) > 0.03;
+    this.rowK = approach(this.rowK, furled && turning ? 1 : 0, dt, 0.35);
+    if (turning) this.rowDir = Math.sign(dh);
+    this.rowPhase = (this.rowPhase + dt * 0.85) % 1;          // una palada cada ~1,2 s
+    const turnRate = furled ? 0.32 * this.rowK : 0.3 + 0.8 * clamp(this.v / Ship.BASE, 0, 1);
     this.h = wrap(this.h + clamp(dh, -turnRate * dt, turnRate * dt));
 
     // ángulo del viento respecto a la proa: 0 = de popa (a favor), ±π = de proa (en contra)
@@ -435,10 +453,10 @@ class Ship {
     const px = w.vx - along * fx, py = w.vy - along * fy;
     const leeway = (12 + 18 * this.adrift) * sailEff;   // deriva lateral con la vela izada
     // con la vela arriada el barco se queda quieto; solo con viento fuerte/temporal deriva muy despacio
-    const furled = Ship.FURLED_MAX_DRIFT * smoothstep(0.7, 1.0, w.s) * (1 - sailEff);
+    const furledDrift = Ship.FURLED_MAX_DRIFT * smoothstep(0.7, 1.0, w.s) * (1 - sailEff);
     const wl = Math.hypot(w.vx, w.vy) || 1;
-    this.dvx = approach(this.dvx, px * leeway + w.vx / wl * furled, dt, 2.5);
-    this.dvy = approach(this.dvy, py * leeway + w.vy / wl * furled, dt, 2.5);
+    this.dvx = approach(this.dvx, px * leeway + w.vx / wl * furledDrift, dt, 2.5);
+    this.dvy = approach(this.dvy, py * leeway + w.vy / wl * furledDrift, dt, 2.5);
     const gvx = fx * this.v + this.dvx, gvy = fy * this.v + this.dvy;
     this.x += gvx * dt;
     this.y += gvy * dt;
@@ -459,6 +477,7 @@ class Ship {
       h: this.h, heel: this.heel + this.rollOsc, pitch: this.pitchOsc, bob: this.bobZ,
       yard: this.yard, fill: this.fill, bsign: this.bsign, luff: this.luff, flap: this.flap, reef: this.reef,
       speed01: MathX.clamp(this.v / (Ship.BASE * 2), 0, 1),
+      rowK: this.rowK, rowDir: this.rowDir, rowPhase: this.rowPhase,
     };
   }
 }
@@ -629,8 +648,8 @@ class Sea {
 
 
 // ===== src/compass.js =====
-// Brújula del viento (arriba a la izquierda): la flecha indica hacia dónde sopla el viento donde
-// está el barco (su tamaño y color, la fuerza). Debajo, la velocidad en nudos.
+// Brújula (arriba a la izquierda): silueta de tu barco apuntando hacia su rumbo y flecha que indica
+// hacia dónde sopla el viento donde está el barco (su tamaño y color, la fuerza). Debajo, los nudos.
 class Compass {
   constructor(canvas) { this.cv = canvas; this.ctx = canvas.getContext('2d'); }
 
@@ -676,8 +695,20 @@ class Compass {
     ctx.lineTo(cx - ux * L0 - px * wid * 0.45, cy - uy * L0 - py * wid * 0.45);
     ctx.lineTo(cx + ux * (L0 - 14) - px * wid * 0.45, cy + uy * (L0 - 14) - py * wid * 0.45);
     ctx.lineTo(cx + ux * (L0 - 16) - px * (wid + 5), cy + uy * (L0 - 16) - py * (wid + 5));
+    ctx.closePath(); ctx.globalAlpha = 0.85; ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+    // tu barco: silueta en el centro que apunta hacia donde va la proa
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(-ship.h);
+    ctx.fillStyle = 'rgba(224,178,58,.95)'; ctx.strokeStyle = '#3e2410'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(20, 0);                                        // proa
+    ctx.quadraticCurveTo(10, -8, -6, -7.5); ctx.lineTo(-15, -5);
+    ctx.quadraticCurveTo(-19, 0, -15, 5); ctx.lineTo(-6, 7.5);
+    ctx.quadraticCurveTo(10, 8, 20, 0);
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#5a3518'; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(62,36,16,.7)'; ctx.lineWidth = 2;  // verga
+    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 9); ctx.stroke();
+    ctx.restore();
 
     // velocidad
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';

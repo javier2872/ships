@@ -64,7 +64,7 @@ const ShipModel = (() => {
   // ojos de proa
   for (const s of [1, -1]) disc([49, s * (halfW(49) * 0.9 + 0.3), 4.8], [0.25, s, 0.1], 3.2, 1.5, CREAM, { bias: -0.6, dotR: 0.8, dotCol: '#1a0f06' });
   // remos (se cortan con el agua al dibujar)
-  for (let x = -36; x < 40; x += 12) for (const s of [1, -1]) { const w = halfW(x); OARS.push({ a: [x, s * w * 0.97, zg(x) - 2.2], b: [x - 9, s * (w + 25), -3.5] }); }
+  for (let x = -36; x < 40; x += 12) for (const s of [1, -1]) { const w = halfW(x); OARS.push({ s, a: [x, s * w * 0.97, zg(x) - 2.2], b: [x - 9, s * (w + 25), -3.5] }); }
   // dos timones
   for (const s of [1, -1]) {
     const a = [-48, s * (halfW(-48) + 0.8), zg(-48) + 3], b = [-63, s * (halfW(-48) + 5), -1];
@@ -156,16 +156,27 @@ const ShipModel = (() => {
     ctx.fillStyle = 'rgba(47,93,110,.55)';
     for (const u of under) { ctx.beginPath(); u.s.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); }
     // remos: parte seca en la escena, parte mojada en el agua, salpicadura
+    // ciclo de palada: la pala empuja dentro del agua (proa -> popa) y vuelve por el aire.
+    // Al virar, la banda exterior rema hacia delante y la interior cía (al revés).
+    const ph = st.rowPhase || 0, rk = st.rowK || 0;
+    const drive = ph < 0.5;
+    const sweepF = drive ? 1 - 4 * ph : -1 + 4 * (ph - 0.5);          // +1 adelante .. -1 atrás
+    const lift = drive ? 0 : Math.sin(Math.PI * (ph - 0.5) * 2) * 6;
     for (const o of OARS) {
-      const a = Tw(o.a), b0 = Tw(o.b);
+      const sideDir = -o.s * (st.rowDir || 1);                        // +1 rema, -1 cía
+      const sweep = sideDir * sweepF * rk;
+      const tip = [o.b[0] + 11 * sweep, o.b[1] - o.s * 3 * Math.abs(sweep), o.b[2] + lift * rk];
+      const a = Tw(o.a), b0 = Tw(tip);
+      if (b0[2] >= 0) { addLine(a, b0, '#4a2c12', 1.5, -0.2); continue; }   // pala fuera del agua
       const t = a[2] / (a[2] - b0[2]);
       const b = [0, 1, 2].map(k => a[k] + (b0[k] - a[k]) * t);
       addLine(a, b, '#4a2c12', 1.5, -0.2);
       const P0 = proj(b), P1 = proj(b0);
       ctx.strokeStyle = 'rgba(47,93,110,.6)'; ctx.lineWidth = 1.5 * zoom;
       ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); ctx.lineTo(P1[0], P1[1]); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 0.7 * zoom;
-      ctx.beginPath(); ctx.ellipse(P0[0], P0[1], 2.3 * zoom, 2.3 * SE * zoom, 0, 0, Math.PI * 2); ctx.stroke();
+      const splash = rk > 0.05 && drive ? 1 + 1.4 * rk * (1 - ph * 2) : 1;  // salpica al entrar
+      ctx.strokeStyle = `rgba(255,255,255,${0.5 + 0.35 * rk * (drive ? 1 - ph * 2 : 0)})`; ctx.lineWidth = 0.7 * zoom * splash;
+      ctx.beginPath(); ctx.ellipse(P0[0], P0[1], 2.3 * splash * zoom, 2.3 * splash * SE * zoom, 0, 0, Math.PI * 2); ctx.stroke();
     }
     // ola de proa, según la velocidad
     const v = st.speed01;

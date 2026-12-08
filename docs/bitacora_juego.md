@@ -39,7 +39,7 @@ Al empezar se elige uno de tres caminos:
 ### 4.1 Timón
 - El jugador marca el **rumbo** con el joystick (o con las flechas o WASD). El barco gira poco a poco hacia ese rumbo y lo mantiene al soltar.
 - El barco gira mejor cuanto más rápido va.
-- **Sin nadie al timón**: si no se toca el control durante 3 segundos, el barco se deja llevar por el viento. Va girando hasta tener el viento por la popa y la deriva aumenta. Al volver a usar el joystick, manda el jugador.
+- **Sin nadie al timón**: si no se toca el control durante 3 segundos y la vela está izada, el barco se deja llevar por el viento. Va girando hasta tener el viento por la popa y la deriva aumenta. Al volver a usar el joystick, manda el jugador. Con la vela arriada no gira solo.
 
 ### 4.2 Velocidad según el viento
 - La velocidad depende del ángulo entre el viento y la proa:
@@ -57,7 +57,13 @@ Al empezar se elige uno de tres caminos:
   - **flamea** (ondea sin llenarse) con el viento en contra.
 - **Con la vela arriada**, el barco **se queda quieto**. Solo con viento fuerte o temporal deriva muy despacio en la dirección del viento, hasta **0,1 nudos** como máximo.
 
-### 4.4 Comportamiento del barco en el mar
+### 4.4 Remos ✅
+- Con la vela arriada el barco **vira a remo**, en el sitio y sin avanzar.
+- Al girar, los remeros se ponen a remar: la banda exterior del giro **rema** hacia delante y la interior **cía** (rema hacia atrás), como se hacía para virar.
+- Cada remo hace su palada completa: entra en el agua, empuja, sale y vuelve por el aire. Las palas **salpican** al entrar.
+- Al terminar el giro, los remos vuelven a quedarse quietos.
+
+### 4.5 Comportamiento del barco en el mar
 - **Escora** (se inclina) con el viento de través.
 - **Cabecea** con el viento de proa.
 - **Sube y baja** con el oleaje, más cuanto más fuerte es el viento.
@@ -83,7 +89,7 @@ Al empezar se elige uno de tres caminos:
 
 | Zona de la pantalla | Elemento |
 |---|---|
-| Arriba izquierda | **Brújula**: la flecha indica hacia dónde sopla el viento donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
+| Arriba izquierda | **Brújula**: silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
 | Arriba derecha | **Minimapa** con el viento de todo el mar, las islas, el barco y la zona que estás viendo. Al tocarlo, la cámara va allí |
 | Derecha, bajo el minimapa | **Centrar** la cámara en el barco y **zoom** (− / +) |
 | Abajo izquierda | **Joystick** para el rumbo |
@@ -108,7 +114,6 @@ Al empezar se elige uno de tres caminos:
 
 ## 10. Planificado 📋
 
-- Remos animados al maniobrar con la vela arriada.
 - Barcos de otras facciones (trirreme griega, barco egipcio, pirata).
 - Mapa real del Mediterráneo con las ciudades comerciales de cada civilización.
 - Elección de rol (mercante, pirata o soldado) y su jugabilidad: comercio, abordajes, escoltas y combate.
@@ -122,3 +127,4 @@ Al empezar se elige uno de tres caminos:
 | 2026-12-08 | Viento por zonas, brújula, velocidad ×0..×2 con inercia, vela dinámica, olas y balanceo según el viento, mar con islas, cámara libre, zoom y minimapa |
 | 2026-12-08 | Viento estable en el tiempo y ligado a zonas, barco a la deriva sin timón, brújula simplificada, nueva distribución de la interfaz |
 | 2026-12-08 | Con la vela arriada el barco se queda quieto (solo deriva hasta 0,1 nudos con temporal); la brújula muestra la velocidad real |
+| 2026-12-08 | Remos animados: con la vela arriada se vira a remo (una banda rema y la otra cía); la brújula muestra tu barco |

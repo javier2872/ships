@@ -1,5 +1,5 @@
-// Brújula del viento (arriba a la izquierda): la flecha indica hacia dónde sopla el viento donde
-// está el barco (su tamaño y color, la fuerza). Debajo, la velocidad en nudos.
+// Brújula (arriba a la izquierda): silueta de tu barco apuntando hacia su rumbo y flecha que indica
+// hacia dónde sopla el viento donde está el barco (su tamaño y color, la fuerza). Debajo, los nudos.
 class Compass {
   constructor(canvas) { this.cv = canvas; this.ctx = canvas.getContext('2d'); }
 
@@ -45,8 +45,20 @@ class Compass {
     ctx.lineTo(cx - ux * L0 - px * wid * 0.45, cy - uy * L0 - py * wid * 0.45);
     ctx.lineTo(cx + ux * (L0 - 14) - px * wid * 0.45, cy + uy * (L0 - 14) - py * wid * 0.45);
     ctx.lineTo(cx + ux * (L0 - 16) - px * (wid + 5), cy + uy * (L0 - 16) - py * (wid + 5));
+    ctx.closePath(); ctx.globalAlpha = 0.85; ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+    // tu barco: silueta en el centro que apunta hacia donde va la proa
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(-ship.h);
+    ctx.fillStyle = 'rgba(224,178,58,.95)'; ctx.strokeStyle = '#3e2410'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(20, 0);                                        // proa
+    ctx.quadraticCurveTo(10, -8, -6, -7.5); ctx.lineTo(-15, -5);
+    ctx.quadraticCurveTo(-19, 0, -15, 5); ctx.lineTo(-6, 7.5);
+    ctx.quadraticCurveTo(10, 8, 20, 0);
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#5a3518'; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(62,36,16,.7)'; ctx.lineWidth = 2;  // verga
+    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 9); ctx.stroke();
+    ctx.restore();
 
     // velocidad
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
