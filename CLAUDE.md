@@ -6,6 +6,10 @@
 - Estilo visual: cámara alta oblicua tipo *Patrician* (no cenital), barcos con muchas direcciones de giro.
 - Todo debe pensarse para móvil: controles táctiles, botones grandes, orientación horizontal y buen rendimiento.
 
+## Documentación
+- `docs/bitacora_juego.md`: bitácora del juego con todas sus características (qué hay hecho y qué está planificado). Mantenerla al día con cada cambio.
+- Este fichero (`CLAUDE.md`): decisiones técnicas e historial.
+
 ## Normas de trabajo
 - Antes de aplicar cambios en los ficheros del proyecto, explicar los cambios y esperar la aprobación de Javier.
 - Cada commit lleva una descripción de lo que se ha hecho; actualizar esta bitácora cuando los cambios lo requieran.
@@ -15,7 +19,7 @@
 - La parte sumergida del casco y los remos se pintan en una capa inferior tintada de agua, con espuma en la línea de flotación, para que el barco parezca dentro del mar.
 - Todos los sprites comparten el viewBox `-100 -125 200 200`: el punto (0,0) es el centro del barco en la línea de agua (50 % en x y 62,5 % en y del sprite).
 - **Viento** (`src/wind.js`): depende sobre todo de la ZONA del mar: un campo fbm fijo en el mundo (zonas de ~3200 u) marca la fuerza y desvía la dirección ±70°, así que al alejarse de la posición inicial el viento cambia poco a poco. Con el tiempo solo cambia muy despacio: la dirección general rola máx. ~1°/s y la fuerza general (0,35..1) en ciclos de varios minutos. Encima hay rachas pequeñas (~1300 u, ±10°) que viajan despacio con el viento. Fuerza local = `base × (0,12 + 1,05 × zona) × (0,8 + 0,5 × racha)`. La dirección del viento se guarda como HACIA dónde sopla; la brújula muestra el nombre de DÓNDE viene.
-- **Velocidad**: `v_objetivo = BASE × max(MIN_FACTOR, 1 + fuerza × cos(ángulo viento-proa))`. Fuerza 1 a favor = ×2; fuerza 1 en contra = ×0 (se para, `MIN_FACTOR = 0`; subirlo a ~0,25 simularía remar). La velocidad se acerca al objetivo con inercia (τ = 4 s acelerando, 2,5 s frenando). Hay deriva lateral por el viento de través; con la vela arriada el viento arrastra el barco.
+- **Velocidad**: `v_objetivo = BASE × max(MIN_FACTOR, 1 + fuerza × cos(ángulo viento-proa))`. Fuerza 1 a favor = ×2; fuerza 1 en contra = ×0 (se para, `MIN_FACTOR = 0`; subirlo a ~0,25 simularía remar). La velocidad se acerca al objetivo con inercia (τ = 4 s acelerando, 2,5 s frenando). Hay deriva lateral por el viento de través (solo con la vela izada). Con la vela arriada el barco se queda quieto; solo con fuerza > 0,7 deriva en la dirección del viento hasta `Ship.FURLED_MAX_DRIFT` = 1,1 u/s (≈ 0,1 nudos con fuerza 1). La deriva se suaviza (τ = 2,5 s). La brújula muestra `groundSpeed`, la velocidad real sobre el agua (avance + deriva); 1 nudo = 11 u/s.
 - **Sin timón (opción A)**: si el jugador no toca el joystick/teclado durante `Ship.IDLE_TIME` (3 s), el barco se deja llevar: va girando hasta tener el viento por la popa (máx. ~14°/s) y la deriva aumenta. Al volver a usar el timón, manda el jugador.
 - **Vela**: la verga busca quedar perpendicular al viento, limitada a ±60°. Hinchado = fuerza × |cos(viento − verga)|; con viento de proa la vela flamea en lugar de hincharse. Todo cambia de forma suave.
 - **Barco en tiempo real**: `src/ship3d.js` porta el modelo de `ship3d.py` a JS y lo dibuja en canvas cada fotograma (≈500 primitivas ordenadas por profundidad) con rumbo continuo, escora (viento de través), cabeceo (viento de proa) y subida/bajada por el oleaje. Los SVG de `assets/` siguen generándose con Python.
@@ -28,8 +32,10 @@
 - **2026-12-08** – Barco fenicio en 16 direcciones con cámara estilo Patrician, efecto de casco dentro del agua, demo con joystick táctil y generador `ship3d.py`.
 - **2026-12-08** – Viento aleatorio por zonas, brújula, velocidad ×0..×2 con inercia, deriva, vela que se orienta/hincha/flamea y se puede arriar, olas y balanceo según el viento, barco dibujado en tiempo real, mar grande con islas, cámara libre, zoom y minimapa. Código separado en módulos `src/`.
 - **2026-12-08** – Viento más estable en el tiempo y ligado a zonas del mar (cambia al alejarse), el barco se deja llevar por el viento si no se usa el timón, brújula simplificada (flecha + nudos), minimapa arriba a la derecha y botón de vela abajo. Sin olas sobre las islas.
+- **2026-12-08** – Con la vela arriada el barco se queda quieto (deriva máx. 0,1 nudos solo con viento fuerte/temporal) y la brújula muestra la velocidad real. Nueva bitácora del juego en `docs/bitacora_juego.md`.
 
 ## Próximos pasos
+- Remos animados al girar con la vela arriada (pendiente de aprobar).
 - Decidir si con viento en contra se puede avanzar a remo (`Ship.MIN_FACTOR`).
 - Barcos de otras facciones (trirreme griega, barco egipcio, pirata).
 - Mapa del Mediterráneo con las ciudades comerciales.

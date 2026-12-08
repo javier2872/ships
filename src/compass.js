@@ -51,6 +51,6 @@ class Compass {
     // velocidad
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 17px Georgia';
-    ctx.fillText((ship.v / 11).toFixed(1) + ' nudos', cx, 150);
+    ctx.fillText((ship.groundSpeed / 11).toFixed(1) + ' nudos', cx, 150);
   }
 }

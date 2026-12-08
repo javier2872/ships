@@ -7,11 +7,13 @@ El jugador elige entre tres caminos:
 - **Pirata**: asalta mercantes y ataca ciudades.
 - **Soldado**: defiende mercantes y ciudades, y destruye piratas.
 
+Todas las características del juego están descritas en la **[bitácora del juego](docs/bitacora_juego.md)**.
+
 ## Estado actual
 
 - Barco fenicio en vectorial (SVG) con cámara alta oblicua estilo *Patrician*, 16 direcciones (cada 22,5°).
 - **Viento**: cambia muy despacio con el tiempo y depende de la zona del mar, así que al alejarte cambia poco a poco; con rachas pequeñas encima.
-- **Navegación**: la velocidad va de ×0 (viento máximo en contra) a ×2 (viento máximo a favor), con aceleración gradual y deriva lateral.
+- **Navegación**: la velocidad va de ×0 (viento máximo en contra) a ×2 (viento máximo a favor), con aceleración gradual y deriva lateral. Con la vela arriada el barco se queda quieto (solo deriva hasta 0,1 nudos con temporal).
 - **Vela dinámica**: la verga se orienta al viento, la vela se hincha, cuelga en calma o flamea en contra; se puede arriar.
 - **Mar vivo**: olas y borreguitos que siguen al viento local, escora, cabeceo y estela según el viento y la velocidad.
 - **Brújula** arriba a la izquierda (flecha del viento y nudos), minimapa arriba a la derecha con el viento de todo el mar, islas, cámara que sigue al barco, arrastre para mirar y zoom con dos dedos.

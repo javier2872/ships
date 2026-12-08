@@ -368,14 +368,15 @@ const ShipModel = (() => {
 class Ship {
   static BASE = 55;        // velocidad con viento de través o en calma (unidades/s)
   static MIN_FACTOR = 0;   // con viento máximo en contra el barco se para (0 = parado, 0.25 = avanza a remo)
-  static IDLE_TIME = 3;    // segundos sin tocar el timón antes de dejarse llevar por el viento
+  static IDLE_TIME = 3;
+  static FURLED_MAX_DRIFT = 1.1;   // deriva máxima con la vela arriada y temporal (≈ 0,1 nudos)    // segundos sin tocar el timón antes de dejarse llevar por el viento
 
   constructor(x, y) {
     Object.assign(this, {
       x, y, h: 0, desired: 0, v: 0, sailUp: true,
       yard: 0, fill: 0, bsign: 1, luff: 0, flap: 0, reef: 1,
       heel: 0, rollOsc: 0, pitchOsc: 0, bobZ: 0, t: 0, factor: 1, rel: 0,
-      wind: { dir: 0, s: 0, vx: 0, vy: 0 }, sternTrail: 0, idle: 0, adrift: 0,
+      wind: { dir: 0, s: 0, vx: 0, vy: 0 }, sternTrail: 0, idle: 0, adrift: 0, dvx: 0, dvy: 0, groundSpeed: 0,
     });
   }
 
@@ -428,13 +429,20 @@ class Ship {
     const target = Ship.BASE * this.factor * sailEff;
     this.v = approach(this.v, target, dt, target > this.v ? 4.0 : 2.5);
 
-    // avance + deriva lateral por el viento (con la vela arriada el viento lo arrastra)
+    // avance + deriva por el viento
     const [fx, fy] = this.fwd;
     const along = w.vx * fx + w.vy * fy;
     const px = w.vx - along * fx, py = w.vy - along * fy;
-    const leeway = 12 + 18 * this.adrift;          // a la deriva, el viento lo empuja más
-    this.x += (fx * this.v + px * leeway * sailEff + w.vx * 10 * (1 - sailEff)) * dt;
-    this.y += (fy * this.v + py * leeway * sailEff + w.vy * 10 * (1 - sailEff)) * dt;
+    const leeway = (12 + 18 * this.adrift) * sailEff;   // deriva lateral con la vela izada
+    // con la vela arriada el barco se queda quieto; solo con viento fuerte/temporal deriva muy despacio
+    const furled = Ship.FURLED_MAX_DRIFT * smoothstep(0.7, 1.0, w.s) * (1 - sailEff);
+    const wl = Math.hypot(w.vx, w.vy) || 1;
+    this.dvx = approach(this.dvx, px * leeway + w.vx / wl * furled, dt, 2.5);
+    this.dvy = approach(this.dvy, py * leeway + w.vy / wl * furled, dt, 2.5);
+    const gvx = fx * this.v + this.dvx, gvy = fy * this.v + this.dvy;
+    this.x += gvx * dt;
+    this.y += gvy * dt;
+    this.groundSpeed = Math.hypot(gvx, gvy);            // velocidad real (la que muestra la brújula)
 
     // movimiento del barco: escora con viento de través, cabeceo con viento de proa, oleaje
     this.heel = approach(this.heel, -Math.sin(rel) * 0.22 * this.fill, dt, 1.5);
@@ -674,7 +682,7 @@ class Compass {
     // velocidad
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 17px Georgia';
-    ctx.fillText((ship.v / 11).toFixed(1) + ' nudos', cx, 150);
+    ctx.fillText((ship.groundSpeed / 11).toFixed(1) + ' nudos', cx, 150);
   }
 }
 
