@@ -1,9 +1,9 @@
-// Demo: mar grande con islas, cámara que sigue al barco (o libre arrastrando), zoom,
-// joystick, brújula de viento y minimapa.
+// Demo: costa de Fenicia (mapa real) con sus ciudades, cámara que sigue al barco (o libre
+// arrastrando), zoom, joystick, brújula de viento, aviso de puerto y minimapa.
 (() => {
   const { clamp } = MathX;
   const SE = ShipModel.SE;
-  const WORLD = { w: 9000, h: 6000 };
+  const WORLD = { w: MAP.w, h: MAP.h };
   const cv = document.getElementById('c'), ctx = cv.getContext('2d');
   let DPR = 1, VW = 0, VH = 0;
   function resize() {
@@ -13,9 +13,10 @@
   addEventListener('resize', resize); resize();
 
   const wind = new Wind();
-  const ship = new Ship(WORLD.w / 2, WORLD.h / 2);
-  ship.h = ship.desired = MathX.wrap(wind.dir + Math.PI / 2);   // empieza con el viento de través
-  const sea = new Sea(WORLD, wind);
+  const land = new Land(MAP);
+  const ship = new Ship(MAP.start.x, MAP.start.y);               // sale del puerto de Tiro
+  ship.h = ship.desired = MAP.start.heading;
+  const sea = new Sea(WORLD, wind, land);
   const compass = new Compass(document.getElementById('compass'));
   const cam = { x: ship.x, y: ship.y, z: clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6) };
   let freeCam = false, lastPan = -1e9, now = 0;
@@ -73,17 +74,21 @@
 
   // ---- minimapa: viento en todo el mar, islas, barco y lo que ves
   const mm = document.getElementById('minimap'), mctx = mm.getContext('2d');
-  const MW = 180, MH = 120, field = document.createElement('canvas'); field.width = 45; field.height = 30;
+  const MH = 150, MW = Math.round(MH * WORLD.w / WORLD.h), FW = 30, FH = Math.round(30 * WORLD.h / WORLD.w);
+  const field = document.createElement('canvas'); field.width = FW; field.height = FH;
   const fctx = field.getContext('2d');
   mm.width = MW * 2; mm.height = MH * 2; mm.style.width = MW + 'px'; mm.style.height = MH + 'px';
+  const landMini = document.createElement('canvas'); landMini.width = MW * 2; landMini.height = MH * 2;
+  { const g = landMini.getContext('2d'); g.scale(2, 2); land.drawMini(g, MW, MH); }
+  document.documentElement.style.setProperty('--mmh', MH + 'px');
   let mmTimer = 0;
   function drawMinimap(dt) {
     mmTimer -= dt;
     if (mmTimer <= 0) {
       mmTimer = 0.4;
-      const img = fctx.createImageData(45, 30), d = img.data;
-      for (let j = 0; j < 30; j++) for (let i = 0; i < 45; i++) {
-        const s = wind.sample((i + 0.5) / 45 * WORLD.w, (j + 0.5) / 30 * WORLD.h).s, o = (j * 45 + i) * 4;
+      const img = fctx.createImageData(FW, FH), d = img.data;
+      for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) {
+        const s = wind.sample((i + 0.5) / FW * WORLD.w, (j + 0.5) / FH * WORLD.h).s, o = (j * FW + i) * 4;
         d[o] = 60 - 45 * s; d[o + 1] = 150 - 95 * s; d[o + 2] = 190 - 90 * s; d[o + 3] = 255;
       }
       fctx.putImageData(img, 0, 0);
@@ -91,12 +96,12 @@
     mctx.setTransform(2, 0, 0, 2, 0, 0);
     mctx.imageSmoothingEnabled = true; mctx.drawImage(field, 0, 0, MW, MH);
     const kx = MW / WORLD.w, ky = MH / WORLD.h;
-    mctx.fillStyle = '#d8c48c';
-    for (const o of sea.islands) { mctx.beginPath(); mctx.arc(o.x * kx, o.y * ky, Math.max(1.5, o.r * kx), 0, Math.PI * 2); mctx.fill(); }
+    mctx.drawImage(landMini, 0, 0, MW, MH);
     // flechas de viento
     mctx.strokeStyle = 'rgba(255,255,255,.55)'; mctx.lineWidth = 1;
-    for (let j = 1; j < 4; j++) for (let i = 1; i < 6; i++) {
-      const x = i / 6 * WORLD.w, y = j / 4 * WORLD.h, w = wind.sample(x, y), l = 4 + 9 * w.s;
+    for (let j = 1; j < 6; j++) for (let i = 1; i < 4; i++) {
+      const x = i / 4 * WORLD.w * 0.75, y = j / 6 * WORLD.h, w = wind.sample(x, y), l = 4 + 9 * w.s;
+      if (land.onLand(x, y)) continue;
       const ux = Math.cos(w.dir), uy = -Math.sin(w.dir), X = x * kx, Y = y * ky;
       mctx.beginPath(); mctx.moveTo(X - ux * l, Y - uy * l); mctx.lineTo(X + ux * l, Y + uy * l);
       mctx.lineTo(X + ux * l - ux * 3 - uy * 2, Y + uy * l - uy * 3 + ux * 2); mctx.stroke();
@@ -114,6 +119,19 @@
     freeCam = true; lastPan = now;
   });
 
+  // ---- aviso al entrar en un puerto
+  const toast = document.getElementById('toast');
+  let portShown = null;
+  function showPort(c) {
+    if (c === portShown) return;
+    portShown = c;
+    if (c) {
+      toast.querySelector('b').textContent = '⚓ Puerto de ' + c.name;
+      toast.querySelector('span').textContent = c.desc;
+      toast.classList.add('on');
+    } else toast.classList.remove('on');
+  }
+
   // ---- bucle principal
   let last = performance.now();
   function frame(t) {
@@ -124,8 +142,9 @@
     if (joy) ship.idle = 0;
 
     wind.update(dt);
+    const px = ship.x, py = ship.y;
     ship.update(dt, wind);
-    sea.collide(ship);
+    land.collide(ship, px, py);
     sea.update(dt, cam, VW, VH, ship);
 
     // cámara: sigue al barco (mirando un poco por delante) salvo que la estés moviendo tú
@@ -139,8 +158,11 @@
 
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     sea.draw(ctx, cam, VW, VH, t);
+    land.draw(ctx, cam, VW, VH, t);
     const sx = (ship.x - cam.x) * cam.z + VW / 2, sy = (ship.y - cam.y) * SE * cam.z + VH / 2;
     ShipModel.render(ctx, sx, sy, cam.z, ship.renderState());
+    land.drawLabels(ctx, cam, VW, VH);
+    showPort(land.portNear(ship.x, ship.y));
     compass.draw(ship);
     drawMinimap(dt);
     document.getElementById('centerWrap').style.opacity = freeCam ? 1 : 0.55;
@@ -149,5 +171,5 @@
   requestAnimationFrame(frame);
 
   // acceso para pruebas
-  window.__demo = { wind, ship, cam, sea };
+  window.__demo = { wind, ship, cam, sea, land };
 })();

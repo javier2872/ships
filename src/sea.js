@@ -1,42 +1,14 @@
 // El mar: color con zonas de racha, olas y borreguitos que siguen al viento local,
-// líneas de viento, islas y estela del barco.
+// líneas de viento y estela del barco. La tierra y las ciudades están en land.js.
 class Sea {
-  constructor(world, wind, seed = 7) {
-    this.world = world; this.wind = wind;
+  constructor(world, wind, land) {
+    this.world = world; this.wind = wind; this.land = land;
     this.waves = []; this.streaks = []; this.trail = [];
     this.gust = document.createElement('canvas');
     this.gctx = this.gust.getContext('2d');
-    this.islands = this.makeIslands(seed);
   }
 
-  makeIslands(seed) {
-    const r = Noise.rng(seed), out = [];
-    const cx = this.world.w / 2, cy = this.world.h / 2;
-    while (out.length < 16) {
-      const x = 300 + r() * (this.world.w - 600), y = 300 + r() * (this.world.h - 600), rad = 110 + r() * 300;
-      if (Math.hypot(x - cx, y - cy) < 700 + rad) continue;
-      if (out.some(o => Math.hypot(o.x - x, o.y - y) < o.r + rad + 250)) continue;
-      const pts = [], s = (r() * 1e6) | 0;
-      for (let k = 0; k < 32; k++) {
-        const a = 2 * Math.PI * k / 32;
-        const m = 0.72 + 0.55 * Noise.fbm(Math.cos(a) * 1.3 + 5, Math.sin(a) * 1.3 + 5, s);
-        pts.push([Math.cos(a) * m, Math.sin(a) * m]);
-      }
-      out.push({ x, y, r: rad, pts });
-    }
-    return out;
-  }
-
-  onLand(x, y) { return this.islands.some(o => Math.hypot(x - o.x, y - o.y) < o.r * 1.1); }
-
-  collide(ship) {
-    for (const o of this.islands) {
-      const dx = ship.x - o.x, dy = ship.y - o.y, d = Math.hypot(dx, dy), lim = o.r * 1.05 + 25;
-      if (d < lim) { ship.x = o.x + dx / d * lim; ship.y = o.y + dy / d * lim; ship.v *= 0.9; }
-    }
-    ship.x = MathX.clamp(ship.x, 80, this.world.w - 80);
-    ship.y = MathX.clamp(ship.y, 80, this.world.h - 80);
-  }
+  onLand(x, y) { return this.land ? this.land.onLand(x, y) : false; }
 
   update(dt, cam, VW, VH, ship) {
     const z = cam.z, SE = ShipModel.SE;
@@ -62,7 +34,7 @@ class Sea {
       const w = this.wind.sample(p.x, p.y); p.w = w;
       const sp = 90 + 260 * w.s;
       p.x += Math.cos(w.dir) * sp * dt; p.y -= Math.sin(w.dir) * sp * dt;
-      if (p.age > p.life * 0.6 || !inView(p)) spawn(p);
+      if (p.age > p.life * 0.6 || !inView(p) || this.onLand(p.x, p.y)) spawn(p);
     }
     // estela: puntos desde la popa
     const [fx, fy] = ship.fwd;
@@ -95,19 +67,6 @@ class Sea {
     this.gctx.putImageData(img, 0, 0);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.gust, 0, 0, gw, gh, 0, 0, gw * CELL, gh * CELL);
-
-    // islas
-    for (const o of this.islands) {
-      const c = toS(o.x, o.y);
-      if (c[0] < -o.r * z * 1.6 || c[0] > VW + o.r * z * 1.6 || c[1] < -o.r * z * 1.6 || c[1] > VH + o.r * z * 1.6) continue;
-      const shape = (m, dy = 0) => { ctx.beginPath(); o.pts.forEach((p, k) => { const q = toS(o.x + p[0] * o.r * m, o.y + p[1] * o.r * m); k ? ctx.lineTo(q[0], q[1] + dy) : ctx.moveTo(q[0], q[1] + dy); }); ctx.closePath(); };
-      shape(1.35); ctx.fillStyle = 'rgba(120,215,215,.35)'; ctx.fill();
-      shape(1.12); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
-      shape(1.06); ctx.fillStyle = '#e3cf98'; ctx.fill();
-      shape(0.9, -4 * z); ctx.fillStyle = '#6f9a4a'; ctx.fill();
-      shape(0.55, -9 * z); ctx.fillStyle = '#5b8540'; ctx.fill();
-      shape(0.28, -13 * z); ctx.fillStyle = '#8a8f63'; ctx.fill();
-    }
 
     // líneas de viento
     ctx.lineCap = 'round';

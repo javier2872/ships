@@ -9,16 +9,20 @@ El jugador elige entre tres caminos:
 
 Todas las características del juego están descritas en la **[bitácora del juego](docs/bitacora_juego.md)**.
 
+![Mapa de la costa de Fenicia](docs/mapa_fenicia.svg)
+
 ## Estado actual
+
+- **Mapa real de la costa de Fenicia** (c. 800-600 a.C.): Tiro como isla y las ciudades de Sarepta, Aczib, Sidón, Aco y Berito, con puertos, aviso al llegar y costa con colisión.
 
 - Barco fenicio en vectorial (SVG) con cámara alta oblicua estilo *Patrician*, 16 direcciones (cada 22,5°).
 - **Viento**: cambia muy despacio con el tiempo y depende de la zona del mar, así que al alejarte cambia poco a poco; con rachas pequeñas encima.
 - **Navegación**: la velocidad va de ×0 (viento máximo en contra) a ×2 (viento máximo a favor), con aceleración gradual y deriva lateral. Con la vela arriada el barco se queda quieto (solo deriva hasta 0,1 nudos con temporal) y vira a remo, con los remos animados.
 - **Vela dinámica**: la verga se orienta al viento, la vela se hincha, cuelga en calma o flamea en contra; se puede arriar.
 - **Mar vivo**: olas y borreguitos que siguen al viento local, escora, cabeceo y estela según el viento y la velocidad.
-- **Brújula** arriba a la izquierda (tu barco, flecha del viento y nudos), minimapa arriba a la derecha con el viento de todo el mar, islas, cámara que sigue al barco, arrastre para mirar y zoom con dos dedos.
+- **Brújula** arriba a la izquierda (tu barco, flecha del viento y nudos), minimapa arriba a la derecha con la costa, las ciudades y el viento, cámara que sigue al barco, arrastre para mirar y zoom con dos dedos.
 
-![Demo con viento](docs/demo_viento.png)
+![Puerto de Tiro](docs/demo_tiro.png)
 
 ![Las 16 direcciones del barco fenicio](docs/preview_16_direcciones.png)
 
@@ -39,15 +43,19 @@ Es un APK de pruebas (*debug*). Para publicar en Google Play habrá que firmarlo
 ## Estructura
 
 ```
-src/noise.js            ruido suave con semilla (viento, islas)
+src/noise.js            ruido suave con semilla (viento, relieve, ciudades)
+src/map_fenicia.js      datos del mapa (generado por tools/build_map.py)
+src/land.js             tierra, relieve, colisión con la costa, ciudades, puertos y nombres
 src/wind.js             campo de viento: dirección/fuerza general + rachas por zonas
 src/ship3d.js           barco 3D dibujado en tiempo real (rumbo continuo, escora, vela dinámica)
 src/ship.js             física del barco: timón, velocidad según viento, inercia, deriva, balanceo
-src/sea.js              mar: zonas de racha, olas, borreguitos, líneas de viento, islas, estela
+src/sea.js              mar: zonas de racha, olas, borreguitos, líneas de viento, estela
 src/compass.js          brújula del viento
 src/main.js             cámara, controles táctiles/teclado, minimapa, bucle
 assets/ships/fenicio/   16 sprites SVG del barco fenicio (NN_AAAA = índice y ángulo x10; 0° = derecha, 90° = arriba)
 tools/ship3d.py         generador de los sprites SVG
+tools/build_map.py      generador del mapa (datos del juego + docs/mapa_fenicia.svg)
+data/costa_fenicia_ne10m.json  costa real (Natural Earth 10m, dominio público)
 tools/demo_template.html, tools/build_demo.py   plantilla y montaje de la demo
 demo/demo_barco_fenicio.html  demo autocontenida (abrir en el navegador o en el móvil)
 docs/                   bitácora del juego e imágenes de vista previa
@@ -67,6 +75,7 @@ mobile/debug.keystore   clave de firma de pruebas fija (permite actualizar el AP
 
 ```bash
 python3 tools/ship3d.py     # sprites SVG
+python3 tools/build_map.py  # mapa
 python3 tools/build_demo.py # demo a partir de src/
 ```
 

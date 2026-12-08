@@ -236,5 +236,5 @@ const ShipModel = (() => {
     ctx.restore();
   }
 
-  return { render, SE, L };
+  return { render, SE, CE, L };
 })();

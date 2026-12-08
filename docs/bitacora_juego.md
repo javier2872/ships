@@ -14,7 +14,7 @@ Leyenda: ✅ hecho · 🛠️ en desarrollo · 📋 planificado
 | **Género** | Navegación, comercio y combate naval en 2D |
 | **Plataforma** | Móvil (Android / iOS), en horizontal y con controles táctiles |
 | **Época** | Expansión y descubrimiento del Mediterráneo antiguo |
-| **Escenario** | Mapa del Mediterráneo con las grandes ciudades comerciales de fenicios, griegos, egipcios y otras civilizaciones de la época |
+| **Escenario** | Por ahora, la costa de Fenicia alrededor de Tiro; más adelante, el Mediterráneo oriental con las ciudades de fenicios, griegos, egipcios y otras civilizaciones de la época |
 | **Estilo visual** | Cámara alta e inclinada (tipo *Patrician*), no cenital. Barcos que giran en cualquier dirección y mar vivo |
 
 ## 2. Roles del jugador 📋
@@ -34,14 +34,37 @@ Al empezar se elige uno de tres caminos:
 | Egipcios | Barco egipcio | 📋 |
 | Piratas | Barco pirata | 📋 |
 
-## 4. Navegación ✅
+## 4. El mapa ✅
 
-### 4.1 Timón
+![Mapa de la costa de Fenicia](mapa_fenicia.svg)
+
+- **Costa de Fenicia hacia el 800-600 a.C.**, con la costa real, de Berito (la actual Beirut) a Aco. Unos 112 × 133 km, con mar abierto al oeste.
+- **Tiro es una isla**, como en esa época (quedó unida a tierra después de que Alejandro Magno construyera un dique en el 332 a.C.), rodeada de murallas. Enfrente, en tierra firme, está **Ushu**.
+- Las ciudades se ven **más grandes de lo real** (unas 4 veces) para que tengan buen tamaño junto al barco; la costa sí es real.
+- **No se puede navegar por tierra**: el barco se detiene al tocar la costa.
+- El interior tiene relieve: llanura costera, campos y olivares, colinas y las montañas del Líbano con bosques de cedros.
+
+| Ciudad | Facción | Distancia a Tiro | Descripción |
+|---|---|---|---|
+| **Tiro** | Fenicios | – | Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago. **Punto de salida** |
+| Ushu | Fenicios | 3 km | Tiro de tierra firme: huertos, agua y talleres frente a la isla (sin puerto) |
+| Sarepta | Fenicios | 23 km | Pequeño puerto de alfareros y tintoreros, dependiente de Sidón |
+| Aczib | Fenicios | 26 km | Puerto fenicio al sur de Tiro, en la frontera con Israel |
+| Sidón | Fenicios | 36 km | La gran rival de Tiro: vidrio, púrpura y astilleros |
+| Aco | Fenicios | 40 km | Puerto en la bahía, puerta de las caravanas hacia Damasco |
+| Berito | Fenicios | 75 km | Puerto del norte junto al cabo, entre Biblos y Sidón |
+
+- Cada ciudad tiene casas, un templo con estandarte púrpura y un **muelle**, con su nombre en una etiqueta del color de la facción y un **ancla** en el puerto.
+- Al acercarte a un puerto aparece el aviso **"⚓ Puerto de …"** con una breve descripción de la ciudad.
+
+## 5. Navegación ✅
+
+### 5.1 Timón
 - El jugador marca el **rumbo** con el joystick (o con las flechas o WASD). El barco gira poco a poco hacia ese rumbo y lo mantiene al soltar.
 - El barco gira mejor cuanto más rápido va.
 - **Sin nadie al timón**: si no se toca el control durante 3 segundos y la vela está izada, el barco se deja llevar por el viento. Va girando hasta tener el viento por la popa y la deriva aumenta. Al volver a usar el joystick, manda el jugador. Con la vela arriada no gira solo.
 
-### 4.2 Velocidad según el viento
+### 5.2 Velocidad según el viento
 - La velocidad depende del ángulo entre el viento y la proa:
   - **Viento a favor (de popa)**: más rápido. Con el viento máximo, **el doble** de la velocidad normal.
   - **Viento de través (de lado)**: velocidad normal.
@@ -49,7 +72,7 @@ Al empezar se elige uno de tres caminos:
 - El barco **nunca acelera ni frena de golpe**: tarda unos segundos en ganar o perder velocidad, como un barco real.
 - Con viento de costado el barco **deriva** un poco de lado.
 
-### 4.3 Vela
+### 5.3 Vela
 - **Izar o arriar** con el botón grande de abajo a la derecha (o con Espacio). La vela se recoge y se despliega poco a poco.
 - **Con la vela izada**, la verga gira sobre el mástil para recibir el viento lo mejor posible (hasta ±60°, el límite de una vela cuadrada) y la vela:
   - se **hincha** hacia donde sopla el viento, más cuanto más fuerte sopla;
@@ -57,20 +80,20 @@ Al empezar se elige uno de tres caminos:
   - **flamea** (ondea sin llenarse) con el viento en contra.
 - **Con la vela arriada**, el barco **se queda quieto**. Solo con viento fuerte o temporal deriva muy despacio en la dirección del viento, hasta **0,1 nudos** como máximo.
 
-### 4.4 Remos ✅
+### 5.4 Remos ✅
 - Con la vela arriada el barco **vira a remo**, en el sitio y sin avanzar.
 - Al girar, los remeros se ponen a remar: la banda exterior del giro **rema** hacia delante y la interior **cía** (rema hacia atrás), como se hacía para virar.
 - Cada remo hace su palada completa: entra en el agua, empuja, sale y vuelve por el aire. Las palas **salpican** al entrar.
 - Al terminar el giro, los remos vuelven a quedarse quietos.
 
-### 4.5 Comportamiento del barco en el mar
+### 5.5 Comportamiento del barco en el mar
 - **Escora** (se inclina) con el viento de través.
 - **Cabecea** con el viento de proa.
 - **Sube y baja** con el oleaje, más cuanto más fuerte es el viento.
 - **Ola de proa** y **estela** más largas cuanto más rápido va.
 - El casco se ve **dentro del agua**: la parte sumergida se transparenta, hay espuma en la línea de flotación y los remos salpican.
 
-## 5. Viento ✅
+## 6. Viento ✅
 
 - **Al azar**: cada partida empieza con un viento distinto.
 - **Distinto en cada zona del mar**: el mar está dividido de forma natural en grandes zonas de viento con fuerza y dirección propias. **Al alejarse de la posición inicial el viento cambia poco a poco**; si te quedas en la misma zona, apenas cambia.
@@ -78,30 +101,31 @@ Al empezar se elige uno de tres caminos:
 - **Rachas**: encima del viento de la zona hay rachas pequeñas y suaves que se desplazan con el viento.
 - **Fuerzas**: de calma a temporal. Con temporal en contra el barco se para; con temporal a favor va al doble.
 
-## 6. El mar ✅
+## 7. El mar ✅
 
 - **Olas** cuyas crestas van perpendiculares al viento local y se mueven en la dirección del viento. Con más viento, más grandes, más rápidas y con **borreguitos** (espuma blanca).
 - **Color del agua**: más oscura donde sopla fuerte y más clara en calma, así se ven las zonas de viento.
 - **Líneas de viento** sobre el agua cuando sopla con fuerza.
-- **Islas** con playa, bajíos y vegetación. El barco no puede atravesarlas.
+- Junto a la costa, **bajíos** de agua turquesa, la **rompiente** y la **playa**.
 
-## 7. Interfaz (móvil, horizontal) ✅
+## 8. Interfaz (móvil, horizontal) ✅
 
 | Zona de la pantalla | Elemento |
 |---|---|
+| Arriba centro | **Aviso de puerto** al acercarte a una ciudad |
 | Arriba izquierda | **Brújula**: silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
-| Arriba derecha | **Minimapa** con el viento de todo el mar, las islas, el barco y la zona que estás viendo. Al tocarlo, la cámara va allí |
+| Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo, la cámara va allí |
 | Derecha, bajo el minimapa | **Centrar** la cámara en el barco y **zoom** (− / +) |
 | Abajo izquierda | **Joystick** para el rumbo |
 | Abajo derecha | Botón grande **Arriar / Izar vela** |
 
-## 8. Cámara ✅
+## 9. Cámara ✅
 
 - Sigue al barco mirando un poco por delante de la proa.
 - **Arrastrar el mar** con el dedo mueve la vista para mirar alrededor. Vuelve sola al barco a los 4 segundos o al pulsar «Centrar».
 - **Zoom** pellizcando con dos dedos, con la rueda del ratón o con los botones.
 
-## 9. Controles
+## 10. Controles
 
 | Acción | Móvil | Ordenador |
 |---|---|---|
@@ -112,21 +136,22 @@ Al empezar se elige uno de tres caminos:
 | Centrar cámara | Botón «Centrar» | C |
 | Ir a una zona | Tocar el minimapa | Clic en el minimapa |
 
-## 10. Probar en el móvil ✅
+## 11. Probar en el móvil ✅
 
 - Cada versión subida a GitHub genera automáticamente un **APK de Android** en unos 5 minutos.
 - Descarga: **https://github.com/javier2872/ships/releases/latest** → `ships.apk`. La primera vez hay que permitir instalar apps de orígenes desconocidos.
 - Las nuevas versiones se instalan encima de la anterior.
 - La app se abre en horizontal y a pantalla completa.
 
-## 11. Planificado 📋
+## 12. Planificado 📋
 
 - Barcos de otras facciones (trirreme griega, barco egipcio, pirata).
-- Mapa real del Mediterráneo con las ciudades comerciales de cada civilización.
+- Ampliar el mapa: Biblos y Dor, después Chipre, Egipto y Grecia, con las ciudades de cada civilización.
+- Comercio en los puertos.
 - Elección de rol (mercante, pirata o soldado) y su jugabilidad: comercio, abordajes, escoltas y combate.
 - Elección del motor definitivo y publicación en Google Play y App Store (de momento hay APK de pruebas para Android).
 
-## 12. Historial de versiones
+## 13. Historial de versiones
 
 | Fecha | Cambios |
 |---|---|
@@ -136,3 +161,4 @@ Al empezar se elige uno de tres caminos:
 | 2026-12-08 | Con la vela arriada el barco se queda quieto (solo deriva hasta 0,1 nudos con temporal); la brújula muestra la velocidad real |
 | 2026-12-08 | Remos animados: con la vela arriada se vira a remo (una banda rema y la otra cía); la brújula muestra tu barco |
 | 2026-12-08 | App Android: APK generado automáticamente en GitHub en cada versión |
+| 2026-12-08 | Mapa real de la costa de Fenicia: Tiro como isla y las ciudades de Sarepta, Aczib, Sidón, Aco y Berito, con puertos, aviso de puerto y minimapa |

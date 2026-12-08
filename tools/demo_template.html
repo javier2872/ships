@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Barco fenicio – viento y navegación</title>
+<title>Ships – costa de Fenicia</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Georgia,serif;touch-action:none;user-select:none;-webkit-user-select:none}
   #c{position:absolute;inset:0;display:block}
   #compass{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));pointer-events:none}
-  #btns{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 132px);display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  #btns{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + var(--mmh,150px) + 12px);display:flex;flex-direction:column;gap:8px;align-items:flex-end}
   #sail{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));font-size:17px !important;padding:16px 20px !important;min-height:60px !important}
   #btns button,#sail{font:bold 15px Georgia,serif;color:#f6ecd4;background:rgba(20,30,40,.6);border:2px solid rgba(246,236,212,.45);border-radius:12px;padding:10px 14px;min-width:52px;min-height:46px}
   #btns button:active,#sail:active{background:rgba(246,236,212,.35)}
@@ -17,6 +17,11 @@
          background:radial-gradient(circle,rgba(246,236,212,.12),rgba(246,236,212,.25));border:2px solid rgba(246,236,212,.5);touch-action:none}
   #knob{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:rgba(246,236,212,.75);box-shadow:0 2px 6px rgba(0,0,0,.35);pointer-events:none}
   #minimap{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));border:2px solid rgba(246,236,212,.6);border-radius:8px;touch-action:none}
+  #toast{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-20px);opacity:0;transition:all .5s;
+         background:rgba(123,45,142,.88);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:14px;padding:8px 18px;text-align:center;max-width:46%;pointer-events:none}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  #toast b{display:block;font-size:17px}
+  #toast span{font-size:12px;opacity:.9}
   #help{position:absolute;left:50%;bottom:10px;max-width:50%;transform:translateX(-50%);color:rgba(246,236,212,.85);font-size:12px;text-shadow:0 1px 2px #000;text-align:center;pointer-events:none}
   @media (max-width:640px),(max-height:500px){#help{display:none}}
 </style>
@@ -31,6 +36,7 @@
 </div>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="minimap"></canvas>
+<div id="toast"><b></b><span></span></div>
 <div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Arrastra el mar: mover la vista · Pellizca o rueda: zoom · Espacio: vela · C: centrar</div>
 <script>
 /*__SRC__*/
