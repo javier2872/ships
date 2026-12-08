@@ -10,24 +10,45 @@ El jugador elige entre tres caminos:
 ## Estado actual
 
 - Barco fenicio en vectorial (SVG) con cámara alta oblicua estilo *Patrician*, 16 direcciones (cada 22,5°).
-- Demo jugable en el navegador con controles de teclado y joystick táctil.
+- **Viento**: viento general aleatorio que rola y cambia de fuerza poco a poco, con rachas distintas en cada zona del mar.
+- **Navegación**: la velocidad va de ×0 (viento máximo en contra) a ×2 (viento máximo a favor), con aceleración gradual y deriva lateral.
+- **Vela dinámica**: la verga se orienta al viento, la vela se hincha, cuelga en calma o flamea en contra; se puede arriar.
+- **Mar vivo**: olas y borreguitos que siguen al viento local, escora, cabeceo y estela según el viento y la velocidad.
+- **Brújula** del viento arriba a la izquierda, minimapa con el viento de todo el mar, islas, cámara que sigue al barco, arrastre para mirar y zoom con dos dedos.
+
+![Demo con viento](docs/demo_viento.png)
 
 ![Las 16 direcciones del barco fenicio](docs/preview_16_direcciones.png)
 
 ## Estructura
 
 ```
+src/noise.js            ruido suave con semilla (viento, islas)
+src/wind.js             campo de viento: dirección/fuerza general + rachas por zonas
+src/ship3d.js           barco 3D dibujado en tiempo real (rumbo continuo, escora, vela dinámica)
+src/ship.js             física del barco: timón, velocidad según viento, inercia, deriva, balanceo
+src/sea.js              mar: zonas de racha, olas, borreguitos, líneas de viento, islas, estela
+src/compass.js          brújula del viento
+src/main.js             cámara, controles táctiles/teclado, minimapa, bucle
 assets/ships/fenicio/   16 sprites SVG del barco fenicio (NN_AAAA = índice y ángulo x10; 0° = derecha, 90° = arriba)
-tools/ship3d.py         generador: modelo 3D sencillo proyectado a SVG
-tools/demo2_template.html  plantilla de la demo
+tools/ship3d.py         generador de los sprites SVG
+tools/demo_template.html, tools/build_demo.py   plantilla y montaje de la demo
 demo/demo_barco_fenicio.html  demo autocontenida (abrir en el navegador o en el móvil)
 docs/                   imágenes de vista previa
 ```
 
-## Regenerar los sprites
+## Controles de la demo
+
+- Joystick o flechas/WASD: fijar el rumbo (el barco lo mantiene al soltar).
+- Arrastrar el mar: mover la vista (vuelve al barco a los 4 s o con «Centrar»). Tocar el minimapa: ir a esa zona.
+- Pellizcar, rueda o botones −/+: zoom.
+- «Arriar/Izar vela» o Espacio.
+
+## Regenerar
 
 ```bash
-python3 tools/ship3d.py
+python3 tools/ship3d.py     # sprites SVG
+python3 tools/build_demo.py # demo a partir de src/
 ```
 
 Parámetros principales en `tools/ship3d.py`: `ELEV` (inclinación de cámara), `LIGHT`, colores, número de remos y número de direcciones.

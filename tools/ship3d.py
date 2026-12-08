@@ -339,15 +339,8 @@ if __name__ == "__main__":
     ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     OUT = os.path.join(ROOT, "assets", "ships", "fenicio")
     os.makedirs(OUT, exist_ok=True)
-    uris = {}
     for k in range(16):
         h = k * 22.5
         s = svg_for(h)
         open(f"{OUT}/barco_fenicio_{k:02d}_{int(h*10):04d}.svg", "w").write(s)
-    # 16 direcciones extra para la demo (giro más suave)
-    uris16 = {}
-    for k in range(16):
-        uris16[str(k)] = "data:image/svg+xml;base64," + base64.b64encode(svg_for(k * 22.5).encode()).decode()
-    html = open(os.path.join(ROOT, "tools", "demo2_template.html")).read().replace("__SPRITES16__", json.dumps(uris16))
-    open(os.path.join(ROOT, "demo", "demo_barco_fenicio.html"), "w").write(html)
     print("ok")
