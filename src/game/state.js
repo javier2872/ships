@@ -15,7 +15,7 @@ export class GameState {
   static CAPACITY = 40;         // huecos de la bodega del barco mercante fenicio
   static CREW_START = 12;
   static CREW_MIN = 8;          // mínimo para gobernar el barco
-  static CREW_MAX = 30;
+  static CREW_MAX = 20;
   static HIRE_COST = 25;        // lo que cuesta contratar a un marinero
   static WAGE = 1;              // sueldo de cada marinero, en monedas por día
 

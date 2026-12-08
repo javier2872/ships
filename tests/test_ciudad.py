@@ -93,6 +93,10 @@ def test_ciudad(b):
     check('comprar una lanza', st['weapons']['lanzas'] == 1 and st['money'] == m0 - 15, st)
     r = pg.evaluate("() => { const s = window.__demo.state; for (let i = 0; i < 20; i++) s.buyWeapon('arcos'); return s.weapons.arcos; }")
     check('como máximo un arma de cada tipo por marinero', r == 8, r)
+    r = pg.evaluate("""() => { const s = window.__demo.state; s.money = 5000; for (let i = 0; i < 30; i++) s.hire();
+      for (const w of ['lanzas', 'arcos', 'escudos']) for (let i = 0; i < 30; i++) s.buyWeapon(w);
+      const out = { crew: s.crew, weapons: { ...s.weapons } }; while (s.crew > 8) s.fire(); return out; }""")
+    check('como máximo 20 marineros y 20 lanzas, 20 arcos y 20 escudos', r == {'crew': 20, 'weapons': {'lanzas': 20, 'arcos': 20, 'escudos': 20}}, r)
     pg.evaluate("() => { window.__demo.state.buy('aco', 'trigo', 3); }")
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin');
       return { llenos: w.querySelectorAll('.hold .slot.full').length, huecos: w.querySelectorAll('.hold .slot').length, dibujo: w.querySelector('.shipPic').width > 0 }; }""")

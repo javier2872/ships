@@ -143,8 +143,8 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - Con el barco **atracado** aparece, junto a «⛵ Zarpar», el botón **«Entrar en …»**. También se entra **tocando el nombre** de la ciudad. Se abre la **ventana de la ciudad**, con pestañas y una ✕ para volver al mar.
 - Arriba se ven el **día**, tus **monedas** y la **bodega** ocupada. La moneda se llama simplemente «monedas», porque habrá más facciones.
 - **Puerto** ✅: tu barco dibujado y su **bodega** (40 huecos, uno por unidad de carga, con el icono de cada mercancía).
-  - **Marineros**: empiezas con 12; se pueden contratar (25 monedas) hasta 30 o despedir hasta un mínimo de 8. Cada marinero cobra 1 moneda al día.
-  - **Armamento**: lanzas (15), arcos (22) y escudos (12), como mucho uno de cada por marinero; se revenden a mitad de precio. Servirán para defenderse de los piratas.
+  - **Marineros**: empiezas con 12; se pueden contratar (25 monedas) hasta un **máximo de 20** o despedir hasta un mínimo de 8. Cada marinero cobra 1 moneda al día.
+  - **Armamento**: lanzas (15), arcos (22) y escudos (12), como mucho **uno de cada por marinero** (con 20 marineros, hasta 20 lanzas, 20 arcos y 20 escudos); se revenden a mitad de precio. Servirán para defenderse de los piratas.
 - **Mercado** ✅: se **compra lo que produce** la ciudad y se **vende lo que necesita**.
   - Lo que produce sale barato (unos 0,7 × su precio base) y lo que necesita se paga caro (1,4 ×). Con pocas existencias sube hasta ×1,5 y con muchas baja hasta ×0,5. Comprar cuesta un 5 % más y vender se paga un 5 % menos.
   - **Cada unidad cambia el precio**: si compras mucho de algo, se encarece; si vendes mucho, se abarata.
@@ -273,4 +273,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-08 | Cadenas de producción (materias primas y productos elaborados), vidrio, iconos nuevos; se quita el agua dulce |
 | 2026-12-08 | Solo ciudades con puerto (se quita Ushu). Mercancías revisadas: telas, cerámica sin receta, pescado salado, carne y cuero, sal y frutas; se quitan vidrio, joyas, marfil, arena y verduras. Mapa de la región con las ciudades dibujadas y sus mercancías. Cámara siempre fija en el barco. Pruebas automáticas antes de publicar el APK |
 | 2026-12-08 | Nombre y mercancías de cada ciudad junto a su muelle (se leen bien al atracar). Muelle sólido. Mapa de la región con leyenda de flechas y mercancías y el título dentro del mapa |
-| 2026-12-08 | Código reorganizado en carpetas (proyecto real). Ventana de la ciudad al atracar: pestañas Puerto (bodega, marineros y armamento) y Mercado (comprar lo que produce, vender lo que necesita, precios que cambian); Ciudad y Misiones, próximamente. Monedas, días y partida guardada |
+| 2026-12-08 | Código reorganizado en carpetas (proyecto real). Ventana de la ciudad al atracar: pestañas Puerto (bodega, marineros y armamento) y Mercado (comprar lo que produce, vender lo que necesita, precios que cambian); Ciudad y Misiones, próximamente. Monedas, días y partida guardada. Máximo 20 marineros |
