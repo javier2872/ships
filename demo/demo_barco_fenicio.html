@@ -8,29 +8,30 @@
   html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Georgia,serif;touch-action:none;user-select:none;-webkit-user-select:none}
   #c{position:absolute;inset:0;display:block}
   #compass{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));pointer-events:none}
-  #btns{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:flex-end}
-  #btns button{font:bold 15px Georgia,serif;color:#f6ecd4;background:rgba(20,30,40,.6);border:2px solid rgba(246,236,212,.45);border-radius:12px;padding:10px 14px;min-width:52px;min-height:46px}
-  #btns button:active{background:rgba(246,236,212,.35)}
+  #btns{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 132px);display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  #sail{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));font-size:17px !important;padding:16px 20px !important;min-height:60px !important}
+  #btns button,#sail{font:bold 15px Georgia,serif;color:#f6ecd4;background:rgba(20,30,40,.6);border:2px solid rgba(246,236,212,.45);border-radius:12px;padding:10px 14px;min-width:52px;min-height:46px}
+  #btns button:active,#sail:active{background:rgba(246,236,212,.35)}
   #zoom{display:flex;gap:8px}
   #stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;
          background:radial-gradient(circle,rgba(246,236,212,.12),rgba(246,236,212,.25));border:2px solid rgba(246,236,212,.5);touch-action:none}
   #knob{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:rgba(246,236,212,.75);box-shadow:0 2px 6px rgba(0,0,0,.35);pointer-events:none}
-  #minimap{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));border:2px solid rgba(246,236,212,.6);border-radius:8px;touch-action:none}
-  #help{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);color:rgba(246,236,212,.85);font-size:12px;text-shadow:0 1px 2px #000;text-align:center;pointer-events:none}
+  #minimap{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));border:2px solid rgba(246,236,212,.6);border-radius:8px;touch-action:none}
+  #help{position:absolute;left:50%;bottom:10px;max-width:50%;transform:translateX(-50%);color:rgba(246,236,212,.85);font-size:12px;text-shadow:0 1px 2px #000;text-align:center;pointer-events:none}
   @media (max-width:640px),(max-height:500px){#help{display:none}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<canvas id="compass" width="150" height="196"></canvas>
+<canvas id="compass" width="150" height="160"></canvas>
+<button id="sail">⛵ Arriar vela</button>
 <div id="btns">
-  <button id="sail">⛵ Arriar vela</button>
   <span id="centerWrap"><button id="center">◎ Centrar</button></span>
   <div id="zoom"><button id="zout">−</button><button id="zin">+</button></div>
 </div>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="minimap"></canvas>
-<div id="help">Joystick / flechas: rumbo · Arrastra el mar: mover la vista · Pellizca o rueda: zoom · Espacio: vela · C: centrar</div>
+<div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Arrastra el mar: mover la vista · Pellizca o rueda: zoom · Espacio: vela · C: centrar</div>
 <script>
 // ===== src/noise.js =====
 // Ruido suave (value noise) con semilla: base del viento y de las formas de las islas.
@@ -68,8 +69,9 @@ const MathX = {
 
 
 // ===== src/wind.js =====
-// Campo de viento: un viento general que cambia al azar poco a poco, más un mapa de rachas
-// que varía en cada zona del mar y se desplaza con el propio viento.
+// Campo de viento: depende sobre todo de la ZONA del mar (zonas grandes de ~3200 u), así que
+// cambia poco a poco cuando el barco se aleja; con el tiempo solo cambia muy despacio (minutos).
+// Encima hay rachas pequeñas y tranquilas que se desplazan con el viento.
 // Ángulos en radianes: 0 = este (derecha), π/2 = norte (arriba). La dirección es HACIA dónde sopla.
 class Wind {
   constructor(seed = (Math.random() * 1e6) | 0) {
@@ -78,30 +80,36 @@ class Wind {
     this.dir = Math.random() * Math.PI * 2;
     this.base = 0.5;        // fuerza general 0..1
     this.ox = 0; this.oy = 0;
-    this.GUST_SCALE = 1300; // tamaño de las zonas de racha (unidades de mundo)
+    this.GUST_SCALE = 1300; // tamaño de las rachas pequeñas (unidades de mundo)
+    this.ZONE_SCALE = 3200; // tamaño de las zonas de viento (al cruzarlas, el viento cambia)
   }
 
   update(dt) {
     this.t += dt;
-    // la dirección general rola despacio (máx. ~6°/s, normalmente mucho menos)
-    const turn = (Noise.n1(this.t * 0.035, this.seed) - 0.5) * 2;
-    this.dir = MathX.wrap(this.dir + turn * 0.1 * dt);
-    // la fuerza general sube y baja al azar (ciclos de ~20-40 s), de calma a temporal
-    const g = Noise.n1(this.t * 0.04 + 100, this.seed + 3);
-    this.base = MathX.clamp((g - 0.12) / 0.76, 0, 1);
-    // las rachas viajan con el viento
-    const sp = 30 + 140 * this.base;
+    // con el tiempo la dirección general rola muy despacio (máx. ~1°/s, normalmente mucho menos)
+    const turn = (Noise.n1(this.t * 0.008, this.seed) - 0.5) * 2;
+    this.dir = MathX.wrap(this.dir + turn * 0.018 * dt);
+    // la fuerza general sube y baja muy despacio (ciclos de varios minutos)
+    const g = Noise.n1(this.t * 0.006 + 100, this.seed + 3);
+    this.base = 0.35 + 0.65 * MathX.clamp((g - 0.12) / 0.76, 0, 1);
+    // las rachas pequeñas viajan con el viento, sin prisa
+    const sp = 8 + 30 * this.base;
     this.ox += Math.cos(this.dir) * sp * dt;
     this.oy -= Math.sin(this.dir) * sp * dt;
   }
 
   // viento local en un punto del mundo (x a la derecha, y hacia abajo)
   sample(x, y) {
+    // zona del mar (fija en el mundo): marca la fuerza y la dirección de esa región
+    const zx = x / this.ZONE_SCALE, zy = y / this.ZONE_SCALE;
+    const zoneS = MathX.clamp((Noise.fbm(zx, zy, this.seed + 5) - 0.2) / 0.6, 0, 1);
+    const zoneDir = (Noise.fbm(zx + 30, zy, this.seed + 31) - 0.5) * 2.4;          // ± ~70°
+    // rachas pequeñas
     const fx = (x - this.ox) / this.GUST_SCALE, fy = (y - this.oy) / this.GUST_SCALE;
-    const gust = Noise.fbm(fx, fy, this.seed + 11);                 // ~0.15..0.85
-    const s = MathX.clamp(this.base * (0.3 + 1.4 * gust), 0, 1);
-    const dev = (Noise.fbm(fx * 0.7 + 50, fy * 0.7, this.seed + 21) - 0.5) * 1.1; // ± ~30°
-    const dir = this.dir + dev;
+    const gust = Noise.fbm(fx, fy, this.seed + 11);                                 // ~0.15..0.85
+    const s = MathX.clamp(this.base * (0.12 + 1.05 * zoneS) * (0.8 + 0.5 * gust), 0, 1);
+    const dev = (Noise.fbm(fx * 0.7 + 50, fy * 0.7, this.seed + 21) - 0.5) * 0.4; // ± ~10°
+    const dir = this.dir + zoneDir + dev;
     return { dir, s, vx: Math.cos(dir) * s, vy: -Math.sin(dir) * s };
   }
 
@@ -360,13 +368,14 @@ const ShipModel = (() => {
 class Ship {
   static BASE = 55;        // velocidad con viento de través o en calma (unidades/s)
   static MIN_FACTOR = 0;   // con viento máximo en contra el barco se para (0 = parado, 0.25 = avanza a remo)
+  static IDLE_TIME = 3;    // segundos sin tocar el timón antes de dejarse llevar por el viento
 
   constructor(x, y) {
     Object.assign(this, {
       x, y, h: 0, desired: 0, v: 0, sailUp: true,
       yard: 0, fill: 0, bsign: 1, luff: 0, flap: 0, reef: 1,
       heel: 0, rollOsc: 0, pitchOsc: 0, bobZ: 0, t: 0, factor: 1, rel: 0,
-      wind: { dir: 0, s: 0, vx: 0, vy: 0 }, sternTrail: 0,
+      wind: { dir: 0, s: 0, vx: 0, vy: 0 }, sternTrail: 0, idle: 0, adrift: 0,
     });
   }
 
@@ -377,6 +386,14 @@ class Ship {
     this.t += dt;
     const w = wind.sample(this.x, this.y);
     this.wind = w;
+
+    // sin nadie al timón el barco se deja llevar: va girando hasta tener el viento por la popa
+    this.idle += dt;
+    this.adrift = smoothstep(Ship.IDLE_TIME, Ship.IDLE_TIME + 3, this.idle);
+    if (this.adrift > 0) {
+      const toWind = wrap(w.dir - this.desired);
+      this.desired = wrap(this.desired + clamp(toWind, -1, 1) * 0.25 * this.adrift * dt);
+    }
 
     // timón: gira hacia el rumbo deseado; gobierna mejor cuanto más rápido va
     const turnRate = 0.3 + 0.8 * clamp(this.v / Ship.BASE, 0, 1);
@@ -415,8 +432,9 @@ class Ship {
     const [fx, fy] = this.fwd;
     const along = w.vx * fx + w.vy * fy;
     const px = w.vx - along * fx, py = w.vy - along * fy;
-    this.x += (fx * this.v + px * 12 * sailEff + w.vx * 10 * (1 - sailEff)) * dt;
-    this.y += (fy * this.v + py * 12 * sailEff + w.vy * 10 * (1 - sailEff)) * dt;
+    const leeway = 12 + 18 * this.adrift;          // a la deriva, el viento lo empuja más
+    this.x += (fx * this.v + px * leeway * sailEff + w.vx * 10 * (1 - sailEff)) * dt;
+    this.y += (fy * this.v + py * leeway * sailEff + w.vy * 10 * (1 - sailEff)) * dt;
 
     // movimiento del barco: escora con viento de través, cabeceo con viento de proa, oleaje
     this.heel = approach(this.heel, -Math.sin(rel) * 0.22 * this.fill, dt, 1.5);
@@ -425,6 +443,8 @@ class Ship {
     this.pitchOsc = (0.008 + 0.05 * w.s * (1 - c) / 2) * Math.sin(this.t * 1.75 + 0.6);
     this.bobZ = sea * 1.6 * Math.sin(this.t * 1.9);
   }
+
+  steer(heading) { this.desired = heading; this.idle = 0; }
 
   renderState() {
     return {
@@ -466,6 +486,8 @@ class Sea {
     return out;
   }
 
+  onLand(x, y) { return this.islands.some(o => Math.hypot(x - o.x, y - o.y) < o.r * 1.1); }
+
   collide(ship) {
     for (const o of this.islands) {
       const dx = ship.x - o.x, dy = ship.y - o.y, d = Math.hypot(dx, dy), lim = o.r * 1.05 + 25;
@@ -490,7 +512,7 @@ class Sea {
       p.w = w;
       const sp = 12 + 55 * w.s;
       p.x += Math.cos(w.dir) * sp * dt; p.y -= Math.sin(w.dir) * sp * dt;
-      if (p.age > p.life || !inView(p)) spawn(p);
+      if (p.age > p.life || !inView(p) || this.onLand(p.x, p.y)) spawn(p);
     }
     // líneas de viento (solo con viento apreciable)
     while (this.streaks.length < 28) this.streaks.push(spawn({}));
@@ -599,13 +621,13 @@ class Sea {
 
 
 // ===== src/compass.js =====
-// Brújula del viento (arriba a la izquierda): dirección y fuerza del viento donde está el barco,
-// rumbo del barco y efecto en la velocidad.
+// Brújula del viento (arriba a la izquierda): la flecha indica hacia dónde sopla el viento donde
+// está el barco (su tamaño y color, la fuerza). Debajo, la velocidad en nudos.
 class Compass {
   constructor(canvas) { this.cv = canvas; this.ctx = canvas.getContext('2d'); }
 
   draw(ship) {
-    const cv = this.cv, ctx = this.ctx, d = Math.min(2, window.devicePixelRatio || 1), W = 150, H = 196;
+    const cv = this.cv, ctx = this.ctx, d = Math.min(2, window.devicePixelRatio || 1), W = 150, H = 160;
     if (cv.width !== W * d) { cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
     ctx.setTransform(d, 0, 0, d, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -633,19 +655,10 @@ class Compass {
     ctx.fillStyle = '#5a3518'; ctx.font = 'bold 12px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     [['N', Math.PI / 2], ['E', 0], ['S', -Math.PI / 2], ['O', Math.PI]].forEach(([t, a]) => ctx.fillText(t, cx + Math.cos(a) * (R - 18), cy - Math.sin(a) * (R - 18)));
 
-    // rumbo del barco (marca dorada en el borde)
-    const hx = Math.cos(ship.h), hy = -Math.sin(ship.h);
-    ctx.fillStyle = '#e0b23a'; ctx.strokeStyle = '#5a3518'; ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(cx + hx * (R + 2), cy + hy * (R + 2));
-    ctx.lineTo(cx + hx * (R - 10) - hy * 6, cy + hy * (R - 10) + hx * 6);
-    ctx.lineTo(cx + hx * (R - 10) + hy * 6, cy + hy * (R - 10) - hx * 6);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-
     // flecha del viento: hacia dónde sopla. Color de calma (verde) a temporal (rojo)
     const s = w.s, ux = Math.cos(w.dir), uy = -Math.sin(w.dir), px = -uy, py = ux;
     const col = `hsl(${Math.round(120 - 120 * s)},70%,${40 - 5 * s}%)`;
-    const L0 = R - 22, wid = 4 + 5 * s;
+    const L0 = (R - 34) + 16 * s, wid = 3 + 6 * s;
     ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,.45)';
     ctx.beginPath();
     ctx.moveTo(cx + ux * L0, cy + uy * L0);
@@ -658,23 +671,10 @@ class Compass {
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#5a3518'; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
 
-    // textos
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 13px Georgia';
-    ctx.fillText(Wind.label(s), 10, 147);
-    ctx.font = '12px Georgia'; ctx.fillStyle = '#d9ccb0';
-    ctx.textAlign = 'right'; ctx.fillText('del ' + Wind.fromName(w.dir), W - 10, 147); ctx.textAlign = 'left';
-    for (let k = 0; k < 6; k++) {                       // barras de fuerza
-      ctx.fillStyle = s * 6 > k + 0.15 ? col : 'rgba(255,255,255,.18)';
-      ctx.fillRect(10 + k * 12, 168 - (k + 1) * 2.4, 9, (k + 1) * 2.4 + 2);
-    }
-    const c = Math.cos(ship.rel);
-    const rel = !ship.sailUp ? 'vela arriada' : c > 0.5 ? 'a favor' : c < -0.5 ? 'en contra' : 'de través';
-    ctx.fillStyle = ship.factor >= 1 ? '#9be38f' : '#ff9a7a'; ctx.font = 'bold 13px Georgia';
-    ctx.textAlign = 'right'; ctx.fillText('×' + ship.factor.toFixed(1), W - 10, 170);
-    ctx.textAlign = 'left'; ctx.fillStyle = '#d9ccb0'; ctx.font = '12px Georgia';
-    ctx.fillText(rel, 10, 186);
-    ctx.textAlign = 'right'; ctx.fillText((ship.v / 11).toFixed(1) + ' nudos', W - 10, 186);
+    // velocidad
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 17px Georgia';
+    ctx.fillText((ship.v / 11).toFixed(1) + ' nudos', cx, 150);
   }
 }
 
@@ -727,7 +727,7 @@ class Compass {
     const m = Math.hypot(dx, dy), lim = R * 0.75;
     if (m > lim) { dx *= lim / m; dy *= lim / m; }
     knob.style.transform = `translate(${dx}px,${dy}px)`;
-    if (m > R * 0.25) ship.desired = Math.atan2(-dy / SE, dx);   // dirección en pantalla -> rumbo en el mar
+    if (m > R * 0.25) ship.steer(Math.atan2(-dy / SE, dx));   // dirección en pantalla -> rumbo en el mar
   }
   stick.addEventListener('pointerdown', e => { e.stopPropagation(); joy = true; stick.setPointerCapture(e.pointerId); joyMove(e); });
   stick.addEventListener('pointermove', e => { if (joy) joyMove(e); });
@@ -802,7 +802,8 @@ class Compass {
     const dt = Math.min(0.05, (t - last) / 1000); last = t; now = t;
     let kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
     let ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
-    if (kx || ky) ship.desired = Math.atan2(ky, kx);
+    if (kx || ky) ship.steer(Math.atan2(ky, kx));
+    if (joy) ship.idle = 0;
 
     wind.update(dt);
     ship.update(dt, wind);

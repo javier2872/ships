@@ -27,6 +27,8 @@ class Sea {
     return out;
   }
 
+  onLand(x, y) { return this.islands.some(o => Math.hypot(x - o.x, y - o.y) < o.r * 1.1); }
+
   collide(ship) {
     for (const o of this.islands) {
       const dx = ship.x - o.x, dy = ship.y - o.y, d = Math.hypot(dx, dy), lim = o.r * 1.05 + 25;
@@ -51,7 +53,7 @@ class Sea {
       p.w = w;
       const sp = 12 + 55 * w.s;
       p.x += Math.cos(w.dir) * sp * dt; p.y -= Math.sin(w.dir) * sp * dt;
-      if (p.age > p.life || !inView(p)) spawn(p);
+      if (p.age > p.life || !inView(p) || this.onLand(p.x, p.y)) spawn(p);
     }
     // líneas de viento (solo con viento apreciable)
     while (this.streaks.length < 28) this.streaks.push(spawn({}));

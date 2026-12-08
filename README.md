@@ -10,11 +10,11 @@ El jugador elige entre tres caminos:
 ## Estado actual
 
 - Barco fenicio en vectorial (SVG) con cámara alta oblicua estilo *Patrician*, 16 direcciones (cada 22,5°).
-- **Viento**: viento general aleatorio que rola y cambia de fuerza poco a poco, con rachas distintas en cada zona del mar.
+- **Viento**: cambia muy despacio con el tiempo y depende de la zona del mar, así que al alejarte cambia poco a poco; con rachas pequeñas encima.
 - **Navegación**: la velocidad va de ×0 (viento máximo en contra) a ×2 (viento máximo a favor), con aceleración gradual y deriva lateral.
 - **Vela dinámica**: la verga se orienta al viento, la vela se hincha, cuelga en calma o flamea en contra; se puede arriar.
 - **Mar vivo**: olas y borreguitos que siguen al viento local, escora, cabeceo y estela según el viento y la velocidad.
-- **Brújula** del viento arriba a la izquierda, minimapa con el viento de todo el mar, islas, cámara que sigue al barco, arrastre para mirar y zoom con dos dedos.
+- **Brújula** arriba a la izquierda (flecha del viento y nudos), minimapa arriba a la derecha con el viento de todo el mar, islas, cámara que sigue al barco, arrastre para mirar y zoom con dos dedos.
 
 ![Demo con viento](docs/demo_viento.png)
 
@@ -39,10 +39,10 @@ docs/                   imágenes de vista previa
 
 ## Controles de la demo
 
-- Joystick o flechas/WASD: fijar el rumbo (el barco lo mantiene al soltar).
+- Joystick o flechas/WASD: fijar el rumbo. Si sueltas el timón unos segundos, el barco se deja llevar por el viento.
 - Arrastrar el mar: mover la vista (vuelve al barco a los 4 s o con «Centrar»). Tocar el minimapa: ir a esa zona.
 - Pellizcar, rueda o botones −/+: zoom.
-- «Arriar/Izar vela» o Espacio.
+- «Arriar/Izar vela» (abajo a la derecha) o Espacio.
 
 ## Regenerar
 

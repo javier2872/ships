@@ -45,7 +45,7 @@
     const m = Math.hypot(dx, dy), lim = R * 0.75;
     if (m > lim) { dx *= lim / m; dy *= lim / m; }
     knob.style.transform = `translate(${dx}px,${dy}px)`;
-    if (m > R * 0.25) ship.desired = Math.atan2(-dy / SE, dx);   // dirección en pantalla -> rumbo en el mar
+    if (m > R * 0.25) ship.steer(Math.atan2(-dy / SE, dx));   // dirección en pantalla -> rumbo en el mar
   }
   stick.addEventListener('pointerdown', e => { e.stopPropagation(); joy = true; stick.setPointerCapture(e.pointerId); joyMove(e); });
   stick.addEventListener('pointermove', e => { if (joy) joyMove(e); });
@@ -120,7 +120,8 @@
     const dt = Math.min(0.05, (t - last) / 1000); last = t; now = t;
     let kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
     let ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
-    if (kx || ky) ship.desired = Math.atan2(ky, kx);
+    if (kx || ky) ship.steer(Math.atan2(ky, kx));
+    if (joy) ship.idle = 0;
 
     wind.update(dt);
     ship.update(dt, wind);

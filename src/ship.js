@@ -2,13 +2,14 @@
 class Ship {
   static BASE = 55;        // velocidad con viento de través o en calma (unidades/s)
   static MIN_FACTOR = 0;   // con viento máximo en contra el barco se para (0 = parado, 0.25 = avanza a remo)
+  static IDLE_TIME = 3;    // segundos sin tocar el timón antes de dejarse llevar por el viento
 
   constructor(x, y) {
     Object.assign(this, {
       x, y, h: 0, desired: 0, v: 0, sailUp: true,
       yard: 0, fill: 0, bsign: 1, luff: 0, flap: 0, reef: 1,
       heel: 0, rollOsc: 0, pitchOsc: 0, bobZ: 0, t: 0, factor: 1, rel: 0,
-      wind: { dir: 0, s: 0, vx: 0, vy: 0 }, sternTrail: 0,
+      wind: { dir: 0, s: 0, vx: 0, vy: 0 }, sternTrail: 0, idle: 0, adrift: 0,
     });
   }
 
@@ -19,6 +20,14 @@ class Ship {
     this.t += dt;
     const w = wind.sample(this.x, this.y);
     this.wind = w;
+
+    // sin nadie al timón el barco se deja llevar: va girando hasta tener el viento por la popa
+    this.idle += dt;
+    this.adrift = smoothstep(Ship.IDLE_TIME, Ship.IDLE_TIME + 3, this.idle);
+    if (this.adrift > 0) {
+      const toWind = wrap(w.dir - this.desired);
+      this.desired = wrap(this.desired + clamp(toWind, -1, 1) * 0.25 * this.adrift * dt);
+    }
 
     // timón: gira hacia el rumbo deseado; gobierna mejor cuanto más rápido va
     const turnRate = 0.3 + 0.8 * clamp(this.v / Ship.BASE, 0, 1);
@@ -57,8 +66,9 @@ class Ship {
     const [fx, fy] = this.fwd;
     const along = w.vx * fx + w.vy * fy;
     const px = w.vx - along * fx, py = w.vy - along * fy;
-    this.x += (fx * this.v + px * 12 * sailEff + w.vx * 10 * (1 - sailEff)) * dt;
-    this.y += (fy * this.v + py * 12 * sailEff + w.vy * 10 * (1 - sailEff)) * dt;
+    const leeway = 12 + 18 * this.adrift;          // a la deriva, el viento lo empuja más
+    this.x += (fx * this.v + px * leeway * sailEff + w.vx * 10 * (1 - sailEff)) * dt;
+    this.y += (fy * this.v + py * leeway * sailEff + w.vy * 10 * (1 - sailEff)) * dt;
 
     // movimiento del barco: escora con viento de través, cabeceo con viento de proa, oleaje
     this.heel = approach(this.heel, -Math.sin(rel) * 0.22 * this.fill, dt, 1.5);
@@ -67,6 +77,8 @@ class Ship {
     this.pitchOsc = (0.008 + 0.05 * w.s * (1 - c) / 2) * Math.sin(this.t * 1.75 + 0.6);
     this.bobZ = sea * 1.6 * Math.sin(this.t * 1.9);
   }
+
+  steer(heading) { this.desired = heading; this.idle = 0; }
 
   renderState() {
     return {
