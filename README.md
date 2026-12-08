@@ -15,7 +15,7 @@ Todas las características del juego están descritas en la **[bitácora del jue
 
 - **Mapa real de la costa de Fenicia** (c. 800-600 a.C.): Tiro como isla y las ciudades de Sarepta, Aczib, Sidón, Aco y Berito, con puertos, aviso al llegar y costa con colisión.
 - **Relieve y profundidad**: montañas del Líbano en perspectiva (con nieve) y monte Carmelo; agua clara junto a la costa y bahías poco profundas en los puertos.
-- **Mercancías**: bajo el nombre de cada ciudad, iconos de lo que produce (▲) y lo que necesita (▼); tocando el nombre se ven sus nombres.
+- **Mercancías y cadenas de producción**: 8 materias primas y 7 productos elaborados (p. ej. herramientas ← hierro + madera); bajo el nombre de cada ciudad, iconos de lo que produce (▲) y necesita (▼); tocando el nombre se ve de qué se hace cada producto.
 - **Atracar y zarpar**: junto a un puerto aparece el botón «⚓ Atracar» y el barco atraca solo a remo junto al muelle; después, «⛵ Zarpar».
 
 - Barco fenicio en vectorial (SVG) con cámara alta oblicua estilo *Patrician*, 16 direcciones (cada 22,5°).

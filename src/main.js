@@ -39,8 +39,10 @@
   let tap = null;
   cv.addEventListener('pointerdown', e => { tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
   function openCard(c) {
-    const row = (ids) => ids.map(id => `<span class="g"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)}</span>`).join('');
-    card.innerHTML = `<b>${c.name}</b><div class="r p"><i>▲ Produce</i>${row(c.produce || [])}</div><div class="r n"><i>▼ Necesita</i>${row(c.needs || [])}</div>`;
+    const ic = id => `<img src="${Goods.dataURL(id)}" alt="">`;
+    const recipe = id => Goods.inputs(id).length ? ` <small>← ${Goods.inputs(id).map(s => ic(s) + Goods.name(s)).join(' + ')}</small>` : '';
+    const row = (ids, withRecipe) => ids.map(id => `<span class="g">${ic(id)}${Goods.name(id)}${withRecipe ? recipe(id) : ''}</span>`).join('');
+    card.innerHTML = `<b>${c.name}</b><div class="r p"><i>▲ Produce</i>${row(c.produce || [], true)}</div><div class="r n"><i>▼ Necesita</i>${row(c.needs || [], false)}</div>`;
     card.classList.add('on');
   }
   const up = e => {

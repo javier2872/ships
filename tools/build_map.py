@@ -78,16 +78,19 @@ CITIES = [
 FACTIONS = {"fenicios": {"nombre": "Fenicios", "color": "#7b2d8e"}}
 
 # mercancías: lo que cada ciudad PRODUCE (barato) y lo que NECESITA (caro), según su historia
+# y las cadenas de producción (src/goods.js, Goods.RECIPES): lo que necesita son las materias
+# primas que le faltan para sus productos, más la comida
 # (ver docs/bitacora_juego.md, "Las ciudades y sus mercancías"). Catálogo e iconos en src/goods.js
 GOODS = {
-    "tiro":    {"produce": ["purpura", "joyas", "marfil"],          "needs": ["agua", "trigo", "madera", "metales"]},
-    "ushu":    {"produce": ["agua", "trigo", "verduras"],           "needs": ["herramientas", "ceramica"]},
-    "sarepta": {"produce": ["ceramica", "aceite", "purpura"],       "needs": ["trigo", "metales"]},
-    "aczib":   {"produce": ["aceite", "vino", "ceramica"],          "needs": ["purpura", "joyas"]},
-    "sidon":   {"produce": ["purpura", "plata"],                    "needs": ["lana", "metales", "trigo"]},
-    "aco":     {"produce": ["trigo", "aceite", "vino", "arena"],    "needs": ["purpura", "ceramica"]},
-    "berito":  {"produce": ["madera", "vino"],                      "needs": ["purpura", "ceramica", "trigo"]},
+    "tiro":    {"produce": ["joyas", "tejidos"],                               "needs": ["plata", "marfil", "lana", "trigo"]},
+    "ushu":    {"produce": ["trigo", "verduras", "lana"],                      "needs": ["herramientas"]},
+    "sarepta": {"produce": ["ceramica", "aceite", "tejidos"],                  "needs": ["madera", "lana", "trigo"]},
+    "aczib":   {"produce": ["ceramica", "aceite", "vino"],                     "needs": ["madera", "joyas"]},
+    "sidon":   {"produce": ["plata", "tejidos", "herramientas", "vidrio"],     "needs": ["lana", "hierro", "madera", "trigo", "arena"]},
+    "aco":     {"produce": ["trigo", "aceite", "hierro", "marfil", "arena"],   "needs": ["ceramica", "tejidos"]},
+    "berito":  {"produce": ["madera", "vino"],                                 "needs": ["ceramica", "herramientas", "trigo"]},
 }
+
 
 cities = []
 for cid, name, fac, c, p, size, desc in CITIES:

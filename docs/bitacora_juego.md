@@ -86,20 +86,44 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - **Aco**: puerto natural de Galilea y del valle de Jezreel, la zona más fértil: por allí salían **trigo, aceite y vino**. La **arena del río Belo** se usó para hacer vidrio (la leyenda de Plinio que sitúa allí su invención es muy posterior).
 - **Berito**: la menos documentada en esta época (su fama llega con la escuela de derecho romana). Lo razonable para el juego es **madera** de las montañas cercanas y **vino**. El gran puerto del cedro era Biblos, un poco más al norte.
 
+**Materias primas y productos elaborados.** Las mercancías están relacionadas: los productos elaborados se fabrican con materias primas (o con otros productos). Las materias primas salen de la tierra de la ciudad o le llegan por caravana o por mar.
+
+- **Materias primas (8)**: trigo, verduras y fruta, lana, madera de cedro, hierro, plata, marfil y arena.
+- **Productos elaborados (7)**:
+
+| Producto | Se hace con | Por qué |
+|---|---|---|
+| Cerámica y ánforas | Madera | Leña para los hornos de alfarero |
+| Aceite de oliva | Cerámica | Ánforas para guardarlo y transportarlo (las aceitunas son de la propia ciudad) |
+| Vino | Cerámica | Igual, en ánforas (las uvas son de la propia ciudad) |
+| Tejidos | Lana | Lana teñida con la púrpura del múrex local |
+| Herramientas | Hierro + Madera | Cabeza de hierro y mango de madera |
+| Joyas | Plata + Marfil | Los orfebres fenicios trabajaban plata y marfil |
+| Vidrio | Arena + Madera | Cuentas y frasquitos de perfume; leña para los hornos (más adelante, también natrón de Egipto) |
+
+**El vidrio en esta época**: la arena de sílice (como la del río Belo, junto a Aco) se fundía con natrón en hornos muy calientes. Se hacían **cuentas de colores** para collares y amuletos, **frasquitos de perfume** modelados sobre un núcleo de arcilla con franjas en zigzag e **incrustaciones** para muebles y marfiles: objetos pequeños, de lujo. El vidrio soplado llegaría mucho después (siglo I a.C.).
+
+**Qué produce y qué necesita cada ciudad**. Lo que necesita son las materias primas que le faltan para sus productos, más la comida:
+
 | Ciudad | ▲ Produce (se compra barato) | ▼ Necesita (se vende caro) |
 |---|---|---|
-| Tiro | Tejidos de púrpura, joyas, marfil tallado | Agua dulce, trigo, madera de cedro, metales en bruto |
-| Ushu | Agua dulce, trigo, verduras y fruta | Herramientas, cerámica y ánforas |
-| Sarepta | Cerámica y ánforas, aceite de oliva, tejidos de púrpura | Trigo, metales en bruto |
-| Aczib | Aceite de oliva, vino, cerámica y ánforas | Tejidos de púrpura, joyas |
-| Sidón | Tejidos de púrpura, plata labrada | Lana, metales en bruto, trigo |
-| Aco | Trigo, aceite de oliva, vino, arena para vidrio | Tejidos de púrpura, cerámica y ánforas |
-| Berito | Madera de cedro, vino | Tejidos de púrpura, cerámica y ánforas, trigo |
+| Tiro | Joyas, Tejidos | Plata, Marfil, Lana, Trigo |
+| Ushu | Trigo, Verduras y fruta, Lana | Herramientas |
+| Sarepta | Cerámica, Aceite de oliva, Tejidos | Madera, Lana, Trigo |
+| Aczib | Cerámica, Aceite de oliva, Vino | Madera, Joyas |
+| Sidón | Plata (llega de Tarsis por mar), Tejidos, Herramientas, Vidrio | Lana, Hierro, Madera, Trigo, Arena |
+| Aco | Trigo, Aceite de oliva, Hierro y Marfil (llegan por caravana del interior), Arena | Cerámica, Tejidos |
+| Berito | Madera (bosques del Líbano), Vino | Cerámica, Herramientas, Trigo |
+
+**Rutas de comercio que salen de aquí**, por ejemplo: para que Tiro haga joyas hay que llevarle plata de Sidón y marfil de Aco; para que Sidón haga herramientas, hierro de Aco y madera de Berito; para el vidrio de Sidón, arena de Aco.
 
 **En el juego**:
 - Debajo del nombre de cada ciudad hay dos filas de **iconos**: **▲ verde** con lo que produce y **▼ ocre** con lo que necesita. Al alejar mucho el zoom solo se ve el nombre.
-- **Tocando el nombre** de una ciudad se abre una **ficha** con los nombres de sus mercancías; se cierra tocando fuera.
+- **Tocando el nombre** de una ciudad se abre una **ficha** con los nombres de sus mercancías y **de qué se hace cada producto** (p. ej. «Herramientas ← Hierro + Madera»); se cierra tocando fuera.
 - Las 15 mercancías tienen iconos dibujados en estilo antiguo (no emojis), para que se vean igual en todos los móviles.
+- Más adelante, con el mercado: si a una ciudad le falta una materia prima, dejará de fabricar ese producto y lo que le falta subirá de precio.
+
+![Ficha de Sidón con sus cadenas de producción](demo_ficha_ciudad.png)
 
 ![Tiro con sus mercancías](demo_mercancias.png)
 
@@ -197,7 +221,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 
 - Barcos de otras facciones (trirreme griega, barco egipcio, pirata).
 - Ampliar el mapa: Biblos y Dor, después Chipre, Egipto y Grecia, con las ciudades de cada civilización.
-- Comercio en los puertos: al atracar se abrirá el mercado, con precios según lo que cada ciudad produce y necesita.
+- Comercio en los puertos: al atracar se abrirá el mercado, con precios según lo que cada ciudad produce y necesita y según tenga o no las materias primas de sus productos.
 - Elección de rol (mercante, pirata o soldado) y su jugabilidad: comercio, abordajes, escoltas y combate.
 - Elección del motor definitivo y publicación en Google Play y App Store (de momento hay APK de pruebas para Android).
 
@@ -216,3 +240,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-08 | Atracar y zarpar: botón en los puertos, maniobra automática a remo, amarras y remos recogidos |
 | 2026-12-08 | Atraque y salida 1,5 s más rápidos; bajíos junto a la costa y bahías en los puertos; costa uniforme; montañas del Líbano con nieve y monte Carmelo |
 | 2026-12-08 | Mercancías: lo que produce y necesita cada ciudad, con iconos bajo su nombre y ficha al tocarlo |
+| 2026-12-08 | Cadenas de producción (materias primas y productos elaborados), vidrio, iconos nuevos; se quita el agua dulce |

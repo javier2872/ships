@@ -1,23 +1,35 @@
-// Mercancías del juego y sus iconos, dibujados con canvas en un estilo sencillo y antiguo
+// Mercancías del juego, sus iconos y de qué se hace cada una (cadenas de producción).
+// Iconos dibujados con canvas en un estilo sencillo y antiguo
 // (se ven igual en todos los móviles). Cada icono se pinta una vez en un lienzo de 24×24
 // unidades a 3× y luego se copia donde haga falta.
 const Goods = (() => {
   const LIST = {
-    purpura:     'Tejidos de púrpura',
+    tejidos:     'Tejidos',
     joyas:       'Joyas',
-    marfil:      'Marfil tallado',
-    plata:       'Plata labrada',
+    marfil:      'Marfil',
+    plata:       'Plata',
     ceramica:    'Cerámica y ánforas',
     aceite:      'Aceite de oliva',
     vino:        'Vino',
     trigo:       'Trigo',
     verduras:    'Verduras y fruta',
-    agua:        'Agua dulce',
     madera:      'Madera de cedro',
     lana:        'Lana',
-    metales:     'Metales en bruto',
+    hierro:      'Hierro',
     herramientas:'Herramientas',
-    arena:       'Arena para vidrio',
+    arena:       'Arena',
+    vidrio:      'Vidrio',
+  };
+  // productos elaborados: de qué materias se hacen. Lo que no está aquí es materia prima
+  // (sale de la tierra de la ciudad o llega por caravana / por mar)
+  const RECIPES = {
+    ceramica:     ['madera'],            // leña para los hornos de alfarero
+    aceite:       ['ceramica'],          // ánforas para guardarlo y transportarlo
+    vino:         ['ceramica'],
+    tejidos:      ['lana'],              // teñida con la púrpura del múrex local
+    herramientas: ['hierro', 'madera'],  // cabeza de hierro y mango de madera
+    joyas:        ['plata', 'marfil'],
+    vidrio:       ['arena', 'madera'],   // cuentas y frasquitos; leña para los hornos
   };
   const OUT = '#3a2410';
   const P = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
@@ -25,24 +37,41 @@ const Goods = (() => {
   const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); };
 
   const DRAW = {
-    purpura(g) {                         // pieza de tela teñida, doblada
-      P(g, [[3, 8], [21, 6], [21, 18], [3, 20]]); fillStroke(g, '#7b2d8e');
-      P(g, [[3, 8], [21, 6], [21, 10], [3, 12]]); fillStroke(g, '#a14bb5', 0.8);
-      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(5, 15); g.lineTo(19, 13.5); g.stroke();
+    tejidos(g) {                         // pila de telas dobladas con aguja e hilo
+      const cloth = (y, c, c2) => {
+        g.beginPath(); g.moveTo(3, y); g.lineTo(19, y); g.quadraticCurveTo(21, y + 2, 19, y + 4.5); g.lineTo(3, y + 4.5); g.closePath(); fillStroke(g, c, 1);
+        g.beginPath(); g.moveTo(15, y + 0.3); g.quadraticCurveTo(17.5, y + 2.2, 15, y + 4.2); g.strokeStyle = c2; g.lineWidth = 0.9; g.stroke();
+      };
+      cloth(15.5, '#e8dcc0', '#b8a882');
+      cloth(11, '#b23a3a', '#7e2323');
+      cloth(6.5, '#7b2d8e', '#55196a');
+      g.strokeStyle = '#8c949a'; g.lineWidth = 1.3; g.lineCap = 'round'; g.beginPath(); g.moveTo(6, 2.5); g.lineTo(15, 5); g.stroke();
+      g.beginPath(); g.ellipse(7, 2.8, 1, 0.45, 0.27, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
+      g.strokeStyle = '#d4a52c'; g.lineWidth = 1; g.beginPath(); g.moveTo(6, 2.5); g.quadraticCurveTo(2, 3, 3, 6.3); g.stroke();
     },
-    joyas(g) {                           // collar de oro con piedra
-      g.beginPath(); g.arc(12, 9, 7.5, 0.15 * Math.PI, 0.85 * Math.PI); g.lineWidth = 2.4; g.strokeStyle = '#d4a52c'; g.stroke();
-      circle(g, 12, 17.5, 3.4); fillStroke(g, '#2f7fb0');
-      circle(g, 11, 16.5, 1); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill();
+    joyas(g) {                           // diamante tallado
+      P(g, [[6, 8], [9, 4], [15, 4], [18, 8], [12, 21]]); fillStroke(g, '#9fdcf2');
+      P(g, [[6, 8], [18, 8], [12, 21]]); fillStroke(g, '#6cc3e6', 0.9);
+      g.strokeStyle = OUT; g.lineWidth = 0.8; g.beginPath();
+      g.moveTo(9, 4); g.lineTo(10.5, 8); g.lineTo(12, 4); g.lineTo(13.5, 8); g.lineTo(15, 4);
+      g.moveTo(10.5, 8); g.lineTo(12, 21); g.lineTo(13.5, 8); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.85)'; P(g, [[8, 7.5], [9.5, 5], [10, 7.5]]); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(20, 3); g.lineTo(20, 6); g.moveTo(18.5, 4.5); g.lineTo(21.5, 4.5); g.stroke();
     },
     marfil(g) {                          // colmillo de marfil
       g.beginPath(); g.moveTo(4, 19); g.quadraticCurveTo(6, 5, 20, 4); g.quadraticCurveTo(10, 9, 9, 20); g.closePath(); fillStroke(g, '#efe3c2');
       g.strokeStyle = 'rgba(120,100,60,.5)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(7, 17); g.quadraticCurveTo(9, 9, 17, 6); g.stroke();
     },
-    plata(g) {                           // crátera de plata
-      g.beginPath(); g.moveTo(3, 7); g.lineTo(21, 7); g.quadraticCurveTo(20, 16, 13.5, 16.5); g.lineTo(10.5, 16.5); g.quadraticCurveTo(4, 16, 3, 7); g.closePath(); fillStroke(g, '#c9d0d6');
-      P(g, [[10.5, 16.5], [13.5, 16.5], [15, 21], [9, 21]]); fillStroke(g, '#aab3bb');
-      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(6, 9); g.quadraticCurveTo(7, 13, 10, 14); g.stroke();
+    plata(g) {                           // barras de plata apiladas
+      const bar = (x, y) => { P(g, [[x, y], [x + 9, y], [x + 11, y + 4], [x - 2, y + 4]]); fillStroke(g, '#d7dde2', 1);
+        P(g, [[x + 0.6, y + 0.6], [x + 8.4, y + 0.6], [x + 9, y + 1.8], [x, y + 1.8]]); g.fillStyle = 'rgba(255,255,255,.75)'; g.fill(); };
+      g.save(); g.translate(0, 0);
+      P(g, [[3, 15], [12, 15], [13.5, 19.5], [1.5, 19.5]]); fillStroke(g, '#bfc7ce');
+      P(g, [[12.5, 15], [21.5, 15], [23, 19.5], [11, 19.5]]); fillStroke(g, '#bfc7ce');
+      bar(7.5, 10.5);
+      g.restore();
+      g.fillStyle = 'rgba(255,255,255,.7)'; P(g, [[4, 15.6], [11.5, 15.6], [12, 16.8], [3.6, 16.8]]); g.fill();
+      P(g, [[13.5, 15.6], [21, 15.6], [21.5, 16.8], [13.1, 16.8]]); g.fill();
     },
     ceramica(g) {                        // ánfora
       g.beginPath(); g.moveTo(10, 3); g.lineTo(14, 3); g.lineTo(14, 6); g.quadraticCurveTo(19, 9, 17, 16); g.lineTo(12, 22); g.lineTo(7, 16);
@@ -74,10 +103,6 @@ const Goods = (() => {
       P(g, [[11.5, 8.8], [13.5, 7.2], [15.5, 8.8], [13.5, 9.8]]); fillStroke(g, '#a53a26', 0.7);
       circle(g, 11.5, 12.5, 1.4); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill();
     },
-    agua(g) {                            // gota de agua
-      g.beginPath(); g.moveTo(12, 2.5); g.bezierCurveTo(16, 9, 19, 12, 19, 15.5); g.arc(12, 15.5, 7, 0, Math.PI); g.bezierCurveTo(5, 12, 8, 9, 12, 2.5); g.closePath(); fillStroke(g, '#3c8fd0');
-      g.beginPath(); g.ellipse(9.5, 15, 1.4, 2.6, 0.3, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.6)'; g.fill();
-    },
     madera(g) {                          // cedro y tronco
       P(g, [[12, 2], [19, 11], [15.5, 11], [20, 16], [4, 16], [8.5, 11], [5, 11]]); fillStroke(g, '#3f6b3a');
       P(g, [[10.5, 16], [13.5, 16], [13.5, 21], [10.5, 21]]); fillStroke(g, '#7a4f28', 0.9);
@@ -87,18 +112,33 @@ const Goods = (() => {
       for (const [x, y, r] of [[8, 13, 4.5], [12, 10, 5], [16, 13, 4.5], [12, 15, 5]]) { circle(g, x, y, r); g.lineWidth = 1; g.strokeStyle = OUT; g.stroke(); }
       for (const [x, y, r] of [[8, 13, 3.6], [12, 10, 4.1], [16, 13, 3.6], [12, 15, 4.1]]) { circle(g, x, y, r); g.fillStyle = '#f3efe4'; g.fill(); }
     },
-    metales(g) {                         // lingote de "piel de buey" de cobre
-      g.beginPath(); g.moveTo(3, 6); g.quadraticCurveTo(12, 9, 21, 6); g.quadraticCurveTo(18, 12, 21, 18); g.quadraticCurveTo(12, 15, 3, 18); g.quadraticCurveTo(6, 12, 3, 6); g.closePath();
-      fillStroke(g, '#b8683a');
-      g.strokeStyle = 'rgba(255,220,180,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(6, 8.5); g.quadraticCurveTo(12, 10.5, 18, 8.5); g.stroke();
+    hierro(g) {                          // piedra de mineral de hierro
+      P(g, [[3, 16], [5, 9], [10, 5], [16, 6], [21, 11], [20, 18], [12, 21], [6, 20]]); fillStroke(g, '#5f5a58');
+      P(g, [[5, 9], [10, 5], [16, 6], [13, 10], [8, 11]]); fillStroke(g, '#7a7472', 0.7);
+      P(g, [[16, 6], [21, 11], [20, 18], [15, 14], [13, 10]]); fillStroke(g, '#4a4544', 0.7);
+      g.strokeStyle = '#a5472c'; g.lineWidth = 1.3; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(6, 15); g.lineTo(9, 13); g.lineTo(11, 16); g.moveTo(14, 17); g.lineTo(17, 15.5); g.stroke();
+      for (const [x, y] of [[8, 17.5], [16, 11], [11, 8.5]]) { circle(g, x, y, 0.9); g.fillStyle = '#c2683f'; g.fill(); }
     },
-    herramientas(g) {                    // hacha / azuela
-      g.strokeStyle = '#7a4f28'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(6, 21); g.lineTo(16, 5); g.stroke();
-      g.beginPath(); g.moveTo(14, 4); g.quadraticCurveTo(21, 3, 22, 9); g.lineTo(17.5, 9.5); g.lineTo(15, 8); g.closePath(); fillStroke(g, '#9aa3a8');
+    herramientas(g) {                    // martillo
+      g.save(); g.translate(12, 12); g.rotate(-0.6);
+      P(g, [[-1.4, -3], [1.4, -3], [1.4, 10], [-1.4, 10]]); fillStroke(g, '#8a5a2e');
+      P(g, [[-7.5, -8], [6.5, -8], [7.5, -6.5], [7.5, -2.5], [6.5, -1], [-7.5, -1]]); fillStroke(g, '#8f989e');
+      P(g, [[-7, -7.4], [6.2, -7.4], [6.8, -6.2], [-7, -6.2]]); g.fillStyle = 'rgba(255,255,255,.55)'; g.fill();
+      g.restore();
     },
     arena(g) {                           // montón de arena con cuentas de vidrio
       g.beginPath(); g.moveTo(2, 20); g.quadraticCurveTo(12, 4, 22, 20); g.closePath(); fillStroke(g, '#e6cf92');
       for (const [x, y, c] of [[9, 16, '#3aa6b9'], [14, 14, '#58b56a'], [16.5, 18, '#3aa6b9']]) { circle(g, x, y, 1.7); fillStroke(g, c, 0.7); }
+    },
+    vidrio(g) {                          // frasquito de perfume de vidrio con franjas de colores
+      g.beginPath(); g.moveTo(10, 3); g.lineTo(14, 3); g.lineTo(14, 7); g.quadraticCurveTo(19, 10, 18, 16); g.quadraticCurveTo(17, 21, 12, 21);
+      g.quadraticCurveTo(7, 21, 6, 16); g.quadraticCurveTo(5, 10, 10, 7); g.closePath(); fillStroke(g, '#2d5fa8');
+      g.lineWidth = 1.3; g.strokeStyle = '#f2d24a'; g.beginPath(); g.moveTo(7, 12); g.lineTo(9, 10.5); g.lineTo(11, 12); g.lineTo(13, 10.5); g.lineTo(15, 12); g.lineTo(17, 10.5); g.stroke();
+      g.strokeStyle = '#f4f1e6'; g.beginPath(); g.moveTo(6.6, 15.5); g.lineTo(9, 14); g.lineTo(12, 15.5); g.lineTo(15, 14); g.lineTo(17.4, 15.5); g.stroke();
+      g.strokeStyle = '#3aa6b9'; g.beginPath(); g.moveTo(8, 18.5); g.lineTo(12, 17.5); g.lineTo(16, 18.5); g.stroke();
+      P(g, [[9.5, 2], [14.5, 2], [14.5, 4], [9.5, 4]]); fillStroke(g, '#2d5fa8', 0.9);
+      g.beginPath(); g.ellipse(9, 14, 0.8, 2.2, 0.2, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.5)'; g.fill();
     },
   };
 
@@ -112,5 +152,7 @@ const Goods = (() => {
   }
   const name = id => LIST[id] || id;
   const dataURL = id => icon(id).toDataURL();
-  return { LIST, icon, name, dataURL, ids: Object.keys(LIST) };
+  const inputs = id => RECIPES[id] || [];
+  const isRaw = id => !RECIPES[id];
+  return { LIST, RECIPES, icon, name, dataURL, inputs, isRaw, ids: Object.keys(LIST) };
 })();
