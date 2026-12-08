@@ -439,7 +439,7 @@ class Land {
     for (const p of this.polys) { g.beginPath(); p.pts.forEach(([x, y], k) => k ? g.lineTo(x * kx, y * ky) : g.moveTo(x * kx, y * ky)); g.closePath(); g.fill(); g.stroke(); }
     g.font = 'bold 9px Georgia'; g.textBaseline = 'middle';
     for (const c of this.cities) {
-      if (c.size < 1 || c.id === 'ushu') continue;
+      if (c.size < 1) continue;
       g.fillStyle = (this.map.factions[c.faction] || {}).color || '#555';
       g.beginPath(); g.arc(c.x * kx, c.y * ky, 2 + c.size * 0.7, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#2a1a0a';

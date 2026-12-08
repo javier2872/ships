@@ -72,6 +72,7 @@ class Ship {
     this.factor = Math.max(Ship.MIN_FACTOR, 1 + w.s * c);
     const target = Ship.BASE * this.factor * sailEff;
     this.v = approach(this.v, target, dt, target > this.v ? 4.0 : 2.5);
+    if (target === 0 && this.v < 0.5) this.v = 0;                 // casi parado: se detiene del todo (0,0 nudos)
 
     // avance + deriva por el viento
     const [fx, fy] = this.fwd;
@@ -83,6 +84,7 @@ class Ship {
     const wl = Math.hypot(w.vx, w.vy) || 1;
     this.dvx = approach(this.dvx, px * leeway + w.vx / wl * furledDrift, dt, 2.5);
     this.dvy = approach(this.dvy, py * leeway + w.vy / wl * furledDrift, dt, 2.5);
+    if (leeway < 0.05 && furledDrift === 0 && Math.hypot(this.dvx, this.dvy) < 0.3) this.dvx = this.dvy = 0;   // sin vela ni deriva: quieto
     const gvx = fx * this.v + this.dvx, gvy = fy * this.v + this.dvy;
     this.x += gvx * dt;
     this.y += gvy * dt;

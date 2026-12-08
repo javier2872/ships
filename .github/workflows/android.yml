@@ -1,7 +1,9 @@
 name: Compilar APK
 
-# Compila el APK de Android cada vez que se sube algo a main (o a mano desde Actions -> Run workflow)
-# y lo publica en Releases -> "Última versión": https://github.com/<usuario>/ships/releases/latest
+# En cada subida a main (o a mano desde Actions -> Run workflow):
+#   1. «pruebas»: monta la demo y pasa las pruebas automáticas (tests/test_juego.py).
+#   2. «apk»: solo si las pruebas pasan, compila el APK de Android y lo publica en
+#      Releases -> "Última versión": https://github.com/<usuario>/ships/releases/latest
 on:
   push:
     branches: [main]
@@ -15,7 +17,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Instalar Playwright y Chromium
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Montar la demo (src/ -> demo/)
+        run: python3 tools/build_demo.py
+
+      - name: Pruebas automáticas del juego
+        run: python3 tests/test_juego.py
+
   apk:
+    needs: pruebas                 # si alguna prueba falla, no se compila ni se publica el APK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

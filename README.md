@@ -23,7 +23,8 @@ Todas las características del juego están descritas en la **[bitácora del jue
 - **Navegación**: la velocidad va de ×0 (viento máximo en contra) a ×2 (viento máximo a favor), con aceleración gradual y deriva lateral. Con la vela arriada el barco se queda quieto (solo deriva hasta 0,1 nudos con temporal) y vira a remo, con los remos animados.
 - **Vela dinámica**: la verga se orienta al viento, la vela se hincha, cuelga en calma o flamea en contra; se puede arriar.
 - **Mar vivo**: olas y borreguitos que siguen al viento local, escora, cabeceo y estela según el viento y la velocidad.
-- **Brújula** arriba a la izquierda (tu barco, flecha del viento y nudos), minimapa arriba a la derecha con la costa, las ciudades y el viento, cámara que sigue al barco, arrastre para mirar y zoom con dos dedos.
+- **Brújula** arriba a la izquierda (tu barco, flecha del viento y nudos), minimapa arriba a la derecha con la costa, las ciudades y el viento, cámara siempre fija en el barco y zoom con dos dedos.
+- **Mapa de la región** («🗺 Mapa» o tocando el minimapa): toda la costa con las ciudades y lo que produce y necesita cada una.
 
 ![Puerto de Tiro](docs/demo_tiro.png)
 
@@ -55,7 +56,10 @@ src/ship.js             física del barco: timón, velocidad según viento, iner
 src/sea.js              mar: zonas de racha, olas, borreguitos, líneas de viento, estela
 src/compass.js          brújula del viento
 src/goods.js            catálogo de mercancías e iconos dibujados
-src/main.js             cámara, controles táctiles/teclado, minimapa, ficha de ciudad, bucle
+src/regionmap.js        mapa de la región
+src/ui.js               interfaz: botones, aviso de puerto, ficha de ciudad, minimapa
+src/main.js             crea el mundo y la interfaz; cámara, controles y bucle
+tests/test_juego.py     pruebas automáticas (Playwright)
 assets/ships/fenicio/   16 sprites SVG del barco fenicio (NN_AAAA = índice y ángulo x10; 0° = derecha, 90° = arriba)
 tools/ship3d.py         generador de los sprites SVG
 tools/build_map.py      generador del mapa (datos del juego + docs/mapa_fenicia.svg)
@@ -71,11 +75,21 @@ mobile/debug.keystore   clave de firma de pruebas fija (permite actualizar el AP
 ## Controles de la demo
 
 - Joystick o flechas/WASD: fijar el rumbo. Si sueltas el timón unos segundos, el barco se deja llevar por el viento.
-- Arrastrar el mar: mover la vista (vuelve al barco a los 4 s o con «Centrar»). Tocar el minimapa: ir a esa zona.
+- «🗺 Mapa» o tocar el minimapa: mapa de la región (se sale con la ✕).
 - Pellizcar, rueda o botones −/+: zoom.
 - «Arriar/Izar vela» (abajo a la derecha) o Espacio.
 - «⚓ Atracar» / «⛵ Zarpar» (abajo en el centro, junto a un puerto).
-- Tocar el nombre de una ciudad: ficha con lo que produce y necesita.
+- Tocar el nombre de una ciudad: ficha con lo que produce y necesita (se cierra con su ✕ o tocando fuera).
+
+## Pruebas automáticas
+
+```bash
+pip install playwright && python -m playwright install --with-deps chromium
+python3 tools/build_demo.py
+python3 tests/test_juego.py            # o solo una parte: datos | fisica | puertos | camara | ui
+```
+
+Comprueban los datos de las mercancías, la física del barco y el viento, el atraque en todos los puertos, la cámara y la interfaz en 5 tamaños de pantalla. En GitHub se ejecutan antes de compilar: si alguna falla, no se publica el APK.
 
 ## Regenerar
 

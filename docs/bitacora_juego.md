@@ -39,7 +39,7 @@ Al empezar se elige uno de tres caminos:
 ![Mapa de la costa de Fenicia](mapa_fenicia.svg)
 
 - **Costa de Fenicia hacia el 800-600 a.C.**, con la costa real, de Berito (la actual Beirut) a Aco. Unos 112 × 133 km, con mar abierto al oeste.
-- **Tiro es una isla**, como en esa época (quedó unida a tierra después de que Alejandro Magno construyera un dique en el 332 a.C.), rodeada de murallas. Enfrente, en tierra firme, está **Ushu**.
+- **Tiro es una isla**, como en esa época (quedó unida a tierra después de que Alejandro Magno construyera un dique en el 332 a.C.), rodeada de murallas. Enfrente queda la costa de tierra firme (la antigua Ushu, que no tenía puerto propio).
 - Las ciudades se ven **más grandes de lo real** (unas 4 veces) para que tengan buen tamaño junto al barco; la costa sí es real.
 - **No se puede navegar por tierra**: el barco se detiene al tocar la costa.
 - El interior tiene relieve: llanura costera con campos y olivos, colinas y, a unos pocos kilómetros de la costa, la **cordillera del Líbano** con montañas en perspectiva, bosques de cedros y **nieve en las cumbres** más altas. Al sur, junto a Aco, el **monte Carmelo**. El relieve es aproximado (generado siguiendo la geografía, sin datos de altura reales).
@@ -51,15 +51,15 @@ Al empezar se elige uno de tres caminos:
 | Ciudad | Facción | Distancia a Tiro | Descripción |
 |---|---|---|---|
 | **Tiro** | Fenicios | – | Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago. **Punto de salida** |
-| Ushu | Fenicios | 3 km | Tiro de tierra firme: huertos, agua y talleres frente a la isla (sin puerto) |
 | Sarepta | Fenicios | 23 km | Pequeño puerto de alfareros y tintoreros, dependiente de Sidón |
 | Aczib | Fenicios | 26 km | Puerto fenicio al sur de Tiro, en la frontera con Israel |
-| Sidón | Fenicios | 36 km | La gran rival de Tiro: vidrio, púrpura y astilleros |
+| Sidón | Fenicios | 36 km | La gran rival de Tiro: púrpura, pesca y astilleros |
 | Aco | Fenicios | 40 km | Puerto en la bahía, puerta de las caravanas hacia Damasco |
 | Berito | Fenicios | 75 km | Puerto del norte junto al cabo, entre Biblos y Sidón |
 
 - Cada ciudad tiene casas, un templo con estandarte púrpura y un **muelle**, con su nombre en una etiqueta del color de la facción y un **ancla** en el puerto.
 - Al acercarte a un puerto aparece el aviso **"⚓ Puerto de …"**.
+- **El juego es de ciudades con puerto**: todas las ciudades del mapa tienen puerto y muelle.
 
 ### 4.1 Atracar y zarpar ✅
 
@@ -78,54 +78,57 @@ Al empezar se elige uno de tres caminos:
 
 Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su especialidad. Esto es lo que se sabe por las fuentes antiguas (la Biblia, Homero, textos asirios) y la arqueología; de las ciudades pequeñas hay menos datos.
 
-- **Tiro**: la **púrpura**, el tinte del caracol múrex, carísimo (hacían falta miles de caracoles para teñir un poco de tela), con el que teñía **tejidos de lana** para reyes y sacerdotes. Sobre todo era el **gran mercado intermediario**: Ezequiel (cap. 27) describe su comercio de plata, hierro, estaño y plomo de Tarsis, caballos de Anatolia, marfil y ébano, lana de Damasco, vino y especias. También **joyería**, **marfiles tallados**, cuencos de metal y construcción de barcos. Fundó colonias por todo el Mediterráneo (Cartago, según la tradición hacia el 814 a.C.). Como era una isla, le faltaban **agua, cereales y madera**.
-- **Ushu**: la despensa de Tiro en tierra firme: **agua dulce** de sus manantiales, **cereales, huertos** y leña.
-- **Sidón**: **púrpura** (se ha encontrado un enorme montón de conchas de múrex junto a la ciudad) y **tejidos bordados** que ya alababa Homero; **objetos de plata labrada** (la *Ilíada* menciona una crátera de plata sidonia) y barcos y marineros. Su fama por el vidrio soplado es posterior (hacia el siglo I a.C.).
-- **Sarepta**: las excavaciones hallaron un barrio industrial con **hornos de alfarero** (ánforas y vajilla), instalaciones de **púrpura** y **prensas de aceite**. Famosa por la historia bíblica de Elías y la viuda.
-- **Aczib**: pequeño puerto agrícola; sus tumbas, muy ricas, tienen **cerámica fenicia**, figurillas y joyas. Daba salida al **aceite, el vino y el grano** de su comarca.
-- **Aco**: puerto natural de Galilea y del valle de Jezreel, la zona más fértil: por allí salían **trigo, aceite y vino**. La **arena del río Belo** se usó para hacer vidrio (la leyenda de Plinio que sitúa allí su invención es muy posterior).
-- **Berito**: la menos documentada en esta época (su fama llega con la escuela de derecho romana). Lo razonable para el juego es **madera** de las montañas cercanas y **vino**. El gran puerto del cedro era Biblos, un poco más al norte.
+- **Tiro**: la **púrpura**, el tinte del caracol múrex, carísimo, con el que teñía **telas de lana** para reyes y sacerdotes; y la **pesca**: la Biblia (Nehemías 13) cuenta que los de Tiro vendían pescado en Jerusalén. Era además el **gran mercado intermediario** del Mediterráneo (Ezequiel 27) y fundó colonias por todo el Mediterráneo (Cartago, según la tradición hacia el 814 a.C.). Pagaba tributo en **plata** a Asiria. Como era una isla, le faltaban **cereales, frutas** y tierra para pastos.
+- **Sidón**: su nombre viene de «pesca». **Púrpura** (se ha encontrado un enorme montón de conchas de múrex junto a la ciudad) y **telas bordadas** que ya alababa Homero; trabajo de la **plata**, que llegaba de Tarsis por mar; herreros, astilleros y marineros.
+- **Sarepta**: las excavaciones hallaron un barrio industrial con **hornos de alfarero** (ánforas y vajilla), instalaciones de **púrpura** y **prensas de aceite**; huertos al pie de las montañas. Famosa por la historia bíblica de Elías y la viuda.
+- **Aczib**: puerto agrícola y ganadero junto a las colinas de Galilea: **cerámica** fenicia de calidad (aparece en sus tumbas), **aceite, vino**, y rebaños de cabras y ovejas (**lana, carne y cuero**).
+- **Aco**: puerto natural de Galilea y del valle de Jezreel, la zona más fértil: **trigo, aceite**, ganado (**carne y cuero**), **sal** de las salinas de la bahía, y **hierro** que llegaba por las caravanas del interior.
+- **Berito**: la menos documentada en esta época. **Madera** de las montañas del Líbano, **vino**, **frutas** de sus huertos y **sal**.
 
-**Materias primas y productos elaborados.** Las mercancías están relacionadas: los productos elaborados se fabrican con materias primas (o con otros productos). Las materias primas salen de la tierra de la ciudad o le llegan por caravana o por mar.
+**Materias primas y productos elaborados.** Las mercancías están relacionadas: los productos elaborados se fabrican con materias primas. Las materias primas salen de la tierra de la ciudad o le llegan por caravana o por mar.
 
-- **Materias primas (8)**: trigo, verduras y fruta, lana, madera de cedro, hierro, plata, marfil y arena.
-- **Productos elaborados (7)**:
+- **Materias primas (10)**: trigo, lana, madera, hierro, plata, carne, cuero, sal, frutas y cerámica (hecha con la arcilla de la propia ciudad).
+- **Productos elaborados (5)**:
 
 | Producto | Se hace con | Por qué |
 |---|---|---|
-| Cerámica y ánforas | Madera | Leña para los hornos de alfarero |
 | Aceite de oliva | Cerámica | Ánforas para guardarlo y transportarlo (las aceitunas son de la propia ciudad) |
 | Vino | Cerámica | Igual, en ánforas (las uvas son de la propia ciudad) |
-| Tejidos | Lana | Lana teñida con la púrpura del múrex local |
+| Telas | Lana | Lana teñida con la púrpura del múrex local |
 | Herramientas | Hierro + Madera | Cabeza de hierro y mango de madera |
-| Joyas | Plata + Marfil | Los orfebres fenicios trabajaban plata y marfil |
-| Vidrio | Arena + Madera | Cuentas y frasquitos de perfume; leña para los hornos (más adelante, también natrón de Egipto) |
+| Pescado salado | Sal | El pescado se conservaba con la sal de las salinas |
 
-**El vidrio en esta época**: la arena de sílice (como la del río Belo, junto a Aco) se fundía con natrón en hornos muy calientes. Se hacían **cuentas de colores** para collares y amuletos, **frasquitos de perfume** modelados sobre un núcleo de arcilla con franjas en zigzag e **incrustaciones** para muebles y marfiles: objetos pequeños, de lujo. El vidrio soplado llegaría mucho después (siglo I a.C.).
+- Las ciudades que tienen ganado producen a la vez **carne y cuero**.
 
 **Qué produce y qué necesita cada ciudad**. Lo que necesita son las materias primas que le faltan para sus productos, más la comida:
 
 | Ciudad | ▲ Produce (se compra barato) | ▼ Necesita (se vende caro) |
 |---|---|---|
-| Tiro | Joyas, Tejidos | Plata, Marfil, Lana, Trigo |
-| Ushu | Trigo, Verduras y fruta, Lana | Herramientas |
-| Sarepta | Cerámica, Aceite de oliva, Tejidos | Madera, Lana, Trigo |
-| Aczib | Cerámica, Aceite de oliva, Vino | Madera, Joyas |
-| Sidón | Plata (llega de Tarsis por mar), Tejidos, Herramientas, Vidrio | Lana, Hierro, Madera, Trigo, Arena |
-| Aco | Trigo, Aceite de oliva, Hierro y Marfil (llegan por caravana del interior), Arena | Cerámica, Tejidos |
-| Berito | Madera (bosques del Líbano), Vino | Cerámica, Herramientas, Trigo |
+| Tiro | Telas, Pescado salado | Lana, Sal, Trigo, Plata, Frutas |
+| Sarepta | Cerámica, Aceite de oliva, Telas, Frutas | Lana, Trigo, Carne, Cuero |
+| Aczib | Cerámica, Aceite de oliva, Vino, Lana, Carne, Cuero | Herramientas, Pescado salado |
+| Sidón | Plata, Telas, Herramientas, Pescado salado | Lana, Hierro, Madera, Sal, Trigo |
+| Aco | Trigo, Aceite de oliva, Hierro, Carne, Cuero, Sal | Cerámica, Telas, Herramientas |
+| Berito | Madera, Vino, Sal, Frutas | Cerámica, Herramientas, Trigo |
 
-**Rutas de comercio que salen de aquí**, por ejemplo: para que Tiro haga joyas hay que llevarle plata de Sidón y marfil de Aco; para que Sidón haga herramientas, hierro de Aco y madera de Berito; para el vidrio de Sidón, arena de Aco.
+**Rutas de comercio que salen de aquí**, por ejemplo: para que Tiro haga telas hay que llevarle lana de Aczib; para que Sidón haga herramientas, hierro de Aco y madera de Berito; para el pescado salado de Tiro y Sidón, sal de Aco o de Berito.
 
 **En el juego**:
 - Debajo del nombre de cada ciudad hay dos filas de **iconos**: **▲ verde** con lo que produce y **▼ ocre** con lo que necesita. Al alejar mucho el zoom solo se ve el nombre.
-- **Tocando el nombre** de una ciudad se abre una **ficha** con los nombres de sus mercancías y **de qué se hace cada producto** (p. ej. «Herramientas ← Hierro + Madera»); se cierra tocando fuera.
+- **Tocando el nombre** de una ciudad se abre una **ficha** con los nombres de sus mercancías y **de qué se hace cada producto** (p. ej. «Herramientas ← Hierro + Madera»). Se cierra con su **✕** o **tocando fuera**; tocar dentro no la cierra.
 - Las 15 mercancías tienen iconos dibujados en estilo antiguo (no emojis), para que se vean igual en todos los móviles.
 - Más adelante, con el mercado: si a una ciudad le falta una materia prima, dejará de fabricar ese producto y lo que le falta subirá de precio.
 
 ![Ficha de Sidón con sus cadenas de producción](demo_ficha_ciudad.png)
 
-![Tiro con sus mercancías](demo_mercancias.png)
+### 4.3 Mapa de la región ✅
+
+![Mapa de la región](mapa_region.png)
+
+- Se abre con el botón **«🗺 Mapa»** o **tocando el minimapa**.
+- Muestra toda la costa con las ciudades **dibujadas encima**: cada una con su punto y, al lado, su nombre y los iconos de ▲ produce y ▼ necesita. Las etiquetas se alternan a izquierda (mar) y derecha (tierra) para que no se pisen, unidas con una línea a su ciudad. La flecha amarilla es tu barco.
+- **Tocando una ciudad** (o su etiqueta) se abre su ficha; la ficha se cierra con su ✕ o tocando el mapa de fondo, y vuelves al mapa.
+- Es una pantalla **bloqueada**: tocar fuera no la cierra; solo se sale con la **✕**.
 
 ## 5. Navegación ✅
 
@@ -186,16 +189,16 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | Arriba centro | **Aviso de puerto** («⚓ Puerto de …», «Atracando en …», «Atracado en …», «Zarpando de …») |
 | Abajo centro | Botón grande **⚓ Atracar** (junto a un puerto) / **⛵ Zarpar** (atracado) |
 | Arriba izquierda | **Brújula**: silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
-| Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo, la cámara va allí |
-| Derecha, bajo el minimapa | **Centrar** la cámara en el barco y **zoom** (− / +) |
+| Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo se abre el **mapa de la región** |
+| Derecha, bajo el minimapa | Botón **«🗺 Mapa»** y **zoom** (− / +) |
 | Abajo izquierda | **Joystick** para el rumbo |
 | Abajo derecha | Botón grande **Arriar / Izar vela** |
 
 ## 9. Cámara ✅
 
-- Sigue al barco mirando un poco por delante de la proa.
-- **Arrastrar el mar** con el dedo mueve la vista para mirar alrededor. Vuelve sola al barco a los 4 segundos o al pulsar «Centrar».
-- **Zoom** pellizcando con dos dedos, con la rueda del ratón o con los botones.
+- **Siempre fija en el barco**: lo sigue mirando un poco por delante de la proa. No se puede separar de él.
+- **Zoom** pellizcando con dos dedos, con la rueda del ratón o con los botones − / +.
+- Para ver el resto de la costa y lo que necesita cada ciudad está el **mapa de la región**.
 
 ## 10. Controles
 
@@ -203,12 +206,10 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 |---|---|---|
 | Rumbo | Joystick | Flechas / WASD |
 | Arriar / izar vela | Botón abajo a la derecha | Espacio |
-| Mirar alrededor | Arrastrar el mar | Arrastrar con el ratón |
 | Zoom | Pellizcar o botones − / + | Rueda o botones |
-| Centrar cámara | Botón «Centrar» | C |
 | Atracar / zarpar | Botón abajo en el centro | Clic en el botón |
-| Ver las mercancías de una ciudad | Tocar su nombre | Clic en su nombre |
-| Ir a una zona | Tocar el minimapa | Clic en el minimapa |
+| Ver las mercancías de una ciudad | Tocar su nombre (en el mar o en el mapa) | Clic en su nombre |
+| Mapa de la región | Botón «🗺 Mapa» o tocar el minimapa | Clic en el botón o en el minimapa |
 
 ## 11. Probar en el móvil ✅
 
@@ -216,6 +217,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - Descarga: **https://github.com/javier2872/ships/releases/latest** → `ships.apk`. La primera vez hay que permitir instalar apps de orígenes desconocidos.
 - Las nuevas versiones se instalan encima de la anterior.
 - La app se abre en horizontal y a pantalla completa.
+- Antes de compilar, GitHub pasa las **pruebas automáticas** del juego (`tests/test_juego.py`: datos, física, puertos, cámara e interfaz en 5 tamaños de pantalla). Si alguna falla, **no se publica** el APK.
 
 ## 12. Planificado 📋
 
@@ -241,3 +243,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-08 | Atraque y salida 1,5 s más rápidos; bajíos junto a la costa y bahías en los puertos; costa uniforme; montañas del Líbano con nieve y monte Carmelo |
 | 2026-12-08 | Mercancías: lo que produce y necesita cada ciudad, con iconos bajo su nombre y ficha al tocarlo |
 | 2026-12-08 | Cadenas de producción (materias primas y productos elaborados), vidrio, iconos nuevos; se quita el agua dulce |
+| 2026-12-08 | Solo ciudades con puerto (se quita Ushu). Mercancías revisadas: telas, cerámica sin receta, pescado salado, carne y cuero, sal y frutas; se quitan vidrio, joyas, marfil, arena y verduras. Mapa de la región con las ciudades dibujadas y sus mercancías. Cámara siempre fija en el barco. Pruebas automáticas antes de publicar el APK |

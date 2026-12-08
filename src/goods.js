@@ -4,32 +4,30 @@
 // unidades a 3× y luego se copia donde haga falta.
 const Goods = (() => {
   const LIST = {
-    tejidos:     'Tejidos',
-    joyas:       'Joyas',
-    marfil:      'Marfil',
+    telas:       'Telas',
     plata:       'Plata',
-    ceramica:    'Cerámica y ánforas',
+    ceramica:    'Cerámica',
     aceite:      'Aceite de oliva',
     vino:        'Vino',
     trigo:       'Trigo',
-    verduras:    'Verduras y fruta',
-    madera:      'Madera de cedro',
+    madera:      'Madera',
     lana:        'Lana',
     hierro:      'Hierro',
     herramientas:'Herramientas',
-    arena:       'Arena',
-    vidrio:      'Vidrio',
+    carne:       'Carne',
+    sal:         'Sal',
+    pescado:     'Pescado salado',
+    cuero:       'Cuero',
+    frutas:      'Frutas',
   };
   // productos elaborados: de qué materias se hacen. Lo que no está aquí es materia prima
   // (sale de la tierra de la ciudad o llega por caravana / por mar)
   const RECIPES = {
-    ceramica:     ['madera'],            // leña para los hornos de alfarero
     aceite:       ['ceramica'],          // ánforas para guardarlo y transportarlo
     vino:         ['ceramica'],
-    tejidos:      ['lana'],              // teñida con la púrpura del múrex local
+    telas:        ['lana'],              // lana teñida con la púrpura del múrex local
     herramientas: ['hierro', 'madera'],  // cabeza de hierro y mango de madera
-    joyas:        ['plata', 'marfil'],
-    vidrio:       ['arena', 'madera'],   // cuentas y frasquitos; leña para los hornos
+    pescado:      ['sal'],               // salado con la sal de las salinas
   };
   const OUT = '#3a2410';
   const P = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
@@ -37,7 +35,7 @@ const Goods = (() => {
   const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); };
 
   const DRAW = {
-    tejidos(g) {                         // pila de telas dobladas con aguja e hilo
+    telas(g) {                           // pila de telas dobladas con aguja e hilo
       const cloth = (y, c, c2) => {
         g.beginPath(); g.moveTo(3, y); g.lineTo(19, y); g.quadraticCurveTo(21, y + 2, 19, y + 4.5); g.lineTo(3, y + 4.5); g.closePath(); fillStroke(g, c, 1);
         g.beginPath(); g.moveTo(15, y + 0.3); g.quadraticCurveTo(17.5, y + 2.2, 15, y + 4.2); g.strokeStyle = c2; g.lineWidth = 0.9; g.stroke();
@@ -48,19 +46,6 @@ const Goods = (() => {
       g.strokeStyle = '#8c949a'; g.lineWidth = 1.3; g.lineCap = 'round'; g.beginPath(); g.moveTo(6, 2.5); g.lineTo(15, 5); g.stroke();
       g.beginPath(); g.ellipse(7, 2.8, 1, 0.45, 0.27, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
       g.strokeStyle = '#d4a52c'; g.lineWidth = 1; g.beginPath(); g.moveTo(6, 2.5); g.quadraticCurveTo(2, 3, 3, 6.3); g.stroke();
-    },
-    joyas(g) {                           // diamante tallado
-      P(g, [[6, 8], [9, 4], [15, 4], [18, 8], [12, 21]]); fillStroke(g, '#9fdcf2');
-      P(g, [[6, 8], [18, 8], [12, 21]]); fillStroke(g, '#6cc3e6', 0.9);
-      g.strokeStyle = OUT; g.lineWidth = 0.8; g.beginPath();
-      g.moveTo(9, 4); g.lineTo(10.5, 8); g.lineTo(12, 4); g.lineTo(13.5, 8); g.lineTo(15, 4);
-      g.moveTo(10.5, 8); g.lineTo(12, 21); g.lineTo(13.5, 8); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.85)'; P(g, [[8, 7.5], [9.5, 5], [10, 7.5]]); g.fill();
-      g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(20, 3); g.lineTo(20, 6); g.moveTo(18.5, 4.5); g.lineTo(21.5, 4.5); g.stroke();
-    },
-    marfil(g) {                          // colmillo de marfil
-      g.beginPath(); g.moveTo(4, 19); g.quadraticCurveTo(6, 5, 20, 4); g.quadraticCurveTo(10, 9, 9, 20); g.closePath(); fillStroke(g, '#efe3c2');
-      g.strokeStyle = 'rgba(120,100,60,.5)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(7, 17); g.quadraticCurveTo(9, 9, 17, 6); g.stroke();
     },
     plata(g) {                           // barras de plata apiladas
       const bar = (x, y) => { P(g, [[x, y], [x + 9, y], [x + 11, y + 4], [x - 2, y + 4]]); fillStroke(g, '#d7dde2', 1);
@@ -73,7 +58,7 @@ const Goods = (() => {
       g.fillStyle = 'rgba(255,255,255,.7)'; P(g, [[4, 15.6], [11.5, 15.6], [12, 16.8], [3.6, 16.8]]); g.fill();
       P(g, [[13.5, 15.6], [21, 15.6], [21.5, 16.8], [13.1, 16.8]]); g.fill();
     },
-    ceramica(g) {                        // ánfora
+    ceramica(g) {                        // ánfora de cerámica (arcilla de la propia ciudad)
       g.beginPath(); g.moveTo(10, 3); g.lineTo(14, 3); g.lineTo(14, 6); g.quadraticCurveTo(19, 9, 17, 16); g.lineTo(12, 22); g.lineTo(7, 16);
       g.quadraticCurveTo(5, 9, 10, 6); g.closePath(); fillStroke(g, '#c0683a');
       g.strokeStyle = OUT; g.lineWidth = 1.1; g.beginPath(); g.moveTo(10, 6); g.quadraticCurveTo(6.5, 6, 7.5, 10); g.moveTo(14, 6); g.quadraticCurveTo(17.5, 6, 16.5, 10); g.stroke();
@@ -96,12 +81,6 @@ const Goods = (() => {
       for (let k = 0; k < 4; k++) for (const s of [-1, 1]) {
         g.save(); g.translate(12 + s * 1.6, 6.5 + k * 3.3); g.rotate(s * 0.5); g.beginPath(); g.ellipse(0, 0, 1.6, 2.6, 0, 0, Math.PI * 2); fillStroke(g, '#e0b44a', 0.7); g.restore();
       }
-    },
-    verduras(g) {                        // granada y hoja
-      g.beginPath(); g.ellipse(9, 9, 6, 3, -0.6, 0, Math.PI * 2); fillStroke(g, '#6f9a42', 0.9);
-      circle(g, 13.5, 14.5, 6); fillStroke(g, '#c94b34');
-      P(g, [[11.5, 8.8], [13.5, 7.2], [15.5, 8.8], [13.5, 9.8]]); fillStroke(g, '#a53a26', 0.7);
-      circle(g, 11.5, 12.5, 1.4); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill();
     },
     madera(g) {                          // cedro y tronco
       P(g, [[12, 2], [19, 11], [15.5, 11], [20, 16], [4, 16], [8.5, 11], [5, 11]]); fillStroke(g, '#3f6b3a');
@@ -127,18 +106,48 @@ const Goods = (() => {
       P(g, [[-7, -7.4], [6.2, -7.4], [6.8, -6.2], [-7, -6.2]]); g.fillStyle = 'rgba(255,255,255,.55)'; g.fill();
       g.restore();
     },
-    arena(g) {                           // montón de arena con cuentas de vidrio
-      g.beginPath(); g.moveTo(2, 20); g.quadraticCurveTo(12, 4, 22, 20); g.closePath(); fillStroke(g, '#e6cf92');
-      for (const [x, y, c] of [[9, 16, '#3aa6b9'], [14, 14, '#58b56a'], [16.5, 18, '#3aa6b9']]) { circle(g, x, y, 1.7); fillStroke(g, c, 0.7); }
+    carne(g) {                           // chuletón con hueso y borde de grasa
+      g.beginPath(); g.moveTo(3, 11); g.bezierCurveTo(3, 4, 13, 3, 18, 6); g.bezierCurveTo(22, 8.5, 22, 15, 17, 18);
+      g.bezierCurveTo(12, 21, 4, 19, 3, 11); g.closePath(); fillStroke(g, '#f1e2c6');           // grasa
+      g.beginPath(); g.moveTo(5, 11); g.bezierCurveTo(5, 6, 13, 5, 17, 7.5); g.bezierCurveTo(20, 9.5, 20, 14.5, 16, 16.5);
+      g.bezierCurveTo(12, 18.5, 6, 17, 5, 11); g.closePath(); g.fillStyle = '#b83a32'; g.fill();  // carne
+      g.strokeStyle = 'rgba(240,200,190,.55)'; g.lineWidth = 0.8;                                   // vetas
+      g.beginPath(); g.moveTo(7, 10); g.quadraticCurveTo(10, 8.5, 12, 11); g.moveTo(9, 14.5); g.quadraticCurveTo(12, 13, 15, 14); g.stroke();
+      P(g, [[13.5, 7], [15, 7.5], [13.5, 16.5], [12, 16]]); fillStroke(g, '#f4efe2', 0.8);       // hueso en T
+      P(g, [[9.5, 11.2], [17.5, 10.2], [17.7, 11.6], [9.7, 12.6]]); fillStroke(g, '#f4efe2', 0.8);
     },
-    vidrio(g) {                          // frasquito de perfume de vidrio con franjas de colores
-      g.beginPath(); g.moveTo(10, 3); g.lineTo(14, 3); g.lineTo(14, 7); g.quadraticCurveTo(19, 10, 18, 16); g.quadraticCurveTo(17, 21, 12, 21);
-      g.quadraticCurveTo(7, 21, 6, 16); g.quadraticCurveTo(5, 10, 10, 7); g.closePath(); fillStroke(g, '#2d5fa8');
-      g.lineWidth = 1.3; g.strokeStyle = '#f2d24a'; g.beginPath(); g.moveTo(7, 12); g.lineTo(9, 10.5); g.lineTo(11, 12); g.lineTo(13, 10.5); g.lineTo(15, 12); g.lineTo(17, 10.5); g.stroke();
-      g.strokeStyle = '#f4f1e6'; g.beginPath(); g.moveTo(6.6, 15.5); g.lineTo(9, 14); g.lineTo(12, 15.5); g.lineTo(15, 14); g.lineTo(17.4, 15.5); g.stroke();
-      g.strokeStyle = '#3aa6b9'; g.beginPath(); g.moveTo(8, 18.5); g.lineTo(12, 17.5); g.lineTo(16, 18.5); g.stroke();
-      P(g, [[9.5, 2], [14.5, 2], [14.5, 4], [9.5, 4]]); fillStroke(g, '#2d5fa8', 0.9);
-      g.beginPath(); g.ellipse(9, 14, 0.8, 2.2, 0.2, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.5)'; g.fill();
+    cuero(g) {                           // piel curtida extendida
+      g.beginPath(); g.moveTo(6, 4); g.quadraticCurveTo(12, 6, 18, 4); g.quadraticCurveTo(17, 8, 21, 9); g.quadraticCurveTo(18, 12, 21, 16);
+      g.quadraticCurveTo(17, 16, 18, 21); g.quadraticCurveTo(12, 18, 6, 21); g.quadraticCurveTo(7, 16, 3, 16); g.quadraticCurveTo(6, 12, 3, 9);
+      g.quadraticCurveTo(7, 8, 6, 4); g.closePath(); fillStroke(g, '#a8693a');
+      g.beginPath(); g.ellipse(12, 12.5, 4.5, 5.5, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(210,150,95,.6)'; g.fill();
+      g.strokeStyle = 'rgba(70,40,15,.5)'; g.lineWidth = 0.8; g.setLineDash([1.2, 1.2]);
+      g.beginPath(); g.ellipse(12, 12.5, 6.5, 7.5, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    },
+    frutas(g) {                          // higo y granada
+      g.beginPath(); g.moveTo(8, 4); g.bezierCurveTo(12, 6, 13, 12, 12.5, 15); g.bezierCurveTo(12, 19, 3, 19, 3.5, 14);
+      g.bezierCurveTo(4, 10, 7, 9, 8, 4); g.closePath(); fillStroke(g, '#6e3a6b');                // higo
+      g.strokeStyle = '#4c7a2e'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(8, 4); g.lineTo(9, 2); g.stroke();
+      g.beginPath(); g.ellipse(6.5, 13, 1.2, 2.4, 0.3, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.35)'; g.fill();
+      circle(g, 15.5, 15, 6); fillStroke(g, '#c94b34');                                          // granada
+      P(g, [[13.5, 9.3], [15.5, 7.6], [17.5, 9.3], [15.5, 10.3]]); fillStroke(g, '#a53a26', 0.7);
+      circle(g, 13.6, 13, 1.4); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill();
+    },
+    sal(g) {                             // montón de sal de las salinas
+      g.beginPath(); g.moveTo(2.5, 19.5); g.quadraticCurveTo(7, 9, 12, 6); g.quadraticCurveTo(17, 9, 21.5, 19.5); g.closePath(); fillStroke(g, '#f4f4f0');
+      g.beginPath(); g.moveTo(12, 6); g.quadraticCurveTo(17, 9, 21.5, 19.5); g.lineTo(14, 19.5); g.quadraticCurveTo(15, 12, 12, 6); g.fillStyle = '#d9dde0'; g.fill();
+      g.fillStyle = 'rgba(120,140,160,.55)';
+      for (const [x, y] of [[8, 15], [11, 12], [14, 16], [10, 17.5], [16.5, 13.5]]) { g.fillRect(x, y, 1.4, 1.4); }
+      g.strokeStyle = '#4a8fb8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(1.5, 21.5); g.quadraticCurveTo(6, 20.5, 12, 21.5); g.quadraticCurveTo(18, 22.5, 22.5, 21.5); g.stroke();
+    },
+    pescado(g) {                         // pescado salado
+      g.beginPath(); g.moveTo(3, 12); g.quadraticCurveTo(9, 5, 16, 9); g.lineTo(21, 5.5); g.lineTo(19.5, 12); g.lineTo(21, 18.5); g.lineTo(16, 15);
+      g.quadraticCurveTo(9, 19, 3, 12); g.closePath(); fillStroke(g, '#8fa4b0');
+      g.beginPath(); g.moveTo(3, 12); g.quadraticCurveTo(9, 5, 16, 9); g.lineTo(16, 12); g.lineTo(3, 12); g.fillStyle = '#6f8794'; g.fill();
+      circle(g, 6.8, 11, 1.1); g.fillStyle = '#1a0f06'; g.fill();
+      g.strokeStyle = 'rgba(40,50,60,.5)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(10, 9.5); g.quadraticCurveTo(11.5, 12, 10, 14.5); g.stroke();
+      g.fillStyle = '#ffffff';
+      for (const [x, y] of [[9, 13.5], [12.5, 11], [13.5, 14.5], [15, 10.5], [11, 16]]) { g.fillRect(x, y, 1.5, 1.5); }
     },
   };
 

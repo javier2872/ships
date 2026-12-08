@@ -25,8 +25,14 @@
          background:rgba(123,45,142,.88);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:14px;padding:8px 18px;text-align:center;max-width:46%;pointer-events:none}
   #toast.on{opacity:1;transform:translate(-50%,0)}
   #toast b{display:block;font-size:17px}
-  #cityCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:all .25s;
-            background:rgba(30,22,14,.92);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:16px;padding:14px 18px;max-width:min(80%,520px)}
+  #regionMap{position:absolute;inset:0;display:none;z-index:20}
+  #regionMap.on{display:block}
+  #regionMap canvas{position:absolute;inset:0;width:100%;height:100%}
+  #regionMap .close{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:48px;height:48px;border-radius:50%;
+                    font:bold 22px Georgia;color:#f6ecd4;background:rgba(62,36,16,.85);border:2px solid #f1e4c8}
+  #cityCard .x{position:sticky;float:right;top:0;margin:-4px -8px 0 8px;width:40px;height:40px;border-radius:50%;font:bold 18px Georgia;color:#f6ecd4;background:rgba(123,45,142,.9);border:2px solid #f1e4c8;z-index:1}
+  #cityCard{z-index:30;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:all .25s;
+            background:rgba(30,22,14,.92);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:16px;padding:12px 18px;max-width:min(80%,520px);max-height:92vh;overflow-y:auto;box-sizing:border-box}
   #cityCard.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
   #cityCard b{display:block;font-size:20px;margin-bottom:8px;text-align:center}
   #cityCard .r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0;padding:6px 10px;border-radius:10px}
@@ -46,15 +52,16 @@
 <canvas id="compass" width="150" height="160"></canvas>
 <button id="sail">⛵ Arriar vela</button>
 <div id="btns">
-  <span id="centerWrap"><button id="center">◎ Centrar</button></span>
+  <button id="mapBtn">🗺 Mapa</button>
   <div id="zoom"><button id="zout">−</button><button id="zin">+</button></div>
 </div>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="minimap"></canvas>
 <div id="toast"><b></b></div>
 <button id="dock"></button>
+<div id="regionMap"><canvas></canvas><button class="close" aria-label="Cerrar">✕</button></div>
 <div id="cityCard"></div>
-<div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Arrastra el mar: mover la vista · Pellizca o rueda: zoom · Espacio: vela · C: centrar · Toca el nombre de una ciudad: sus mercancías</div>
+<div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Pellizca o rueda: zoom · Espacio: vela · Toca el nombre de una ciudad: sus mercancías · 🗺 Mapa o minimapa: todas las ciudades</div>
 <script>
 // ===== src/noise.js =====
 // Ruido suave (value noise) con semilla: base del viento y de las formas de las islas.
@@ -162,32 +169,30 @@ class Wind {
 // unidades a 3× y luego se copia donde haga falta.
 const Goods = (() => {
   const LIST = {
-    tejidos:     'Tejidos',
-    joyas:       'Joyas',
-    marfil:      'Marfil',
+    telas:       'Telas',
     plata:       'Plata',
-    ceramica:    'Cerámica y ánforas',
+    ceramica:    'Cerámica',
     aceite:      'Aceite de oliva',
     vino:        'Vino',
     trigo:       'Trigo',
-    verduras:    'Verduras y fruta',
-    madera:      'Madera de cedro',
+    madera:      'Madera',
     lana:        'Lana',
     hierro:      'Hierro',
     herramientas:'Herramientas',
-    arena:       'Arena',
-    vidrio:      'Vidrio',
+    carne:       'Carne',
+    sal:         'Sal',
+    pescado:     'Pescado salado',
+    cuero:       'Cuero',
+    frutas:      'Frutas',
   };
   // productos elaborados: de qué materias se hacen. Lo que no está aquí es materia prima
   // (sale de la tierra de la ciudad o llega por caravana / por mar)
   const RECIPES = {
-    ceramica:     ['madera'],            // leña para los hornos de alfarero
     aceite:       ['ceramica'],          // ánforas para guardarlo y transportarlo
     vino:         ['ceramica'],
-    tejidos:      ['lana'],              // teñida con la púrpura del múrex local
+    telas:        ['lana'],              // lana teñida con la púrpura del múrex local
     herramientas: ['hierro', 'madera'],  // cabeza de hierro y mango de madera
-    joyas:        ['plata', 'marfil'],
-    vidrio:       ['arena', 'madera'],   // cuentas y frasquitos; leña para los hornos
+    pescado:      ['sal'],               // salado con la sal de las salinas
   };
   const OUT = '#3a2410';
   const P = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
@@ -195,7 +200,7 @@ const Goods = (() => {
   const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); };
 
   const DRAW = {
-    tejidos(g) {                         // pila de telas dobladas con aguja e hilo
+    telas(g) {                           // pila de telas dobladas con aguja e hilo
       const cloth = (y, c, c2) => {
         g.beginPath(); g.moveTo(3, y); g.lineTo(19, y); g.quadraticCurveTo(21, y + 2, 19, y + 4.5); g.lineTo(3, y + 4.5); g.closePath(); fillStroke(g, c, 1);
         g.beginPath(); g.moveTo(15, y + 0.3); g.quadraticCurveTo(17.5, y + 2.2, 15, y + 4.2); g.strokeStyle = c2; g.lineWidth = 0.9; g.stroke();
@@ -206,19 +211,6 @@ const Goods = (() => {
       g.strokeStyle = '#8c949a'; g.lineWidth = 1.3; g.lineCap = 'round'; g.beginPath(); g.moveTo(6, 2.5); g.lineTo(15, 5); g.stroke();
       g.beginPath(); g.ellipse(7, 2.8, 1, 0.45, 0.27, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
       g.strokeStyle = '#d4a52c'; g.lineWidth = 1; g.beginPath(); g.moveTo(6, 2.5); g.quadraticCurveTo(2, 3, 3, 6.3); g.stroke();
-    },
-    joyas(g) {                           // diamante tallado
-      P(g, [[6, 8], [9, 4], [15, 4], [18, 8], [12, 21]]); fillStroke(g, '#9fdcf2');
-      P(g, [[6, 8], [18, 8], [12, 21]]); fillStroke(g, '#6cc3e6', 0.9);
-      g.strokeStyle = OUT; g.lineWidth = 0.8; g.beginPath();
-      g.moveTo(9, 4); g.lineTo(10.5, 8); g.lineTo(12, 4); g.lineTo(13.5, 8); g.lineTo(15, 4);
-      g.moveTo(10.5, 8); g.lineTo(12, 21); g.lineTo(13.5, 8); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.85)'; P(g, [[8, 7.5], [9.5, 5], [10, 7.5]]); g.fill();
-      g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(20, 3); g.lineTo(20, 6); g.moveTo(18.5, 4.5); g.lineTo(21.5, 4.5); g.stroke();
-    },
-    marfil(g) {                          // colmillo de marfil
-      g.beginPath(); g.moveTo(4, 19); g.quadraticCurveTo(6, 5, 20, 4); g.quadraticCurveTo(10, 9, 9, 20); g.closePath(); fillStroke(g, '#efe3c2');
-      g.strokeStyle = 'rgba(120,100,60,.5)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(7, 17); g.quadraticCurveTo(9, 9, 17, 6); g.stroke();
     },
     plata(g) {                           // barras de plata apiladas
       const bar = (x, y) => { P(g, [[x, y], [x + 9, y], [x + 11, y + 4], [x - 2, y + 4]]); fillStroke(g, '#d7dde2', 1);
@@ -231,7 +223,7 @@ const Goods = (() => {
       g.fillStyle = 'rgba(255,255,255,.7)'; P(g, [[4, 15.6], [11.5, 15.6], [12, 16.8], [3.6, 16.8]]); g.fill();
       P(g, [[13.5, 15.6], [21, 15.6], [21.5, 16.8], [13.1, 16.8]]); g.fill();
     },
-    ceramica(g) {                        // ánfora
+    ceramica(g) {                        // ánfora de cerámica (arcilla de la propia ciudad)
       g.beginPath(); g.moveTo(10, 3); g.lineTo(14, 3); g.lineTo(14, 6); g.quadraticCurveTo(19, 9, 17, 16); g.lineTo(12, 22); g.lineTo(7, 16);
       g.quadraticCurveTo(5, 9, 10, 6); g.closePath(); fillStroke(g, '#c0683a');
       g.strokeStyle = OUT; g.lineWidth = 1.1; g.beginPath(); g.moveTo(10, 6); g.quadraticCurveTo(6.5, 6, 7.5, 10); g.moveTo(14, 6); g.quadraticCurveTo(17.5, 6, 16.5, 10); g.stroke();
@@ -254,12 +246,6 @@ const Goods = (() => {
       for (let k = 0; k < 4; k++) for (const s of [-1, 1]) {
         g.save(); g.translate(12 + s * 1.6, 6.5 + k * 3.3); g.rotate(s * 0.5); g.beginPath(); g.ellipse(0, 0, 1.6, 2.6, 0, 0, Math.PI * 2); fillStroke(g, '#e0b44a', 0.7); g.restore();
       }
-    },
-    verduras(g) {                        // granada y hoja
-      g.beginPath(); g.ellipse(9, 9, 6, 3, -0.6, 0, Math.PI * 2); fillStroke(g, '#6f9a42', 0.9);
-      circle(g, 13.5, 14.5, 6); fillStroke(g, '#c94b34');
-      P(g, [[11.5, 8.8], [13.5, 7.2], [15.5, 8.8], [13.5, 9.8]]); fillStroke(g, '#a53a26', 0.7);
-      circle(g, 11.5, 12.5, 1.4); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill();
     },
     madera(g) {                          // cedro y tronco
       P(g, [[12, 2], [19, 11], [15.5, 11], [20, 16], [4, 16], [8.5, 11], [5, 11]]); fillStroke(g, '#3f6b3a');
@@ -285,18 +271,48 @@ const Goods = (() => {
       P(g, [[-7, -7.4], [6.2, -7.4], [6.8, -6.2], [-7, -6.2]]); g.fillStyle = 'rgba(255,255,255,.55)'; g.fill();
       g.restore();
     },
-    arena(g) {                           // montón de arena con cuentas de vidrio
-      g.beginPath(); g.moveTo(2, 20); g.quadraticCurveTo(12, 4, 22, 20); g.closePath(); fillStroke(g, '#e6cf92');
-      for (const [x, y, c] of [[9, 16, '#3aa6b9'], [14, 14, '#58b56a'], [16.5, 18, '#3aa6b9']]) { circle(g, x, y, 1.7); fillStroke(g, c, 0.7); }
+    carne(g) {                           // chuletón con hueso y borde de grasa
+      g.beginPath(); g.moveTo(3, 11); g.bezierCurveTo(3, 4, 13, 3, 18, 6); g.bezierCurveTo(22, 8.5, 22, 15, 17, 18);
+      g.bezierCurveTo(12, 21, 4, 19, 3, 11); g.closePath(); fillStroke(g, '#f1e2c6');           // grasa
+      g.beginPath(); g.moveTo(5, 11); g.bezierCurveTo(5, 6, 13, 5, 17, 7.5); g.bezierCurveTo(20, 9.5, 20, 14.5, 16, 16.5);
+      g.bezierCurveTo(12, 18.5, 6, 17, 5, 11); g.closePath(); g.fillStyle = '#b83a32'; g.fill();  // carne
+      g.strokeStyle = 'rgba(240,200,190,.55)'; g.lineWidth = 0.8;                                   // vetas
+      g.beginPath(); g.moveTo(7, 10); g.quadraticCurveTo(10, 8.5, 12, 11); g.moveTo(9, 14.5); g.quadraticCurveTo(12, 13, 15, 14); g.stroke();
+      P(g, [[13.5, 7], [15, 7.5], [13.5, 16.5], [12, 16]]); fillStroke(g, '#f4efe2', 0.8);       // hueso en T
+      P(g, [[9.5, 11.2], [17.5, 10.2], [17.7, 11.6], [9.7, 12.6]]); fillStroke(g, '#f4efe2', 0.8);
     },
-    vidrio(g) {                          // frasquito de perfume de vidrio con franjas de colores
-      g.beginPath(); g.moveTo(10, 3); g.lineTo(14, 3); g.lineTo(14, 7); g.quadraticCurveTo(19, 10, 18, 16); g.quadraticCurveTo(17, 21, 12, 21);
-      g.quadraticCurveTo(7, 21, 6, 16); g.quadraticCurveTo(5, 10, 10, 7); g.closePath(); fillStroke(g, '#2d5fa8');
-      g.lineWidth = 1.3; g.strokeStyle = '#f2d24a'; g.beginPath(); g.moveTo(7, 12); g.lineTo(9, 10.5); g.lineTo(11, 12); g.lineTo(13, 10.5); g.lineTo(15, 12); g.lineTo(17, 10.5); g.stroke();
-      g.strokeStyle = '#f4f1e6'; g.beginPath(); g.moveTo(6.6, 15.5); g.lineTo(9, 14); g.lineTo(12, 15.5); g.lineTo(15, 14); g.lineTo(17.4, 15.5); g.stroke();
-      g.strokeStyle = '#3aa6b9'; g.beginPath(); g.moveTo(8, 18.5); g.lineTo(12, 17.5); g.lineTo(16, 18.5); g.stroke();
-      P(g, [[9.5, 2], [14.5, 2], [14.5, 4], [9.5, 4]]); fillStroke(g, '#2d5fa8', 0.9);
-      g.beginPath(); g.ellipse(9, 14, 0.8, 2.2, 0.2, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.5)'; g.fill();
+    cuero(g) {                           // piel curtida extendida
+      g.beginPath(); g.moveTo(6, 4); g.quadraticCurveTo(12, 6, 18, 4); g.quadraticCurveTo(17, 8, 21, 9); g.quadraticCurveTo(18, 12, 21, 16);
+      g.quadraticCurveTo(17, 16, 18, 21); g.quadraticCurveTo(12, 18, 6, 21); g.quadraticCurveTo(7, 16, 3, 16); g.quadraticCurveTo(6, 12, 3, 9);
+      g.quadraticCurveTo(7, 8, 6, 4); g.closePath(); fillStroke(g, '#a8693a');
+      g.beginPath(); g.ellipse(12, 12.5, 4.5, 5.5, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(210,150,95,.6)'; g.fill();
+      g.strokeStyle = 'rgba(70,40,15,.5)'; g.lineWidth = 0.8; g.setLineDash([1.2, 1.2]);
+      g.beginPath(); g.ellipse(12, 12.5, 6.5, 7.5, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    },
+    frutas(g) {                          // higo y granada
+      g.beginPath(); g.moveTo(8, 4); g.bezierCurveTo(12, 6, 13, 12, 12.5, 15); g.bezierCurveTo(12, 19, 3, 19, 3.5, 14);
+      g.bezierCurveTo(4, 10, 7, 9, 8, 4); g.closePath(); fillStroke(g, '#6e3a6b');                // higo
+      g.strokeStyle = '#4c7a2e'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(8, 4); g.lineTo(9, 2); g.stroke();
+      g.beginPath(); g.ellipse(6.5, 13, 1.2, 2.4, 0.3, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.35)'; g.fill();
+      circle(g, 15.5, 15, 6); fillStroke(g, '#c94b34');                                          // granada
+      P(g, [[13.5, 9.3], [15.5, 7.6], [17.5, 9.3], [15.5, 10.3]]); fillStroke(g, '#a53a26', 0.7);
+      circle(g, 13.6, 13, 1.4); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill();
+    },
+    sal(g) {                             // montón de sal de las salinas
+      g.beginPath(); g.moveTo(2.5, 19.5); g.quadraticCurveTo(7, 9, 12, 6); g.quadraticCurveTo(17, 9, 21.5, 19.5); g.closePath(); fillStroke(g, '#f4f4f0');
+      g.beginPath(); g.moveTo(12, 6); g.quadraticCurveTo(17, 9, 21.5, 19.5); g.lineTo(14, 19.5); g.quadraticCurveTo(15, 12, 12, 6); g.fillStyle = '#d9dde0'; g.fill();
+      g.fillStyle = 'rgba(120,140,160,.55)';
+      for (const [x, y] of [[8, 15], [11, 12], [14, 16], [10, 17.5], [16.5, 13.5]]) { g.fillRect(x, y, 1.4, 1.4); }
+      g.strokeStyle = '#4a8fb8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(1.5, 21.5); g.quadraticCurveTo(6, 20.5, 12, 21.5); g.quadraticCurveTo(18, 22.5, 22.5, 21.5); g.stroke();
+    },
+    pescado(g) {                         // pescado salado
+      g.beginPath(); g.moveTo(3, 12); g.quadraticCurveTo(9, 5, 16, 9); g.lineTo(21, 5.5); g.lineTo(19.5, 12); g.lineTo(21, 18.5); g.lineTo(16, 15);
+      g.quadraticCurveTo(9, 19, 3, 12); g.closePath(); fillStroke(g, '#8fa4b0');
+      g.beginPath(); g.moveTo(3, 12); g.quadraticCurveTo(9, 5, 16, 9); g.lineTo(16, 12); g.lineTo(3, 12); g.fillStyle = '#6f8794'; g.fill();
+      circle(g, 6.8, 11, 1.1); g.fillStyle = '#1a0f06'; g.fill();
+      g.strokeStyle = 'rgba(40,50,60,.5)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(10, 9.5); g.quadraticCurveTo(11.5, 12, 10, 14.5); g.stroke();
+      g.fillStyle = '#ffffff';
+      for (const [x, y] of [[9, 13.5], [12.5, 11], [13.5, 14.5], [15, 10.5], [11, 16]]) { g.fillRect(x, y, 1.5, 1.5); }
     },
   };
 
@@ -319,7 +335,7 @@ const Goods = (() => {
 // ===== src/map_fenicia.js =====
 // Generado por tools/build_map.py – no editar a mano.
 // Costa: Natural Earth 10m (dominio público). Escala 1 u = 10 m, norte arriba.
-const MAP = {"name":"Costa de Fenicia","cityScale":4,"reliefs":[{"name":"Monte Carmelo","x":4460.9,"y":13314.0,"r":900,"h":0.95}],"labels":[{"text":"Montes del Líbano","x":10315.8,"y":3106.6},{"text":"Monte Carmelo","x":5018.5,"y":12925.7}],"era":"c. 800-600 a.C.","w":11152,"h":13314,"metersPerUnit":10.0,"land":[[10160.8,-977.2],[10008.8,-491.1],[10011.1,-220.1],[10040.5,-178.6],[10090.4,-147.0],[10133.6,-94.6],[10138.1,6.4],[10099.6,52.0],[9945.3,54.4],[9884.0,76.0],[9816.7,186.2],[9704.8,451.6],[9625.3,544.7],[9683.6,550.0],[9697.1,566.7],[9694.2,612.8],[9645.8,703.5],[9557.3,924.3],[9498.3,998.8],[9362.9,1046.6],[9276.0,1040.8],[9143.5,1031.3],[9053.6,1081.4],[8990.0,1081.4],[8933.3,1031.3],[8826.7,985.2],[8704.1,965.4],[8604.3,998.8],[8554.4,1086.3],[8585.5,1177.5],[8642.9,1284.1],[8673.2,1415.1],[8670.9,1495.8],[8655.0,1956.3],[8618.0,2175.7],[8251.2,3069.2],[8257.2,3202.3],[8100.6,3302.5],[7991.7,3758.1],[7847.3,3883.6],[7905.4,3959.5],[7550.8,4922.4],[7531.1,5065.5],[7426.7,5393.7],[7184.0,5648.4],[6700.7,6018.9],[6738.6,6158.1],[6679.5,6295.3],[6510.1,6549.0],[6475.4,6703.4],[6469.2,7002.3],[6446.5,7148.5],[6271.1,7633.4],[6131.2,7839.7],[5932.2,7988.3],[6125.9,8270.0],[6085.0,8600.8],[5805.2,9207.2],[5771.9,9135.8],[5741.7,9121.4],[5685.7,9131.7],[5741.7,9207.2],[5678.2,9301.0],[5620.7,9427.5],[5554.1,9538.0],[5348.4,9624.8],[5248.6,9722.2],[5165.3,9847.4],[5107.9,9971.5],[5115.4,10005.4],[5115.4,10033.3],[5129.1,10046.9],[5171.5,10040.5],[5160.1,10089.3],[5160.1,10107.3],[5151.0,10112.8],[5107.9,10123.2],[5171.5,10199.0],[5128.4,10233.8],[5078.4,10303.3],[5038.3,10344.0],[5076.1,10536.3],[5036.8,10748.9],[4911.3,11107.8],[4846.9,11783.7],[4790.3,11948.4],[4905.2,12006.2],[4921.9,12139.8],[4884.0,12281.2],[4805.4,12572.3],[4765.3,12666.7],[4439.3,13018.8],[4356.2,13036.4],[4214.0,13008.4],[4025.6,12883.8],[3907.6,12854.9],[3769.3,12932.6],[3694.4,13157.0],[3643.7,14151.6],[13940.3,14151.6],[13940.3,-977.2]],"islands":[[[6000.8,8074.9],[5997.2,8017.1],[5964.3,7965.1],[5919.6,7920.6],[5869.9,7880.4],[5809.4,7849.9],[5738.7,7839.3],[5669.1,7847.9],[5605.8,7860.7],[5539.4,7867.0],[5463.9,7876.2],[5394.4,7905.7],[5356.1,7958.5],[5354.2,8019.4],[5368.9,8074.9],[5381.1,8125.7],[5394.9,8176.9],[5425.5,8224.9],[5475.8,8262.1],[5535.2,8289.7],[5598.1,8315.2],[5669.1,8336.1],[5746.4,8336.7],[5813.6,8306.9],[5857.9,8257.9],[5888.5,8210.1],[5925.4,8170.3],[5970.3,8128.1]]],"cities":[{"id":"tiro","name":"Tiro","faction":"fenicios","x":5669.1,"y":8074.9,"size":3,"desc":"Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.","produce":["joyas","tejidos"],"needs":["plata","marfil","lana","trigo"],"port":[5576.1,7744.3]},{"id":"ushu","name":"Ushu","faction":"fenicios","x":6310.3,"y":8110.4,"size":1,"desc":"Tiro de tierra firme: huertos, agua y talleres frente a la isla.","produce":["trigo","verduras","lana"],"needs":["herramientas"]},{"id":"sarepta","name":"Sarepta","faction":"fenicios","x":6830.7,"y":5991.3,"size":1,"desc":"Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.","produce":["ceramica","aceite","tejidos"],"needs":["madera","lana","trigo"],"port":[6617.0,6024.6]},{"id":"aczib","name":"Aczib","faction":"fenicios","x":5185.8,"y":10562.4,"size":1,"desc":"Puerto fenicio al sur de Tiro, en la frontera con Israel.","produce":["ceramica","aceite","vino"],"needs":["madera","joyas"],"port":[4999.9,10551.3]},{"id":"sidon","name":"Sidón","faction":"fenicios","x":7676.5,"y":4870.7,"size":3,"desc":"La gran rival de Tiro: vidrio, púrpura y astilleros.","produce":["plata","tejidos","herramientas","vidrio"],"needs":["lana","hierro","madera","trigo","arena"],"port":[7462.7,4815.2]},{"id":"aco","name":"Aco","faction":"fenicios","x":4897.7,"y":11949.3,"size":2,"desc":"Puerto en la bahía, puerta de las caravanas hacia Damasco.","produce":["trigo","aceite","hierro","marfil","arena"],"needs":["ceramica","tejidos"],"port":[4702.5,11982.6]},{"id":"berito","name":"Berito","faction":"fenicios","x":8875.3,"y":1165.0,"size":2,"desc":"Puerto del norte junto al cabo, entre Biblos y Sidón.","produce":["madera","vino"],"needs":["ceramica","herramientas","trigo"],"port":[8884.6,998.6]}],"factions":{"fenicios":{"nombre":"Fenicios","color":"#7b2d8e"}},"start":{"x":5576.1,"y":7677.7,"heading":3.141592653589793}};
+const MAP = {"name":"Costa de Fenicia","cityScale":4,"reliefs":[{"name":"Monte Carmelo","x":4460.9,"y":13314.0,"r":900,"h":0.95}],"labels":[{"text":"Montes del Líbano","x":10315.8,"y":3106.6},{"text":"Monte Carmelo","x":5018.5,"y":12925.7}],"era":"c. 800-600 a.C.","w":11152,"h":13314,"metersPerUnit":10.0,"land":[[10160.8,-977.2],[10008.8,-491.1],[10011.1,-220.1],[10040.5,-178.6],[10090.4,-147.0],[10133.6,-94.6],[10138.1,6.4],[10099.6,52.0],[9945.3,54.4],[9884.0,76.0],[9816.7,186.2],[9704.8,451.6],[9625.3,544.7],[9683.6,550.0],[9697.1,566.7],[9694.2,612.8],[9645.8,703.5],[9557.3,924.3],[9498.3,998.8],[9362.9,1046.6],[9276.0,1040.8],[9143.5,1031.3],[9053.6,1081.4],[8990.0,1081.4],[8933.3,1031.3],[8826.7,985.2],[8704.1,965.4],[8604.3,998.8],[8554.4,1086.3],[8585.5,1177.5],[8642.9,1284.1],[8673.2,1415.1],[8670.9,1495.8],[8655.0,1956.3],[8618.0,2175.7],[8251.2,3069.2],[8257.2,3202.3],[8100.6,3302.5],[7991.7,3758.1],[7847.3,3883.6],[7905.4,3959.5],[7550.8,4922.4],[7531.1,5065.5],[7426.7,5393.7],[7184.0,5648.4],[6700.7,6018.9],[6738.6,6158.1],[6679.5,6295.3],[6510.1,6549.0],[6475.4,6703.4],[6469.2,7002.3],[6446.5,7148.5],[6271.1,7633.4],[6131.2,7839.7],[5932.2,7988.3],[6125.9,8270.0],[6085.0,8600.8],[5805.2,9207.2],[5771.9,9135.8],[5741.7,9121.4],[5685.7,9131.7],[5741.7,9207.2],[5678.2,9301.0],[5620.7,9427.5],[5554.1,9538.0],[5348.4,9624.8],[5248.6,9722.2],[5165.3,9847.4],[5107.9,9971.5],[5115.4,10005.4],[5115.4,10033.3],[5129.1,10046.9],[5171.5,10040.5],[5160.1,10089.3],[5160.1,10107.3],[5151.0,10112.8],[5107.9,10123.2],[5171.5,10199.0],[5128.4,10233.8],[5078.4,10303.3],[5038.3,10344.0],[5076.1,10536.3],[5036.8,10748.9],[4911.3,11107.8],[4846.9,11783.7],[4790.3,11948.4],[4905.2,12006.2],[4921.9,12139.8],[4884.0,12281.2],[4805.4,12572.3],[4765.3,12666.7],[4439.3,13018.8],[4356.2,13036.4],[4214.0,13008.4],[4025.6,12883.8],[3907.6,12854.9],[3769.3,12932.6],[3694.4,13157.0],[3643.7,14151.6],[13940.3,14151.6],[13940.3,-977.2]],"islands":[[[6000.8,8074.9],[5997.2,8017.1],[5964.3,7965.1],[5919.6,7920.6],[5869.9,7880.4],[5809.4,7849.9],[5738.7,7839.3],[5669.1,7847.9],[5605.8,7860.7],[5539.4,7867.0],[5463.9,7876.2],[5394.4,7905.7],[5356.1,7958.5],[5354.2,8019.4],[5368.9,8074.9],[5381.1,8125.7],[5394.9,8176.9],[5425.5,8224.9],[5475.8,8262.1],[5535.2,8289.7],[5598.1,8315.2],[5669.1,8336.1],[5746.4,8336.7],[5813.6,8306.9],[5857.9,8257.9],[5888.5,8210.1],[5925.4,8170.3],[5970.3,8128.1]]],"cities":[{"id":"tiro","name":"Tiro","faction":"fenicios","x":5669.1,"y":8074.9,"size":3,"desc":"Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.","produce":["telas","pescado"],"needs":["lana","sal","trigo","plata","frutas"],"port":[5576.1,7744.3]},{"id":"sarepta","name":"Sarepta","faction":"fenicios","x":6830.7,"y":5991.3,"size":1,"desc":"Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.","produce":["ceramica","aceite","telas","frutas"],"needs":["lana","trigo","carne","cuero"],"port":[6617.0,6024.6]},{"id":"aczib","name":"Aczib","faction":"fenicios","x":5185.8,"y":10562.4,"size":1,"desc":"Puerto fenicio al sur de Tiro, en la frontera con Israel.","produce":["ceramica","aceite","vino","lana","carne","cuero"],"needs":["herramientas","pescado"],"port":[4999.9,10551.3]},{"id":"sidon","name":"Sidón","faction":"fenicios","x":7676.5,"y":4870.7,"size":3,"desc":"La gran rival de Tiro: púrpura, pesca y astilleros.","produce":["plata","telas","herramientas","pescado"],"needs":["lana","hierro","madera","sal","trigo"],"port":[7462.7,4815.2]},{"id":"aco","name":"Aco","faction":"fenicios","x":4897.7,"y":11949.3,"size":2,"desc":"Puerto en la bahía, puerta de las caravanas hacia Damasco.","produce":["trigo","aceite","hierro","carne","cuero","sal"],"needs":["ceramica","telas","herramientas"],"port":[4702.5,11982.6]},{"id":"berito","name":"Berito","faction":"fenicios","x":8875.3,"y":1165.0,"size":2,"desc":"Puerto del norte junto al cabo, entre Biblos y Sidón.","produce":["madera","vino","sal","frutas"],"needs":["ceramica","herramientas","trigo"],"port":[8884.6,998.6]}],"factions":{"fenicios":{"nombre":"Fenicios","color":"#7b2d8e"}},"start":{"x":5576.1,"y":7677.7,"heading":3.141592653589793}};
 
 
 // ===== src/ship3d.js =====
@@ -649,6 +665,7 @@ class Ship {
     this.factor = Math.max(Ship.MIN_FACTOR, 1 + w.s * c);
     const target = Ship.BASE * this.factor * sailEff;
     this.v = approach(this.v, target, dt, target > this.v ? 4.0 : 2.5);
+    if (target === 0 && this.v < 0.5) this.v = 0;                 // casi parado: se detiene del todo (0,0 nudos)
 
     // avance + deriva por el viento
     const [fx, fy] = this.fwd;
@@ -660,6 +677,7 @@ class Ship {
     const wl = Math.hypot(w.vx, w.vy) || 1;
     this.dvx = approach(this.dvx, px * leeway + w.vx / wl * furledDrift, dt, 2.5);
     this.dvy = approach(this.dvy, py * leeway + w.vy / wl * furledDrift, dt, 2.5);
+    if (leeway < 0.05 && furledDrift === 0 && Math.hypot(this.dvx, this.dvy) < 0.3) this.dvx = this.dvy = 0;   // sin vela ni deriva: quieto
     const gvx = fx * this.v + this.dvx, gvy = fy * this.v + this.dvy;
     this.x += gvx * dt;
     this.y += gvy * dt;
@@ -1229,7 +1247,7 @@ class Land {
     for (const p of this.polys) { g.beginPath(); p.pts.forEach(([x, y], k) => k ? g.lineTo(x * kx, y * ky) : g.moveTo(x * kx, y * ky)); g.closePath(); g.fill(); g.stroke(); }
     g.font = 'bold 9px Georgia'; g.textBaseline = 'middle';
     for (const c of this.cities) {
-      if (c.size < 1 || c.id === 'ushu') continue;
+      if (c.size < 1) continue;
       g.fillStyle = (this.map.factions[c.faction] || {}).color || '#555';
       g.beginPath(); g.arc(c.x * kx, c.y * ky, 2 + c.size * 0.7, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#2a1a0a';
@@ -1438,13 +1456,311 @@ class Compass {
 }
 
 
+// ===== src/regionmap.js =====
+// Mapa de la región a pantalla completa: la costa con las ciudades dibujadas encima, cada una
+// con su nombre y lo que produce (▲) y necesita (▼), y la posición de tu barco.
+// Es una pantalla bloqueada: solo se sale con la ✕ o con «Ver en el mar» en la ficha de una ciudad.
+class RegionMap {
+  constructor(el, land, getShip, onCity) {
+    this.el = el; this.land = land; this.getShip = getShip; this.onCity = onCity;
+    this.cv = el.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
+    this.hits = [];
+    this.cv.addEventListener('pointerdown', e => { this.down = { x: e.clientX, y: e.clientY }; });
+    this.cv.addEventListener('pointerup', e => {
+      if (!this.down || Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 12) return;
+      if (this.isBlocked && this.isBlocked()) { this.onBlockedTap && this.onBlockedTap(); return; }   // cierra la ficha
+      const c = this.hitAt(e.clientX, e.clientY);
+      if (c) this.onCity(c);                                       // tocar fuera NO cierra el mapa
+    });
+    el.querySelector('.close').addEventListener('click', () => this.close());
+    addEventListener('resize', () => { if (this.isOpen) this.layout(); });
+  }
+
+  get isOpen() { return this.el.classList.contains('on'); }
+  open() { this.el.classList.add('on'); this.layout(); this.draw(); }
+  close() { this.el.classList.remove('on'); if (this.onClose) this.onClose(); }
+
+  layout() {
+    const DPR = Math.min(2, window.devicePixelRatio || 1), VW = innerWidth, VH = innerHeight;
+    this.VW = VW; this.VH = VH; this.DPR = DPR;
+    this.cv.width = VW * DPR; this.cv.height = VH * DPR;
+    const cs = this.land.cities, M = this.land.map;
+    // zona: de norte a sur todas las ciudades con margen; de oeste a este, mar abierto (donde van
+    // los nombres) hasta el interior
+    const ys = cs.map(c => c.y), xs = cs.map(c => c.x);
+    this.y0 = Math.max(0, Math.min(...ys) - 800); this.y1 = Math.min(M.h, Math.max(...ys) + 700);
+    this.x0 = 0; this.x1 = Math.min(M.w, Math.max(...xs) + 1600);
+    const top = 44, bottom = 30, side = 16;
+    const s = Math.min((VH - top - bottom) / (this.y1 - this.y0), (VW - 2 * side - 60) / (this.x1 - this.x0));
+    this.s = s;
+    this.mapW = (this.x1 - this.x0) * s; this.mapH = (this.y1 - this.y0) * s;
+    this.ox = (VW - this.mapW) / 2; this.oy = top + (VH - top - bottom - this.mapH) / 2;
+  }
+
+  toM(x, y) { return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s]; }
+
+  hitAt(x, y) {
+    for (const h of this.hits) if (x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return h.c;
+    return null;
+  }
+
+  // tamaño de la etiqueta de una ciudad (nombre arriba, filas ▲ y ▼ debajo)
+  labelSize(g, c, IS) {
+    g.font = 'bold 13px Georgia';
+    const rowW = n => n ? 14 + n * (IS + 2) + 2 : 0;
+    const w = Math.max(g.measureText(c.name).width + 16, rowW((c.produce || []).length), rowW((c.needs || []).length)) + 10;
+    return { w, h: 18 + 2 * (IS + 6) + 4 };
+  }
+
+  draw() {
+    if (!this.isOpen) return;
+    const g = this.ctx, { VW, VH, DPR } = this;
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    g.fillStyle = '#efe2c2'; g.fillRect(0, 0, VW, VH);
+    g.fillStyle = '#3e2410'; g.font = 'bold 17px Georgia'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(`🗺 ${this.land.map.name} · ${this.land.map.era}`, 14, 22);
+    g.font = '12px Georgia'; g.fillStyle = '#5a3d1e';
+    g.fillText('▲ produce (compra barato)   ▼ necesita (vende caro)   · Toca una ciudad para ver su ficha', 14, VH - 14);
+
+    // mar y tierra
+    g.save();
+    g.beginPath(); g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10); g.clip();
+    g.fillStyle = '#2f86ad'; g.fillRect(this.ox, this.oy, this.mapW, this.mapH);
+    g.lineJoin = 'round';
+    for (const p of this.land.polys) {
+      g.beginPath(); p.pts.forEach(([x, y], k) => { const q = this.toM(x, y); k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath();
+      g.strokeStyle = 'rgba(160,225,225,.6)'; g.lineWidth = 6; g.stroke();
+      g.fillStyle = '#93ad62'; g.fill();
+      g.strokeStyle = '#e3cf98'; g.lineWidth = 1.5; g.stroke();
+    }
+    g.fillStyle = 'rgba(90,80,50,.35)';                                    // montañas
+    for (const pk of this.land.peaks) {
+      if (pk.y < this.y0 || pk.y > this.y1) continue;
+      const [x, y] = this.toM(pk.x, pk.y), w = 2 + pk.e * 3;
+      g.beginPath(); g.moveTo(x - w, y + w * 0.6); g.lineTo(x, y - w); g.lineTo(x + w, y + w * 0.6); g.closePath(); g.fill();
+    }
+    g.font = 'italic 11px Georgia'; g.textAlign = 'center'; g.fillStyle = 'rgba(60,45,20,.7)';
+    for (const L of this.land.map.labels || []) { const [x, y] = this.toM(L.x, L.y); g.fillText(L.text, x, y); }
+    const sh = this.getShip();                                             // barco
+    if (sh) {
+      const [x, y] = this.toM(sh.x, sh.y);
+      g.save(); g.translate(x, y); g.rotate(-sh.h);
+      g.fillStyle = '#ffd34d'; g.strokeStyle = '#3e2410'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(10, 0); g.lineTo(-7, -5.5); g.lineTo(-4, 0); g.lineTo(-7, 5.5); g.closePath(); g.fill(); g.stroke();
+      g.restore();
+    }
+
+    g.restore();
+    g.strokeStyle = '#5a3518'; g.lineWidth = 2; g.beginPath(); g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10); g.stroke();
+
+    // ciudades: punto en su sitio y etiqueta al lado. De norte a sur se alternan a la izquierda
+    // (en el mar) y a la derecha (sobre tierra) para que quepan; si dos de un mismo lado están
+    // muy cerca, la etiqueta se desplaza y una línea la une a su ciudad
+    this.hits = [];
+    const IS = this.mapH < 300 ? 14 : 16;
+    const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
+      const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS);
+      const side = i % 2 === 0 ? -1 : 1;
+      const x = side < 0 ? Math.max(4, cx - 16 - sz.w) : Math.min(VW - 4 - sz.w, cx + 16);
+      return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
+    });
+    const GAP = 4, minY = 40, maxY = VH - 28;
+    for (const side of [-1, 1]) {
+      const items = all.filter(it => it.side === side);
+      for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP);
+      const last = items[items.length - 1];
+      if (last && last.y + last.h > maxY) {
+        last.y = maxY - last.h;
+        for (let i = items.length - 2; i >= 0; i--) items[i].y = Math.min(items[i].y, items[i + 1].y - items[i].h - GAP);
+      }
+      if (items.length && items[0].y < minY) {
+        items[0].y = minY;
+        for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP);
+      }
+    }
+    for (const it of all) {                                                // líneas y puntos primero
+      const fac = this.land.map.factions[it.c.faction] || { color: '#555' };
+      g.strokeStyle = 'rgba(62,36,16,.8)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(it.side < 0 ? it.x + it.w : it.x, it.y + it.h / 2); g.lineTo(it.cx, it.cy); g.stroke();
+      g.fillStyle = fac.color; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(it.cx, it.cy, 3.5 + it.c.size * 1.3, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    for (const { c, cx, cy, w, h, x, y } of all) {
+      const fac = this.land.map.factions[c.faction] || { color: '#555' };
+      g.fillStyle = 'rgba(40,28,16,.9)'; g.beginPath(); g.roundRect(x, y, w, h, 8); g.fill();
+      g.strokeStyle = fac.color; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#f6ecd4'; g.font = 'bold 13px Georgia'; g.textAlign = 'left';
+      g.fillText(c.name, x + 8, y + 11);
+      let ry = y + 20;
+      for (const [mark, ids, bg] of [['▲', c.produce || [], 'rgba(52,110,58,.95)'], ['▼', c.needs || [], 'rgba(160,100,32,.95)']]) {
+        if (!ids.length) continue;
+        const cw = 14 + ids.length * (IS + 2) + 2;
+        g.fillStyle = bg; g.beginPath(); g.roundRect(x + 5, ry, cw, IS + 4, 5); g.fill();
+        g.fillStyle = '#f6ecd4'; g.font = 'bold 9px Georgia'; g.fillText(mark, x + 9, ry + (IS + 4) / 2);
+        ids.forEach((id, k) => g.drawImage(Goods.icon(id), x + 18 + k * (IS + 2), ry + 2, IS, IS));
+        ry += IS + 6;
+      }
+      this.hits.push({ c, x0: x, y0: y, x1: x + w, y1: y + h, label: true });
+      this.hits.push({ c, x0: cx - 14, y0: cy - 14, x1: cx + 14, y1: cy + 14 });
+    }
+  }
+}
+
+
+// ===== src/ui.js =====
+// Interfaz del juego (todo lo que va encima del mar): brújula, minimapa, botones (vela, mapa,
+// zoom), aviso de puerto con el botón Atracar / Zarpar, ficha de ciudad y mapa de la región.
+// main.js crea la UI y la llama en cada fotograma con ui.update().
+class UI {
+  constructor({ ship, land, wind, cam, world, zoomBy }) {
+    Object.assign(this, { ship, land, wind, cam, world, zoomBy });
+    const $ = id => document.getElementById(id);
+    this.el = { card: $('cityCard'), toast: $('toast'), dock: $('dock'), sail: $('sail'), minimap: $('minimap') };
+    this.compass = new Compass($('compass'));
+    this.initCard();
+    this.regionMap = new RegionMap($('regionMap'), land, () => ship, c => this.openCard(c));
+    this.regionMap.isBlocked = () => this.cardOpen;          // con la ficha abierta, tocar el mapa la cierra
+    this.regionMap.onBlockedTap = () => this.closeCard();
+    this.regionMap.onClose = () => this.closeCard();
+    this.initButtons($);
+    this.initMinimap();
+    this.portKey = '';
+  }
+
+  // ---------------------------------------------------------------- ficha de ciudad
+  // Muestra lo que produce (con su receta) y lo que necesita. Se cierra con su ✕ o tocando
+  // fuera (el mar o el mapa de fondo); tocar dentro no la cierra.
+  initCard() {
+    this.el.card.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      if (e.target.closest('.x')) this.closeCard();
+    });
+  }
+  get cardOpen() { return this.el.card.classList.contains('on'); }
+  closeCard() { this.el.card.classList.remove('on'); }
+  openCard(c) {
+    const ic = id => `<img src="${Goods.dataURL(id)}" alt="">`;
+    const recipe = id => Goods.inputs(id).length ? ` <small>← ${Goods.inputs(id).map(s => ic(s) + Goods.name(s)).join(' + ')}</small>` : '';
+    const row = (ids, withRecipe) => ids.map(id => `<span class="g">${ic(id)}${Goods.name(id)}${withRecipe ? recipe(id) : ''}</span>`).join('');
+    const card = this.el.card;
+    card.innerHTML = `<button class="x" aria-label="Cerrar">✕</button><b>${c.name}</b>`
+      + `<div class="r p"><i>▲ Produce</i>${row(c.produce || [], true)}</div>`
+      + `<div class="r n"><i>▼ Necesita</i>${row(c.needs || [], false)}</div>`;
+    card.dataset.city = c.id;
+    card.classList.add('on');
+  }
+  // toque corto en el mar: sobre el nombre de una ciudad abre su ficha; en otro sitio la cierra
+  tapAt(x, y) {
+    const c = this.land.labelAt(x, y);
+    if (c) this.openCard(c); else this.closeCard();
+  }
+
+  // ---------------------------------------------------------------- botones
+  initButtons($) {
+    this.el.sail.onclick = () => this.toggleSail();
+    $('mapBtn').onclick = () => this.openMap();
+    $('zin').onclick = () => this.zoomBy(1.25);
+    $('zout').onclick = () => this.zoomBy(1 / 1.25);
+    this.el.dock.onclick = () => {
+      const s = this.ship;
+      if (s.mode === 'sail') { const c = this.land.portNear(s.x, s.y); if (c) s.dock(c); }
+      else if (s.mode === 'docked') s.undock();
+    };
+  }
+  openMap() { this.closeCard(); this.regionMap.open(); }
+  toggleSail() {
+    if (this.ship.mode !== 'sail') return;
+    this.ship.sailUp = !this.ship.sailUp;
+    this.syncSailBtn();
+  }
+  syncSailBtn() {
+    this.el.sail.textContent = this.ship.sailUp ? '⛵ Arriar vela' : '⛵ Izar vela';
+    this.el.sail.style.opacity = this.ship.mode === 'sail' ? 1 : 0.4;
+  }
+
+  // ---------------------------------------------------------------- aviso de puerto + Atracar / Zarpar
+  updatePort() {
+    const s = this.ship, near = this.land.portNear(s.x, s.y);
+    const c = s.mode === 'sail' ? near : s.port;
+    let msg = '', btn = '';
+    if (s.mode === 'sail' && c) { msg = '⚓ Puerto de ' + c.name; btn = c.berths && c.berths.length ? '⚓ Atracar' : ''; }
+    else if (s.mode === 'docking') msg = '⚓ Atracando en ' + c.name + '…';
+    else if (s.mode === 'docked') { msg = '⚓ Atracado en ' + c.name; btn = '⛵ Zarpar'; }
+    else if (s.mode === 'undocking') msg = '⛵ Zarpando de ' + c.name + '…';
+    const key = msg + '|' + btn;
+    if (key === this.portKey) return;                       // solo se toca el DOM cuando cambia
+    this.portKey = key;
+    this.el.toast.querySelector('b').textContent = msg;
+    this.el.toast.classList.toggle('on', !!msg);
+    this.el.dock.textContent = btn;
+    this.el.dock.classList.toggle('on', !!btn);
+    this.syncSailBtn();
+  }
+
+  // ---------------------------------------------------------------- minimapa
+  // Viento de todo el mar, costa, ciudades, barco y lo que se ve. Tocarlo abre el mapa de la región.
+  initMinimap() {
+    const W = this.world, mm = this.el.minimap;
+    this.MH = Math.round(Math.min(150, innerHeight * 0.32)); this.MW = Math.round(this.MH * W.w / W.h);
+    this.FW = 30; this.FH = Math.round(30 * W.h / W.w);
+    this.field = document.createElement('canvas'); this.field.width = this.FW; this.field.height = this.FH;
+    mm.width = this.MW * 2; mm.height = this.MH * 2; mm.style.width = this.MW + 'px'; mm.style.height = this.MH + 'px';
+    this.landMini = document.createElement('canvas'); this.landMini.width = this.MW * 2; this.landMini.height = this.MH * 2;
+    { const g = this.landMini.getContext('2d'); g.scale(2, 2); this.land.drawMini(g, this.MW, this.MH); }
+    document.documentElement.style.setProperty('--mmh', this.MH + 'px');
+    this.mctx = mm.getContext('2d');
+    this.mmTimer = 0;
+    mm.addEventListener('pointerdown', e => { e.stopPropagation(); this.openMap(); });
+  }
+  drawMinimap(dt, VW, VH) {
+    const { MW, MH, FW, FH, world: W, wind, land, cam, ship, mctx } = this;
+    this.mmTimer -= dt;
+    if (this.mmTimer <= 0) {                                 // el campo de viento se recalcula cada 0,4 s
+      this.mmTimer = 0.4;
+      const fctx = this.field.getContext('2d'), img = fctx.createImageData(FW, FH), d = img.data;
+      for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) {
+        const s = wind.sample((i + 0.5) / FW * W.w, (j + 0.5) / FH * W.h).s, o = (j * FW + i) * 4;
+        d[o] = 60 - 45 * s; d[o + 1] = 150 - 95 * s; d[o + 2] = 190 - 90 * s; d[o + 3] = 255;
+      }
+      fctx.putImageData(img, 0, 0);
+    }
+    mctx.setTransform(2, 0, 0, 2, 0, 0);
+    mctx.imageSmoothingEnabled = true; mctx.drawImage(this.field, 0, 0, MW, MH);
+    const kx = MW / W.w, ky = MH / W.h;
+    mctx.drawImage(this.landMini, 0, 0, MW, MH);
+    mctx.strokeStyle = 'rgba(255,255,255,.55)'; mctx.lineWidth = 1;          // flechas de viento
+    for (let j = 1; j < 6; j++) for (let i = 1; i < 4; i++) {
+      const x = i / 4 * W.w * 0.75, y = j / 6 * W.h, w = wind.sample(x, y), l = 4 + 9 * w.s;
+      if (land.onLand(x, y)) continue;
+      const ux = Math.cos(w.dir), uy = -Math.sin(w.dir), X = x * kx, Y = y * ky;
+      mctx.beginPath(); mctx.moveTo(X - ux * l, Y - uy * l); mctx.lineTo(X + ux * l, Y + uy * l);
+      mctx.lineTo(X + ux * l - ux * 3 - uy * 2, Y + uy * l - uy * 3 + ux * 2); mctx.stroke();
+    }
+    const SE = ShipModel.SE, vw = VW / cam.z, vh = VH / (cam.z * SE);      // lo que se ve
+    mctx.strokeStyle = '#fff'; mctx.strokeRect((cam.x - vw / 2) * kx, (cam.y - vh / 2) * ky, vw * kx, vh * ky);
+    mctx.fillStyle = '#ffd34d'; mctx.beginPath(); mctx.arc(ship.x * kx, ship.y * ky, 3, 0, Math.PI * 2); mctx.fill();
+  }
+
+  // ---------------------------------------------------------------- cada fotograma
+  update(dt, VW, VH) {
+    this.updatePort();
+    this.compass.draw(this.ship);
+    this.drawMinimap(dt, VW, VH);
+    this.regionMap.draw();
+  }
+}
+
+
 // ===== src/main.js =====
-// Demo: costa de Fenicia (mapa real) con sus ciudades, cámara que sigue al barco (o libre
-// arrastrando), zoom, joystick, brújula de viento, aviso de puerto y minimapa.
+// Juego: crea el mundo (viento, tierra, barco, mar) y la interfaz, gestiona la cámara (siempre
+// fija en el barco, con zoom), los controles (joystick, teclado, pellizco, toques) y el bucle.
 (() => {
   const { clamp } = MathX;
   const SE = ShipModel.SE;
   const WORLD = { w: MAP.w, h: MAP.h };
+  const ZOOM_MIN = 0.3, ZOOM_MAX = 2.5;
+
+  // ---- lienzo
   const cv = document.getElementById('c'), ctx = cv.getContext('2d');
   let DPR = 1, VW = 0, VH = 0;
   function resize() {
@@ -1453,50 +1769,48 @@ class Compass {
   }
   addEventListener('resize', resize); resize();
 
+  // ---- mundo
   const wind = new Wind();
   const land = new Land(MAP);
   wind.shelter = (x, y) => land.shelter(x, y);                  // la costa frena el viento
   const ship = new Ship(MAP.start.x, MAP.start.y);               // sale del puerto de Tiro
   ship.h = ship.desired = MAP.start.heading;
   const sea = new Sea(WORLD, wind, land);
-  const compass = new Compass(document.getElementById('compass'));
-  const cam = { x: ship.x, y: ship.y, z: clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6) };
-  let freeCam = false, lastPan = -1e9, now = 0;
 
-  // ---- arrastrar para mover la cámara, pellizcar / rueda para zoom
-  const ptrs = new Map(); let pinch0 = null;
+  // ---- cámara: siempre sigue al barco (mirando un poco por delante); solo se cambia el zoom
+  const cam = { x: ship.x, y: ship.y, z: clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6) };
+  const zoomBy = f => { cam.z = clamp(cam.z * f, ZOOM_MIN, ZOOM_MAX); };
+  function followShip(dt) {
+    const [fx, fy] = ship.fwd, k = 1 - Math.exp(-dt * 2.2);
+    cam.x += (ship.x + fx * ship.v * 1.2 - cam.x) * k;
+    cam.y += (ship.y + fy * ship.v * 1.2 - cam.y) * k;
+    cam.x = clamp(cam.x, 0, WORLD.w); cam.y = clamp(cam.y, 0, WORLD.h);
+  }
+
+  const ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy });
+
+  // ---- toques en el mar: pellizco = zoom; toque corto = ficha de la ciudad tocada
+  const ptrs = new Map(); let pinch0 = null, tap = null;
   cv.addEventListener('pointerdown', e => {
     cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z }; }
   });
   cv.addEventListener('pointermove', e => {
     const p = ptrs.get(e.pointerId); if (!p) return;
-    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (ptrs.size === 1) { cam.x -= dx / cam.z; cam.y -= dy / (cam.z * SE); freeCam = true; lastPan = now; }
-    else if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; cam.z = clamp(pinch0.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d, 0.3, 2.5); }
-  });
-  // un toque corto (sin arrastrar) sobre la etiqueta de una ciudad abre su ficha de mercancías
-  const card = document.getElementById('cityCard');
-  let tap = null;
-  cv.addEventListener('pointerdown', e => { tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
-  function openCard(c) {
-    const ic = id => `<img src="${Goods.dataURL(id)}" alt="">`;
-    const recipe = id => Goods.inputs(id).length ? ` <small>← ${Goods.inputs(id).map(s => ic(s) + Goods.name(s)).join(' + ')}</small>` : '';
-    const row = (ids, withRecipe) => ids.map(id => `<span class="g">${ic(id)}${Goods.name(id)}${withRecipe ? recipe(id) : ''}</span>`).join('');
-    card.innerHTML = `<b>${c.name}</b><div class="r p"><i>▲ Produce</i>${row(c.produce || [], true)}</div><div class="r n"><i>▼ Necesita</i>${row(c.needs || [], false)}</div>`;
-    card.classList.add('on');
-  }
-  const up = e => {
-    if (tap && ptrs.size === 1 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && performance.now() - tap.t < 450) {
-      const c = land.labelAt(e.clientX, e.clientY);
-      if (c) openCard(c); else card.classList.remove('on');
+    p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.size === 2 && pinch0) {
+      const [a, b] = [...ptrs.values()];
+      cam.z = clamp(pinch0.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d, ZOOM_MIN, ZOOM_MAX);
     }
+  });
+  const up = e => {
+    if (tap && ptrs.size === 1 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && performance.now() - tap.t < 450) ui.tapAt(e.clientX, e.clientY);
     tap = null;
     ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null;
   };
-  card.addEventListener('pointerdown', e => { e.stopPropagation(); card.classList.remove('on'); });
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { e.preventDefault(); cam.z = clamp(cam.z * Math.exp(-e.deltaY * 0.0015), 0.3, 2.5); }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
 
   // ---- joystick: fija el rumbo (el barco lo mantiene al soltar)
   const stick = document.getElementById('stick'), knob = document.getElementById('knob');
@@ -1507,113 +1821,28 @@ class Compass {
     const m = Math.hypot(dx, dy), lim = R * 0.75;
     if (m > lim) { dx *= lim / m; dy *= lim / m; }
     knob.style.transform = `translate(${dx}px,${dy}px)`;
-    if (m > R * 0.25) ship.steer(Math.atan2(-dy / SE, dx));   // dirección en pantalla -> rumbo en el mar
+    if (m > R * 0.25) ship.steer(Math.atan2(-dy / SE, dx));     // dirección en pantalla -> rumbo en el mar
   }
   stick.addEventListener('pointerdown', e => { e.stopPropagation(); joy = true; stick.setPointerCapture(e.pointerId); joyMove(e); });
   stick.addEventListener('pointermove', e => { if (joy) joyMove(e); });
   const joyEnd = () => { joy = false; knob.style.transform = ''; };
   stick.addEventListener('pointerup', joyEnd); stick.addEventListener('pointercancel', joyEnd);
 
-  // ---- teclado
+  // ---- teclado: flechas / WASD = rumbo, Espacio = vela
   const keys = {};
   addEventListener('keydown', e => {
     keys[e.code] = true;
-    if (e.code === 'Space') toggleSail();
-    if (e.code === 'KeyC') center();
+    if (e.code === 'Space') ui.toggleSail();
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
 
-  // ---- botones
-  const sailBtn = document.getElementById('sail');
-  function syncSailBtn() {
-    sailBtn.textContent = ship.sailUp ? '⛵ Arriar vela' : '⛵ Izar vela';
-    sailBtn.style.opacity = ship.mode === 'sail' ? 1 : 0.4;
-  }
-  function toggleSail() { if (ship.mode !== 'sail') return; ship.sailUp = !ship.sailUp; syncSailBtn(); }
-  function center() { freeCam = false; }
-  sailBtn.onclick = toggleSail;
-  document.getElementById('center').onclick = center;
-  document.getElementById('zin').onclick = () => cam.z = clamp(cam.z * 1.25, 0.3, 2.5);
-  document.getElementById('zout').onclick = () => cam.z = clamp(cam.z / 1.25, 0.3, 2.5);
-
-  // ---- minimapa: viento en todo el mar, islas, barco y lo que ves
-  const mm = document.getElementById('minimap'), mctx = mm.getContext('2d');
-  const MH = 150, MW = Math.round(MH * WORLD.w / WORLD.h), FW = 30, FH = Math.round(30 * WORLD.h / WORLD.w);
-  const field = document.createElement('canvas'); field.width = FW; field.height = FH;
-  const fctx = field.getContext('2d');
-  mm.width = MW * 2; mm.height = MH * 2; mm.style.width = MW + 'px'; mm.style.height = MH + 'px';
-  const landMini = document.createElement('canvas'); landMini.width = MW * 2; landMini.height = MH * 2;
-  { const g = landMini.getContext('2d'); g.scale(2, 2); land.drawMini(g, MW, MH); }
-  document.documentElement.style.setProperty('--mmh', MH + 'px');
-  let mmTimer = 0;
-  function drawMinimap(dt) {
-    mmTimer -= dt;
-    if (mmTimer <= 0) {
-      mmTimer = 0.4;
-      const img = fctx.createImageData(FW, FH), d = img.data;
-      for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) {
-        const s = wind.sample((i + 0.5) / FW * WORLD.w, (j + 0.5) / FH * WORLD.h).s, o = (j * FW + i) * 4;
-        d[o] = 60 - 45 * s; d[o + 1] = 150 - 95 * s; d[o + 2] = 190 - 90 * s; d[o + 3] = 255;
-      }
-      fctx.putImageData(img, 0, 0);
-    }
-    mctx.setTransform(2, 0, 0, 2, 0, 0);
-    mctx.imageSmoothingEnabled = true; mctx.drawImage(field, 0, 0, MW, MH);
-    const kx = MW / WORLD.w, ky = MH / WORLD.h;
-    mctx.drawImage(landMini, 0, 0, MW, MH);
-    // flechas de viento
-    mctx.strokeStyle = 'rgba(255,255,255,.55)'; mctx.lineWidth = 1;
-    for (let j = 1; j < 6; j++) for (let i = 1; i < 4; i++) {
-      const x = i / 4 * WORLD.w * 0.75, y = j / 6 * WORLD.h, w = wind.sample(x, y), l = 4 + 9 * w.s;
-      if (land.onLand(x, y)) continue;
-      const ux = Math.cos(w.dir), uy = -Math.sin(w.dir), X = x * kx, Y = y * ky;
-      mctx.beginPath(); mctx.moveTo(X - ux * l, Y - uy * l); mctx.lineTo(X + ux * l, Y + uy * l);
-      mctx.lineTo(X + ux * l - ux * 3 - uy * 2, Y + uy * l - uy * 3 + ux * 2); mctx.stroke();
-    }
-    // vista actual
-    mctx.strokeStyle = '#fff'; mctx.lineWidth = 1;
-    const vw = VW / cam.z, vh = VH / (cam.z * SE);
-    mctx.strokeRect((cam.x - vw / 2) * kx, (cam.y - vh / 2) * ky, vw * kx, vh * ky);
-    mctx.fillStyle = '#ffd34d'; mctx.beginPath(); mctx.arc(ship.x * kx, ship.y * ky, 3, 0, Math.PI * 2); mctx.fill();
-  }
-  mm.addEventListener('pointerdown', e => {
-    e.stopPropagation();
-    const r = mm.getBoundingClientRect();
-    cam.x = (e.clientX - r.left) / r.width * WORLD.w; cam.y = (e.clientY - r.top) / r.height * WORLD.h;
-    freeCam = true; lastPan = now;
-  });
-
-  // ---- aviso de puerto y botón Atracar / Zarpar
-  const toast = document.getElementById('toast'), dockBtn = document.getElementById('dock');
-  let uiKey = '';
-  function updatePortUI(near) {
-    const c = ship.mode === 'sail' ? near : ship.port;
-    let msg = '', btn = '';
-    if (ship.mode === 'sail' && c) { msg = '⚓ Puerto de ' + c.name; btn = c.berths && c.berths.length ? '⚓ Atracar' : ''; }
-    else if (ship.mode === 'docking') msg = '⚓ Atracando en ' + c.name + '…';
-    else if (ship.mode === 'docked') { msg = '⚓ Atracado en ' + c.name; btn = '⛵ Zarpar'; }
-    else if (ship.mode === 'undocking') msg = '⛵ Zarpando de ' + c.name + '…';
-    const key = msg + '|' + btn;
-    if (key === uiKey) return;
-    uiKey = key;
-    toast.querySelector('b').textContent = msg;
-    toast.classList.toggle('on', !!msg);
-    dockBtn.textContent = btn;
-    dockBtn.classList.toggle('on', !!btn);
-    syncSailBtn();
-  }
-  dockBtn.onclick = () => {
-    if (ship.mode === 'sail') { const c = land.portNear(ship.x, ship.y); if (c) ship.dock(c); }
-    else if (ship.mode === 'docked') ship.undock();
-  };
-
   // ---- bucle principal
   let last = performance.now();
   function frame(t) {
-    const dt = Math.min(0.05, (t - last) / 1000); last = t; now = t;
-    let kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
-    let ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+    const ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
     if (kx || ky) ship.steer(Math.atan2(ky, kx));
     if (joy) ship.idle = 0;
 
@@ -1622,16 +1851,7 @@ class Compass {
     ship.update(dt, wind);
     if (ship.mode === 'sail') land.collide(ship, px, py);
     sea.update(dt, cam, VW, VH, ship);
-
-    // cámara: sigue al barco (mirando un poco por delante) salvo que la estés moviendo tú
-    if (freeCam && now - lastPan > 4000) freeCam = false;
-    if (ship.mode !== 'sail') freeCam = false;                   // durante la maniobra, cámara en el barco
-    if (!freeCam) {
-      const [fx, fy] = ship.fwd, k = 1 - Math.exp(-dt * 2.2);
-      cam.x += (ship.x + fx * ship.v * 1.2 - cam.x) * k;
-      cam.y += (ship.y + fy * ship.v * 1.2 - cam.y) * k;
-    }
-    cam.x = clamp(cam.x, 0, WORLD.w); cam.y = clamp(cam.y, 0, WORLD.h);
+    followShip(dt);
 
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     sea.draw(ctx, cam, VW, VH, t);
@@ -1639,16 +1859,13 @@ class Compass {
     const sx = (ship.x - cam.x) * cam.z + VW / 2, sy = (ship.y - cam.y) * SE * cam.z + VH / 2;
     ShipModel.render(ctx, sx, sy, cam.z, ship.renderState());
     land.drawLabels(ctx, cam, VW, VH, ship.mode === 'sail' ? null : ship.port);
-    updatePortUI(land.portNear(ship.x, ship.y));
-    compass.draw(ship);
-    drawMinimap(dt);
-    document.getElementById('centerWrap').style.opacity = freeCam ? 1 : 0.55;
+    ui.update(dt, VW, VH);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
-  // acceso para pruebas
-  window.__demo = { wind, ship, cam, sea, land };
+  // acceso para las pruebas automáticas (tests/)
+  window.__demo = { wind, ship, cam, sea, land, ui, regionMap: ui.regionMap };
 })();
 
 </script>

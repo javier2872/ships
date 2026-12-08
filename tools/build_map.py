@@ -27,7 +27,7 @@ coast = json.load(open(os.path.join(ROOT, "data", "costa_fenicia_ne10m.json"), e
 fixed = []
 for lon, lat in coast:
     if (lon, lat) == (35.1883, 33.28):
-        fixed += [[35.2150, 33.2815], [35.2172, 33.2700], [35.2140, 33.2600]]   # costa de Ushu (tierra firme)
+        fixed += [[35.2150, 33.2815], [35.2172, 33.2700], [35.2140, 33.2600]]   # costa de tierra firme frente a la isla (antigua Ushu, sin puerto: no es ciudad del juego)
         continue
     fixed.append([lon, lat])
 coast = fixed
@@ -62,14 +62,12 @@ on_land = lambda p: inside(p, land) or inside(p, island)
 CITIES = [
     ("tiro", "Tiro", "fenicios", (35.1600, 33.2722), (35.1500, 33.3020), 3,
      "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago."),
-    ("ushu", "Ushu", "fenicios", (35.2290, 33.2690), None, 1,
-     "Tiro de tierra firme: huertos, agua y talleres frente a la isla."),
     ("sarepta", "Sarepta", "fenicios", (35.2850, 33.4600), (35.2620, 33.4570), 1,
      "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón."),
     ("aczib", "Aczib", "fenicios", (35.1080, 33.0480), (35.0880, 33.0490), 1,
      "Puerto fenicio al sur de Tiro, en la frontera con Israel."),
     ("sidon", "Sidón", "fenicios", (35.3760, 33.5610), (35.3530, 33.5660), 3,
-     "La gran rival de Tiro: vidrio, púrpura y astilleros."),
+     "La gran rival de Tiro: púrpura, pesca y astilleros."),
     ("aco", "Aco", "fenicios", (35.0770, 32.9230), (35.0560, 32.9200), 2,
      "Puerto en la bahía, puerta de las caravanas hacia Damasco."),
     ("berito", "Berito", "fenicios", (35.5050, 33.8950), (35.5060, 33.9100), 2,
@@ -82,13 +80,12 @@ FACTIONS = {"fenicios": {"nombre": "Fenicios", "color": "#7b2d8e"}}
 # primas que le faltan para sus productos, más la comida
 # (ver docs/bitacora_juego.md, "Las ciudades y sus mercancías"). Catálogo e iconos en src/goods.js
 GOODS = {
-    "tiro":    {"produce": ["joyas", "tejidos"],                               "needs": ["plata", "marfil", "lana", "trigo"]},
-    "ushu":    {"produce": ["trigo", "verduras", "lana"],                      "needs": ["herramientas"]},
-    "sarepta": {"produce": ["ceramica", "aceite", "tejidos"],                  "needs": ["madera", "lana", "trigo"]},
-    "aczib":   {"produce": ["ceramica", "aceite", "vino"],                     "needs": ["madera", "joyas"]},
-    "sidon":   {"produce": ["plata", "tejidos", "herramientas", "vidrio"],     "needs": ["lana", "hierro", "madera", "trigo", "arena"]},
-    "aco":     {"produce": ["trigo", "aceite", "hierro", "marfil", "arena"],   "needs": ["ceramica", "tejidos"]},
-    "berito":  {"produce": ["madera", "vino"],                                 "needs": ["ceramica", "herramientas", "trigo"]},
+    "tiro":    {"produce": ["telas", "pescado"],                                         "needs": ["lana", "sal", "trigo", "plata", "frutas"]},
+    "sarepta": {"produce": ["ceramica", "aceite", "telas", "frutas"],                    "needs": ["lana", "trigo", "carne", "cuero"]},
+    "aczib":   {"produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"],     "needs": ["herramientas", "pescado"]},
+    "sidon":   {"produce": ["plata", "telas", "herramientas", "pescado"],                "needs": ["lana", "hierro", "madera", "sal", "trigo"]},
+    "aco":     {"produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"],       "needs": ["ceramica", "telas", "herramientas"]},
+    "berito":  {"produce": ["madera", "vino", "sal", "frutas"],                          "needs": ["ceramica", "herramientas", "trigo"]},
 }
 
 
@@ -144,7 +141,7 @@ for c in cities:
         out.append(f'<text x="{px:.1f}" y="{py+4:.1f}" text-anchor="middle" font-size="11" fill="#fff">⚓</text>')
     out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>')
     fs = 11 + c["size"] * 2
-    tx, ty, anc = {"tiro": (x - r - 4, y + 4, "end"), "ushu": (x + 2, y + r + 12, "start")}.get(c["id"], (x + r + 4, y + 4, "start"))
+    tx, ty, anc = {"tiro": (x - r - 4, y + 4, "end")}.get(c["id"], (x + r + 4, y + 4, "start"))
     out.append(f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anc}" font-size="{fs}" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">{c["name"]}</text>')
 # escala 20 km y norte
 bar = 20000 / M_PER_U * S
