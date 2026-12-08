@@ -135,6 +135,27 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - **Tocando una ciudad** (o su etiqueta) se abre su ficha; la ficha se cierra con su ✕ o tocando el mapa de fondo, y vuelves al mapa.
 - Es una pantalla **bloqueada**: tocar fuera no la cierra; solo se sale con la **✕**.
 
+### 4.4 La ciudad: puerto, mercado y misiones 🛠️
+
+![Pestaña Puerto de la ventana de la ciudad](img/ciudad_puerto.png)
+![Pestaña Mercado de Tiro](img/ciudad_mercado.png)
+
+- Con el barco **atracado** aparece, junto a «⛵ Zarpar», el botón **«Entrar en …»**. También se entra **tocando el nombre** de la ciudad. Se abre la **ventana de la ciudad**, con pestañas y una ✕ para volver al mar.
+- Arriba se ven el **día**, tus **monedas** y la **bodega** ocupada. La moneda se llama simplemente «monedas», porque habrá más facciones.
+- **Puerto** ✅: tu barco dibujado y su **bodega** (40 huecos, uno por unidad de carga, con el icono de cada mercancía).
+  - **Marineros**: empiezas con 12; se pueden contratar (25 monedas) hasta 30 o despedir hasta un mínimo de 8. Cada marinero cobra 1 moneda al día.
+  - **Armamento**: lanzas (15), arcos (22) y escudos (12), como mucho uno de cada por marinero; se revenden a mitad de precio. Servirán para defenderse de los piratas.
+- **Mercado** ✅: se **compra lo que produce** la ciudad y se **vende lo que necesita**.
+  - Lo que produce sale barato (unos 0,7 × su precio base) y lo que necesita se paga caro (1,4 ×). Con pocas existencias sube hasta ×1,5 y con muchas baja hasta ×0,5. Comprar cuesta un 5 % más y vender se paga un 5 % menos.
+  - **Cada unidad cambia el precio**: si compras mucho de algo, se encarece; si vendes mucho, se abarata.
+  - Botones +1 / +5 para comprar y −1 / Todo para vender; un aviso dice lo comprado o vendido y cuánto ha costado.
+  - Precios base: trigo 8, lana 10, madera 9, hierro 16, plata 40, carne 10, cuero 12, sal 6, frutas 7, cerámica 8, aceite 22, vino 24, telas 34, herramientas 36, pescado salado 16.
+- **Ciudad** 📋 (fase 2): construir tus propios edificios (granjas, talleres, salinas…). Producen para ti y lo producido va a tu **almacén**, como en *Patrician*.
+- **Misiones** 📋 (fase 3): encargos de la ciudad que dan monedas e **influencia**.
+- **Almacén** 📋 (fase 2): una quinta pestaña que aparece si compras un almacén en la ciudad, para guardar mercancías.
+- **Días**: un día de juego dura un minuto. Cada día se pagan los sueldos, cada ciudad **produce** lo suyo (hasta 1,5 veces sus existencias normales) y **consume** lo que necesita.
+- **Partida guardada**: todo (monedas, carga, marineros, armas, día y mercados) se guarda en el móvil en cuanto cambia.
+
 ## 5. Navegación ✅
 
 ### 5.1 Timón
@@ -192,7 +213,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | Zona de la pantalla | Elemento |
 |---|---|
 | Arriba centro | **Aviso de puerto** («⚓ Puerto de …», «Atracando en …», «Atracado en …», «Zarpando de …») |
-| Abajo centro | Botón grande **⚓ Atracar** (junto a un puerto) / **⛵ Zarpar** (atracado) |
+| Abajo centro | Botón grande **⚓ Atracar** (junto a un puerto) / **⛵ Zarpar** (atracado); atracado, también **«Entrar en …»** (ventana de la ciudad) |
 | Arriba izquierda | **Brújula**: silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
 | Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo se abre el **mapa de la región** |
 | Derecha, bajo el minimapa | Botón **«Mapa»** y **zoom** (− / +) |
@@ -215,6 +236,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | Atracar / zarpar | Botón abajo en el centro | Clic en el botón |
 | Ver las mercancías de una ciudad | Tocar su nombre (en el mar o en el mapa) | Clic en su nombre |
 | Mapa de la región | Botón «Mapa» o tocar el minimapa | Clic en el botón o en el minimapa |
+| Entrar en la ciudad (atracado) | Botón «Entrar en …» o tocar el nombre de la ciudad | Clic |
 
 ## 11. Probar en el móvil ✅
 
@@ -222,13 +244,14 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - Descarga: **https://github.com/javier2872/ships/releases/latest** → `ships.apk`. La primera vez hay que permitir instalar apps de orígenes desconocidos.
 - Las nuevas versiones se instalan encima de la anterior.
 - La app se abre en horizontal y a pantalla completa.
-- Antes de compilar, GitHub pasa las **pruebas automáticas** del juego (`tests/`: datos, física, puertos, cámara e interfaz en 5 tamaños de pantalla). Si alguna falla, **no se publica** el APK.
+- Antes de compilar, GitHub pasa las **pruebas automáticas** del juego (`tests/`: datos, física, puertos, cámara, interfaz y ventana de la ciudad en 5 tamaños de pantalla). Si alguna falla, **no se publica** el APK.
 
 ## 12. Planificado 📋
 
 - Barcos de otras facciones (trirreme griega, barco egipcio, pirata).
 - Ampliar el mapa: Biblos y Dor, después Chipre, Egipto y Grecia, con las ciudades de cada civilización.
-- Comercio en los puertos: al atracar se abrirá el mercado, con precios según lo que cada ciudad produce y necesita y según tenga o no las materias primas de sus productos.
+- Ventana de la ciudad, fase 2: edificios propios (pestaña Ciudad) y almacén. Fase 3: misiones e influencia.
+- Que las ciudades dejen de fabricar un producto si les faltan sus materias primas.
 - Elección de rol (mercante, pirata o soldado) y su jugabilidad: comercio, abordajes, escoltas y combate.
 - Elección del motor definitivo y publicación en Google Play y App Store (de momento hay APK de pruebas para Android).
 
@@ -250,3 +273,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-08 | Cadenas de producción (materias primas y productos elaborados), vidrio, iconos nuevos; se quita el agua dulce |
 | 2026-12-08 | Solo ciudades con puerto (se quita Ushu). Mercancías revisadas: telas, cerámica sin receta, pescado salado, carne y cuero, sal y frutas; se quitan vidrio, joyas, marfil, arena y verduras. Mapa de la región con las ciudades dibujadas y sus mercancías. Cámara siempre fija en el barco. Pruebas automáticas antes de publicar el APK |
 | 2026-12-08 | Nombre y mercancías de cada ciudad junto a su muelle (se leen bien al atracar). Muelle sólido. Mapa de la región con leyenda de flechas y mercancías y el título dentro del mapa |
+| 2026-12-08 | Código reorganizado en carpetas (proyecto real). Ventana de la ciudad al atracar: pestañas Puerto (bodega, marineros y armamento) y Mercado (comprar lo que produce, vender lo que necesita, precios que cambian); Ciudad y Misiones, próximamente. Monedas, días y partida guardada |

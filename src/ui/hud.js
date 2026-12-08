@@ -1,22 +1,25 @@
 // Interfaz del juego (todo lo que va encima del mar): brújula, minimapa, botones (vela, mapa,
-// zoom), aviso de puerto con el botón Atracar / Zarpar, ficha de ciudad y mapa de la región.
+// zoom), aviso de puerto con los botones Atracar / Zarpar y «Entrar en …», ficha de ciudad,
+// ventana de la ciudad (cuando estás atracado) y mapa de la región.
 // main.js la crea y la llama en cada fotograma con ui.update().
 import { Compass } from './compass.js';
 import { CityCard } from './city_card.js';
 import { Minimap } from './minimap.js';
 import { RegionMap } from './region_map.js';
+import { CityWindow } from './city_window/city_window.js';
 
 export class UI {
-  constructor({ ship, land, wind, cam, world, zoomBy }) {
-    Object.assign(this, { ship, land, wind, cam, world, zoomBy });
+  constructor({ ship, land, wind, cam, world, zoomBy, state }) {
+    Object.assign(this, { ship, land, wind, cam, world, zoomBy, state });
     const $ = id => document.getElementById(id);
-    this.el = { toast: $('toast'), dock: $('dock'), sail: $('sail') };
+    this.el = { toast: $('toast'), dock: $('dock'), enter: $('enterCity'), sail: $('sail') };
     this.compass = new Compass($('compass'));
     this.card = new CityCard($('cityCard'));
     this.regionMap = new RegionMap($('regionMap'), land, () => ship, c => this.openCard(c));
     this.regionMap.isBlocked = () => this.cardOpen;          // con la ficha abierta, tocar el mapa la cierra
     this.regionMap.onBlockedTap = () => this.closeCard();
     this.regionMap.onClose = () => this.closeCard();
+    this.cityWin = new CityWindow($('cityWin'), { state, getShip: () => ship });
     this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
     this.initButtons($);
     this.portKey = '';
@@ -26,11 +29,14 @@ export class UI {
   get cardOpen() { return this.card.isOpen; }
   openCard(c) { this.card.open(c); }
   closeCard() { this.card.close(); }
-  // toque corto en el mar: sobre el nombre de una ciudad abre su ficha; en otro sitio la cierra
+  // toque corto en el mar: sobre el nombre de una ciudad abre su ficha (o, si estás atracado en
+  // ella, la ventana de la ciudad); en otro sitio cierra la ficha
   tapAt(x, y) {
     const c = this.land.labelAt(x, y);
-    if (c) this.openCard(c); else this.closeCard();
+    if (c && this.ship.mode === 'docked' && c === this.ship.port) { this.closeCard(); this.openCity(); }
+    else if (c) this.openCard(c); else this.closeCard();
   }
+  openCity(tab) { if (this.ship.mode === 'docked') this.cityWin.open(this.ship.port, tab); }
 
   // ---------------------------------------------------------------- botones
   initButtons($) {
@@ -38,6 +44,7 @@ export class UI {
     $('mapBtn').onclick = () => this.openMap();
     $('zin').onclick = () => this.zoomBy(1.25);
     $('zout').onclick = () => this.zoomBy(1 / 1.25);
+    this.el.enter.onclick = () => this.openCity();
     this.el.dock.onclick = () => {
       const s = this.ship;
       if (s.mode === 'sail') { const c = this.land.portNear(s.x, s.y); if (c) s.dock(c); }
@@ -59,18 +66,21 @@ export class UI {
   updatePort() {
     const s = this.ship, near = this.land.portNear(s.x, s.y);
     const c = s.mode === 'sail' ? near : s.port;
-    let msg = '', btn = '';
+    let msg = '', btn = '', enter = '';
     if (s.mode === 'sail' && c) { msg = '⚓ Puerto de ' + c.name; btn = c.berths && c.berths.length ? '⚓ Atracar' : ''; }
     else if (s.mode === 'docking') msg = '⚓ Atracando en ' + c.name + '…';
-    else if (s.mode === 'docked') { msg = '⚓ Atracado en ' + c.name; btn = '⛵ Zarpar'; }
+    else if (s.mode === 'docked') { msg = '⚓ Atracado en ' + c.name; btn = '⛵ Zarpar'; enter = 'Entrar en ' + c.name; }
     else if (s.mode === 'undocking') msg = '⛵ Zarpando de ' + c.name + '…';
-    const key = msg + '|' + btn;
+    if (s.mode !== 'docked' && this.cityWin.isOpen) this.cityWin.close();
+    const key = msg + '|' + btn + '|' + enter;
     if (key === this.portKey) return;                       // solo se toca el DOM cuando cambia
     this.portKey = key;
     this.el.toast.querySelector('b').textContent = msg;
     this.el.toast.classList.toggle('on', !!msg);
     this.el.dock.textContent = btn;
     this.el.dock.classList.toggle('on', !!btn);
+    this.el.enter.textContent = enter;
+    this.el.enter.classList.toggle('on', !!enter);
     this.syncSailBtn();
   }
 

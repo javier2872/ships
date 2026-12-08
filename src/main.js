@@ -1,5 +1,5 @@
-// Punto de entrada del juego: crea el mundo (viento, tierra, barco, mar), la cámara, los
-// controles y la interfaz, y ejecuta el bucle principal.
+// Punto de entrada del juego: crea el mundo (viento, tierra, barco, mar), la partida (monedas,
+// barco, mercados), la cámara, los controles y la interfaz, y ejecuta el bucle principal.
 import { MathX } from './core/math.js';
 import { Camera } from './core/camera.js';
 import { Input } from './core/input.js';
@@ -11,6 +11,7 @@ import { Land } from './world/land/land.js';
 import { Ship } from './ship/physics.js';
 import { ShipModel } from './ship/model3d.js';
 import { UI } from './ui/hud.js';
+import { GameState } from './game/state.js';
 
 const SE = ShipModel.SE;
 const WORLD = { w: MAP.w, h: MAP.h };
@@ -32,9 +33,12 @@ const ship = new Ship(MAP.start.x, MAP.start.y);                 // sale del pue
 ship.h = ship.desired = MAP.start.heading;
 const sea = new Sea(WORLD, wind, land);
 
+// ---- partida: monedas, barco, mercados (se guarda en el móvil)
+const state = new GameState(land.cities);
+
 // ---- cámara, interfaz y controles
 const cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
-const ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: f => cam.zoomBy(f) });
+const ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: f => cam.zoomBy(f), state });
 const input = new Input({
   canvas: cv, stick: document.getElementById('stick'), knob: document.getElementById('knob'), cam, ship,
   onTap: (x, y) => ui.tapAt(x, y), onToggleSail: () => ui.toggleSail(),
@@ -46,6 +50,7 @@ function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
   input.update();
 
+  state.update(dt);
   wind.update(dt);
   const px = ship.x, py = ship.y;
   ship.update(dt, wind);
@@ -67,4 +72,4 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 // acceso para las pruebas automáticas (tests/)
-window.__demo = { wind, ship, cam, sea, land, ui, regionMap: ui.regionMap, MAP, Goods, ShipModel };
+window.__demo = { wind, ship, cam, sea, land, ui, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, ShipModel, GameState };

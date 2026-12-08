@@ -1,0 +1,143 @@
+"""Ventana de la ciudad (con el barco atracado): pestañas, mercado (comprar lo que produce y
+vender lo que necesita, con precios que cambian), puerto (bodega, marineros, armamento), paso
+de los días y partida guardada. También que se vea bien en 5 tamaños de pantalla."""
+from helpers import check, open_page, SLEEP, VIEWS
+
+# atraca el barco al instante en una ciudad (sin hacer la maniobra)
+DOCK = f"""async id => {{ const d = window.__demo, sleep = {SLEEP};
+  const c = d.land.cities.find(c => c.id === id), B = c.berths[0];
+  Object.assign(d.ship, {{ mode: 'docked', port: c, berth: B, x: B.x, y: B.y, h: B.h, v: 0, sailUp: false, stow: 1 }});
+  d.cam.x = B.x; d.cam.y = B.y; await sleep(900); }}"""
+WIN = """() => { const w = document.getElementById('cityWin'), s = window.__demo.state;
+  return { on: w.classList.contains('on'), title: w.querySelector('.title').textContent,
+           tabs: [...w.querySelectorAll('[data-tab]')].map(b => b.textContent), tab: window.__demo.cityWin.tabId,
+           money: s.money, cargo: { ...s.cargo }, crew: s.crew, weapons: { ...s.weapons }, day: s.day }; }"""
+
+
+def test_ciudad(b):
+    print('\n[ciudad] ventana de la ciudad: mercado, puerto, días y partida guardada')
+    pg = open_page(b)
+    st = pg.evaluate(WIN)
+    check('partida nueva: 1000 monedas, 12 marineros, bodega vacía, día 1',
+          st['money'] == 1000 and st['crew'] == 12 and not st['cargo'] and st['day'] == 1, st)
+
+    # navegando junto a Tiro: no se puede entrar en la ciudad; tocar el nombre abre la ficha
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; const c = d.land.cities.find(c => c.id === 'tiro');
+      d.ship.mode = 'sail'; d.ship.x = c.port[0] - 150; d.ship.y = c.port[1]; d.ship.v = 0; d.ship.sailUp = false; d.cam.z = 0.8; await sleep(1500);
+      const L = d.land.labelRects.find(r => r.c === c); d.ui.tapAt((L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2);
+      const res = {{ enter: document.getElementById('enterCity').classList.contains('on'), card: document.getElementById('cityCard').classList.contains('on'),
+                     win: document.getElementById('cityWin').classList.contains('on') }};
+      d.ui.closeCard(); return res; }}""")
+    check('navegando no aparece «Entrar en …» y tocar el nombre abre la ficha, no la ventana',
+          not r['enter'] and r['card'] and not r['win'], r)
+
+    # atracado: botón «Entrar en Tiro» y ventana con 4 pestañas
+    pg.evaluate(f"({DOCK})('tiro')")
+    pg.wait_for_timeout(500)
+    txt = pg.evaluate("() => { const e = document.getElementById('enterCity'); return e.classList.contains('on') ? e.textContent : ''; }")
+    check('atracado aparece el botón «Entrar en Tiro»', txt == 'Entrar en Tiro', txt)
+    pg.click('#enterCity'); pg.wait_for_timeout(300)
+    st = pg.evaluate(WIN)
+    check('«Entrar en Tiro» abre la ventana de Tiro con Puerto, Ciudad, Mercado y Misiones (empieza en Puerto)',
+          st['on'] and st['title'] == 'Tiro' and st['tabs'] == ['Puerto', 'Ciudad', 'Mercado', 'Misiones'] and st['tab'] == 'puerto', st)
+    pg.click('#cityWin .x'); pg.wait_for_timeout(200)
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; await sleep(300);
+      const L = d.land.labelRects.find(r => r.c.id === 'tiro'); d.ui.tapAt((L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2); await sleep(200);
+      return {{ win: document.getElementById('cityWin').classList.contains('on'), card: document.getElementById('cityCard').classList.contains('on') }}; }}""")
+    check('la ✕ cierra la ventana y, atracado, tocar el nombre de la ciudad la vuelve a abrir', r['win'] and not r['card'], r)
+
+    # mercado de Tiro
+    pg.click('#cityWin [data-tab=mercado]'); pg.wait_for_timeout(200)
+    m = pg.evaluate("""() => { const w = document.getElementById('cityWin');
+      return { buy: [...w.querySelectorAll('.buy [data-good]')].map(e => e.dataset.good), sell: [...w.querySelectorAll('.sell [data-good]')].map(e => e.dataset.good),
+               produce: window.__demo.MAP.cities.find(c => c.id === 'tiro').produce, needs: window.__demo.MAP.cities.find(c => c.id === 'tiro').needs }; }""")
+    check('el mercado de Tiro compra lo que produce y vende lo que necesita', m['buy'] == m['produce'] and m['sell'] == m['needs'], m)
+    pre = pg.evaluate("() => { const s = window.__demo.state, m = s.markets.tiro; return { cost: m.costToBuy('telas', 5), price: m.buyPrice('telas'), stock: m.stock('telas'), money: s.money }; }")
+    pg.click('#cityWin [data-act=buy][data-id=telas][data-n="5"]'); pg.wait_for_timeout(200)
+    post = pg.evaluate("() => { const s = window.__demo.state, m = s.markets.tiro; return { price: m.buyPrice('telas'), stock: m.stock('telas'), money: s.money, telas: s.have('telas'), note: (document.querySelector('#cityWin .note') || {}).textContent }; }")
+    check('comprar 5 telas: se pagan, van a la bodega y bajan las existencias de Tiro',
+          post['money'] == pre['money'] - pre['cost'] and post['telas'] == 5 and post['stock'] == pre['stock'] - 5, [pre, post])
+    check('al comprar, el precio sube', post['price'] >= pre['price'] and pre['cost'] > 5 * (pre['price'] - 1), [pre, post])
+    check('aparece un aviso con lo comprado', bool(post['note']) and 'Telas' in post['note'], post['note'])
+    r = pg.evaluate("""() => { const s = window.__demo.state, out = {};
+      const money = s.money; s.money = 0; out.sinDinero = s.buy('tiro', 'pescado', 1); s.money = money;
+      const cargo = { ...s.cargo }; s.cargo = { telas: 40 }; out.llena = s.buy('tiro', 'pescado', 1); s.cargo = cargo;
+      out.noProduce = s.buy('tiro', 'lana', 1); out.noNecesita = s.sell('tiro', 'telas', 1); return out; }""")
+    check('no se compra sin monedas, con la bodega llena ni lo que la ciudad no produce; no se vende lo que no necesita',
+          r == {'sinDinero': 0, 'llena': 0, 'noProduce': 0, 'noNecesita': 0}, r)
+
+    # vender las telas en Aco, que las necesita
+    pg.click('#cityWin .x')
+    pg.evaluate(f"({DOCK})('aco')")
+    pg.click('#enterCity'); pg.wait_for_timeout(200)
+    pg.click('#cityWin [data-tab=mercado]'); pg.wait_for_timeout(200)
+    pre = pg.evaluate("() => { const s = window.__demo.state; return { value: s.markets.aco.valueToSell('telas', 5), money: s.money, stock: s.markets.aco.stock('telas') }; }")
+    pg.click('#cityWin [data-act=sell][data-id=telas][data-n="999"]'); pg.wait_for_timeout(200)
+    post = pg.evaluate("() => { const s = window.__demo.state; return { money: s.money, telas: s.have('telas'), stock: s.markets.aco.stock('telas') }; }")
+    check('en Aco se venden las 5 telas con «Todo»: se cobran y suben sus existencias',
+          post['money'] == pre['money'] + pre['value'] and post['telas'] == 0 and post['stock'] == pre['stock'] + 5, [pre, post])
+    check('comprar telas en Tiro y venderlas en Aco da beneficio', post['money'] > 1000, post['money'])
+
+    # puerto: marineros y armamento
+    pg.click('#cityWin [data-tab=puerto]'); pg.wait_for_timeout(200)
+    m0 = pg.evaluate("() => window.__demo.state.money")
+    pg.click('#cityWin [data-act=hire]'); pg.wait_for_timeout(100)
+    st = pg.evaluate(WIN)
+    check('contratar un marinero cuesta 25 monedas', st['crew'] == 13 and st['money'] == m0 - 25, st)
+    for _ in range(5): pg.click('#cityWin [data-act=fire]'); pg.wait_for_timeout(60)
+    st = pg.evaluate(WIN); dis = pg.evaluate("() => document.querySelector('#cityWin [data-act=fire]').disabled")
+    check('no se puede bajar de 8 marineros', st['crew'] == 8 and dis, [st['crew'], dis])
+    m0 = st['money']
+    pg.click('#cityWin [data-act=buyWeapon][data-id=lanzas]'); pg.wait_for_timeout(100)
+    st = pg.evaluate(WIN)
+    check('comprar una lanza', st['weapons']['lanzas'] == 1 and st['money'] == m0 - 15, st)
+    r = pg.evaluate("() => { const s = window.__demo.state; for (let i = 0; i < 20; i++) s.buyWeapon('arcos'); return s.weapons.arcos; }")
+    check('como máximo un arma de cada tipo por marinero', r == 8, r)
+    pg.evaluate("() => { window.__demo.state.buy('aco', 'trigo', 3); }")
+    r = pg.evaluate("""() => { const w = document.getElementById('cityWin');
+      return { llenos: w.querySelectorAll('.hold .slot.full').length, huecos: w.querySelectorAll('.hold .slot').length, dibujo: w.querySelector('.shipPic').width > 0 }; }""")
+    pg.click('#cityWin [data-tab=puerto]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("""() => { const w = document.getElementById('cityWin');
+      return { llenos: w.querySelectorAll('.hold .slot.full').length, huecos: w.querySelectorAll('.hold .slot').length, dibujo: w.querySelector('.shipPic').width > 0 }; }""")
+    check('la bodega muestra 40 huecos con la carga y el dibujo del barco', r == {'llenos': 3, 'huecos': 40, 'dibujo': True}, r)
+
+    # paso de los días
+    r = pg.evaluate("""() => { const s = window.__demo.state, m = s.markets.tiro;
+      const a = { money: s.money, day: s.day, produce: m.stock('pescado'), need: m.stock('lana') };
+      s.newDay(); return { a, b: { money: s.money, day: s.day, produce: m.stock('pescado'), need: m.stock('lana') }, crew: s.crew }; }""")
+    check('cada día: se pagan los sueldos, la ciudad produce lo suyo y consume lo que necesita',
+          r['b']['day'] == r['a']['day'] + 1 and r['b']['money'] == r['a']['money'] - r['crew']
+          and r['b']['produce'] >= r['a']['produce'] and r['b']['need'] <= r['a']['need'], r)
+
+    # partida guardada
+    before = pg.evaluate(WIN)
+    pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
+    after = pg.evaluate(WIN)
+    check('la partida se guarda: al volver a abrir el juego siguen las monedas, la carga, los marineros y el día',
+          all(before[k] == after[k] for k in ['money', 'cargo', 'crew', 'weapons', 'day']), [before, after])
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+
+    # la ventana en 5 tamaños de pantalla
+    for W, H, tag in VIEWS:
+        pg = open_page(b, W, H)
+        pg.evaluate(f"({DOCK})('sidon')")
+        r = pg.evaluate("""() => { const R = id => document.getElementById(id).getBoundingClientRect();
+          const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
+          return { solapan: hit(R('enterCity'), R('dock')) || hit(R('enterCity'), R('stick')) || hit(R('dock'), R('sail')) || hit(R('enterCity'), R('sail')),
+                   dentro: R('enterCity').left >= 0 && R('dock').right <= innerWidth }; }""")
+        check(f'[{tag}] «Entrar en Sidón» y «Zarpar» caben sin pisar el joystick ni la vela', not r['solapan'] and r['dentro'], r)
+        pg.click('#enterCity'); pg.wait_for_timeout(250)
+        bad = []
+        for tab in ['puerto', 'ciudad', 'mercado', 'misiones']:
+            pg.click(f'#cityWin [data-tab={tab}]'); pg.wait_for_timeout(150)
+            r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), q = s => w.querySelector(s).getBoundingClientRect();
+              const x = q('.x'), tabs = [...w.querySelectorAll('[data-tab]')].map(b => b.getBoundingClientRect()), body = q('.body');
+              const btns = [...w.querySelectorAll('.body button')].map(b => b.getBoundingClientRect()).filter(r => r.width);
+              return { x: x.right <= innerWidth && x.top >= 0 && x.height >= 40, tabs: tabs.every(t => t.right <= innerWidth && t.height >= 36 && t.top >= 20),
+                       body: body.bottom <= innerHeight && body.height > 80, botones: btns.every(r => r.height >= 38 && r.right <= innerWidth + 1),
+                       ancho: w.scrollWidth <= innerWidth }; }""")
+            if not all(r.values()): bad.append({tab: r})
+        check(f'[{tag}] la ventana cabe: ✕, pestañas y botones grandes dentro de la pantalla en las 4 pestañas', not bad, bad)
+        check(f'[{tag}] sin errores de JavaScript', not pg.errors, pg.errors)
+        pg.close()

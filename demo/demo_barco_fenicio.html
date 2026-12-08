@@ -20,10 +20,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
        background:radial-gradient(circle,rgba(246,236,212,.12),rgba(246,236,212,.25));border:2px solid rgba(246,236,212,.5);touch-action:none}
 #knob{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:rgba(246,236,212,.75);box-shadow:0 2px 6px rgba(0,0,0,.35);pointer-events:none}
 #minimap{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));border:2px solid rgba(246,236,212,.6);border-radius:8px;touch-action:none}
-#dock{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;pointer-events:none;transition:all .4s;
-      font:bold 19px Georgia,serif;color:#f6ecd4;background:rgba(123,45,142,.92);border:2px solid #f1e4c8;border-radius:16px;padding:16px 26px;min-height:62px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
-#dock.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-#dock:active{background:rgba(160,80,180,.95)}
+#portBar{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end;pointer-events:none}
+#dock,#enterCity{transform:translateY(30px);opacity:0;pointer-events:none;transition:all .4s;white-space:nowrap;
+      font:bold 19px Georgia,serif;color:#f6ecd4;background:rgba(123,45,142,.92);border:2px solid #f1e4c8;border-radius:16px;padding:16px 22px;min-height:62px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+#enterCity{background:rgba(160,100,32,.95)}
+#dock.on,#enterCity.on{opacity:1;transform:none;pointer-events:auto}
+#dock:not(.on),#enterCity:not(.on){display:none}
+#dock:active{background:rgba(160,80,180,.95)} #enterCity:active{background:rgba(190,130,60,.95)}
+@media (max-width:700px){#dock,#enterCity{font-size:16px;padding:14px 14px}}
 #toast{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-20px);opacity:0;transition:all .5s;
        background:rgba(123,45,142,.88);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:14px;padding:8px 18px;text-align:center;max-width:46%;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -48,6 +52,48 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 #cityCard .p{flex-direction:column;align-items:flex-start}
 #help{position:absolute;left:50%;bottom:10px;max-width:50%;transform:translateX(-50%);color:rgba(246,236,212,.85);font-size:12px;text-shadow:0 1px 2px #000;text-align:center;pointer-events:none}
 @media (max-width:640px),(max-height:500px){#help{display:none}}
+
+/* ---- ventana de la ciudad (src/ui/city_window/) ---- */
+#cityWin{position:absolute;inset:0;z-index:25;display:none;flex-direction:column;background:#efe2c2;color:#3e2410;
+         padding:max(26px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));box-sizing:border-box}
+#cityWin.on{display:flex}
+#cityWin .head{display:flex;align-items:center;gap:14px;padding:0 4px 6px}
+#cityWin .title{font-size:22px;color:#7b2d8e}
+#cityWin .info{flex:1;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#cityWin .money{display:inline-flex;align-items:center;gap:3px;font-weight:bold}
+#cityWin img{width:22px;height:22px;vertical-align:middle}
+#cityWin .head .x{width:46px;height:46px;border-radius:50%;font:bold 20px Georgia;color:#f6ecd4;background:rgba(62,36,16,.85);border:2px solid #f1e4c8;flex:none}
+#cityWin .tabs{display:flex;gap:6px;border-bottom:2px solid #5a3518;padding:0 4px}
+#cityWin .tabs button{font:bold 15px Georgia,serif;color:#5a3518;background:#e2d2ac;border:2px solid #5a3518;border-bottom:none;border-radius:10px 10px 0 0;padding:8px 16px;min-height:42px;margin-bottom:-2px}
+#cityWin .tabs button.on{background:#f8efd8;color:#7b2d8e}
+#cityWin .body{flex:1;overflow-y:auto;padding:10px 4px 16px;background:#f8efd8;border:2px solid #5a3518;border-top:none;margin:0 0 8px;border-radius:0 0 10px 10px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#cityWin h3{margin:4px 4px 8px;font-size:15px}
+#cityWin section{background:rgba(255,255,255,.35);border:1px solid rgba(90,53,24,.3);border-radius:10px;padding:6px 8px 8px}
+#cityWin .row{display:flex;align-items:center;gap:8px;padding:5px 4px;border-top:1px solid rgba(90,53,24,.15)}
+#cityWin .row > img{width:28px;height:28px;flex:none}
+#cityWin .nm{flex:1;min-width:0;font-size:15px;display:flex;flex-direction:column}
+#cityWin .nm small{font-size:12px;opacity:.75}
+#cityWin .pr{display:inline-flex;align-items:center;gap:2px;font-weight:bold;min-width:52px;font-size:15px}
+#cityWin .pr img.c{width:18px;height:18px}
+#cityWin .row button{font:bold 14px Georgia,serif;color:#f6ecd4;background:#7b2d8e;border:2px solid #f1e4c8;border-radius:10px;min-width:48px;min-height:42px;padding:4px 10px;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+#cityWin .row button img{width:16px;height:16px}
+#cityWin .sell .row button,#cityWin .row button[data-act=sellWeapon],#cityWin .row button[data-act=fire]{background:#a0641f}
+#cityWin .row button:disabled{opacity:.35}
+#cityWin .market{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+#cityWin .port{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+#cityWin .shipPic{width:100%;height:130px;border-radius:8px;display:block}
+#cityWin .hold{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:0 2px}
+#cityWin .slot{aspect-ratio:1;border:1px solid rgba(90,53,24,.35);border-radius:4px;background:rgba(90,53,24,.08);display:flex;align-items:center;justify-content:center}
+#cityWin .slot img{width:80%;height:80%}
+#cityWin .load{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 4px 0;font-size:13px}
+#cityWin .ld{display:inline-flex;align-items:center;gap:3px}
+#cityWin .ld img{width:18px;height:18px}
+#cityWin .hint{font-size:12px;opacity:.75;margin:6px 4px 0}
+#cityWin .note{position:sticky;bottom:0;margin:8px auto 0;max-width:460px;padding:6px 12px;border-radius:10px;background:rgba(62,36,16,.9);color:#f6ecd4;font-size:13px;text-align:center;pointer-events:none;animation:noteOut 3.5s forwards}
+@keyframes noteOut{0%,75%{opacity:1}100%{opacity:0}}
+#cityWin .soon{max-width:560px;margin:20px auto;text-align:center;font-size:15px}
+#cityWin .soon .tag{display:inline-block;padding:4px 12px;border-radius:10px;background:#a0641f;color:#f6ecd4;font-weight:bold}
+@media (max-height:400px){#cityWin .title{font-size:19px}#cityWin .tabs button{padding:6px 12px;min-height:38px}#cityWin .shipPic{height:105px}}
 </style>
 </head>
 <body>
@@ -61,9 +107,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 <div id="stick"><div id="knob"></div></div>
 <canvas id="minimap"></canvas>
 <div id="toast"><b></b></div>
-<button id="dock"></button>
+<div id="portBar"><button id="enterCity"></button><button id="dock"></button></div>
 <div id="regionMap"><canvas></canvas><button class="close" aria-label="Cerrar">✕</button></div>
 <div id="cityCard"></div>
+<div id="cityWin"></div>
 <div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Pellizca o rueda: zoom · Espacio: vela · Toca el nombre de una ciudad: sus mercancías · Mapa o minimapa: todas las ciudades</div>
 <script>
 (() => {
@@ -545,7 +592,24 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       pescado: ["sal"]
       // salado con la sal de las salinas
     };
-    const OUT = "#3a2410";
+    const PRICES = {
+      trigo: 8,
+      lana: 10,
+      madera: 9,
+      hierro: 16,
+      plata: 40,
+      carne: 10,
+      cuero: 12,
+      sal: 6,
+      frutas: 7,
+      ceramica: 8,
+      aceite: 22,
+      vino: 24,
+      telas: 34,
+      herramientas: 36,
+      pescado: 16
+    };
+    const OUT2 = "#3a2410";
     const P = (g, pts) => {
       g.beginPath();
       pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
@@ -555,14 +619,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       g.fillStyle = fill;
       g.fill();
       g.lineWidth = lw;
-      g.strokeStyle = OUT;
+      g.strokeStyle = OUT2;
       g.stroke();
     };
     const circle = (g, x, y, r) => {
       g.beginPath();
       g.arc(x, y, r, 0, Math.PI * 2);
     };
-    const DRAW = {
+    const DRAW2 = {
       telas(g) {
         const cloth = (y, c, c2) => {
           g.beginPath();
@@ -633,7 +697,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         g.quadraticCurveTo(5, 9, 10, 6);
         g.closePath();
         fillStroke(g, "#c0683a");
-        g.strokeStyle = OUT;
+        g.strokeStyle = OUT2;
         g.lineWidth = 1.1;
         g.beginPath();
         g.moveTo(10, 6);
@@ -719,7 +783,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         for (const [x, y, r] of [[8, 13, 4.5], [12, 10, 5], [16, 13, 4.5], [12, 15, 5]]) {
           circle(g, x, y, r);
           g.lineWidth = 1;
-          g.strokeStyle = OUT;
+          g.strokeStyle = OUT2;
           g.stroke();
         }
         for (const [x, y, r] of [[8, 13, 3.6], [12, 10, 4.1], [16, 13, 3.6], [12, 15, 4.1]]) {
@@ -903,25 +967,26 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         }
       }
     };
-    const SCALE = 3, cache = {};
+    const SCALE2 = 3, cache2 = {};
     function icon(id) {
-      if (cache[id]) return cache[id];
+      if (cache2[id]) return cache2[id];
       const cv2 = document.createElement("canvas");
-      cv2.width = cv2.height = 24 * SCALE;
+      cv2.width = cv2.height = 24 * SCALE2;
       const g = cv2.getContext("2d");
-      g.scale(SCALE, SCALE);
+      g.scale(SCALE2, SCALE2);
       g.lineJoin = "round";
-      (DRAW[id] || ((gg) => {
+      (DRAW2[id] || ((gg) => {
         circle(gg, 12, 12, 8);
         fillStroke(gg, "#999");
       }))(g);
-      return cache[id] = cv2;
+      return cache2[id] = cv2;
     }
     const name = (id) => LIST[id] || id;
     const dataURL = (id) => icon(id).toDataURL();
     const inputs = (id) => RECIPES[id] || [];
     const isRaw = (id) => !RECIPES[id];
-    return { LIST, RECIPES, icon, name, dataURL, inputs, isRaw, ids: Object.keys(LIST) };
+    const price = (id) => PRICES[id] || 10;
+    return { LIST, RECIPES, PRICES, icon, name, dataURL, inputs, isRaw, price, ids: Object.keys(LIST) };
   })();
 
   // src/data/maps/fenicia.js
@@ -1181,7 +1246,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.yard = approach(this.yard, this.mode === "docked" ? 1.4 : 0, dt, 1);
       this.fill = approach(this.fill, 0, dt, 0.8);
       this.luff = approach(this.luff, 0, dt, 0.8);
-      let row = 0;
+      let row2 = 0;
       if (this.mode === "docking" || this.mode === "undocking") {
         const P = this.path, left = P.total - this.ps;
         const target = clamp(left * 0.43, 5.2, this.mode === "docking" ? 61 : 34);
@@ -1192,14 +1257,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         this.y = q.y;
         if (this.mode === "docking") {
           this.h = wrap(this.h + clamp(wrap(q.h - this.h), -1.2 * dt, 1.2 * dt));
-          row = 1;
+          row2 = 1;
           if (left < 1) {
             this.mode = "docked";
             this.v = 0;
           }
         } else {
           this.h = wrap(this.h + clamp(wrap(B.h - this.h), -1.2 * dt, 1.2 * dt));
-          row = -1;
+          row2 = -1;
           if (left < 1) {
             this.mode = "sail";
             this.v = 0;
@@ -1217,8 +1282,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.dvx = this.dvy = 0;
       this.groundSpeed = Math.abs(this.v);
       this.stow = approach(this.stow, this.mode === "docked" ? 1 : 0, dt, 0.6);
-      this.rowK = approach(this.rowK, row ? 1 : 0, dt, 0.35);
-      if (row) this.rowMode = row;
+      this.rowK = approach(this.rowK, row2 ? 1 : 0, dt, 0.35);
+      if (row2) this.rowMode = row2;
       this.rowPhase = (this.rowPhase + dt * 0.85) % 1;
       this.heel = approach(this.heel, 0, dt, 1.5);
       this.rollOsc = 0.01 * Math.sin(this.t * 1.3);
@@ -1792,9 +1857,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       ctx2.textAlign = "center";
       ctx2.textBaseline = "middle";
       for (const c of this.cities) {
-        const fs = 12 + c.size * 2;
-        ctx2.font = `bold ${fs}px Georgia`;
-        const tw = ctx2.measureText(c.name).width + 18, nameH = fs * 1.6;
+        const fs2 = 12 + c.size * 2;
+        ctx2.font = `bold ${fs2}px Georgia`;
+        const tw = ctx2.measureText(c.name).width + 18, nameH = fs2 * 1.6;
         const rows = showGoods ? [["▲", c.produce || [], "rgba(52,110,58,.9)"], ["▼", c.needs || [], "rgba(160,100,32,.92)"]].filter((r) => r[1].length) : [];
         const rowW = (n) => 16 + n * (IS + GAP) + 3;
         const bw = Math.max(tw, ...rows.map((r) => rowW(r[1].length))), bh = nameH + rows.length * (IS + 7) + (rows.length ? 4 : 0);
@@ -1841,7 +1906,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         if (left > VW2 + 20 || left + bw < -20 || top > VH2 + 20 || top + bh < -20) continue;
         const fac = this.map.factions[c.faction] || { color: "#555" };
         const y = top + nameH / 2;
-        ctx2.font = `bold ${fs}px Georgia`;
+        ctx2.font = `bold ${fs2}px Georgia`;
         ctx2.fillStyle = "rgba(0,0,0,.25)";
         ctx2.beginPath();
         ctx2.roundRect(cx - tw / 2 + 2, top + 2, tw, nameH, 8);
@@ -2211,10 +2276,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.el.classList.remove("on");
     }
     open(c) {
-      const ic = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
-      const recipe = (id) => Goods.inputs(id).length ? ` <small>← ${Goods.inputs(id).map((s) => ic(s) + Goods.name(s)).join(" + ")}</small>` : "";
-      const row = (ids, withRecipe) => ids.map((id) => `<span class="g">${ic(id)}${Goods.name(id)}${withRecipe ? recipe(id) : ""}</span>`).join("");
-      this.el.innerHTML = `<button class="x" aria-label="Cerrar">✕</button><b>${c.name}</b><div class="r p"><i>▲ Produce</i>${row(c.produce || [], true)}</div><div class="r n"><i>▼ Necesita</i>${row(c.needs || [], false)}</div>`;
+      const ic2 = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
+      const recipe = (id) => Goods.inputs(id).length ? ` <small>← ${Goods.inputs(id).map((s) => ic2(s) + Goods.name(s)).join(" + ")}</small>` : "";
+      const row2 = (ids, withRecipe) => ids.map((id) => `<span class="g">${ic2(id)}${Goods.name(id)}${withRecipe ? recipe(id) : ""}</span>`).join("");
+      this.el.innerHTML = `<button class="x" aria-label="Cerrar">✕</button><b>${c.name}</b><div class="r p"><i>▲ Produce</i>${row2(c.produce || [], true)}</div><div class="r n"><i>▼ Necesita</i>${row2(c.needs || [], false)}</div>`;
       this.el.dataset.city = c.id;
       this.el.classList.add("on");
     }
@@ -2364,8 +2429,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     // leyenda (panel a la derecha, con la ✕ en la cabecera): qué significan ▲ y ▼ y el nombre de cada
     // mercancía con su icono. Si no cabe en una columna, la lista de mercancías se reparte en varias
     layoutLegend(g, VW2, VH2) {
-      const small = VH2 < 480, fs = small ? 10.5 : 12, rowH = small ? 16 : 19, IS = small ? 13 : 15, pad = 8;
-      const font = `${fs}px Georgia`, bold = `bold ${fs}px Georgia`;
+      const small = VH2 < 480, fs2 = small ? 10.5 : 12, rowH = small ? 16 : 19, IS = small ? 13 : 15, pad = 8;
+      const font = `${fs2}px Georgia`, bold = `bold ${fs2}px Georgia`;
       g.save();
       g.setTransform(1, 0, 0, 1, 0, 0);
       const tw = (t, f) => {
@@ -2384,15 +2449,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const rows = Math.max(4, Math.floor((h - headH - arrowsH - 2 * pad) / rowH));
       const cols = Math.ceil(goods.length / rows), perCol = Math.ceil(goods.length / cols);
       const recipeW = (id) => Goods.isRaw(id) ? 0 : 6 + tw("←", font) + 3 + Goods.inputs(id).length * (IS + 2);
-      const colW = Math.max(...goods.map(([k, v]) => k === "h" ? tw(v, `bold ${fs - 0.5}px Georgia`) : IS + 6 + tw(Goods.name(v), font) + recipeW(v))) + 12;
+      const colW = Math.max(...goods.map(([k, v]) => k === "h" ? tw(v, `bold ${fs2 - 0.5}px Georgia`) : IS + 6 + tw(Goods.name(v), font) + recipeW(v))) + 12;
       const w = Math.ceil(Math.max(cols * colW, ...arrows.map((a) => 22 + tw(a[1], font)), 90) + 2 * pad);
       g.restore();
       const x = VW2 - w - 10;
       const usedH = headH + arrowsH + perCol * rowH + 2 * pad;
-      return { x, y, w, h: Math.min(h, usedH), pad, fs, rowH, IS, font, bold, arrows, goods, perCol, colW, headH, arrowsH };
+      return { x, y, w, h: Math.min(h, usedH), pad, fs: fs2, rowH, IS, font, bold, arrows, goods, perCol, colW, headH, arrowsH };
     }
     drawLegend(g) {
-      const L = this.legend, { x, y, w, h, pad, fs, rowH, IS } = L;
+      const L = this.legend, { x, y, w, h, pad, fs: fs2, rowH, IS } = L;
       g.save();
       g.fillStyle = "rgba(246,236,212,.97)";
       g.strokeStyle = "#5a3518";
@@ -2404,7 +2469,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       g.textAlign = "left";
       g.textBaseline = "middle";
       g.fillStyle = "#3e2410";
-      g.font = `bold ${fs + 3}px Georgia`;
+      g.font = `bold ${fs2 + 3}px Georgia`;
       g.fillText("Leyenda", x + pad + 2, y + 28);
       let ry = y + L.headH;
       for (const [mark, text, bg] of L.arrows) {
@@ -2413,7 +2478,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         g.roundRect(x + pad, ry + 1, 16, rowH - 2, 4);
         g.fill();
         g.fillStyle = "#f6ecd4";
-        g.font = `bold ${fs - 1}px Georgia`;
+        g.font = `bold ${fs2 - 1}px Georgia`;
         g.textAlign = "center";
         g.fillText(mark, x + pad + 8, ry + rowH / 2 + 1);
         g.textAlign = "left";
@@ -2433,7 +2498,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         const cx = x + pad + Math.floor(i / L.perCol) * L.colW, cy = ry + i % L.perCol * rowH + rowH / 2;
         if (k === "h") {
           g.fillStyle = "#7a5530";
-          g.font = `bold ${fs - 0.5}px Georgia`;
+          g.font = `bold ${fs2 - 0.5}px Georgia`;
           g.fillText(v, cx, cy + 1);
           return;
         }
@@ -2657,18 +2722,560 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/ui/icons.js
+  var OUT = "#3a2410";
+  var fs = (g, fill, lw = 1.2) => {
+    g.fillStyle = fill;
+    g.fill();
+    g.lineWidth = lw;
+    g.strokeStyle = OUT;
+    g.stroke();
+  };
+  var DRAW = {
+    moneda(g) {
+      g.beginPath();
+      g.arc(12, 12, 9, 0, Math.PI * 2);
+      fs(g, "#d9d4c4", 1.4);
+      g.beginPath();
+      g.arc(12, 12, 6.8, 0, Math.PI * 2);
+      g.strokeStyle = "rgba(58,36,16,.5)";
+      g.lineWidth = 0.8;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(7, 13);
+      g.lineTo(17, 13);
+      g.quadraticCurveTo(16, 16, 12, 16);
+      g.quadraticCurveTo(8, 16, 7, 13);
+      g.fillStyle = "#7a6a4a";
+      g.fill();
+      g.beginPath();
+      g.moveTo(12, 13);
+      g.lineTo(12, 7.5);
+      g.strokeStyle = "#7a6a4a";
+      g.lineWidth = 0.9;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(9.5, 8.5);
+      g.lineTo(14.5, 8.5);
+      g.lineTo(14, 11.5);
+      g.lineTo(10, 11.5);
+      g.closePath();
+      g.fillStyle = "#9a8a66";
+      g.fill();
+    },
+    marinero(g) {
+      g.beginPath();
+      g.moveTo(6, 22);
+      g.quadraticCurveTo(6, 14, 12, 14);
+      g.quadraticCurveTo(18, 14, 18, 22);
+      g.closePath();
+      fs(g, "#8c5a9e");
+      g.beginPath();
+      g.arc(12, 10, 3.8, 0, Math.PI * 2);
+      fs(g, "#c89068");
+      g.beginPath();
+      g.moveTo(8, 8.5);
+      g.lineTo(12, 2);
+      g.lineTo(16, 8.5);
+      g.closePath();
+      fs(g, "#e8dcc0", 1);
+    },
+    lanzas(g) {
+      g.beginPath();
+      g.moveTo(4, 21);
+      g.lineTo(17, 8);
+      g.strokeStyle = OUT;
+      g.lineWidth = 2.4;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(4, 21);
+      g.lineTo(17, 8);
+      g.strokeStyle = "#9a6a38";
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(15, 6.5);
+      g.lineTo(21.5, 2.5);
+      g.lineTo(17.5, 9);
+      g.closePath();
+      fs(g, "#b8bcc0", 1);
+    },
+    arcos(g) {
+      g.beginPath();
+      g.moveTo(6, 3);
+      g.quadraticCurveTo(20, 12, 6, 21);
+      g.strokeStyle = OUT;
+      g.lineWidth = 2.6;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(6, 3);
+      g.quadraticCurveTo(20, 12, 6, 21);
+      g.strokeStyle = "#a0703a";
+      g.lineWidth = 1.4;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(6, 3);
+      g.lineTo(6, 21);
+      g.strokeStyle = "#e8dcc0";
+      g.lineWidth = 0.8;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(3, 12);
+      g.lineTo(19, 12);
+      g.strokeStyle = OUT;
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(21, 12);
+      g.lineTo(18, 10);
+      g.lineTo(18, 14);
+      g.closePath();
+      fs(g, "#b8bcc0", 0.8);
+    },
+    escudos(g) {
+      g.beginPath();
+      g.arc(12, 12, 9, 0, Math.PI * 2);
+      fs(g, "#b5763a", 1.4);
+      g.beginPath();
+      g.arc(12, 12, 6, 0, Math.PI * 2);
+      g.strokeStyle = "#7b2d8e";
+      g.lineWidth = 2;
+      g.stroke();
+      g.beginPath();
+      g.arc(12, 12, 2.4, 0, Math.PI * 2);
+      fs(g, "#d9c27a", 1);
+    }
+  };
+  var SCALE = 3;
+  var cache = {};
+  var Icons = {
+    icon(id) {
+      if (cache[id]) return cache[id];
+      const cv2 = document.createElement("canvas");
+      cv2.width = cv2.height = 24 * SCALE;
+      const g = cv2.getContext("2d");
+      g.scale(SCALE, SCALE);
+      g.lineJoin = "round";
+      g.lineCap = "round";
+      DRAW[id](g);
+      return cache[id] = cv2;
+    },
+    dataURL(id) {
+      return Icons.icon(id).toDataURL();
+    }
+  };
+
+  // src/game/market.js
+  var Market = class _Market {
+    static PRODUCE_TARGET = 60;
+    // existencias normales de lo que produce
+    static NEED_TARGET = 30;
+    // existencias con las que la ciudad estaría bien servida
+    static PRODUCE_K = 0.7;
+    // lo que produce sale barato: 0,7 × precio base con existencias normales
+    static NEED_K = 1.4;
+    // lo que necesita se paga caro
+    static SPREAD = 0.05;
+    // diferencia entre comprar y vender (+5 % / −5 %)
+    constructor(city, saved = null) {
+      this.city = city;
+      this.goods = {};
+      const r = Noise.rng([...city.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7));
+      for (const id of city.produce || []) this.goods[id] = { kind: "produce", target: _Market.PRODUCE_TARGET, stock: Math.round(_Market.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
+      for (const id of city.needs || []) this.goods[id] = { kind: "need", target: _Market.NEED_TARGET, stock: Math.round(_Market.NEED_TARGET * (0.1 + 0.4 * r())) };
+      if (saved) {
+        for (const [id, s] of Object.entries(saved)) if (this.goods[id]) this.goods[id].stock = s;
+      }
+    }
+    get produce() {
+      return Object.keys(this.goods).filter((id) => this.goods[id].kind === "produce");
+    }
+    get needs() {
+      return Object.keys(this.goods).filter((id) => this.goods[id].kind === "need");
+    }
+    stock(id) {
+      return this.goods[id] ? this.goods[id].stock : 0;
+    }
+    // precio de referencia con unas existencias dadas: con pocas existencias sube (hasta ×1,5) y
+    // con muchas baja (hasta ×0,5)
+    priceAt(id, stock) {
+      const g = this.goods[id];
+      if (!g) return 0;
+      const k = g.kind === "produce" ? _Market.PRODUCE_K : _Market.NEED_K;
+      return Goods.price(id) * k * (1.5 - 0.5 * Math.min(stock / g.target, 2));
+    }
+    // lo que cuesta comprar la siguiente unidad / lo que te pagan por vender la siguiente
+    buyPrice(id, stock = this.stock(id)) {
+      return Math.max(1, Math.ceil(this.priceAt(id, stock) * (1 + _Market.SPREAD)));
+    }
+    sellPrice(id, stock = this.stock(id)) {
+      return Math.max(1, Math.floor(this.priceAt(id, stock) * (1 - _Market.SPREAD)));
+    }
+    // cuánto costaría comprar n unidades (cada una sube el precio de la siguiente)
+    costToBuy(id, n) {
+      let c = 0, s = this.stock(id);
+      for (let i = 0; i < n; i++) c += this.buyPrice(id, s--);
+      return c;
+    }
+    valueToSell(id, n) {
+      let c = 0, s = this.stock(id);
+      for (let i = 0; i < n; i++) c += this.sellPrice(id, s++);
+      return c;
+    }
+    // un día: produce lo suyo (hasta 1,5 × lo normal) y consume lo que necesita
+    tickDay() {
+      for (const g of Object.values(this.goods)) {
+        if (g.kind === "produce") g.stock = Math.min(Math.round(g.target * 1.5), g.stock + Math.round(g.target * 0.12));
+        else g.stock = MathX.clamp(g.stock - Math.round(g.target * 0.1), 0, g.target * 3);
+      }
+    }
+    save() {
+      return Object.fromEntries(Object.entries(this.goods).map(([id, g]) => [id, g.stock]));
+    }
+  };
+
+  // src/game/state.js
+  var WEAPONS = {
+    // armamento del barco: uno por marinero como máximo
+    lanzas: { name: "Lanzas", one: "una lanza", price: 15 },
+    arcos: { name: "Arcos", one: "un arco", price: 22 },
+    escudos: { name: "Escudos", one: "un escudo", price: 12 }
+  };
+  var GameState = class _GameState {
+    static SAVE_KEY = "ships.partida.v1";
+    static DAY_SECONDS = 60;
+    // un día de juego dura un minuto
+    static START_MONEY = 1e3;
+    static CAPACITY = 40;
+    // huecos de la bodega del barco mercante fenicio
+    static CREW_START = 12;
+    static CREW_MIN = 8;
+    // mínimo para gobernar el barco
+    static CREW_MAX = 30;
+    static HIRE_COST = 25;
+    // lo que cuesta contratar a un marinero
+    static WAGE = 1;
+    // sueldo de cada marinero, en monedas por día
+    constructor(cities, storage = _GameState.storage()) {
+      this.storage = storage;
+      let saved = null;
+      try {
+        saved = JSON.parse(storage && storage.getItem(_GameState.SAVE_KEY));
+      } catch (e) {
+        saved = null;
+      }
+      const s = saved || {};
+      this.money = s.money ?? _GameState.START_MONEY;
+      this.day = s.day ?? 1;
+      this.dayTime = s.dayTime ?? 0;
+      this.crew = s.crew ?? _GameState.CREW_START;
+      this.weapons = Object.assign({ lanzas: 0, arcos: 0, escudos: 0 }, s.weapons);
+      this.cargo = Object.assign({}, s.cargo);
+      this.markets = {};
+      for (const c of cities) this.markets[c.id] = new Market(c, s.markets && s.markets[c.id]);
+      this.listeners = [];
+    }
+    static storage() {
+      try {
+        return window.localStorage;
+      } catch (e) {
+        return null;
+      }
+    }
+    onChange(fn) {
+      this.listeners.push(fn);
+    }
+    changed() {
+      this.save();
+      for (const fn of this.listeners) fn();
+    }
+    save() {
+      if (!this.storage) return;
+      const data = {
+        money: this.money,
+        day: this.day,
+        dayTime: this.dayTime,
+        crew: this.crew,
+        weapons: this.weapons,
+        cargo: this.cargo,
+        markets: Object.fromEntries(Object.entries(this.markets).map(([id, m]) => [id, m.save()]))
+      };
+      try {
+        this.storage.setItem(_GameState.SAVE_KEY, JSON.stringify(data));
+      } catch (e) {
+      }
+    }
+    // ---------------------------------------------------------------- tiempo
+    update(dt) {
+      this.dayTime += dt;
+      if (this.dayTime >= _GameState.DAY_SECONDS) {
+        this.dayTime -= _GameState.DAY_SECONDS;
+        this.newDay();
+      }
+    }
+    newDay() {
+      this.day++;
+      this.money = Math.max(0, this.money - this.crew * _GameState.WAGE);
+      for (const m of Object.values(this.markets)) m.tickDay();
+      this.changed();
+    }
+    // ---------------------------------------------------------------- bodega
+    get cargoUsed() {
+      return Object.values(this.cargo).reduce((a, b) => a + b, 0);
+    }
+    get cargoFree() {
+      return _GameState.CAPACITY - this.cargoUsed;
+    }
+    have(id) {
+      return this.cargo[id] || 0;
+    }
+    // ---------------------------------------------------------------- mercado
+    // devuelven cuántas unidades se han comprado / vendido de verdad (puede ser menos de las pedidas)
+    maxBuy(cityId, id) {
+      const m = this.markets[cityId];
+      if (!m || !m.goods[id] || m.goods[id].kind !== "produce") return 0;
+      let n = 0, cost = 0, s = m.stock(id);
+      while (n < this.cargoFree && s > 0 && cost + m.buyPrice(id, s) <= this.money) {
+        cost += m.buyPrice(id, s);
+        s--;
+        n++;
+      }
+      return n;
+    }
+    buy(cityId, id, n) {
+      n = Math.min(n, this.maxBuy(cityId, id));
+      if (n <= 0) return 0;
+      const m = this.markets[cityId];
+      this.money -= m.costToBuy(id, n);
+      m.goods[id].stock -= n;
+      this.cargo[id] = this.have(id) + n;
+      this.changed();
+      return n;
+    }
+    maxSell(cityId, id) {
+      const m = this.markets[cityId];
+      if (!m || !m.goods[id] || m.goods[id].kind !== "need") return 0;
+      return this.have(id);
+    }
+    sell(cityId, id, n) {
+      n = Math.min(n, this.maxSell(cityId, id));
+      if (n <= 0) return 0;
+      const m = this.markets[cityId];
+      this.money += m.valueToSell(id, n);
+      m.goods[id].stock += n;
+      this.cargo[id] -= n;
+      if (!this.cargo[id]) delete this.cargo[id];
+      this.changed();
+      return n;
+    }
+    // ---------------------------------------------------------------- tripulación y armamento
+    hire() {
+      if (this.crew >= _GameState.CREW_MAX || this.money < _GameState.HIRE_COST) return false;
+      this.crew++;
+      this.money -= _GameState.HIRE_COST;
+      this.changed();
+      return true;
+    }
+    fire() {
+      if (this.crew <= _GameState.CREW_MIN) return false;
+      this.crew--;
+      for (const w of Object.keys(this.weapons)) this.weapons[w] = Math.min(this.weapons[w], this.crew);
+      this.changed();
+      return true;
+    }
+    buyWeapon(w) {
+      const W = WEAPONS[w];
+      if (!W || this.weapons[w] >= this.crew || this.money < W.price) return false;
+      this.weapons[w]++;
+      this.money -= W.price;
+      this.changed();
+      return true;
+    }
+    sellWeapon(w) {
+      const W = WEAPONS[w];
+      if (!W || this.weapons[w] <= 0) return false;
+      this.weapons[w]--;
+      this.money += Math.floor(W.price / 2);
+      this.changed();
+      return true;
+    }
+  };
+
+  // src/ui/city_window/port_tab.js
+  var ic = (id) => `<img src="${Icons.dataURL(id)}" alt="">`;
+  var PortTab = {
+    render(w) {
+      const s = w.state, G = GameState;
+      const units = Object.entries(s.cargo).flatMap(([id, n]) => Array(n).fill(id));
+      const slots = Array.from({ length: G.CAPACITY }, (_, i) => units[i] ? `<span class="slot full"><img src="${Goods.dataURL(units[i])}" alt="${Goods.name(units[i])}"></span>` : '<span class="slot"></span>').join("");
+      const list = Object.entries(s.cargo).map(([id, n]) => `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n}</span>`).join("") || '<span class="ld empty">La bodega está vacía</span>';
+      const wrow = ([k, W]) => `<div class="row" data-weapon="${k}">${ic(k)}<span class="nm">${W.name}<small>${s.weapons[k]} de ${s.crew} marineros</small></span>
+      <button data-act="buyWeapon" data-id="${k}" ${s.weapons[k] < s.crew && s.money >= W.price ? "" : "disabled"}>Comprar ${ic("moneda")}${W.price}</button>
+      <button data-act="sellWeapon" data-id="${k}" ${s.weapons[k] > 0 ? "" : "disabled"}>Vender</button></div>`;
+      return `<div class="port">
+      <section class="ship"><canvas class="shipPic"></canvas>
+        <h3>Bodega ${s.cargoUsed}/${G.CAPACITY}</h3><div class="hold">${slots}</div><div class="load">${list}</div></section>
+      <section class="crewArms">
+        <h3>Marineros</h3>
+        <div class="row" data-crew>${ic("marinero")}<span class="nm">${s.crew} marineros<small>mín. ${G.CREW_MIN} · máx. ${G.CREW_MAX} · sueldos ${s.crew * G.WAGE} monedas/día</small></span>
+          <button data-act="hire" ${s.crew < G.CREW_MAX && s.money >= G.HIRE_COST ? "" : "disabled"}>Contratar ${ic("moneda")}${G.HIRE_COST}</button>
+          <button data-act="fire" ${s.crew > G.CREW_MIN ? "" : "disabled"}>Despedir</button></div>
+        <h3>Armamento</h3>${Object.entries(WEAPONS).map(wrow).join("")}
+        <p class="hint">Las armas se revenden a mitad de precio. Servirán para defenderte de los piratas.</p>
+      </section></div>`;
+    },
+    // dibujo del barco atracado, visto de lado y un poco desde arriba
+    after(body, w) {
+      const cv2 = body.querySelector(".shipPic");
+      if (!cv2) return;
+      const DPR2 = Math.min(2, window.devicePixelRatio || 1), W = cv2.clientWidth, H = cv2.clientHeight;
+      cv2.width = W * DPR2;
+      cv2.height = H * DPR2;
+      const g = cv2.getContext("2d");
+      g.scale(DPR2, DPR2);
+      const sea2 = g.createLinearGradient(0, H * 0.45, 0, H);
+      sea2.addColorStop(0, "#5fa9c9");
+      sea2.addColorStop(1, "#2f7fa6");
+      g.fillStyle = "#efe2c2";
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = sea2;
+      g.fillRect(0, H * 0.62, W, H * 0.38);
+      const ship2 = w.getShip(), z = Math.min(W / 150, H / 85);
+      const st = Object.assign(ship2.renderState(), { h: Math.PI + 0.25, heel: 0, pitch: 0, bob: 0, moor: null, rowMode: 0, rowK: 0, stow: 1, yard: 1.4, fill: 0, reef: 0.12 });
+      ShipModel.render(g, W / 2, H * 0.7, z, st);
+    },
+    act(act, d, w) {
+      const s = w.state;
+      if (act === "hire") return s.hire() ? "Has contratado a un marinero." : "No puedes contratar más marineros.";
+      if (act === "fire") return s.fire() ? "Has despedido a un marinero." : "Necesitas al menos " + GameState.CREW_MIN + " marineros para navegar.";
+      if (act === "buyWeapon") return s.buyWeapon(d.id) ? "Has comprado " + WEAPONS[d.id].one + "." : "No puedes comprar más.";
+      if (act === "sellWeapon") return s.sellWeapon(d.id) ? "Has vendido " + WEAPONS[d.id].one + "." : "";
+      return "";
+    }
+  };
+
+  // src/ui/city_window/market_tab.js
+  var coin = () => `<img class="c" src="${Icons.dataURL("moneda")}" alt="">`;
+  function row(w, id, mode) {
+    const s = w.state, m = s.markets[w.city.id], cid = w.city.id;
+    const price = mode === "buy" ? m.buyPrice(id) : m.sellPrice(id);
+    const can = mode === "buy" ? s.maxBuy(cid, id) : s.maxSell(cid, id);
+    const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
+    const btns = mode === "buy" ? btn(1, "+1") + btn(5, "+5") : btn(1, "−1") + btn(999, "Todo");
+    return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
+    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · Tienes ${s.have(id)}</small></span>
+    <span class="pr">${coin()}${price}</span>${btns}</div>`;
+  }
+  var MarketTab = {
+    render(w) {
+      const m = w.state.markets[w.city.id];
+      return `<div class="market">
+      <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${m.produce.map((id) => row(w, id, "buy")).join("")}</section>
+      <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${m.needs.map((id) => row(w, id, "sell")).join("")}</section>
+    </div>`;
+    },
+    act(act, d, w) {
+      const s = w.state, cid = w.city.id, id = d.id, n = +d.n;
+      const before = s.money;
+      if (act === "buy") {
+        const k = s.buy(cid, id, n);
+        if (!k) return "No puedes comprar más: " + (s.cargoFree <= 0 ? "la bodega está llena." : s.markets[cid].stock(id) <= 0 ? "no quedan existencias." : "no tienes monedas suficientes.");
+        return `Has comprado ${k} de ${Goods.name(id)} por ${before - s.money} monedas.`;
+      }
+      if (act === "sell") {
+        const k = s.sell(cid, id, n);
+        if (!k) return "No llevas " + Goods.name(id) + " en la bodega.";
+        return `Has vendido ${k} de ${Goods.name(id)} por ${s.money - before} monedas.`;
+      }
+      return "";
+    }
+  };
+
+  // src/ui/city_window/city_window.js
+  var soon = (title, text) => ({
+    render: () => `<div class="soon"><h3>${title}</h3><p>${text}</p><p class="tag">Próximamente</p></div>`
+  });
+  var CityWindow = class _CityWindow {
+    static TABS = [
+      { id: "puerto", name: "Puerto", tab: PortTab },
+      { id: "ciudad", name: "Ciudad", tab: soon("Construir en la ciudad", "Aquí podrás construir tus propios edificios (granjas, talleres, salinas, aserraderos…) para producir las materias de esta ciudad. Lo que produzcan irá a tu almacén.") },
+      { id: "mercado", name: "Mercado", tab: MarketTab },
+      { id: "misiones", name: "Misiones", tab: soon("Misiones", "Encargos de la ciudad: llevar mercancías, escoltar barcos… Al cumplirlos ganarás monedas e influencia en la ciudad.") }
+    ];
+    constructor(el, { state: state2, getShip }) {
+      Object.assign(this, { el, state: state2, getShip });
+      this.city = null;
+      this.tabId = "puerto";
+      this.note = "";
+      el.innerHTML = `<div class="head"><b class="title"></b><span class="info"></span><button class="x" aria-label="Cerrar">✕</button></div>
+      <div class="tabs">${_CityWindow.TABS.map((t) => `<button data-tab="${t.id}">${t.name}</button>`).join("")}</div>
+      <div class="body"></div>`;
+      this.$ = (sel) => el.querySelector(sel);
+      el.addEventListener("pointerdown", (e) => e.stopPropagation());
+      el.addEventListener("click", (e) => {
+        if (e.target.closest(".x")) return this.close();
+        const t = e.target.closest("[data-tab]");
+        if (t) return this.show(t.dataset.tab);
+        const a = e.target.closest("[data-act]");
+        if (a && !a.disabled) {
+          this.note = this.tab.act(a.dataset.act, a.dataset, this) || "";
+          this.render();
+        }
+      });
+      state2.onChange(() => {
+        if (this.isOpen) this.renderHead();
+      });
+    }
+    get isOpen() {
+      return this.el.classList.contains("on");
+    }
+    get tab() {
+      return _CityWindow.TABS.find((t) => t.id === this.tabId).tab;
+    }
+    open(city, tabId = this.tabId) {
+      this.city = city;
+      this.note = "";
+      this.el.classList.add("on");
+      this.show(tabId);
+    }
+    close() {
+      this.el.classList.remove("on");
+    }
+    show(tabId) {
+      this.tabId = tabId;
+      this.note = "";
+      this.render();
+      this.$(".body").scrollTop = 0;
+    }
+    renderHead() {
+      const s = this.state;
+      this.$(".title").textContent = this.city.name;
+      this.$(".info").innerHTML = `Día ${s.day} · <span class="money"><img src="${Icons.dataURL("moneda")}" alt="">${s.money}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY}`;
+    }
+    render() {
+      if (!this.city) return;
+      this.renderHead();
+      for (const b of this.el.querySelectorAll("[data-tab]")) b.classList.toggle("on", b.dataset.tab === this.tabId);
+      const body = this.$(".body"), top = body.scrollTop;
+      body.innerHTML = this.tab.render(this) + (this.note ? `<div class="note">${this.note}</div>` : "");
+      body.scrollTop = top;
+      if (this.tab.after) this.tab.after(body, this);
+    }
+  };
+
   // src/ui/hud.js
   var UI = class {
-    constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy }) {
-      Object.assign(this, { ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy });
+    constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2 }) {
+      Object.assign(this, { ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2 });
       const $ = (id) => document.getElementById(id);
-      this.el = { toast: $("toast"), dock: $("dock"), sail: $("sail") };
+      this.el = { toast: $("toast"), dock: $("dock"), enter: $("enterCity"), sail: $("sail") };
       this.compass = new Compass($("compass"));
       this.card = new CityCard($("cityCard"));
       this.regionMap = new RegionMap($("regionMap"), land2, () => ship2, (c) => this.openCard(c));
       this.regionMap.isBlocked = () => this.cardOpen;
       this.regionMap.onBlockedTap = () => this.closeCard();
       this.regionMap.onClose = () => this.closeCard();
+      this.cityWin = new CityWindow($("cityWin"), { state: state2, getShip: () => ship2 });
       this.minimap = new Minimap($("minimap"), { world, wind: wind2, land: land2, cam: cam2, ship: ship2, onTap: () => this.openMap() });
       this.initButtons($);
       this.portKey = "";
@@ -2683,11 +3290,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     closeCard() {
       this.card.close();
     }
-    // toque corto en el mar: sobre el nombre de una ciudad abre su ficha; en otro sitio la cierra
+    // toque corto en el mar: sobre el nombre de una ciudad abre su ficha (o, si estás atracado en
+    // ella, la ventana de la ciudad); en otro sitio cierra la ficha
     tapAt(x, y) {
       const c = this.land.labelAt(x, y);
-      if (c) this.openCard(c);
+      if (c && this.ship.mode === "docked" && c === this.ship.port) {
+        this.closeCard();
+        this.openCity();
+      } else if (c) this.openCard(c);
       else this.closeCard();
+    }
+    openCity(tab) {
+      if (this.ship.mode === "docked") this.cityWin.open(this.ship.port, tab);
     }
     // ---------------------------------------------------------------- botones
     initButtons($) {
@@ -2695,6 +3309,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       $("mapBtn").onclick = () => this.openMap();
       $("zin").onclick = () => this.zoomBy(1.25);
       $("zout").onclick = () => this.zoomBy(1 / 1.25);
+      this.el.enter.onclick = () => this.openCity();
       this.el.dock.onclick = () => {
         const s = this.ship;
         if (s.mode === "sail") {
@@ -2720,7 +3335,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     updatePort() {
       const s = this.ship, near = this.land.portNear(s.x, s.y);
       const c = s.mode === "sail" ? near : s.port;
-      let msg = "", btn = "";
+      let msg = "", btn = "", enter = "";
       if (s.mode === "sail" && c) {
         msg = "⚓ Puerto de " + c.name;
         btn = c.berths && c.berths.length ? "⚓ Atracar" : "";
@@ -2728,14 +3343,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       else if (s.mode === "docked") {
         msg = "⚓ Atracado en " + c.name;
         btn = "⛵ Zarpar";
+        enter = "Entrar en " + c.name;
       } else if (s.mode === "undocking") msg = "⛵ Zarpando de " + c.name + "…";
-      const key = msg + "|" + btn;
+      if (s.mode !== "docked" && this.cityWin.isOpen) this.cityWin.close();
+      const key = msg + "|" + btn + "|" + enter;
       if (key === this.portKey) return;
       this.portKey = key;
       this.el.toast.querySelector("b").textContent = msg;
       this.el.toast.classList.toggle("on", !!msg);
       this.el.dock.textContent = btn;
       this.el.dock.classList.toggle("on", !!btn);
+      this.el.enter.textContent = enter;
+      this.el.enter.classList.toggle("on", !!enter);
       this.syncSailBtn();
     }
     // zona libre de la pantalla para la etiqueta del puerto: sin brújula, minimapa ni botones de la
@@ -2781,8 +3400,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   var ship = new Ship(MAP.start.x, MAP.start.y);
   ship.h = ship.desired = MAP.start.heading;
   var sea = new Sea(WORLD, wind, land);
+  var state = new GameState(land.cities);
   var cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
-  var ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: (f) => cam.zoomBy(f) });
+  var ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: (f) => cam.zoomBy(f), state });
   var input = new Input({
     canvas: cv,
     stick: document.getElementById("stick"),
@@ -2797,6 +3417,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     const dt = Math.min(0.05, (t - last) / 1e3);
     last = t;
     input.update();
+    state.update(dt);
     wind.update(dt);
     const px = ship.x, py = ship.y;
     ship.update(dt, wind);
@@ -2819,7 +3440,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.__demo = { wind, ship, cam, sea, land, ui, regionMap: ui.regionMap, MAP, Goods, ShipModel };
+  window.__demo = { wind, ship, cam, sea, land, ui, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, ShipModel, GameState };
 })();
 </script>
 </body>

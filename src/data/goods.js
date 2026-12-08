@@ -29,6 +29,13 @@ export const Goods = (() => {
     herramientas: ['hierro', 'madera'],  // cabeza de hierro y mango de madera
     pescado:      ['sal'],               // salado con la sal de las salinas
   };
+  // precio base de cada mercancía (en monedas). Los elaborados valen más que sus materias primas.
+  // El precio real en cada ciudad depende de si la produce o la necesita y de sus existencias
+  // (src/game/market.js)
+  const PRICES = {
+    trigo: 8, lana: 10, madera: 9, hierro: 16, plata: 40, carne: 10, cuero: 12, sal: 6, frutas: 7, ceramica: 8,
+    aceite: 22, vino: 24, telas: 34, herramientas: 36, pescado: 16,
+  };
   const OUT = '#3a2410';
   const P = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
   const fillStroke = (g, fill, lw = 1.2) => { g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = OUT; g.stroke(); };
@@ -163,5 +170,6 @@ export const Goods = (() => {
   const dataURL = id => icon(id).toDataURL();
   const inputs = id => RECIPES[id] || [];
   const isRaw = id => !RECIPES[id];
-  return { LIST, RECIPES, icon, name, dataURL, inputs, isRaw, ids: Object.keys(LIST) };
+  const price = id => PRICES[id] || 10;
+  return { LIST, RECIPES, PRICES, icon, name, dataURL, inputs, isRaw, price, ids: Object.keys(LIST) };
 })();
