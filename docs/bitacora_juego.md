@@ -57,6 +57,17 @@ Al empezar se elige uno de tres caminos:
 - Cada ciudad tiene casas, un templo con estandarte púrpura y un **muelle**, con su nombre en una etiqueta del color de la facción y un **ancla** en el puerto.
 - Al acercarte a un puerto aparece el aviso **"⚓ Puerto de …"**.
 
+### 4.1 Atracar y zarpar ✅
+
+![Barco atracado en Sidón](demo_atracado.png)
+
+- Junto a un puerto aparece el botón grande **"⚓ Atracar"** (abajo en el centro).
+- Al pulsarlo, el barco **atraca solo**: arría la vela y los remeros lo llevan a remo hasta el costado del muelle, girando poco a poco hasta quedar paralelo y con la proa hacia tierra. Tarda unos 10-15 segundos.
+- Atracado: se tienden **dos amarras** al muelle, los remeros **recogen los remos** sobre la borda y la verga se gira a lo largo del barco. El aviso dice **"⚓ Atracado en …"**.
+- El botón cambia a **"⛵ Zarpar"**: el barco suelta amarras y sale **ciando** (remando hacia atrás) hasta agua libre; después vuelves a tener el control, con la vela arriada para izarla cuando quieras.
+- Durante las maniobras el joystick no mueve el barco y la cámara lo sigue.
+- Cada puerto tiene dos amarraderos, uno a cada lado del muelle; se usa el más cercano.
+
 ## 5. Navegación ✅
 
 ### 5.1 Timón
@@ -113,7 +124,8 @@ Al empezar se elige uno de tres caminos:
 
 | Zona de la pantalla | Elemento |
 |---|---|
-| Arriba centro | **Aviso de puerto** («⚓ Puerto de …») al acercarte a una ciudad |
+| Arriba centro | **Aviso de puerto** («⚓ Puerto de …», «Atracando en …», «Atracado en …», «Zarpando de …») |
+| Abajo centro | Botón grande **⚓ Atracar** (junto a un puerto) / **⛵ Zarpar** (atracado) |
 | Arriba izquierda | **Brújula**: silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
 | Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo, la cámara va allí |
 | Derecha, bajo el minimapa | **Centrar** la cámara en el barco y **zoom** (− / +) |
@@ -135,6 +147,7 @@ Al empezar se elige uno de tres caminos:
 | Mirar alrededor | Arrastrar el mar | Arrastrar con el ratón |
 | Zoom | Pellizcar o botones − / + | Rueda o botones |
 | Centrar cámara | Botón «Centrar» | C |
+| Atracar / zarpar | Botón abajo en el centro | Clic en el botón |
 | Ir a una zona | Tocar el minimapa | Clic en el minimapa |
 
 ## 11. Probar en el móvil ✅
@@ -148,7 +161,7 @@ Al empezar se elige uno de tres caminos:
 
 - Barcos de otras facciones (trirreme griega, barco egipcio, pirata).
 - Ampliar el mapa: Biblos y Dor, después Chipre, Egipto y Grecia, con las ciudades de cada civilización.
-- Comercio en los puertos.
+- Comercio en los puertos: al atracar se abrirá el mercado.
 - Elección de rol (mercante, pirata o soldado) y su jugabilidad: comercio, abordajes, escoltas y combate.
 - Elección del motor definitivo y publicación en Google Play y App Store (de momento hay APK de pruebas para Android).
 
@@ -164,3 +177,4 @@ Al empezar se elige uno de tres caminos:
 | 2026-12-08 | App Android: APK generado automáticamente en GitHub en cada versión |
 | 2026-12-08 | Mapa real de la costa de Fenicia: Tiro como isla y las ciudades de Sarepta, Aczib, Sidón, Aco y Berito, con puertos, aviso de puerto y minimapa |
 | 2026-12-08 | Aviso de puerto solo con el nombre; abrigo de la costa: junto a tierra el viento es más flojo y con viento en contra se avanza despacio |
+| 2026-12-08 | Atracar y zarpar: botón en los puertos, maniobra automática a remo, amarras y remos recogidos |

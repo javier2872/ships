@@ -66,7 +66,11 @@
 
   // ---- botones
   const sailBtn = document.getElementById('sail');
-  function toggleSail() { ship.sailUp = !ship.sailUp; sailBtn.textContent = ship.sailUp ? '⛵ Arriar vela' : '⛵ Izar vela'; }
+  function syncSailBtn() {
+    sailBtn.textContent = ship.sailUp ? '⛵ Arriar vela' : '⛵ Izar vela';
+    sailBtn.style.opacity = ship.mode === 'sail' ? 1 : 0.4;
+  }
+  function toggleSail() { if (ship.mode !== 'sail') return; ship.sailUp = !ship.sailUp; syncSailBtn(); }
   function center() { freeCam = false; }
   sailBtn.onclick = toggleSail;
   document.getElementById('center').onclick = center;
@@ -120,17 +124,29 @@
     freeCam = true; lastPan = now;
   });
 
-  // ---- aviso al entrar en un puerto
-  const toast = document.getElementById('toast');
-  let portShown = null;
-  function showPort(c) {
-    if (c === portShown) return;
-    portShown = c;
-    if (c) {
-      toast.querySelector('b').textContent = '⚓ Puerto de ' + c.name;
-      toast.classList.add('on');
-    } else toast.classList.remove('on');
+  // ---- aviso de puerto y botón Atracar / Zarpar
+  const toast = document.getElementById('toast'), dockBtn = document.getElementById('dock');
+  let uiKey = '';
+  function updatePortUI(near) {
+    const c = ship.mode === 'sail' ? near : ship.port;
+    let msg = '', btn = '';
+    if (ship.mode === 'sail' && c) { msg = '⚓ Puerto de ' + c.name; btn = c.berths && c.berths.length ? '⚓ Atracar' : ''; }
+    else if (ship.mode === 'docking') msg = '⚓ Atracando en ' + c.name + '…';
+    else if (ship.mode === 'docked') { msg = '⚓ Atracado en ' + c.name; btn = '⛵ Zarpar'; }
+    else if (ship.mode === 'undocking') msg = '⛵ Zarpando de ' + c.name + '…';
+    const key = msg + '|' + btn;
+    if (key === uiKey) return;
+    uiKey = key;
+    toast.querySelector('b').textContent = msg;
+    toast.classList.toggle('on', !!msg);
+    dockBtn.textContent = btn;
+    dockBtn.classList.toggle('on', !!btn);
+    syncSailBtn();
   }
+  dockBtn.onclick = () => {
+    if (ship.mode === 'sail') { const c = land.portNear(ship.x, ship.y); if (c) ship.dock(c); }
+    else if (ship.mode === 'docked') ship.undock();
+  };
 
   // ---- bucle principal
   let last = performance.now();
@@ -144,11 +160,12 @@
     wind.update(dt);
     const px = ship.x, py = ship.y;
     ship.update(dt, wind);
-    land.collide(ship, px, py);
+    if (ship.mode === 'sail') land.collide(ship, px, py);
     sea.update(dt, cam, VW, VH, ship);
 
     // cámara: sigue al barco (mirando un poco por delante) salvo que la estés moviendo tú
     if (freeCam && now - lastPan > 4000) freeCam = false;
+    if (ship.mode !== 'sail') freeCam = false;                   // durante la maniobra, cámara en el barco
     if (!freeCam) {
       const [fx, fy] = ship.fwd, k = 1 - Math.exp(-dt * 2.2);
       cam.x += (ship.x + fx * ship.v * 1.2 - cam.x) * k;
@@ -161,8 +178,8 @@
     land.draw(ctx, cam, VW, VH, t);
     const sx = (ship.x - cam.x) * cam.z + VW / 2, sy = (ship.y - cam.y) * SE * cam.z + VH / 2;
     ShipModel.render(ctx, sx, sy, cam.z, ship.renderState());
-    land.drawLabels(ctx, cam, VW, VH);
-    showPort(land.portNear(ship.x, ship.y));
+    land.drawLabels(ctx, cam, VW, VH, ship.mode === 'sail' ? null : ship.port);
+    updatePortUI(land.portNear(ship.x, ship.y));
     compass.draw(ship);
     drawMinimap(dt);
     document.getElementById('centerWrap').style.opacity = freeCam ? 1 : 0.55;

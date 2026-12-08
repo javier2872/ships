@@ -163,9 +163,11 @@ const ShipModel = (() => {
     const sweepF = drive ? 1 - 4 * ph : -1 + 4 * (ph - 0.5);          // +1 adelante .. -1 atrás
     const lift = drive ? 0 : Math.sin(Math.PI * (ph - 0.5) * 2) * 6;
     for (const o of OARS) {
-      const sideDir = -o.s * (st.rowDir || 1);                        // +1 rema, -1 cía
+      const sideDir = st.rowMode ? st.rowMode : -o.s * (st.rowDir || 1);   // +1 rema, -1 cía
       const sweep = sideDir * sweepF * rk;
-      const tip = [o.b[0] + 11 * sweep, o.b[1] - o.s * 3 * Math.abs(sweep), o.b[2] + lift * rk];
+      let tip = [o.b[0] + 11 * sweep, o.b[1] - o.s * 3 * Math.abs(sweep), o.b[2] + lift * rk];
+      const so = st.stow || 0;                                       // remos recogidos sobre la borda
+      if (so > 0) { const inb = [o.a[0] - 26, o.a[1] + o.s * 3, o.a[2] + 2.5]; tip = tip.map((v, k) => v + (inb[k] - v) * so); }
       const a = Tw(o.a), b0 = Tw(tip);
       if (b0[2] >= 0) { addLine(a, b0, '#4a2c12', 1.5, -0.2); continue; }   // pala fuera del agua
       const t = a[2] / (a[2] - b0[2]);
@@ -215,6 +217,13 @@ const ShipModel = (() => {
     for (const s of [1, -1]) {
       addLine(grid[s < 0 ? 0 : NC][NR], Tw([-14, s * halfW(-14), zg(-14)]), '#2e1f12', 0.6, -0.1);
       addLine(yp(s < 0 ? 0 : 10), Tw([MX + 1, s * halfW(MX) * 0.95, zg(MX)]), '#2e1f12', 0.5, -0.1);
+    }
+
+    // ---- amarras al muelle (atracado)
+    if (st.moor) {
+      const s = st.moor.side;
+      const ends = [[45, s * halfW(45) * 0.95, zg(45)], [-45, s * halfW(-45) * 0.95, zg(-45)]];
+      st.moor.pts.forEach(([dx, dy], k) => { addLine(Tw(ends[k]), [dx, -dy, 4], '#5a3d1e', 2.4, -0.8); addLine(Tw(ends[k]), [dx, -dy, 4], '#d8c091', 1.3, -0.81); });
     }
 
     // ---- pintar de atrás hacia delante

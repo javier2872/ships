@@ -10,7 +10,8 @@ class Ship {
       x, y, h: 0, desired: 0, v: 0, sailUp: true,
       yard: 0, fill: 0, bsign: 1, luff: 0, flap: 0, reef: 1,
       heel: 0, rollOsc: 0, pitchOsc: 0, bobZ: 0, t: 0, factor: 1, rel: 0,
-      wind: { dir: 0, s: 0, vx: 0, vy: 0 }, sternTrail: 0, idle: 0, adrift: 0, dvx: 0, dvy: 0, groundSpeed: 0, rowK: 0, rowDir: 1, rowPhase: 0,
+      wind: { dir: 0, s: 0, vx: 0, vy: 0 }, sternTrail: 0, idle: 0, adrift: 0, dvx: 0, dvy: 0, groundSpeed: 0, rowK: 0, rowDir: 1, rowPhase: 0, rowMode: 0,
+      mode: 'sail', berth: null, port: null, stage: 0, stow: 0,
     });
   }
 
@@ -21,6 +22,8 @@ class Ship {
     this.t += dt;
     const w = wind.sample(this.x, this.y);
     this.wind = w;
+    if (this.mode !== 'sail') return this.maneuver(dt, w);
+    this.stow = 0;
 
     // sin nadie al timón el barco se deja llevar: va girando hasta tener el viento por la popa
     // (solo con la vela izada: con la vela recogida el viento no lo orienta)
@@ -93,7 +96,107 @@ class Ship {
     this.bobZ = sea * 1.6 * Math.sin(this.t * 1.9);
   }
 
-  steer(heading) { this.desired = heading; this.idle = 0; }
+  steer(heading) { if (this.mode !== 'sail') return; this.desired = heading; this.idle = 0; }
+
+  // ---------------------------------------------------------------- atracar / zarpar
+  // Elige el amarradero libre más cercano del puerto y empieza la maniobra a remo.
+  dock(city) {
+    if (this.mode !== 'sail' || !city.berths || !city.berths.length) return false;
+    this.berth = city.berths.reduce((a, b) => Math.hypot(b.ax - this.x, b.ay - this.y) < Math.hypot(a.ax - this.x, a.ay - this.y) ? b : a);
+    this.port = city; this.mode = 'docking'; this.sailUp = false;
+    this.path = Ship.makePath(this.x, this.y, this.h, this.berth);
+    this.ps = 0; this.v = Math.max(0, this.v);
+    return true;
+  }
+  undock() {
+    if (this.mode !== 'docked') return false;
+    const B = this.berth;
+    this.path = Ship.linePath(B.x, B.y, B.ax, B.ay);            // sale marcha atrás por el mismo carril
+    this.ps = 0; this.v = 0; this.mode = 'undocking';
+    return true;
+  }
+
+  // trayectoria de atraque: curva suave hasta la entrada del muelle (A) y recta pegada al muelle
+  static makePath(x, y, h, B) {
+    const pts = [], fx = Math.cos(h), fy = -Math.sin(h);
+    const d = Math.hypot(B.ax - x, B.ay - y), k0 = Math.min(90, d * 0.35), k1 = Math.min(160, d * 0.45);
+    const P0 = [x, y], P1 = [x + fx * k0, y + fy * k0], P2 = [B.ax - B.ux * k1, B.ay - B.uy * k1], P3 = [B.ax, B.ay];
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40, u = 1 - t;
+      pts.push([0, 1].map(j => u * u * u * P0[j] + 3 * u * u * t * P1[j] + 3 * u * t * t * P2[j] + t * t * t * P3[j]));
+    }
+    for (let i = 1; i <= 20; i++) pts.push([B.ax + (B.x - B.ax) * i / 20, B.ay + (B.y - B.ay) * i / 20]);
+    return Ship.measure(pts);
+  }
+  static linePath(x0, y0, x1, y1) {
+    const pts = [];
+    for (let i = 0; i <= 20; i++) pts.push([x0 + (x1 - x0) * i / 20, y0 + (y1 - y0) * i / 20]);
+    return Ship.measure(pts);
+  }
+  static measure(pts) {
+    const len = [0];
+    for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return { pts, len, total: len[len.length - 1] };
+  }
+  static pathAt(P, s) {                                          // posición y dirección a la distancia s
+    let i = 1; while (i < P.len.length - 1 && P.len[i] < s) i++;
+    const a = P.pts[i - 1], b = P.pts[i], seg = (P.len[i] - P.len[i - 1]) || 1, t = MathX.clamp((s - P.len[i - 1]) / seg, 0, 1);
+    return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
+  }
+
+  maneuver(dt, w) {
+    const { clamp, wrap, approach } = MathX;
+    const B = this.berth;
+    // vela recogida y quieta
+    this.reef = approach(this.reef, 0.12, dt, 1.0);
+    this.yard = approach(this.yard, this.mode === 'docked' ? 1.4 : 0, dt, 1.0);   // atracado: verga a lo largo del barco
+    this.fill = approach(this.fill, 0, dt, 0.8);
+    this.luff = approach(this.luff, 0, dt, 0.8);
+    let row = 0;
+    if (this.mode === 'docking' || this.mode === 'undocking') {
+      const P = this.path, left = P.total - this.ps;
+      const target = clamp(left * 0.35, 4, this.mode === 'docking' ? 60 : 32);   // frena al llegar
+      this.v = approach(Math.abs(this.v), target, dt, 0.8);
+      this.ps = Math.min(P.total, this.ps + this.v * dt);
+      const q = Ship.pathAt(P, this.ps);
+      this.x = q.x; this.y = q.y;
+      if (this.mode === 'docking') {
+        this.h = wrap(this.h + clamp(wrap(q.h - this.h), -1.2 * dt, 1.2 * dt));
+        row = 1;
+        if (left < 1) { this.mode = 'docked'; this.v = 0; }
+      } else {
+        this.h = wrap(this.h + clamp(wrap(B.h - this.h), -1.2 * dt, 1.2 * dt));  // proa hacia tierra: sale ciando
+        row = -1;
+        if (left < 1) { this.mode = 'sail'; this.v = 0; this.desired = this.h; this.idle = 0; this.berth = null; }
+      }
+    } else {                                                      // atracado
+      this.x = approach(this.x, B.x, dt, 0.6); this.y = approach(this.y, B.y, dt, 0.6);
+      this.h = wrap(this.h + clamp(wrap(B.h - this.h), -0.5 * dt, 0.5 * dt));
+      this.v = 0;
+    }
+    this.dvx = this.dvy = 0;
+    this.groundSpeed = Math.abs(this.v);
+    // atracado: los remeros recogen los remos a lo largo de la borda
+    this.stow = approach(this.stow, this.mode === 'docked' ? 1 : 0, dt, 0.6);
+    // remos: todos reman a la vez (adelante) o cían (atrás)
+    this.rowK = approach(this.rowK, row ? 1 : 0, dt, 0.35);
+    if (row) this.rowMode = row;
+    this.rowPhase = (this.rowPhase + dt * 0.85) % 1;
+    // balanceo suave en puerto
+    this.heel = approach(this.heel, 0, dt, 1.5);
+    this.rollOsc = 0.01 * Math.sin(this.t * 1.3);
+    this.pitchOsc = 0.006 * Math.sin(this.t * 1.75 + 0.6);
+    this.bobZ = (0.4 + 0.6 * w.s) * Math.sin(this.t * 1.9);
+    this.adrift = 0;
+  }
+
+  // amarras hacia el muelle (en coordenadas relativas al barco), solo atracado
+  moorLines() {
+    if (this.mode !== 'docked' || !this.berth) return null;
+    const B = this.berth, portX = -Math.sin(this.h), portY = -Math.cos(this.h);
+    const side = (-B.nx * portX + -B.ny * portY) > 0 ? 1 : -1;   // banda que da al muelle
+    return { side, pts: B.rings.map(([x, y]) => [x - this.x, y - this.y]) };
+  }
 
   renderState() {
     return {
@@ -101,6 +204,7 @@ class Ship {
       yard: this.yard, fill: this.fill, bsign: this.bsign, luff: this.luff, flap: this.flap, reef: this.reef,
       speed01: MathX.clamp(this.v / (Ship.BASE * 2), 0, 1),
       rowK: this.rowK, rowDir: this.rowDir, rowPhase: this.rowPhase,
+      rowMode: this.mode === 'sail' ? 0 : this.rowMode, moor: this.moorLines(), stow: this.stow,
     };
   }
 }

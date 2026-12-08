@@ -14,6 +14,7 @@ Todas las características del juego están descritas en la **[bitácora del jue
 ## Estado actual
 
 - **Mapa real de la costa de Fenicia** (c. 800-600 a.C.): Tiro como isla y las ciudades de Sarepta, Aczib, Sidón, Aco y Berito, con puertos, aviso al llegar y costa con colisión.
+- **Atracar y zarpar**: junto a un puerto aparece el botón «⚓ Atracar» y el barco atraca solo a remo junto al muelle; después, «⛵ Zarpar».
 
 - Barco fenicio en vectorial (SVG) con cámara alta oblicua estilo *Patrician*, 16 direcciones (cada 22,5°).
 - **Viento**: cambia muy despacio con el tiempo y depende de la zona del mar, así que al alejarte cambia poco a poco; con rachas pequeñas encima. Junto a la costa sopla más flojo (abrigo de la tierra).
@@ -70,6 +71,7 @@ mobile/debug.keystore   clave de firma de pruebas fija (permite actualizar el AP
 - Arrastrar el mar: mover la vista (vuelve al barco a los 4 s o con «Centrar»). Tocar el minimapa: ir a esa zona.
 - Pellizcar, rueda o botones −/+: zoom.
 - «Arriar/Izar vela» (abajo a la derecha) o Espacio.
+- «⚓ Atracar» / «⛵ Zarpar» (abajo en el centro, junto a un puerto).
 
 ## Regenerar
 

@@ -151,9 +151,28 @@ class Land {
     if (c.port) {
       const [px, py] = c.port, dx = c.x - px, dy = c.y - py, L = Math.hypot(dx, dy);
       let k = 0; while (k < L && !this.inside(px + dx / L * k, py + dy / L * k)) k += 8;
-      pier = { x0: px + dx / L * Math.max(0, k - 130), y0: py + dy / L * Math.max(0, k - 130), x1: px + dx / L * (k + 20), y1: py + dy / L * (k + 20) };
+      // el muelle sale 200 u desde la costa hacia el mar (aunque el punto del puerto esté más cerca)
+      pier = { x0: px + dx / L * (k - 200), y0: py + dy / L * (k - 200), x1: px + dx / L * (k + 20), y1: py + dy / L * (k + 20) };
     }
-    return { buildings: b, R, pier };
+    return { buildings: b, R, pier, berths: pier ? this.makeBerths(pier) : [] };
+  }
+
+  // amarraderos a cada lado del muelle: el barco queda paralelo, con la proa hacia tierra
+  makeBerths(p) {
+    const L = Math.hypot(p.x1 - p.x0, p.y1 - p.y0), ux = (p.x1 - p.x0) / L, uy = (p.y1 - p.y0) / L;
+    const nx = -uy, ny = ux, out = [];
+    for (const s of [1, -1]) {
+      const cx = p.x0 + ux * 90 + nx * s * 38, cy = p.y0 + uy * 90 + ny * s * 38;
+      const free = [[0, 0], [55, 0], [-55, 0], [55, 17], [55, -17], [-55, 17], [-55, -17]]
+        .every(([a, b]) => !this.inside(cx + ux * a + nx * b, cy + uy * a + ny * b));
+      if (!free) continue;
+      out.push({ x: cx, y: cy, h: Math.atan2(-uy, ux), ux, uy,
+                 ax: cx - ux * 230, ay: cy - uy * 230,                    // punto de aproximación
+                 nx: nx * s, ny: ny * s,                                  // hacia el lado del agua
+                 rings: [[cx - nx * s * 33 + ux * 45, cy - ny * s * 33 + uy * 45],
+                         [cx - nx * s * 33 - ux * 45, cy - ny * s * 33 - uy * 45]] });
+    }
+    return out;
   }
 
   // ---------------------------------------------------------------- dibujo
@@ -233,7 +252,7 @@ class Land {
   }
 
   // nombres de ciudades y anclas de puerto (encima de todo)
-  drawLabels(ctx, cam, VW, VH) {
+  drawLabels(ctx, cam, VW, VH, hidePortOf = null) {
     const z = cam.z, SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -248,7 +267,7 @@ class Land {
       ctx.fillStyle = fac.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.roundRect(sx - tw / 2, y - fs * 0.8, tw, fs * 1.6, 8); ctx.fill();
       ctx.globalAlpha = 1; ctx.strokeStyle = '#f1e4c8'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = '#f6ecd4'; ctx.fillText(c.name, sx, y + 1);
-      if (c.port) {
+      if (c.port && c !== hidePortOf) {
         const [px, py] = toS(c.port[0], c.port[1]);
         ctx.fillStyle = 'rgba(20,30,40,.55)'; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 13px Georgia'; ctx.fillText('⚓', px, py + 1);
