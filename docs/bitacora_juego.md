@@ -135,7 +135,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - **Tocando una ciudad** (o su etiqueta) se abre su ficha; la ficha se cierra con su ✕ o tocando el mapa de fondo, y vuelves al mapa.
 - Es una pantalla **bloqueada**: tocar fuera no la cierra; solo se sale con la **✕**.
 
-### 4.4 La ciudad: puerto, mercado y misiones 🛠️
+### 4.4 La ciudad: puerto, edificios, mercado, misiones y almacén 🛠️
 
 ![Pestaña Puerto de la ventana de la ciudad](img/ciudad_puerto.png)
 ![Pestaña Mercado de Tiro](img/ciudad_mercado.png)
@@ -150,11 +150,18 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
   - **Cada unidad cambia el precio**: si compras mucho de algo, se encarece; si vendes mucho, se abarata.
   - Botones +1 / +5 para comprar y −1 / Todo para vender; un aviso dice lo comprado o vendido y cuánto ha costado.
   - Precios base: trigo 8, lana 10, madera 9, hierro 16, plata 40, carne 10, cuero 12, sal 6, frutas 7, cerámica 8, aceite 22, vino 24, telas 34, herramientas 36, pescado salado 16.
-- **Ciudad** 📋 (fase 2): construir tus propios edificios (granjas, talleres, salinas…). Producen para ti y lo producido va a tu **almacén**, como en *Patrician*.
+- **Ciudad** ✅: comprar tu **almacén** en la ciudad y construir **edificios propios**, uno por cada mercancía que esa ciudad produce. Producen para ti cada día y lo dejan en tu almacén, como en *Patrician*.
+  - Sin almacén no se puede construir. El almacén cuesta 400 monedas, guarda hasta 100 mercancías y cuesta 4 monedas al día.
+  - **Materias primas** (granja de trigo, rebaño de ovejas, aserradero, minas de hierro y plata, granja de ganado, curtiduría, salinas, huerto, alfarería): 3 unidades al día. Cuestan 20 × precio base + 150 (p. ej. mina de plata 950) y su mantenimiento es la mitad del precio base + 2 al día.
+  - **Talleres** (almazara, lagar, taller de tintes, herrería, saladero): 2 unidades al día, gastando de tu almacén una unidad de cada materia de su receta por unidad (la herrería, hierro + madera). Si falta alguna, fabrican menos o nada y la ficha del edificio lo avisa («ayer: faltó hierro»). Cuestan 15 × precio base + 200 y su mantenimiento es un tercio del precio base + 3 al día.
+  - Como mucho **3 edificios iguales** por ciudad. Cada edificio muestra lo que produjo el día anterior. Si el almacén está lleno, lo que no cabe se pierde.
 - **Misiones** 📋 (fase 3): encargos de la ciudad que dan monedas e **influencia**.
-- **Almacén** 📋 (fase 2): una quinta pestaña que aparece si compras un almacén en la ciudad, para guardar mercancías.
-- **Días**: un día de juego dura un minuto. Cada día se pagan los sueldos, cada ciudad **produce** lo suyo (hasta 1,5 veces sus existencias normales) y **consume** lo que necesita.
-- **Partida guardada**: todo (monedas, carga, marineros, armas, día y mercados) se guarda en el móvil en cuanto cambia.
+- **Almacén** ✅: quinta pestaña que aparece al comprar el almacén de esa ciudad. Muestra lo guardado y lo que producen tus edificios cada día, y permite **cargar en el barco** y **dejar en el almacén** (+1, +5, Todo).
+
+![Edificios en Sidón](img/ciudad_edificios.png)
+![Almacén de Sidón](img/ciudad_almacen.png)
+- **Días**: un día de juego dura un minuto. Cada día se pagan los sueldos y el mantenimiento de almacenes y edificios, tus edificios producen, cada ciudad **produce** lo suyo (hasta 1,5 veces sus existencias normales) y **consume** lo que necesita.
+- **Partida guardada**: todo (monedas, carga, marineros, armas, día, mercados, almacenes y edificios) se guarda en el móvil en cuanto cambia.
 
 ## 5. Navegación ✅
 
@@ -250,7 +257,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 
 - Barcos de otras facciones (trirreme griega, barco egipcio, pirata).
 - Ampliar el mapa: Biblos y Dor, después Chipre, Egipto y Grecia, con las ciudades de cada civilización.
-- Ventana de la ciudad, fase 2: edificios propios (pestaña Ciudad) y almacén. Fase 3: misiones e influencia.
+- Ventana de la ciudad, fase 3: misiones e influencia.
 - Que las ciudades dejen de fabricar un producto si les faltan sus materias primas.
 - Elección de rol (mercante, pirata o soldado) y su jugabilidad: comercio, abordajes, escoltas y combate.
 - Elección del motor definitivo y publicación en Google Play y App Store (de momento hay APK de pruebas para Android).
@@ -274,3 +281,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-08 | Solo ciudades con puerto (se quita Ushu). Mercancías revisadas: telas, cerámica sin receta, pescado salado, carne y cuero, sal y frutas; se quitan vidrio, joyas, marfil, arena y verduras. Mapa de la región con las ciudades dibujadas y sus mercancías. Cámara siempre fija en el barco. Pruebas automáticas antes de publicar el APK |
 | 2026-12-08 | Nombre y mercancías de cada ciudad junto a su muelle (se leen bien al atracar). Muelle sólido. Mapa de la región con leyenda de flechas y mercancías y el título dentro del mapa |
 | 2026-12-08 | Código reorganizado en carpetas (proyecto real). Ventana de la ciudad al atracar: pestañas Puerto (bodega, marineros y armamento) y Mercado (comprar lo que produce, vender lo que necesita, precios que cambian); Ciudad y Misiones, próximamente. Monedas, días y partida guardada. Máximo 20 marineros |
+| 2026-12-08 | Ventana de la ciudad, fase 2: almacén propio en cada ciudad y edificios que producen para ti (materias primas y talleres que gastan materias de tu almacén); pestaña Almacén para cargar y descargar el barco |

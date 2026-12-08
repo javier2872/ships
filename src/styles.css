@@ -71,6 +71,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 #cityWin .sell .row button,#cityWin .row button[data-act=sellWeapon],#cityWin .row button[data-act=fire]{background:#a0641f}
 #cityWin .row button:disabled{opacity:.35}
 #cityWin .market{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+#cityWin .build{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;align-items:start}
+#cityWin .hint.top{margin:0 4px 8px}
 #cityWin .port{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
 #cityWin .shipPic{width:100%;height:130px;border-radius:8px;display:block}
 #cityWin .hold{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:0 2px}

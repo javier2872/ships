@@ -80,6 +80,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 #cityWin .sell .row button,#cityWin .row button[data-act=sellWeapon],#cityWin .row button[data-act=fire]{background:#a0641f}
 #cityWin .row button:disabled{opacity:.35}
 #cityWin .market{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+#cityWin .build{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;align-items:start}
+#cityWin .hint.top{margin:0 4px 8px}
 #cityWin .port{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
 #cityWin .shipPic{width:100%;height:130px;border-radius:8px;display:block}
 #cityWin .hold{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:0 2px}
@@ -1246,7 +1248,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.yard = approach(this.yard, this.mode === "docked" ? 1.4 : 0, dt, 1);
       this.fill = approach(this.fill, 0, dt, 0.8);
       this.luff = approach(this.luff, 0, dt, 0.8);
-      let row2 = 0;
+      let row3 = 0;
       if (this.mode === "docking" || this.mode === "undocking") {
         const P = this.path, left = P.total - this.ps;
         const target = clamp(left * 0.43, 5.2, this.mode === "docking" ? 61 : 34);
@@ -1257,14 +1259,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         this.y = q.y;
         if (this.mode === "docking") {
           this.h = wrap(this.h + clamp(wrap(q.h - this.h), -1.2 * dt, 1.2 * dt));
-          row2 = 1;
+          row3 = 1;
           if (left < 1) {
             this.mode = "docked";
             this.v = 0;
           }
         } else {
           this.h = wrap(this.h + clamp(wrap(B.h - this.h), -1.2 * dt, 1.2 * dt));
-          row2 = -1;
+          row3 = -1;
           if (left < 1) {
             this.mode = "sail";
             this.v = 0;
@@ -1282,8 +1284,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.dvx = this.dvy = 0;
       this.groundSpeed = Math.abs(this.v);
       this.stow = approach(this.stow, this.mode === "docked" ? 1 : 0, dt, 0.6);
-      this.rowK = approach(this.rowK, row2 ? 1 : 0, dt, 0.35);
-      if (row2) this.rowMode = row2;
+      this.rowK = approach(this.rowK, row3 ? 1 : 0, dt, 0.35);
+      if (row3) this.rowMode = row3;
       this.rowPhase = (this.rowPhase + dt * 0.85) % 1;
       this.heel = approach(this.heel, 0, dt, 1.5);
       this.rollOsc = 0.01 * Math.sin(this.t * 1.3);
@@ -2278,8 +2280,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     open(c) {
       const ic2 = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
       const recipe = (id) => Goods.inputs(id).length ? ` <small>← ${Goods.inputs(id).map((s) => ic2(s) + Goods.name(s)).join(" + ")}</small>` : "";
-      const row2 = (ids, withRecipe) => ids.map((id) => `<span class="g">${ic2(id)}${Goods.name(id)}${withRecipe ? recipe(id) : ""}</span>`).join("");
-      this.el.innerHTML = `<button class="x" aria-label="Cerrar">✕</button><b>${c.name}</b><div class="r p"><i>▲ Produce</i>${row2(c.produce || [], true)}</div><div class="r n"><i>▼ Necesita</i>${row2(c.needs || [], false)}</div>`;
+      const row3 = (ids, withRecipe) => ids.map((id) => `<span class="g">${ic2(id)}${Goods.name(id)}${withRecipe ? recipe(id) : ""}</span>`).join("");
+      this.el.innerHTML = `<button class="x" aria-label="Cerrar">✕</button><b>${c.name}</b><div class="r p"><i>▲ Produce</i>${row3(c.produce || [], true)}</div><div class="r n"><i>▼ Necesita</i>${row3(c.needs || [], false)}</div>`;
       this.el.dataset.city = c.id;
       this.el.classList.add("on");
     }
@@ -2934,6 +2936,53 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/data/buildings.js
+  var NAMES = {
+    trigo: "Granja de trigo",
+    lana: "Rebaño de ovejas",
+    madera: "Aserradero",
+    hierro: "Mina de hierro",
+    plata: "Mina de plata",
+    carne: "Granja de ganado",
+    cuero: "Curtiduría",
+    sal: "Salinas",
+    frutas: "Huerto",
+    ceramica: "Alfarería",
+    aceite: "Almazara",
+    vino: "Lagar",
+    telas: "Taller de tintes",
+    herramientas: "Herrería",
+    pescado: "Saladero"
+  };
+  var Buildings = {
+    MAX_PER_TYPE: 3,
+    // como mucho 3 edificios iguales por ciudad
+    RAW_PER_DAY: 3,
+    // una granja, mina… produce 3 unidades al día
+    WORKSHOP_PER_DAY: 2,
+    // un taller fabrica 2 al día (si tiene materias)
+    WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 4, capacity: 100 },
+    // edificio que produce la mercancía id
+    forGood(id) {
+      const base = Goods.price(id), raw = Goods.isRaw(id);
+      return {
+        id,
+        good: id,
+        name: NAMES[id] || "Taller de " + Goods.name(id).toLowerCase(),
+        raw,
+        inputs: Goods.inputs(id),
+        perDay: raw ? Buildings.RAW_PER_DAY : Buildings.WORKSHOP_PER_DAY,
+        cost: raw ? 20 * base + 150 : 15 * base + 200,
+        // lo que cuesta construirlo
+        upkeep: raw ? Math.round(base / 2) + 2 : Math.round(base / 3) + 3
+        // mantenimiento al día
+      };
+    },
+    forCity(city) {
+      return (city.produce || []).map((id) => Buildings.forGood(id));
+    }
+  };
+
   // src/game/state.js
   var WEAPONS = {
     // armamento del barco: uno por marinero como máximo
@@ -2971,6 +3020,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.crew = s.crew ?? _GameState.CREW_START;
       this.weapons = Object.assign({ lanzas: 0, arcos: 0, escudos: 0 }, s.weapons);
       this.cargo = Object.assign({}, s.cargo);
+      this.warehouses = Object.assign({}, s.warehouses);
+      this.buildings = Object.assign({}, s.buildings);
+      this.lastReport = s.lastReport || {};
       this.markets = {};
       for (const c of cities) this.markets[c.id] = new Market(c, s.markets && s.markets[c.id]);
       this.listeners = [];
@@ -2998,6 +3050,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         crew: this.crew,
         weapons: this.weapons,
         cargo: this.cargo,
+        warehouses: this.warehouses,
+        buildings: this.buildings,
+        lastReport: this.lastReport,
         markets: Object.fromEntries(Object.entries(this.markets).map(([id, m]) => [id, m.save()]))
       };
       try {
@@ -3015,9 +3070,102 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
     newDay() {
       this.day++;
-      this.money = Math.max(0, this.money - this.crew * _GameState.WAGE);
+      this.money = Math.max(0, this.money - this.crew * _GameState.WAGE - this.upkeep());
+      this.produce();
       for (const m of Object.values(this.markets)) m.tickDay();
       this.changed();
+    }
+    // ---------------------------------------------------------------- almacenes y edificios
+    hasWarehouse(cityId) {
+      return !!this.warehouses[cityId];
+    }
+    stored(cityId, id) {
+      return (this.warehouses[cityId] || {})[id] || 0;
+    }
+    storedUsed(cityId) {
+      return Object.values(this.warehouses[cityId] || {}).reduce((a, b) => a + b, 0);
+    }
+    storedFree(cityId) {
+      return Buildings.WAREHOUSE.capacity - this.storedUsed(cityId);
+    }
+    count(cityId, id) {
+      return (this.buildings[cityId] || {})[id] || 0;
+    }
+    upkeep() {
+      let u = Object.keys(this.warehouses).length * Buildings.WAREHOUSE.upkeep;
+      for (const bs of Object.values(this.buildings)) for (const [id, n] of Object.entries(bs)) u += n * Buildings.forGood(id).upkeep;
+      return u;
+    }
+    buyWarehouse(cityId) {
+      if (this.hasWarehouse(cityId) || this.money < Buildings.WAREHOUSE.cost) return false;
+      this.money -= Buildings.WAREHOUSE.cost;
+      this.warehouses[cityId] = {};
+      this.changed();
+      return true;
+    }
+    // se puede construir si tienes almacén en la ciudad, la ciudad produce esa mercancía, no llegas al
+    // máximo y tienes monedas
+    canBuild(city, id) {
+      return this.hasWarehouse(city.id) && (city.produce || []).includes(id) && this.count(city.id, id) < Buildings.MAX_PER_TYPE && this.money >= Buildings.forGood(id).cost;
+    }
+    build(city, id) {
+      if (!this.canBuild(city, id)) return false;
+      this.money -= Buildings.forGood(id).cost;
+      const bs = this.buildings[city.id] || (this.buildings[city.id] = {});
+      bs[id] = (bs[id] || 0) + 1;
+      this.changed();
+      return true;
+    }
+    // producción del día: primero las materias primas y después los talleres, que gastan de tu
+    // almacén las materias de su receta. Lo que no cabe en el almacén se pierde.
+    produce() {
+      for (const [cityId, bs] of Object.entries(this.buildings)) {
+        const W = this.warehouses[cityId];
+        if (!W) continue;
+        const rep = {};
+        const order = Object.keys(bs).sort((a, b) => Buildings.forGood(b).raw - Buildings.forGood(a).raw);
+        for (const id of order) {
+          const B = Buildings.forGood(id);
+          let n = bs[id] * B.perDay;
+          for (const inp of B.inputs) n = Math.min(n, W[inp] || 0);
+          const free = Buildings.WAREHOUSE.capacity - Object.values(W).reduce((a, b) => a + b, 0);
+          const made = Math.max(0, Math.min(n, free));
+          for (const inp of B.inputs) {
+            W[inp] -= made;
+            if (!W[inp]) delete W[inp];
+          }
+          if (made) W[id] = (W[id] || 0) + made;
+          rep[id] = { made, want: bs[id] * B.perDay, short: B.inputs.filter((inp) => (W[inp] || 0) <= 0 && made < bs[id] * B.perDay), full: made < n };
+        }
+        this.lastReport[cityId] = rep;
+      }
+    }
+    // mover mercancías entre la bodega del barco y el almacén de la ciudad
+    maxToShip(cityId, id) {
+      return Math.min(this.stored(cityId, id), this.cargoFree);
+    }
+    maxToWarehouse(cityId, id) {
+      return this.hasWarehouse(cityId) ? Math.min(this.have(id), this.storedFree(cityId)) : 0;
+    }
+    toShip(cityId, id, n) {
+      n = Math.min(n, this.maxToShip(cityId, id));
+      if (n <= 0) return 0;
+      const W = this.warehouses[cityId];
+      W[id] -= n;
+      if (!W[id]) delete W[id];
+      this.cargo[id] = this.have(id) + n;
+      this.changed();
+      return n;
+    }
+    toWarehouse(cityId, id, n) {
+      n = Math.min(n, this.maxToWarehouse(cityId, id));
+      if (n <= 0) return 0;
+      const W = this.warehouses[cityId];
+      W[id] = (W[id] || 0) + n;
+      this.cargo[id] -= n;
+      if (!this.cargo[id]) delete this.cargo[id];
+      this.changed();
+      return n;
     }
     // ---------------------------------------------------------------- bodega
     get cargoUsed() {
@@ -3191,6 +3339,79 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/ui/city_window/build_tab.js
+  var coin2 = () => `<img src="${Icons.dataURL("moneda")}" alt="">`;
+  var gi = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
+  var BuildTab = {
+    render(w) {
+      const s = w.state, c = w.city, WH = Buildings.WAREHOUSE, has = s.hasWarehouse(c.id);
+      const wh = has ? `<div class="row" data-warehouse>${gi("ceramica")}<span class="nm">Tu almacén en ${c.name}<small>${s.storedUsed(c.id)}/${WH.capacity} ocupado · mantenimiento ${WH.upkeep} monedas/día</small></span>
+           <button data-tab="almacen">Abrir</button></div>` : `<div class="row" data-warehouse>${gi("ceramica")}<span class="nm">Almacén<small>Guarda hasta ${WH.capacity} mercancías en ${c.name}. Hace falta para tener edificios: lo que producen va aquí. Mantenimiento ${WH.upkeep} monedas/día.</small></span>
+           <button data-act="warehouse" ${s.money >= WH.cost ? "" : "disabled"}>Comprar ${coin2()}${WH.cost}</button></div>`;
+      const rep = s.lastReport[c.id] || {};
+      const row3 = (B) => {
+        const n = s.count(c.id, B.id), r = rep[B.id];
+        const recipe = B.inputs.length ? ` · gasta ${B.inputs.map((i) => B.perDay + " " + Goods.name(i).toLowerCase()).join(" + ")}` : "";
+        let status = "";
+        if (n && r) status = r.short.length ? ` · ayer: faltó ${r.short.map((i) => Goods.name(i).toLowerCase()).join(" y ")}` : r.full ? " · ayer: almacén lleno" : ` · ayer: +${r.made}`;
+        return `<div class="row" data-building="${B.id}">${gi(B.good)}<span class="nm">${B.name}${n ? ` ×${n}` : ""}
+          <small>${B.perDay} ${Goods.name(B.good).toLowerCase()}/día${recipe} · mantenimiento ${B.upkeep}/día${status}</small></span>
+          <button data-act="build" data-id="${B.id}" ${s.canBuild(c, B.id) ? "" : "disabled"}>Construir ${coin2()}${B.cost}</button></div>`;
+      };
+      const note = has ? "" : '<p class="hint">Primero compra un almacén: los edificios dejan ahí lo que producen.</p>';
+      return `<div class="build">
+      <section><h3>Almacén</h3>${wh}</section>
+      <section><h3>Edificios: producen para ti cada día (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${Buildings.forCity(c).map(row3).join("")}
+        <p class="hint">Los talleres gastan de tu almacén las materias que necesitan; tráelas en el barco y déjalas en el almacén.</p></section>
+    </div>`;
+    },
+    act(act, d, w) {
+      const s = w.state, c = w.city;
+      if (act === "warehouse") return s.buyWarehouse(c.id) ? `Ya tienes almacén en ${c.name}.` : "No tienes monedas suficientes.";
+      if (act === "build") {
+        const B = Buildings.forGood(d.id);
+        return s.build(c, d.id) ? `Has construido: ${B.name}. Producirá desde mañana.` : "No puedes construirlo.";
+      }
+      return "";
+    }
+  };
+
+  // src/ui/city_window/warehouse_tab.js
+  function row2(w, id, mode) {
+    const s = w.state, cid = w.city.id;
+    const can = mode === "toShip" ? s.maxToShip(cid, id) : s.maxToWarehouse(cid, id);
+    const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
+    return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
+    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)} · Barco ${s.have(id)}</small></span>${btn(1, "+1")}${btn(5, "+5")}${btn(999, "Todo")}</div>`;
+  }
+  var WarehouseTab = {
+    render(w) {
+      const s = w.state, cid = w.city.id, cap = Buildings.WAREHOUSE.capacity;
+      const inWh = Object.keys(s.warehouses[cid] || {}), inShip = Object.keys(s.cargo);
+      const prod = Object.entries(s.buildings[cid] || {}).map(([id, n]) => {
+        const B = Buildings.forGood(id);
+        return `+${n * B.perDay} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map((i) => n * B.perDay + " " + Goods.name(i).toLowerCase()).join(" + ")})` : ""}`;
+      }).join(" · ");
+      return `<p class="hint top">Almacén ${s.storedUsed(cid)}/${cap} · Bodega del barco ${s.cargoUsed}/${s.constructor.CAPACITY}${prod ? ` · Cada día: ${prod}` : ""}</p>
+    <div class="market">
+      <section class="buy"><h3>Cargar en el barco</h3>${inWh.map((id) => row2(w, id, "toShip")).join("") || '<p class="hint">El almacén está vacío.</p>'}</section>
+      <section class="sell"><h3>Dejar en el almacén</h3>${inShip.map((id) => row2(w, id, "toWarehouse")).join("") || '<p class="hint">La bodega del barco está vacía.</p>'}</section>
+    </div>`;
+    },
+    act(act, d, w) {
+      const s = w.state, cid = w.city.id, n = +d.n;
+      if (act === "toShip") {
+        const k = s.toShip(cid, d.id, n);
+        return k ? `Has cargado ${k} de ${Goods.name(d.id)} en el barco.` : "No cabe más en la bodega.";
+      }
+      if (act === "toWarehouse") {
+        const k = s.toWarehouse(cid, d.id, n);
+        return k ? `Has dejado ${k} de ${Goods.name(d.id)} en el almacén.` : "No cabe más en el almacén.";
+      }
+      return "";
+    }
+  };
+
   // src/ui/city_window/city_window.js
   var soon = (title, text) => ({
     render: () => `<div class="soon"><h3>${title}</h3><p>${text}</p><p class="tag">Próximamente</p></div>`
@@ -3198,9 +3419,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   var CityWindow = class _CityWindow {
     static TABS = [
       { id: "puerto", name: "Puerto", tab: PortTab },
-      { id: "ciudad", name: "Ciudad", tab: soon("Construir en la ciudad", "Aquí podrás construir tus propios edificios (granjas, talleres, salinas, aserraderos…) para producir las materias de esta ciudad. Lo que produzcan irá a tu almacén.") },
+      { id: "ciudad", name: "Ciudad", tab: BuildTab },
       { id: "mercado", name: "Mercado", tab: MarketTab },
-      { id: "misiones", name: "Misiones", tab: soon("Misiones", "Encargos de la ciudad: llevar mercancías, escoltar barcos… Al cumplirlos ganarás monedas e influencia en la ciudad.") }
+      { id: "misiones", name: "Misiones", tab: soon("Misiones", "Encargos de la ciudad: llevar mercancías, escoltar barcos… Al cumplirlos ganarás monedas e influencia en la ciudad.") },
+      { id: "almacen", name: "Almacén", tab: WarehouseTab, visible: (w) => w.state.hasWarehouse(w.city.id) }
     ];
     constructor(el, { state: state2, getShip }) {
       Object.assign(this, { el, state: state2, getShip });
@@ -3208,7 +3430,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.tabId = "puerto";
       this.note = "";
       el.innerHTML = `<div class="head"><b class="title"></b><span class="info"></span><button class="x" aria-label="Cerrar">✕</button></div>
-      <div class="tabs">${_CityWindow.TABS.map((t) => `<button data-tab="${t.id}">${t.name}</button>`).join("")}</div>
+      <div class="tabs"></div>
       <div class="body"></div>`;
       this.$ = (sel) => el.querySelector(sel);
       el.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -3229,8 +3451,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     get isOpen() {
       return this.el.classList.contains("on");
     }
+    get tabs() {
+      return _CityWindow.TABS.filter((t) => !t.visible || t.visible(this));
+    }
     get tab() {
-      return _CityWindow.TABS.find((t) => t.id === this.tabId).tab;
+      return (this.tabs.find((t) => t.id === this.tabId) || this.tabs[0]).tab;
     }
     open(city, tabId = this.tabId) {
       this.city = city;
@@ -3242,7 +3467,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.el.classList.remove("on");
     }
     show(tabId) {
-      this.tabId = tabId;
+      this.tabId = this.city && this.tabs.some((t) => t.id === tabId) ? tabId : "puerto";
       this.note = "";
       this.render();
       this.$(".body").scrollTop = 0;
@@ -3255,7 +3480,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     render() {
       if (!this.city) return;
       this.renderHead();
-      for (const b of this.el.querySelectorAll("[data-tab]")) b.classList.toggle("on", b.dataset.tab === this.tabId);
+      this.$(".tabs").innerHTML = this.tabs.map((t) => `<button data-tab="${t.id}" class="${t.id === this.tabId ? "on" : ""}">${t.name}</button>`).join("");
       const body = this.$(".body"), top = body.scrollTop;
       body.innerHTML = this.tab.render(this) + (this.note ? `<div class="note">${this.note}</div>` : "");
       body.scrollTop = top;

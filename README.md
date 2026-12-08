@@ -52,7 +52,7 @@ src/                        código del juego (módulos ES: import / export)
   main.js                   arranque y bucle principal
   core/                     noise.js (ruido con semilla), math.js (MathX), camera.js (cámara fija en el barco, zoom),
                             input.js (joystick, teclado, pellizco, toques)
-  data/                     goods.js (mercancías, recetas e iconos), maps/fenicia.js (generado por tools/map/build_map.py)
+  data/                     goods.js (mercancías, recetas e iconos), buildings.js (edificios y almacén), maps/fenicia.js (generado por tools/map/build_map.py)
   world/                    wind.js (viento), sea.js (mar, olas, estela)
     land/                   land.js (costa, geometría, dibujo, minimapa) + terrain.js (relieve, texturas, montañas,
                             bajíos), cities.js (edificios, muelles, amarraderos), labels.js (etiquetas), collision.js
@@ -60,7 +60,7 @@ src/                        código del juego (módulos ES: import / export)
   game/                     state.js (partida: monedas, días, bodega, marineros, armas; guardado), market.js (precios)
   ui/                       hud.js (botones, aviso de puerto, Atracar/Zarpar), city_card.js (ficha de ciudad),
                             minimap.js, compass.js (brújula), region_map.js (mapa de la región), icons.js,
-                            city_window/ (ventana de la ciudad: pestañas Puerto y Mercado)
+                            city_window/ (ventana de la ciudad: Puerto, Ciudad, Mercado, Almacén)
 tools/
   build/build.mjs           monta el juego con esbuild en un solo HTML (demo/ y www/)
   map/build_map.py          generador del mapa (datos del juego + docs/mapa_fenicia.svg)
@@ -83,7 +83,7 @@ mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar e
 - «Arriar/Izar vela» (abajo a la derecha) o Espacio.
 - «⚓ Atracar» / «⛵ Zarpar» (abajo en el centro, junto a un puerto).
 - Tocar el nombre de una ciudad: ficha con lo que produce y necesita (se cierra con su ✕ o tocando fuera).
-- Atracado: «Entrar en …» (o tocar el nombre de la ciudad) abre la ventana de la ciudad: Puerto (bodega, marineros, armamento) y Mercado (comprar y vender).
+- Atracado: «Entrar en …» (o tocar el nombre de la ciudad) abre la ventana de la ciudad: Puerto (bodega, marineros, armamento), Ciudad (almacén y edificios propios), Mercado (comprar y vender) y Almacén (cargar y descargar el barco).
 
 ## Pruebas automáticas
 

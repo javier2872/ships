@@ -10,7 +10,7 @@ DOCK = f"""async id => {{ const d = window.__demo, sleep = {SLEEP};
   d.cam.x = B.x; d.cam.y = B.y; await sleep(900); }}"""
 WIN = """() => { const w = document.getElementById('cityWin'), s = window.__demo.state;
   return { on: w.classList.contains('on'), title: w.querySelector('.title').textContent,
-           tabs: [...w.querySelectorAll('[data-tab]')].map(b => b.textContent), tab: window.__demo.cityWin.tabId,
+           tabs: [...w.querySelectorAll('.tabs [data-tab]')].map(b => b.textContent), tab: window.__demo.cityWin.tabId,
            money: s.money, cargo: { ...s.cargo }, crew: s.crew, weapons: { ...s.weapons }, day: s.day }; }"""
 
 
@@ -131,17 +131,18 @@ def test_ciudad(b):
           return { solapan: hit(R('enterCity'), R('dock')) || hit(R('enterCity'), R('stick')) || hit(R('dock'), R('sail')) || hit(R('enterCity'), R('sail')),
                    dentro: R('enterCity').left >= 0 && R('dock').right <= innerWidth }; }""")
         check(f'[{tag}] «Entrar en Sidón» y «Zarpar» caben sin pisar el joystick ni la vela', not r['solapan'] and r['dentro'], r)
+        pg.evaluate("() => { const s = window.__demo.state; s.money = 5000; s.buyWarehouse('sidon'); s.cargo = { lana: 3, sal: 2 }; }")
         pg.click('#enterCity'); pg.wait_for_timeout(250)
         bad = []
-        for tab in ['puerto', 'ciudad', 'mercado', 'misiones']:
-            pg.click(f'#cityWin [data-tab={tab}]'); pg.wait_for_timeout(150)
+        for tab in ['puerto', 'ciudad', 'mercado', 'misiones', 'almacen']:
+            pg.click(f'#cityWin .tabs [data-tab={tab}]'); pg.wait_for_timeout(150)
             r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), q = s => w.querySelector(s).getBoundingClientRect();
-              const x = q('.x'), tabs = [...w.querySelectorAll('[data-tab]')].map(b => b.getBoundingClientRect()), body = q('.body');
+              const x = q('.x'), tabs = [...w.querySelectorAll('.tabs [data-tab]')].map(b => b.getBoundingClientRect()), body = q('.body');
               const btns = [...w.querySelectorAll('.body button')].map(b => b.getBoundingClientRect()).filter(r => r.width);
               return { x: x.right <= innerWidth && x.top >= 0 && x.height >= 40, tabs: tabs.every(t => t.right <= innerWidth && t.height >= 36 && t.top >= 20),
                        body: body.bottom <= innerHeight && body.height > 80, botones: btns.every(r => r.height >= 38 && r.right <= innerWidth + 1),
                        ancho: w.scrollWidth <= innerWidth }; }""")
             if not all(r.values()): bad.append({tab: r})
-        check(f'[{tag}] la ventana cabe: ✕, pestañas y botones grandes dentro de la pantalla en las 4 pestañas', not bad, bad)
+        check(f'[{tag}] la ventana cabe: ✕, pestañas y botones grandes dentro de la pantalla en las 5 pestañas', not bad, bad)
         check(f'[{tag}] sin errores de JavaScript', not pg.errors, pg.errors)
         pg.close()
