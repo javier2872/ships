@@ -84,6 +84,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 #cityWin .hint{font-size:12px;opacity:.75;margin:6px 4px 0}
 #cityWin .note{position:sticky;bottom:0;margin:8px auto 0;max-width:460px;padding:6px 12px;border-radius:10px;background:rgba(62,36,16,.9);color:#f6ecd4;font-size:13px;text-align:center;pointer-events:none;animation:noteOut 3.5s forwards}
 @keyframes noteOut{0%,75%{opacity:1}100%{opacity:0}}
+#cityWin .infl{margin:0 4px 10px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+#cityWin .infl small{flex-basis:100%;opacity:.75;font-size:12px}
+#cityWin .bar{display:inline-block;width:140px;height:10px;border-radius:5px;background:rgba(90,53,24,.2);overflow:hidden}
+#cityWin .bar i{display:block;height:100%;background:#7b2d8e}
 #cityWin .soon{max-width:560px;margin:20px auto;text-align:center;font-size:15px}
 #cityWin .soon .tag{display:inline-block;padding:4px 12px;border-radius:10px;background:#a0641f;color:#f6ecd4;font-weight:bold}
 @media (max-height:400px){#cityWin .title{font-size:19px}#cityWin .tabs button{padding:6px 12px;min-height:38px}#cityWin .shipPic{height:105px}}

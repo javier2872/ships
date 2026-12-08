@@ -1,23 +1,20 @@
 // Ventana de la ciudad: se abre cuando el barco está atracado (botón «Entrar en …» o tocando el
 // nombre de la ciudad). Tiene pestañas: Puerto (tu barco: bodega, marineros y armamento),
 // Ciudad (comprar almacén y construir edificios), Mercado (comprar lo que produce y vender lo
-// que necesita), Misiones (próximamente) y Almacén (solo si tienes almacén en esa ciudad).
+// que necesita), Misiones (encargos e influencia) y Almacén (solo si tienes almacén en esa ciudad).
 import { Icons } from '../icons.js';
 import { PortTab } from './port_tab.js';
 import { MarketTab } from './market_tab.js';
 import { BuildTab } from './build_tab.js';
 import { WarehouseTab } from './warehouse_tab.js';
-
-const soon = (title, text) => ({
-  render: () => `<div class="soon"><h3>${title}</h3><p>${text}</p><p class="tag">Próximamente</p></div>`,
-});
+import { MissionsTab } from './missions_tab.js';
 
 export class CityWindow {
   static TABS = [
     { id: 'puerto', name: 'Puerto', tab: PortTab },
     { id: 'ciudad', name: 'Ciudad', tab: BuildTab },
     { id: 'mercado', name: 'Mercado', tab: MarketTab },
-    { id: 'misiones', name: 'Misiones', tab: soon('Misiones', 'Encargos de la ciudad: llevar mercancías, escoltar barcos… Al cumplirlos ganarás monedas e influencia en la ciudad.') },
+    { id: 'misiones', name: 'Misiones', tab: MissionsTab },
     { id: 'almacen', name: 'Almacén', tab: WarehouseTab, visible: w => w.state.hasWarehouse(w.city.id) },
   ];
 
@@ -56,7 +53,7 @@ export class CityWindow {
   renderHead() {
     const s = this.state;
     this.$('.title').textContent = this.city.name;
-    this.$('.info').innerHTML = `Día ${s.day} · <span class="money"><img src="${Icons.dataURL('moneda')}" alt="">${s.money}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY}`;
+    this.$('.info').innerHTML = `Día ${s.day} · <span class="money"><img src="${Icons.dataURL('moneda')}" alt="">${s.money}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
   }
   render() {
     if (!this.city) return;

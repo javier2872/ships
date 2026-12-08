@@ -2,9 +2,9 @@
 Pruebas automáticas del juego (Playwright + Chromium, sin pantalla).
 
 Abren la demo (demo/demo_barco_fenicio.html), controlan el juego a través de window.__demo y
-comprueban datos, física, puertos, cámara, interfaz, ventana de la ciudad y edificios en varios tamaños de pantalla.
+comprueban datos, física, puertos, cámara, interfaz, ventana de la ciudad, edificios y misiones en varios tamaños de pantalla.
 Cada sección está en su fichero: test_datos.py, test_fisica.py, test_puertos.py,
-test_camara.py, test_ui.py, test_ciudad.py y test_edificios.py (utilidades comunes en helpers.py).
+test_camara.py, test_ui.py, test_ciudad.py, test_edificios.py y test_misiones.py (utilidades comunes en helpers.py).
 
 Uso:
     pip install playwright && python -m playwright install --with-deps chromium
@@ -24,8 +24,9 @@ from test_camara import test_camara
 from test_ui import test_ui
 from test_ciudad import test_ciudad
 from test_edificios import test_edificios
+from test_misiones import test_misiones
 
-SECTIONS = {'datos': test_datos, 'fisica': test_fisica, 'puertos': test_puertos, 'camara': test_camara, 'ui': test_ui, 'ciudad': test_ciudad, 'edificios': test_edificios}
+SECTIONS = {'datos': test_datos, 'fisica': test_fisica, 'puertos': test_puertos, 'camara': test_camara, 'ui': test_ui, 'ciudad': test_ciudad, 'edificios': test_edificios, 'misiones': test_misiones}
 
 if __name__ == '__main__':
     wanted = sys.argv[1:] or list(SECTIONS)

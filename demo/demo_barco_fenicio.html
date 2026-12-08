@@ -93,6 +93,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 #cityWin .hint{font-size:12px;opacity:.75;margin:6px 4px 0}
 #cityWin .note{position:sticky;bottom:0;margin:8px auto 0;max-width:460px;padding:6px 12px;border-radius:10px;background:rgba(62,36,16,.9);color:#f6ecd4;font-size:13px;text-align:center;pointer-events:none;animation:noteOut 3.5s forwards}
 @keyframes noteOut{0%,75%{opacity:1}100%{opacity:0}}
+#cityWin .infl{margin:0 4px 10px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+#cityWin .infl small{flex-basis:100%;opacity:.75;font-size:12px}
+#cityWin .bar{display:inline-block;width:140px;height:10px;border-radius:5px;background:rgba(90,53,24,.2);overflow:hidden}
+#cityWin .bar i{display:block;height:100%;background:#7b2d8e}
 #cityWin .soon{max-width:560px;margin:20px auto;text-align:center;font-size:15px}
 #cityWin .soon .tag{display:inline-block;padding:4px 12px;border-radius:10px;background:#a0641f;color:#f6ecd4;font-weight:bold}
 @media (max-height:400px){#cityWin .title{font-size:19px}#cityWin .tabs button{padding:6px 12px;min-height:38px}#cityWin .shipPic{height:105px}}
@@ -2906,22 +2910,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const k = g.kind === "produce" ? _Market.PRODUCE_K : _Market.NEED_K;
       return Goods.price(id) * k * (1.5 - 0.5 * Math.min(stock / g.target, 2));
     }
-    // lo que cuesta comprar la siguiente unidad / lo que te pagan por vender la siguiente
-    buyPrice(id, stock = this.stock(id)) {
-      return Math.max(1, Math.ceil(this.priceAt(id, stock) * (1 + _Market.SPREAD)));
+    // lo que cuesta comprar la siguiente unidad / lo que te pagan por vender la siguiente.
+    // bonus: rebaja por tu influencia en la ciudad (0..0,1): compras más barato y vendes más caro
+    buyPrice(id, stock = this.stock(id), bonus = 0) {
+      return Math.max(1, Math.ceil(this.priceAt(id, stock) * (1 + _Market.SPREAD) * (1 - bonus)));
     }
-    sellPrice(id, stock = this.stock(id)) {
-      return Math.max(1, Math.floor(this.priceAt(id, stock) * (1 - _Market.SPREAD)));
+    sellPrice(id, stock = this.stock(id), bonus = 0) {
+      return Math.max(1, Math.floor(this.priceAt(id, stock) * (1 - _Market.SPREAD) * (1 + bonus)));
     }
     // cuánto costaría comprar n unidades (cada una sube el precio de la siguiente)
-    costToBuy(id, n) {
+    costToBuy(id, n, bonus = 0) {
       let c = 0, s = this.stock(id);
-      for (let i = 0; i < n; i++) c += this.buyPrice(id, s--);
+      for (let i = 0; i < n; i++) c += this.buyPrice(id, s--, bonus);
       return c;
     }
-    valueToSell(id, n) {
+    valueToSell(id, n, bonus = 0) {
       let c = 0, s = this.stock(id);
-      for (let i = 0; i < n; i++) c += this.sellPrice(id, s++);
+      for (let i = 0; i < n; i++) c += this.sellPrice(id, s++, bonus);
       return c;
     }
     // un día: produce lo suyo (hasta 1,5 × lo normal) y consume lo que necesita
@@ -2983,6 +2988,80 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/game/missions.js
+  var Missions = {
+    OFFERS_PER_CITY: 3,
+    // encargos que ofrece cada ciudad a la vez
+    MAX_ACTIVE: 3,
+    // misiones que puedes tener aceptadas a la vez
+    OFFER_DAYS: 3,
+    // un encargo sin aceptar desaparece a los 3 días
+    FAIL_INFLUENCE: 5,
+    // influencia que pierdes si no cumples a tiempo
+    SPEED: 55,
+    // velocidad para calcular plazos (u/s, viento de través)
+    LEVELS: [[80, "Ilustre"], [50, "Respetado"], [20, "Conocido"], [0, "Desconocido"]],
+    level: (inf) => Missions.LEVELS.find(([min]) => inf >= min)[1],
+    bonus: (inf) => Math.floor(inf) / 1e3,
+    // 100 de influencia = precios un 10 % mejores
+    // días de viaje entre dos ciudades (de puerto a puerto, en línea recta) + margen
+    days(a, b, dayS) {
+      const d = Math.hypot(a.port[0] - b.port[0], a.port[1] - b.port[1]);
+      return Math.ceil(d / Missions.SPEED / dayS) + 2;
+    },
+    // genera un encargo de la ciudad c (rng: generador con semilla)
+    make(c, cities, day, dayS, id, r) {
+      const pick = (arr) => arr[Math.floor(r() * arr.length)];
+      const others = cities.filter((o) => o !== c && o.port);
+      if (r() < 0.5 && (c.needs || []).length) {
+        const good2 = pick(c.needs), qty2 = 5 + Math.floor(r() * 4) * 5;
+        const src = others.filter((o) => (o.produce || []).includes(good2));
+        const far = src.length ? Math.max(...src.map((o) => Missions.days(c, o, dayS))) : 4;
+        return {
+          id,
+          type: "deliver",
+          from: c.id,
+          to: c.id,
+          good: good2,
+          qty: qty2,
+          offered: day,
+          due: day + far * 2,
+          reward: Math.round(qty2 * Goods.price(good2) * 1.6 + 30),
+          infl: 6 + Math.round(qty2 / 5)
+        };
+      }
+      const good = pick(c.produce), qty = 5 + Math.floor(r() * 3) * 5;
+      const dest = others.filter((o) => !(o.needs || []).includes(good)), to = pick(dest.length ? dest : others);
+      const days = Missions.days(c, to, dayS);
+      return {
+        id,
+        type: "transport",
+        from: c.id,
+        to: to.id,
+        good,
+        qty,
+        offered: day,
+        due: day + days,
+        reward: Math.round(40 + days * 25 + qty * 2),
+        infl: 5 + Math.round(qty / 5)
+      };
+    },
+    // repone los encargos de cada ciudad (quita los caducados y completa hasta OFFERS_PER_CITY)
+    refresh(state2, cities, dayS) {
+      for (const c of cities) {
+        const list = (state2.offers[c.id] || []).filter((m) => state2.day - m.offered < Missions.OFFER_DAYS);
+        const r = Noise.rng(state2.day * 7919 + [...c.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 17));
+        while (list.length < Missions.OFFERS_PER_CITY) list.push(Missions.make(c, cities, state2.day, dayS, state2.nextMissionId++, r));
+        state2.offers[c.id] = list;
+      }
+    },
+    // texto de una misión
+    text(m, cityName) {
+      const g = Goods.name(m.good).toLowerCase();
+      return m.type === "deliver" ? `Llevar ${m.qty} de ${g} a ${cityName(m.to)}` : `Transportar ${m.qty} de ${g} de ${cityName(m.from)} a ${cityName(m.to)}`;
+    }
+  };
+
   // src/game/state.js
   var WEAPONS = {
     // armamento del barco: uno por marinero como máximo
@@ -3025,6 +3104,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.lastReport = s.lastReport || {};
       this.markets = {};
       for (const c of cities) this.markets[c.id] = new Market(c, s.markets && s.markets[c.id]);
+      this.cities = cities;
+      this.influence = Object.assign({}, s.influence);
+      this.offers = Object.assign({}, s.offers);
+      this.active = s.active || [];
+      this.nextMissionId = s.nextMissionId || 1;
+      this.log = s.log || [];
+      Missions.refresh(this, cities, _GameState.DAY_SECONDS);
       this.listeners = [];
     }
     static storage() {
@@ -3053,6 +3139,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         warehouses: this.warehouses,
         buildings: this.buildings,
         lastReport: this.lastReport,
+        influence: this.influence,
+        offers: this.offers,
+        active: this.active,
+        nextMissionId: this.nextMissionId,
+        log: this.log,
         markets: Object.fromEntries(Object.entries(this.markets).map(([id, m]) => [id, m.save()]))
       };
       try {
@@ -3073,6 +3164,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.money = Math.max(0, this.money - this.crew * _GameState.WAGE - this.upkeep());
       this.produce();
       for (const m of Object.values(this.markets)) m.tickDay();
+      this.expireMissions();
+      Missions.refresh(this, this.cities, _GameState.DAY_SECONDS);
       this.changed();
     }
     // ---------------------------------------------------------------- almacenes y edificios
@@ -3179,12 +3272,29 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
     // ---------------------------------------------------------------- mercado
     // devuelven cuántas unidades se han comprado / vendido de verdad (puede ser menos de las pedidas)
+    // precios con la rebaja por tu influencia en la ciudad
+    bonus(cityId) {
+      return Missions.bonus(this.influenceAt(cityId));
+    }
+    buyPrice(cityId, id) {
+      return this.markets[cityId].buyPrice(id, void 0, this.bonus(cityId));
+    }
+    sellPrice(cityId, id) {
+      return this.markets[cityId].sellPrice(id, void 0, this.bonus(cityId));
+    }
+    costToBuy(cityId, id, n) {
+      return this.markets[cityId].costToBuy(id, n, this.bonus(cityId));
+    }
+    valueToSell(cityId, id, n) {
+      return this.markets[cityId].valueToSell(id, n, this.bonus(cityId));
+    }
     maxBuy(cityId, id) {
       const m = this.markets[cityId];
       if (!m || !m.goods[id] || m.goods[id].kind !== "produce") return 0;
+      const b = this.bonus(cityId);
       let n = 0, cost = 0, s = m.stock(id);
-      while (n < this.cargoFree && s > 0 && cost + m.buyPrice(id, s) <= this.money) {
-        cost += m.buyPrice(id, s);
+      while (n < this.cargoFree && s > 0 && cost + m.buyPrice(id, s, b) <= this.money) {
+        cost += m.buyPrice(id, s, b);
         s--;
         n++;
       }
@@ -3194,7 +3304,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       n = Math.min(n, this.maxBuy(cityId, id));
       if (n <= 0) return 0;
       const m = this.markets[cityId];
-      this.money -= m.costToBuy(id, n);
+      this.money -= this.costToBuy(cityId, id, n);
       m.goods[id].stock -= n;
       this.cargo[id] = this.have(id) + n;
       this.changed();
@@ -3209,7 +3319,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       n = Math.min(n, this.maxSell(cityId, id));
       if (n <= 0) return 0;
       const m = this.markets[cityId];
-      this.money += m.valueToSell(id, n);
+      this.money += this.valueToSell(cityId, id, n);
+      this.addInfluence(cityId, n / 10);
       m.goods[id].stock += n;
       this.cargo[id] -= n;
       if (!this.cargo[id]) delete this.cargo[id];
@@ -3246,6 +3357,67 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.money += Math.floor(W.price / 2);
       this.changed();
       return true;
+    }
+    // ---------------------------------------------------------------- influencia y misiones
+    influenceAt(cityId) {
+      return this.influence[cityId] || 0;
+    }
+    addInfluence(cityId, d) {
+      this.influence[cityId] = Math.max(0, Math.min(100, this.influenceAt(cityId) + d));
+    }
+    cityName(id) {
+      const c = this.cities.find((c2) => c2.id === id);
+      return c ? c.name : id;
+    }
+    note(text) {
+      this.log.unshift({ day: this.day, text });
+      this.log.length = Math.min(this.log.length, 8);
+    }
+    canAccept(m) {
+      return this.active.length < Missions.MAX_ACTIVE && (m.type !== "transport" || this.cargoFree >= m.qty);
+    }
+    accept(cityId, missionId) {
+      const list = this.offers[cityId] || [], m = list.find((o) => o.id === missionId);
+      if (!m || !this.canAccept(m)) return false;
+      list.splice(list.indexOf(m), 1);
+      if (m.type === "transport") this.cargo[m.good] = this.have(m.good) + m.qty;
+      this.active.push(m);
+      this.changed();
+      return true;
+    }
+    // ¿se puede entregar ya? (atracado en la ciudad de destino y con la mercancía en la bodega)
+    canDeliver(m, cityId) {
+      return m.to === cityId && this.have(m.good) >= m.qty;
+    }
+    deliver(missionId, cityId) {
+      const m = this.active.find((a) => a.id === missionId);
+      if (!m || !this.canDeliver(m, cityId)) return false;
+      this.cargo[m.good] -= m.qty;
+      if (!this.cargo[m.good]) delete this.cargo[m.good];
+      this.money += m.reward;
+      this.addInfluence(m.from, m.infl);
+      if (m.type === "transport") this.addInfluence(m.to, 2);
+      this.active.splice(this.active.indexOf(m), 1);
+      this.note(`Misión cumplida: ${Missions.text(m, (id) => this.cityName(id))}. +${m.reward} monedas.`);
+      this.changed();
+      return true;
+    }
+    // al empezar el día: las misiones con el plazo vencido fallan
+    expireMissions() {
+      for (const m of [...this.active]) {
+        if (this.day <= m.due) continue;
+        this.active.splice(this.active.indexOf(m), 1);
+        this.addInfluence(m.from, -Missions.FAIL_INFLUENCE);
+        if (m.type === "transport") {
+          const k = Math.min(m.qty, this.have(m.good));
+          if (k) {
+            this.cargo[m.good] -= k;
+            if (!this.cargo[m.good]) delete this.cargo[m.good];
+          }
+          this.money = Math.max(0, this.money - (m.qty - k) * Goods.price(m.good));
+        }
+        this.note(`Misión fallida: ${Missions.text(m, (id) => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}.`);
+      }
     }
   };
 
@@ -3306,7 +3478,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   var coin = () => `<img class="c" src="${Icons.dataURL("moneda")}" alt="">`;
   function row(w, id, mode) {
     const s = w.state, m = s.markets[w.city.id], cid = w.city.id;
-    const price = mode === "buy" ? m.buyPrice(id) : m.sellPrice(id);
+    const price = mode === "buy" ? s.buyPrice(cid, id) : s.sellPrice(cid, id);
     const can = mode === "buy" ? s.maxBuy(cid, id) : s.maxSell(cid, id);
     const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
     const btns = mode === "buy" ? btn(1, "+1") + btn(5, "+5") : btn(1, "−1") + btn(999, "Todo");
@@ -3316,8 +3488,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   }
   var MarketTab = {
     render(w) {
-      const m = w.state.markets[w.city.id];
-      return `<div class="market">
+      const m = w.state.markets[w.city.id], bonus = Math.round(w.state.bonus(w.city.id) * 100);
+      return `${bonus ? `<p class="hint top">Por tu influencia en ${w.city.name}: compras un ${bonus} % más barato y vendes un ${bonus} % más caro.</p>` : ""}<div class="market">
       <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${m.produce.map((id) => row(w, id, "buy")).join("")}</section>
       <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${m.needs.map((id) => row(w, id, "sell")).join("")}</section>
     </div>`;
@@ -3412,16 +3584,61 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/ui/city_window/missions_tab.js
+  var coin3 = () => `<img src="${Icons.dataURL("moneda")}" alt="">`;
+  var MissionsTab = {
+    render(w) {
+      const s = w.state, c = w.city, inf = s.influenceAt(c.id), name = (id) => s.cityName(id);
+      const left = (m) => {
+        const d = m.due - s.day;
+        return d <= 0 ? "último día" : `quedan ${d} día${d === 1 ? "" : "s"}`;
+      };
+      const offer = (m) => `<div class="row" data-offer="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
+        <span class="nm">${Missions.text(m, name)}<small>${m.type === "transport" ? "Te dan la carga · " : ""}plazo ${m.due - s.day} días · +${m.infl} de influencia</small></span>
+        <span class="pr">${coin3()}${m.reward}</span>
+        <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? "" : "disabled"}>Aceptar</button></div>`;
+      const active = (m) => {
+        const here = s.canDeliver(m, c.id);
+        const why = m.to !== c.id ? `entrégalo en ${name(m.to)}` : s.have(m.good) < m.qty ? `te faltan ${m.qty - s.have(m.good)} de ${Goods.name(m.good).toLowerCase()}` : "";
+        return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
+        <span class="nm">${Missions.text(m, name)}<small>${left(m)}${why ? " · " + why : ""}</small></span>
+        <span class="pr">${coin3()}${m.reward}</span>
+        <button data-act="deliver" data-id="${m.id}" ${here ? "" : "disabled"}>Entregar</button></div>`;
+      };
+      const offers = s.offers[c.id] || [];
+      const full = s.active.length >= Missions.MAX_ACTIVE ? `<p class="hint">Ya tienes ${Missions.MAX_ACTIVE} misiones: cumple alguna para aceptar otra.</p>` : "";
+      const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map((l) => `Día ${l.day}: ${l.text}`).join("<br>")}</p>` : "";
+      return `<div class="infl"><b>Tu influencia en ${c.name}: ${Math.floor(inf)}</b> · ${Missions.level(inf)}
+        <span class="bar"><i style="width:${inf}%"></i></span>
+        <small>Mejora tus precios aquí (hasta un 10 %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>
+      <div class="market">
+        <section class="buy"><h3>Encargos de ${c.name}</h3>${full}${offers.map(offer).join("") || '<p class="hint">No hay encargos hoy.</p>'}</section>
+        <section class="sell"><h3>Tus misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${s.active.map(active).join("") || '<p class="hint">No tienes misiones en curso.</p>'}${log}</section>
+      </div>`;
+    },
+    act(act, d, w) {
+      const s = w.state, id = +d.id;
+      if (act === "accept") {
+        const m = (s.offers[w.city.id] || []).find((o) => o.id === id);
+        if (!m) return "";
+        if (!s.accept(w.city.id, id)) return m.type === "transport" && s.cargoFree < m.qty ? "No cabe la carga en la bodega." : "No puedes aceptar más misiones.";
+        return m.type === "transport" ? `Misión aceptada: ya tienes ${m.qty} de ${Goods.name(m.good).toLowerCase()} en la bodega.` : "Misión aceptada.";
+      }
+      if (act === "deliver") {
+        const m = s.active.find((a) => a.id === id), r = m && m.reward;
+        return s.deliver(id, w.city.id) ? `¡Misión cumplida! +${r} monedas e influencia.` : "Todavía no puedes entregarla.";
+      }
+      return "";
+    }
+  };
+
   // src/ui/city_window/city_window.js
-  var soon = (title, text) => ({
-    render: () => `<div class="soon"><h3>${title}</h3><p>${text}</p><p class="tag">Próximamente</p></div>`
-  });
   var CityWindow = class _CityWindow {
     static TABS = [
       { id: "puerto", name: "Puerto", tab: PortTab },
       { id: "ciudad", name: "Ciudad", tab: BuildTab },
       { id: "mercado", name: "Mercado", tab: MarketTab },
-      { id: "misiones", name: "Misiones", tab: soon("Misiones", "Encargos de la ciudad: llevar mercancías, escoltar barcos… Al cumplirlos ganarás monedas e influencia en la ciudad.") },
+      { id: "misiones", name: "Misiones", tab: MissionsTab },
       { id: "almacen", name: "Almacén", tab: WarehouseTab, visible: (w) => w.state.hasWarehouse(w.city.id) }
     ];
     constructor(el, { state: state2, getShip }) {
@@ -3475,7 +3692,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     renderHead() {
       const s = this.state;
       this.$(".title").textContent = this.city.name;
-      this.$(".info").innerHTML = `Día ${s.day} · <span class="money"><img src="${Icons.dataURL("moneda")}" alt="">${s.money}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY}`;
+      this.$(".info").innerHTML = `Día ${s.day} · <span class="money"><img src="${Icons.dataURL("moneda")}" alt="">${s.money}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
     }
     render() {
       if (!this.city) return;

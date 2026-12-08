@@ -7,7 +7,7 @@ const coin = () => `<img class="c" src="${Icons.dataURL('moneda')}" alt="">`;
 
 function row(w, id, mode) {
   const s = w.state, m = s.markets[w.city.id], cid = w.city.id;
-  const price = mode === 'buy' ? m.buyPrice(id) : m.sellPrice(id);
+  const price = mode === 'buy' ? s.buyPrice(cid, id) : s.sellPrice(cid, id);
   const can = mode === 'buy' ? s.maxBuy(cid, id) : s.maxSell(cid, id);
   const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? '' : 'disabled'}>${label}</button>`;
   const btns = mode === 'buy' ? btn(1, '+1') + btn(5, '+5') : btn(1, '−1') + btn(999, 'Todo');
@@ -18,8 +18,8 @@ function row(w, id, mode) {
 
 export const MarketTab = {
   render(w) {
-    const m = w.state.markets[w.city.id];
-    return `<div class="market">
+    const m = w.state.markets[w.city.id], bonus = Math.round(w.state.bonus(w.city.id) * 100);
+    return `${bonus ? `<p class="hint top">Por tu influencia en ${w.city.name}: compras un ${bonus} % más barato y vendes un ${bonus} % más caro.</p>` : ''}<div class="market">
       <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${m.produce.map(id => row(w, id, 'buy')).join('')}</section>
       <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${m.needs.map(id => row(w, id, 'sell')).join('')}</section>
     </div>`;

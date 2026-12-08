@@ -32,13 +32,14 @@ export class Market {
     const k = g.kind === 'produce' ? Market.PRODUCE_K : Market.NEED_K;
     return Goods.price(id) * k * (1.5 - 0.5 * Math.min(stock / g.target, 2));
   }
-  // lo que cuesta comprar la siguiente unidad / lo que te pagan por vender la siguiente
-  buyPrice(id, stock = this.stock(id)) { return Math.max(1, Math.ceil(this.priceAt(id, stock) * (1 + Market.SPREAD))); }
-  sellPrice(id, stock = this.stock(id)) { return Math.max(1, Math.floor(this.priceAt(id, stock) * (1 - Market.SPREAD))); }
+  // lo que cuesta comprar la siguiente unidad / lo que te pagan por vender la siguiente.
+  // bonus: rebaja por tu influencia en la ciudad (0..0,1): compras más barato y vendes más caro
+  buyPrice(id, stock = this.stock(id), bonus = 0) { return Math.max(1, Math.ceil(this.priceAt(id, stock) * (1 + Market.SPREAD) * (1 - bonus))); }
+  sellPrice(id, stock = this.stock(id), bonus = 0) { return Math.max(1, Math.floor(this.priceAt(id, stock) * (1 - Market.SPREAD) * (1 + bonus))); }
 
   // cuánto costaría comprar n unidades (cada una sube el precio de la siguiente)
-  costToBuy(id, n) { let c = 0, s = this.stock(id); for (let i = 0; i < n; i++) c += this.buyPrice(id, s--); return c; }
-  valueToSell(id, n) { let c = 0, s = this.stock(id); for (let i = 0; i < n; i++) c += this.sellPrice(id, s++); return c; }
+  costToBuy(id, n, bonus = 0) { let c = 0, s = this.stock(id); for (let i = 0; i < n; i++) c += this.buyPrice(id, s--, bonus); return c; }
+  valueToSell(id, n, bonus = 0) { let c = 0, s = this.stock(id); for (let i = 0; i < n; i++) c += this.sellPrice(id, s++, bonus); return c; }
 
   // un día: produce lo suyo (hasta 1,5 × lo normal) y consume lo que necesita
   tickDay() {

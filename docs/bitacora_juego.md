@@ -135,7 +135,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - **Tocando una ciudad** (o su etiqueta) se abre su ficha; la ficha se cierra con su ✕ o tocando el mapa de fondo, y vuelves al mapa.
 - Es una pantalla **bloqueada**: tocar fuera no la cierra; solo se sale con la **✕**.
 
-### 4.4 La ciudad: puerto, edificios, mercado, misiones y almacén 🛠️
+### 4.4 La ciudad: puerto, edificios, mercado, misiones y almacén ✅
 
 ![Pestaña Puerto de la ventana de la ciudad](img/ciudad_puerto.png)
 ![Pestaña Mercado de Tiro](img/ciudad_mercado.png)
@@ -155,13 +155,22 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
   - **Materias primas** (granja de trigo, rebaño de ovejas, aserradero, minas de hierro y plata, granja de ganado, curtiduría, salinas, huerto, alfarería): 3 unidades al día. Cuestan 20 × precio base + 150 (p. ej. mina de plata 950) y su mantenimiento es la mitad del precio base + 2 al día.
   - **Talleres** (almazara, lagar, taller de tintes, herrería, saladero): 2 unidades al día, gastando de tu almacén una unidad de cada materia de su receta por unidad (la herrería, hierro + madera). Si falta alguna, fabrican menos o nada y la ficha del edificio lo avisa («ayer: faltó hierro»). Cuestan 15 × precio base + 200 y su mantenimiento es un tercio del precio base + 3 al día.
   - Como mucho **3 edificios iguales** por ciudad. Cada edificio muestra lo que produjo el día anterior. Si el almacén está lleno, lo que no cabe se pierde.
-- **Misiones** 📋 (fase 3): encargos de la ciudad que dan monedas e **influencia**.
+- **Misiones** ✅: encargos de cada ciudad que dan monedas e **influencia**.
+
+![Misiones en Tiro](img/ciudad_misiones.png)
+
+  - Cada ciudad ofrece **3 encargos** que se renuevan cada día (un encargo sin aceptar dura 3 días). Puedes tener **3 misiones** a la vez.
+  - **Llevar**: la ciudad necesita algo (p. ej. «Llevar 15 de trigo a Tiro»); lo compras donde se produce y se lo entregas antes del plazo.
+  - **Transportar**: la ciudad te da una carga de lo que produce para llevarla a otra ciudad que no la necesita (p. ej. «Transportar 15 de telas de Tiro a Berito»). Hace falta sitio en la bodega.
+  - Se entregan en la pestaña Misiones de la ciudad de destino, con la mercancía en la bodega. Pagan monedas e influencia (en un transporte, también +2 en la ciudad de destino).
+  - Si vence el plazo, la misión falla: pierdes 5 de influencia en la ciudad que te la encargó y, en los transportes, devuelves la carga y pagas lo que falte a su precio base.
+- **Influencia** ✅ (0-100 en cada ciudad): Desconocido (0), Conocido (20), Respetado (50) e Ilustre (80). Sube cumpliendo misiones y vendiendo a la ciudad lo que necesita (+1 por cada 10 unidades). **Mejora tus precios** en esa ciudad: con 100 compras un 10 % más barato y vendes un 10 % más caro. Se ve arriba en la ventana de la ciudad.
 - **Almacén** ✅: quinta pestaña que aparece al comprar el almacén de esa ciudad. Muestra lo guardado y lo que producen tus edificios cada día, y permite **cargar en el barco** y **dejar en el almacén** (+1, +5, Todo).
 
 ![Edificios en Sidón](img/ciudad_edificios.png)
 ![Almacén de Sidón](img/ciudad_almacen.png)
 - **Días**: un día de juego dura un minuto. Cada día se pagan los sueldos y el mantenimiento de almacenes y edificios, tus edificios producen, cada ciudad **produce** lo suyo (hasta 1,5 veces sus existencias normales) y **consume** lo que necesita.
-- **Partida guardada**: todo (monedas, carga, marineros, armas, día, mercados, almacenes y edificios) se guarda en el móvil en cuanto cambia.
+- **Partida guardada**: todo (monedas, carga, marineros, armas, día, mercados, almacenes, edificios, influencia y misiones) se guarda en el móvil en cuanto cambia.
 
 ## 5. Navegación ✅
 
@@ -257,7 +266,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 
 - Barcos de otras facciones (trirreme griega, barco egipcio, pirata).
 - Ampliar el mapa: Biblos y Dor, después Chipre, Egipto y Grecia, con las ciudades de cada civilización.
-- Ventana de la ciudad, fase 3: misiones e influencia.
+- Misiones de escolta y contra piratas cuando haya combate; que la influencia permita construir más o desbloquee encargos mejores.
 - Que las ciudades dejen de fabricar un producto si les faltan sus materias primas.
 - Elección de rol (mercante, pirata o soldado) y su jugabilidad: comercio, abordajes, escoltas y combate.
 - Elección del motor definitivo y publicación en Google Play y App Store (de momento hay APK de pruebas para Android).
@@ -282,3 +291,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-08 | Nombre y mercancías de cada ciudad junto a su muelle (se leen bien al atracar). Muelle sólido. Mapa de la región con leyenda de flechas y mercancías y el título dentro del mapa |
 | 2026-12-08 | Código reorganizado en carpetas (proyecto real). Ventana de la ciudad al atracar: pestañas Puerto (bodega, marineros y armamento) y Mercado (comprar lo que produce, vender lo que necesita, precios que cambian); Ciudad y Misiones, próximamente. Monedas, días y partida guardada. Máximo 20 marineros |
 | 2026-12-08 | Ventana de la ciudad, fase 2: almacén propio en cada ciudad y edificios que producen para ti (materias primas y talleres que gastan materias de tu almacén); pestaña Almacén para cargar y descargar el barco |
+| 2026-12-08 | Ventana de la ciudad, fase 3: misiones (llevar lo que la ciudad necesita o transportar su carga a otra ciudad) e influencia en cada ciudad, que mejora los precios |

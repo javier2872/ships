@@ -57,10 +57,11 @@ src/                        código del juego (módulos ES: import / export)
     land/                   land.js (costa, geometría, dibujo, minimapa) + terrain.js (relieve, texturas, montañas,
                             bajíos), cities.js (edificios, muelles, amarraderos), labels.js (etiquetas), collision.js
   ship/                     physics.js (timón, velocidad, vela, remos, atraque), model3d.js (barco 3D en tiempo real)
-  game/                     state.js (partida: monedas, días, bodega, marineros, armas; guardado), market.js (precios)
+  game/                     state.js (partida: monedas, días, bodega, marineros, armas; guardado), market.js (precios),
+                            missions.js (encargos e influencia)
   ui/                       hud.js (botones, aviso de puerto, Atracar/Zarpar), city_card.js (ficha de ciudad),
                             minimap.js, compass.js (brújula), region_map.js (mapa de la región), icons.js,
-                            city_window/ (ventana de la ciudad: Puerto, Ciudad, Mercado, Almacén)
+                            city_window/ (ventana de la ciudad: Puerto, Ciudad, Mercado, Misiones, Almacén)
 tools/
   build/build.mjs           monta el juego con esbuild en un solo HTML (demo/ y www/)
   map/build_map.py          generador del mapa (datos del juego + docs/mapa_fenicia.svg)
@@ -83,7 +84,7 @@ mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar e
 - «Arriar/Izar vela» (abajo a la derecha) o Espacio.
 - «⚓ Atracar» / «⛵ Zarpar» (abajo en el centro, junto a un puerto).
 - Tocar el nombre de una ciudad: ficha con lo que produce y necesita (se cierra con su ✕ o tocando fuera).
-- Atracado: «Entrar en …» (o tocar el nombre de la ciudad) abre la ventana de la ciudad: Puerto (bodega, marineros, armamento), Ciudad (almacén y edificios propios), Mercado (comprar y vender) y Almacén (cargar y descargar el barco).
+- Atracado: «Entrar en …» (o tocar el nombre de la ciudad) abre la ventana de la ciudad: Puerto (bodega, marineros, armamento), Ciudad (almacén y edificios propios), Mercado (comprar y vender), Misiones (encargos e influencia) y Almacén (cargar y descargar el barco).
 
 ## Pruebas automáticas
 
