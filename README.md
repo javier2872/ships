@@ -22,6 +22,20 @@ Todas las características del juego están descritas en la **[bitácora del jue
 
 ![Las 16 direcciones del barco fenicio](docs/preview_16_direcciones.png)
 
+## Probar en el móvil (APK)
+
+Cada vez que se sube algo a `main`, GitHub compila automáticamente el APK de Android (tarda unos 5 minutos) y lo publica aquí:
+
+**👉 https://github.com/javier2872/ships/releases/latest**
+
+1. Abre ese enlace desde el móvil y descarga `ships.apk`.
+2. Ábrelo para instalarlo. La primera vez Android pedirá permitir instalar apps de **orígenes desconocidos** para el navegador: acéptalo.
+3. Para actualizar, repite los pasos: la nueva versión se instala encima de la anterior.
+
+También se puede compilar a mano: pestaña **Actions** → **Compilar APK** → **Run workflow**. Si la compilación falla, aparece en rojo en **Actions** con el detalle del error.
+
+Es un APK de pruebas (*debug*). Para publicar en Google Play habrá que firmarlo con una clave de publicación.
+
 ## Estructura
 
 ```
@@ -36,7 +50,10 @@ assets/ships/fenicio/   16 sprites SVG del barco fenicio (NN_AAAA = índice y á
 tools/ship3d.py         generador de los sprites SVG
 tools/demo_template.html, tools/build_demo.py   plantilla y montaje de la demo
 demo/demo_barco_fenicio.html  demo autocontenida (abrir en el navegador o en el móvil)
-docs/                   imágenes de vista previa
+docs/                   bitácora del juego e imágenes de vista previa
+package.json, capacitor.config.json   empaquetado como app Android (Capacitor)
+.github/workflows/android.yml        compilación automática del APK en GitHub
+mobile/debug.keystore   clave de firma de pruebas fija (permite actualizar el APK encima del anterior)
 ```
 
 ## Controles de la demo

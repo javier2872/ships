@@ -27,6 +27,7 @@
 - **Mar**: olas como partículas con crestas perpendiculares al viento local; tamaño, velocidad y borreguitos crecen con la fuerza. El agua se oscurece donde hay racha y se aclara en calma. Mundo de prueba de 9000×6000 u con islas generadas con semilla.
 - **Interfaz (móvil, horizontal)**: brújula arriba a la izquierda con la silueta de tu barco apuntando a su rumbo, la flecha del viento (tamaño y color = fuerza) y la velocidad en nudos; minimapa arriba a la derecha con Centrar y zoom debajo; botón grande de Arriar/Izar vela abajo a la derecha; joystick abajo a la izquierda.
 - **Cámara**: el mundo se dibuja con escala vertical `sin(48°)` para encajar con la perspectiva del barco. La cámara sigue al barco mirando por delante; arrastrar la libera durante 4 s.
+- **APK Android**: la demo se empaqueta con Capacitor 9 (`package.json`, `capacitor.config.json`, appId `com.javier2872.ships`). No se versiona la carpeta `android/`: el workflow `.github/workflows/android.yml` la genera en cada push a `main` (Node 24, Java 21, SDK de Android de GitHub), fuerza orientación horizontal (`sensorLandscape`) y pantalla completa, compila `assembleDebug` y publica `ships.apk` en la release `ultima-version` (https://github.com/javier2872/ships/releases/latest). Se firma con `mobile/debug.keystore` (clave de pruebas fija, contraseña estándar `android`) para que cada APK se instale encima del anterior. No se puede compilar desde el entorno de Claude porque el SDK de Android y maven.google.com están bloqueados: siempre se compila en GitHub.
 - Motor pendiente de decidir: web (Phaser + Capacitor) o Godot. Para producción, convertir los SVG en spritesheets PNG (x1/x2/x3).
 
 ## Historial
@@ -35,6 +36,7 @@
 - **2026-12-08** – Viento más estable en el tiempo y ligado a zonas del mar (cambia al alejarse), el barco se deja llevar por el viento si no se usa el timón, brújula simplificada (flecha + nudos), minimapa arriba a la derecha y botón de vela abajo. Sin olas sobre las islas.
 - **2026-12-08** – Con la vela arriada el barco se queda quieto (deriva máx. 0,1 nudos solo con viento fuerte/temporal) y la brújula muestra la velocidad real. Nueva bitácora del juego en `docs/bitacora_juego.md`.
 - **2026-12-08** – Remos animados: con la vela arriada se vira a remo (una banda rema y la otra cía) y el barco no gira solo hacia el viento. La brújula vuelve a mostrar tu barco.
+- **2026-12-08** – Empaquetado como app Android con Capacitor y compilación automática del APK en GitHub Actions, publicado en Releases → "Última versión".
 
 ## Próximos pasos
 - Decidir si con viento en contra se puede avanzar a remo (`Ship.MIN_FACTOR`).

@@ -112,14 +112,21 @@ Al empezar se elige uno de tres caminos:
 | Centrar cámara | Botón «Centrar» | C |
 | Ir a una zona | Tocar el minimapa | Clic en el minimapa |
 
-## 10. Planificado 📋
+## 10. Probar en el móvil ✅
+
+- Cada versión subida a GitHub genera automáticamente un **APK de Android** en unos 5 minutos.
+- Descarga: **https://github.com/javier2872/ships/releases/latest** → `ships.apk`. La primera vez hay que permitir instalar apps de orígenes desconocidos.
+- Las nuevas versiones se instalan encima de la anterior.
+- La app se abre en horizontal y a pantalla completa.
+
+## 11. Planificado 📋
 
 - Barcos de otras facciones (trirreme griega, barco egipcio, pirata).
 - Mapa real del Mediterráneo con las ciudades comerciales de cada civilización.
 - Elección de rol (mercante, pirata o soldado) y su jugabilidad: comercio, abordajes, escoltas y combate.
-- Elección del motor (web con Phaser + Capacitor, o Godot) y publicación en las tiendas de Android e iOS.
+- Elección del motor definitivo y publicación en Google Play y App Store (de momento hay APK de pruebas para Android).
 
-## 11. Historial de versiones
+## 12. Historial de versiones
 
 | Fecha | Cambios |
 |---|---|
@@ -128,3 +135,4 @@ Al empezar se elige uno de tres caminos:
 | 2026-12-08 | Viento estable en el tiempo y ligado a zonas, barco a la deriva sin timón, brújula simplificada, nueva distribución de la interfaz |
 | 2026-12-08 | Con la vela arriada el barco se queda quieto (solo deriva hasta 0,1 nudos con temporal); la brújula muestra la velocidad real |
 | 2026-12-08 | Remos animados: con la vela arriada se vira a remo (una banda rema y la otra cía); la brújula muestra tu barco |
+| 2026-12-08 | App Android: APK generado automáticamente en GitHub en cada versión |

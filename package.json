@@ -1,0 +1,16 @@
+{
+  "name": "ships",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Juego de móvil de navegación y comercio en el Mediterráneo antiguo",
+  "scripts": {
+    "build:web": "python3 tools/build_demo.py && mkdir -p www && cp demo/demo_barco_fenicio.html www/index.html"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}
