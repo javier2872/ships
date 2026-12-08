@@ -1,7 +1,7 @@
 name: Compilar APK
 
 # En cada subida a main (o a mano desde Actions -> Run workflow):
-#   1. «pruebas»: monta la demo y pasa las pruebas automáticas (tests/test_juego.py).
+#   1. «pruebas»: monta el juego (npm run build) y pasa las pruebas automáticas (tests/run_all.py).
 #   2. «apk»: solo si las pruebas pasan, compila el APK de Android y lo publica en
 #      Releases -> "Última versión": https://github.com/<usuario>/ships/releases/latest
 on:
@@ -22,20 +22,27 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+
+      - name: Instalar dependencias (esbuild)
+        run: npm ci
 
       - name: Instalar Playwright y Chromium
         run: |
           pip install playwright
           python -m playwright install --with-deps chromium
 
-      - name: Montar la demo (src/ -> demo/)
-        run: python3 tools/build_demo.py
+      - name: Montar el juego (src/ -> demo/demo_barco_fenicio.html)
+        run: npm run build
 
       - name: Pruebas automáticas del juego
-        run: python3 tests/test_juego.py
+        run: python3 tests/run_all.py
 
   apk:
     needs: pruebas                 # si alguna prueba falla, no se compila ni se publica el APK
@@ -58,8 +65,8 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
-      - name: Instalar Capacitor
-        run: npm install
+      - name: Instalar dependencias (Capacitor y esbuild)
+        run: npm ci
 
       - name: Montar la web del juego (src/ -> www/index.html)
         run: npm run build:web

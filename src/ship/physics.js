@@ -1,5 +1,7 @@
 // Física del barco: rumbo, velocidad según el viento (con inercia), deriva, vela y balanceo.
-class Ship {
+import { MathX } from '../core/math.js';
+
+export class Ship {
   static BASE = 55;        // velocidad con viento de través o en calma (unidades/s)
   static MIN_FACTOR = 0;   // con viento máximo en contra el barco se para (0 = parado, 0.25 = avanza a remo)
   static IDLE_TIME = 3;

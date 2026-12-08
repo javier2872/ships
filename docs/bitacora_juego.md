@@ -45,8 +45,8 @@ Al empezar se elige uno de tres caminos:
 - El interior tiene relieve: llanura costera con campos y olivos, colinas y, a unos pocos kilómetros de la costa, la **cordillera del Líbano** con montañas en perspectiva, bosques de cedros y **nieve en las cumbres** más altas. Al sur, junto a Aco, el **monte Carmelo**. El relieve es aproximado (generado siguiendo la geografía, sin datos de altura reales).
 - **Profundidad del mar**: junto a la costa hay una franja de agua clara y poco profunda, y alrededor de cada puerto una **bahía** amplia de poco fondo, como en los puertos reales; el agua se va oscureciendo hasta el azul del mar abierto.
 
-![Bahía de Aco y monte Carmelo](demo_bajios.png)
-![Montañas detrás de Sidón](demo_montanas.png)
+![Bahía de Aco y monte Carmelo](img/demo_bajios.png)
+![Montañas detrás de Sidón](img/demo_montanas.png)
 
 | Ciudad | Facción | Distancia a Tiro | Descripción |
 |---|---|---|---|
@@ -65,7 +65,7 @@ Al empezar se elige uno de tres caminos:
 
 ### 4.1 Atracar y zarpar ✅
 
-![Barco atracado en Sidón](demo_atracado.png)
+![Barco atracado en Sidón](img/demo_atracado.png)
 
 - Junto a un puerto aparece el botón grande **"⚓ Atracar"** (abajo en el centro).
 - Al pulsarlo, el barco **atraca solo**: arría la vela y los remeros lo llevan a remo hasta el costado del muelle, girando poco a poco hasta quedar paralelo y con la proa hacia tierra. Tarda unos 7-12 segundos según el puerto.
@@ -76,7 +76,7 @@ Al empezar se elige uno de tres caminos:
 
 ### 4.2 Las ciudades y sus mercancías ✅
 
-![Mercancías del juego](mercancias.png)
+![Mercancías del juego](img/mercancias.png)
 
 Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su especialidad. Esto es lo que se sabe por las fuentes antiguas (la Biblia, Homero, textos asirios) y la arqueología; de las ciudades pequeñas hay menos datos.
 
@@ -121,11 +121,11 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - Las 15 mercancías tienen iconos dibujados en estilo antiguo (no emojis), para que se vean igual en todos los móviles.
 - Más adelante, con el mercado: si a una ciudad le falta una materia prima, dejará de fabricar ese producto y lo que le falta subirá de precio.
 
-![Ficha de Sidón con sus cadenas de producción](demo_ficha_ciudad.png)
+![Ficha de Sidón con sus cadenas de producción](img/demo_ficha_ciudad.png)
 
 ### 4.3 Mapa de la región ✅
 
-![Mapa de la región](mapa_region.png)
+![Mapa de la región](img/mapa_region.png)
 
 - Se abre con el botón **«Mapa»** o **tocando el minimapa**.
 - El título **«Costa de Fenicia · c. 800-600 a.C.»** va dentro del mapa, sobre el mar (arriba de la pantalla lo taparía la barra del móvil).
@@ -222,7 +222,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - Descarga: **https://github.com/javier2872/ships/releases/latest** → `ships.apk`. La primera vez hay que permitir instalar apps de orígenes desconocidos.
 - Las nuevas versiones se instalan encima de la anterior.
 - La app se abre en horizontal y a pantalla completa.
-- Antes de compilar, GitHub pasa las **pruebas automáticas** del juego (`tests/test_juego.py`: datos, física, puertos, cámara e interfaz en 5 tamaños de pantalla). Si alguna falla, **no se publica** el APK.
+- Antes de compilar, GitHub pasa las **pruebas automáticas** del juego (`tests/`: datos, física, puertos, cámara e interfaz en 5 tamaños de pantalla). Si alguna falla, **no se publica** el APK.
 
 ## 12. Planificado 📋
 

@@ -26,9 +26,9 @@ Todas las características del juego están descritas en la **[bitácora del jue
 - **Brújula** arriba a la izquierda (tu barco, flecha del viento y nudos), minimapa arriba a la derecha con la costa, las ciudades y el viento, cámara siempre fija en el barco y zoom con dos dedos.
 - **Mapa de la región** («Mapa» o tocando el minimapa): toda la costa con las ciudades y lo que produce y necesita cada una.
 
-![Puerto de Tiro](docs/demo_tiro.png)
+![Puerto de Tiro](docs/img/demo_tiro.png)
 
-![Las 16 direcciones del barco fenicio](docs/preview_16_direcciones.png)
+![Las 16 direcciones del barco fenicio](docs/img/preview_16_direcciones.png)
 
 ## Probar en el móvil (APK)
 
@@ -47,29 +47,30 @@ Es un APK de pruebas (*debug*). Para publicar en Google Play habrá que firmarlo
 ## Estructura
 
 ```
-src/noise.js            ruido suave con semilla (viento, relieve, ciudades)
-src/map_fenicia.js      datos del mapa (generado por tools/build_map.py)
-src/land.js             tierra, relieve, colisión con la costa, ciudades, puertos y nombres
-src/wind.js             campo de viento: dirección/fuerza general + rachas por zonas
-src/ship3d.js           barco 3D dibujado en tiempo real (rumbo continuo, escora, vela dinámica)
-src/ship.js             física del barco: timón, velocidad según viento, inercia, deriva, balanceo
-src/sea.js              mar: zonas de racha, olas, borreguitos, líneas de viento, estela
-src/compass.js          brújula del viento
-src/goods.js            catálogo de mercancías e iconos dibujados
-src/regionmap.js        mapa de la región
-src/ui.js               interfaz: botones, aviso de puerto, ficha de ciudad, minimapa
-src/main.js             crea el mundo y la interfaz; cámara, controles y bucle
-tests/test_juego.py     pruebas automáticas (Playwright)
-assets/ships/fenicio/   16 sprites SVG del barco fenicio (NN_AAAA = índice y ángulo x10; 0° = derecha, 90° = arriba)
-tools/ship3d.py         generador de los sprites SVG
-tools/build_map.py      generador del mapa (datos del juego + docs/mapa_fenicia.svg)
+src/                        código del juego (módulos ES: import / export)
+  index.html, styles.css    página y estilos
+  main.js                   arranque y bucle principal
+  core/                     noise.js (ruido con semilla), math.js (MathX), camera.js (cámara fija en el barco, zoom),
+                            input.js (joystick, teclado, pellizco, toques)
+  data/                     goods.js (mercancías, recetas e iconos), maps/fenicia.js (generado por tools/map/build_map.py)
+  world/                    wind.js (viento), sea.js (mar, olas, estela)
+    land/                   land.js (costa, geometría, dibujo, minimapa) + terrain.js (relieve, texturas, montañas,
+                            bajíos), cities.js (edificios, muelles, amarraderos), labels.js (etiquetas), collision.js
+  ship/                     physics.js (timón, velocidad, vela, remos, atraque), model3d.js (barco 3D en tiempo real)
+  ui/                       hud.js (botones, aviso de puerto, Atracar/Zarpar), city_card.js (ficha de ciudad),
+                            minimap.js, compass.js (brújula), region_map.js (mapa de la región)
+tools/
+  build/build.mjs           monta el juego con esbuild en un solo HTML (demo/ y www/)
+  map/build_map.py          generador del mapa (datos del juego + docs/mapa_fenicia.svg)
+  ship/ship3d.py            generador de los sprites SVG del barco
+tests/                      pruebas automáticas (Playwright): run_all.py, helpers.py y test_<sección>.py
 data/costa_fenicia_ne10m.json  costa real (Natural Earth 10m, dominio público)
-tools/demo_template.html, tools/build_demo.py   plantilla y montaje de la demo
-demo/demo_barco_fenicio.html  demo autocontenida (abrir en el navegador o en el móvil)
-docs/                   bitácora del juego e imágenes de vista previa
-package.json, capacitor.config.json   empaquetado como app Android (Capacitor)
-.github/workflows/android.yml        compilación automática del APK en GitHub
-mobile/debug.keystore   clave de firma de pruebas fija (permite actualizar el APK encima del anterior)
+assets/ships/fenicio/       16 sprites SVG del barco fenicio (NN_AAAA = índice y ángulo x10; 0° = derecha, 90° = arriba)
+demo/demo_barco_fenicio.html   demo autocontenida (generada; abrir en el navegador o en el móvil)
+docs/                       bitácora del juego, mapa_fenicia.svg e img/ (capturas)
+package.json, capacitor.config.json   dependencias (esbuild, Capacitor) y empaquetado Android
+.github/workflows/android.yml        pruebas y compilación automática del APK en GitHub
+mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar el APK encima del anterior)
 ```
 
 ## Controles de la demo
@@ -84,9 +85,10 @@ mobile/debug.keystore   clave de firma de pruebas fija (permite actualizar el AP
 ## Pruebas automáticas
 
 ```bash
+npm install                            # esbuild (y Capacitor)
 pip install playwright && python -m playwright install --with-deps chromium
-python3 tools/build_demo.py
-python3 tests/test_juego.py            # o solo una parte: datos | fisica | puertos | camara | ui
+npm run build                          # src/ -> demo/demo_barco_fenicio.html
+python3 tests/run_all.py               # o solo una parte: datos | fisica | puertos | camara | ui
 ```
 
 Comprueban los datos de las mercancías, la física del barco y el viento, el atraque en todos los puertos, la cámara y la interfaz en 5 tamaños de pantalla. En GitHub se ejecutan antes de compilar: si alguna falla, no se publica el APK.
@@ -94,9 +96,9 @@ Comprueban los datos de las mercancías, la física del barco y el viento, el at
 ## Regenerar
 
 ```bash
-python3 tools/ship3d.py     # sprites SVG
-python3 tools/build_map.py  # mapa
-python3 tools/build_demo.py # demo a partir de src/
+npm run ships   # sprites SVG (tools/ship/ship3d.py)
+npm run map     # mapa (tools/map/build_map.py)
+npm run build   # demo a partir de src/ (tools/build/build.mjs)
 ```
 
-Parámetros principales en `tools/ship3d.py`: `ELEV` (inclinación de cámara), `LIGHT`, colores, número de remos y número de direcciones.
+Parámetros principales en `tools/ship/ship3d.py`: `ELEV` (inclinación de cámara), `LIGHT`, colores, número de remos y número de direcciones.

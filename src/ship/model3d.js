@@ -2,7 +2,7 @@
 // oblicua que tools/ship3d.py (48°). Permite rumbo continuo, escora, cabeceo y una vela
 // que gira y se hincha según el viento.
 // Coordenadas del barco: x = eslora (proa +x), y = manga (babor +y), z = altura (agua z = 0).
-const ShipModel = (() => {
+export const ShipModel = (() => {
   const ELEV = 48 * Math.PI / 180, SE = Math.sin(ELEV), CE = Math.cos(ELEV);
   const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

@@ -1,6 +1,7 @@
 // Brújula (arriba a la izquierda): silueta de tu barco apuntando hacia su rumbo y flecha que indica
 // hacia dónde sopla el viento donde está el barco (su tamaño y color, la fuerza). Debajo, los nudos.
-class Compass {
+
+export class Compass {
   constructor(canvas) { this.cv = canvas; this.ctx = canvas.getContext('2d'); }
 
   draw(ship) {

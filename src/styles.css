@@ -1,0 +1,41 @@
+/* Estilos de la interfaz del juego (móvil, horizontal). */
+html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Georgia,serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:absolute;inset:0;display:block}
+#compass{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));pointer-events:none}
+#btns{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + var(--mmh,150px) + 12px);display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#sail{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));font-size:17px !important;padding:16px 20px !important;min-height:60px !important}
+#btns button,#sail{font:bold 15px Georgia,serif;color:#f6ecd4;background:rgba(20,30,40,.6);border:2px solid rgba(246,236,212,.45);border-radius:12px;padding:10px 14px;min-width:52px;min-height:46px}
+#btns button:active,#sail:active{background:rgba(246,236,212,.35)}
+#zoom{display:flex;gap:8px}
+#stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;
+       background:radial-gradient(circle,rgba(246,236,212,.12),rgba(246,236,212,.25));border:2px solid rgba(246,236,212,.5);touch-action:none}
+#knob{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:rgba(246,236,212,.75);box-shadow:0 2px 6px rgba(0,0,0,.35);pointer-events:none}
+#minimap{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));border:2px solid rgba(246,236,212,.6);border-radius:8px;touch-action:none}
+#dock{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;pointer-events:none;transition:all .4s;
+      font:bold 19px Georgia,serif;color:#f6ecd4;background:rgba(123,45,142,.92);border:2px solid #f1e4c8;border-radius:16px;padding:16px 26px;min-height:62px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+#dock.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#dock:active{background:rgba(160,80,180,.95)}
+#toast{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-20px);opacity:0;transition:all .5s;
+       background:rgba(123,45,142,.88);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:14px;padding:8px 18px;text-align:center;max-width:46%;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{display:block;font-size:17px}
+#regionMap{position:absolute;inset:0;display:none;z-index:20}
+#regionMap.on{display:block}
+#regionMap canvas{position:absolute;inset:0;width:100%;height:100%}
+#regionMap .close{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:48px;height:48px;border-radius:50%;
+                  font:bold 22px Georgia;color:#f6ecd4;background:rgba(62,36,16,.85);border:2px solid #f1e4c8}
+#cityCard .x{position:sticky;float:right;top:0;margin:-4px -8px 0 8px;width:40px;height:40px;border-radius:50%;font:bold 18px Georgia;color:#f6ecd4;background:rgba(123,45,142,.9);border:2px solid #f1e4c8;z-index:1}
+#cityCard{z-index:30;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:all .25s;
+          background:rgba(30,22,14,.92);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:16px;padding:12px 18px;max-width:min(80%,520px);max-height:92vh;overflow-y:auto;box-sizing:border-box}
+#cityCard.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+#cityCard b{display:block;font-size:20px;margin-bottom:8px;text-align:center}
+#cityCard .r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0;padding:6px 10px;border-radius:10px}
+#cityCard .p{background:rgba(52,110,58,.55)} #cityCard .n{background:rgba(160,100,32,.55)}
+#cityCard i{font-style:normal;font-weight:bold;font-size:13px;min-width:86px}
+#cityCard .g{display:inline-flex;align-items:center;gap:5px;font-size:14px}
+#cityCard img{width:26px;height:26px}
+#cityCard small{display:inline-flex;align-items:center;gap:3px;font-size:12px;opacity:.85;margin-left:4px}
+#cityCard small img{width:18px;height:18px}
+#cityCard .p{flex-direction:column;align-items:flex-start}
+#help{position:absolute;left:50%;bottom:10px;max-width:50%;transform:translateX(-50%);color:rgba(246,236,212,.85);font-size:12px;text-shadow:0 1px 2px #000;text-align:center;pointer-events:none}
+@media (max-width:640px),(max-height:500px){#help{display:none}}

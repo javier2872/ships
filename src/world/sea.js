@@ -1,6 +1,10 @@
 // El mar: color con zonas de racha, olas y borreguitos que siguen al viento local,
 // líneas de viento y estela del barco. La tierra y las ciudades están en land.js.
-class Sea {
+import { MathX } from '../core/math.js';
+import { Ship } from '../ship/physics.js';
+import { ShipModel } from '../ship/model3d.js';
+
+export class Sea {
   constructor(world, wind, land) {
     this.world = world; this.wind = wind; this.land = land;
     this.waves = []; this.streaks = []; this.trail = [];

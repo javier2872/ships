@@ -1,0 +1,35 @@
+"""
+Utilidades comunes de las pruebas automáticas: abrir la demo en Chromium sin pantalla,
+apuntar resultados (check) y fragmentos de JavaScript para controlar el juego.
+Las pruebas controlan el juego a través de window.__demo (lo crea src/main.js).
+"""
+import os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+URL = 'file://' + os.path.join(ROOT, 'demo', 'demo_barco_fenicio.html')
+VIEWS = [(844, 390, 'móvil'), (740, 360, 'móvil pequeño'), (640, 320, 'móvil muy pequeño'),
+         (1280, 720, 'tablet'), (1920, 1080, 'ordenador')]
+
+passed, failed = [], []
+
+
+def check(name, cond, info=None):
+    (passed if cond else failed).append(name)
+    print(('  ✔ ' if cond else '  ✘ ') + name + ('' if cond or info is None else f'  →  {info}'), flush=True)
+
+
+def open_page(browser, w=844, h=390):
+    pg = browser.new_page(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
+    pg.errors = []
+    pg.on('pageerror', lambda e: pg.errors.append(str(e)))
+    pg.on('console', lambda m: pg.errors.append(m.text) if m.type == 'error' else None)
+    pg.goto(URL)
+    pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000)
+    pg.wait_for_timeout(800)
+    return pg
+
+
+# JS de apoyo: viento fijo (dirección, fuerza) y esperas
+FIX_WIND = """(dir, s) => { const d = window.__demo; d.wind.update = () => {};
+  d.wind.sample = () => ({ dir, s, vx: Math.cos(dir) * s, vy: -Math.sin(dir) * s }); }"""
+SLEEP = "ms => new Promise(r => setTimeout(r, ms))"

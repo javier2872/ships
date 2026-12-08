@@ -1,5 +1,5 @@
 // Ruido suave (value noise) con semilla: base del viento y de las formas de las islas.
-const Noise = (() => {
+export const Noise = (() => {
   function hash(x, y, s) {
     let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1442695041);
     h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -23,10 +23,3 @@ const Noise = (() => {
   }
   return { n2, fbm, n1, rng };
 })();
-
-const MathX = {
-  clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
-  wrap: a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; },   // (-π, π]
-  smoothstep: (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); },
-  approach: (v, target, dt, tau) => v + (target - v) * (1 - Math.exp(-dt / tau)),
-};

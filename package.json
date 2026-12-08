@@ -4,13 +4,18 @@
   "private": true,
   "description": "Juego de móvil de navegación y comercio en el Mediterráneo antiguo",
   "scripts": {
-    "build:web": "python3 tools/build_demo.py && mkdir -p www && cp demo/demo_barco_fenicio.html www/index.html"
+    "build": "node tools/build/build.mjs",
+    "build:web": "node tools/build/build.mjs --www",
+    "test": "python3 tests/run_all.py",
+    "map": "python3 tools/map/build_map.py",
+    "ships": "python3 tools/ship/ship3d.py"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",
     "@capacitor/core": "^9.1.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.1.1"
+    "@capacitor/cli": "^9.1.1",
+    "esbuild": "^0.25.12"
   }
 }

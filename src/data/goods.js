@@ -2,7 +2,7 @@
 // Iconos dibujados con canvas en un estilo sencillo y antiguo
 // (se ven igual en todos los móviles). Cada icono se pinta una vez en un lienzo de 24×24
 // unidades a 3× y luego se copia donde haga falta.
-const Goods = (() => {
+export const Goods = (() => {
   const LIST = {
     telas:       'Telas',
     plata:       'Plata',

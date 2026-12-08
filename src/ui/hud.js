@@ -1,0 +1,94 @@
+// Interfaz del juego (todo lo que va encima del mar): brújula, minimapa, botones (vela, mapa,
+// zoom), aviso de puerto con el botón Atracar / Zarpar, ficha de ciudad y mapa de la región.
+// main.js la crea y la llama en cada fotograma con ui.update().
+import { Compass } from './compass.js';
+import { CityCard } from './city_card.js';
+import { Minimap } from './minimap.js';
+import { RegionMap } from './region_map.js';
+
+export class UI {
+  constructor({ ship, land, wind, cam, world, zoomBy }) {
+    Object.assign(this, { ship, land, wind, cam, world, zoomBy });
+    const $ = id => document.getElementById(id);
+    this.el = { toast: $('toast'), dock: $('dock'), sail: $('sail') };
+    this.compass = new Compass($('compass'));
+    this.card = new CityCard($('cityCard'));
+    this.regionMap = new RegionMap($('regionMap'), land, () => ship, c => this.openCard(c));
+    this.regionMap.isBlocked = () => this.cardOpen;          // con la ficha abierta, tocar el mapa la cierra
+    this.regionMap.onBlockedTap = () => this.closeCard();
+    this.regionMap.onClose = () => this.closeCard();
+    this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
+    this.initButtons($);
+    this.portKey = '';
+  }
+
+  // ---------------------------------------------------------------- ficha de ciudad
+  get cardOpen() { return this.card.isOpen; }
+  openCard(c) { this.card.open(c); }
+  closeCard() { this.card.close(); }
+  // toque corto en el mar: sobre el nombre de una ciudad abre su ficha; en otro sitio la cierra
+  tapAt(x, y) {
+    const c = this.land.labelAt(x, y);
+    if (c) this.openCard(c); else this.closeCard();
+  }
+
+  // ---------------------------------------------------------------- botones
+  initButtons($) {
+    this.el.sail.onclick = () => this.toggleSail();
+    $('mapBtn').onclick = () => this.openMap();
+    $('zin').onclick = () => this.zoomBy(1.25);
+    $('zout').onclick = () => this.zoomBy(1 / 1.25);
+    this.el.dock.onclick = () => {
+      const s = this.ship;
+      if (s.mode === 'sail') { const c = this.land.portNear(s.x, s.y); if (c) s.dock(c); }
+      else if (s.mode === 'docked') s.undock();
+    };
+  }
+  openMap() { this.closeCard(); this.regionMap.open(); }
+  toggleSail() {
+    if (this.ship.mode !== 'sail') return;
+    this.ship.sailUp = !this.ship.sailUp;
+    this.syncSailBtn();
+  }
+  syncSailBtn() {
+    this.el.sail.textContent = this.ship.sailUp ? '⛵ Arriar vela' : '⛵ Izar vela';
+    this.el.sail.style.opacity = this.ship.mode === 'sail' ? 1 : 0.4;
+  }
+
+  // ---------------------------------------------------------------- aviso de puerto + Atracar / Zarpar
+  updatePort() {
+    const s = this.ship, near = this.land.portNear(s.x, s.y);
+    const c = s.mode === 'sail' ? near : s.port;
+    let msg = '', btn = '';
+    if (s.mode === 'sail' && c) { msg = '⚓ Puerto de ' + c.name; btn = c.berths && c.berths.length ? '⚓ Atracar' : ''; }
+    else if (s.mode === 'docking') msg = '⚓ Atracando en ' + c.name + '…';
+    else if (s.mode === 'docked') { msg = '⚓ Atracado en ' + c.name; btn = '⛵ Zarpar'; }
+    else if (s.mode === 'undocking') msg = '⛵ Zarpando de ' + c.name + '…';
+    const key = msg + '|' + btn;
+    if (key === this.portKey) return;                       // solo se toca el DOM cuando cambia
+    this.portKey = key;
+    this.el.toast.querySelector('b').textContent = msg;
+    this.el.toast.classList.toggle('on', !!msg);
+    this.el.dock.textContent = btn;
+    this.el.dock.classList.toggle('on', !!btn);
+    this.syncSailBtn();
+  }
+
+  // zona libre de la pantalla para la etiqueta del puerto: sin brújula, minimapa ni botones de la
+  // derecha, por debajo del aviso de arriba y por encima de los botones de abajo
+  safeRect(VW, VH) {
+    if (this._safe && this._safe.VW === VW && this._safe.VH === VH) return this._safe;
+    const R = id => document.getElementById(id).getBoundingClientRect();
+    const right = Math.min(R('minimap').left, R('btns').left);
+    this._safe = { VW, VH, x0: R('compass').right + 8, x1: right - 8, y0: 64, y1: VH - 92 };
+    return this._safe;
+  }
+
+  // ---------------------------------------------------------------- cada fotograma
+  update(dt, VW, VH) {
+    this.updatePort();
+    this.compass.draw(this.ship);
+    this.minimap.draw(dt, VW, VH);
+    this.regionMap.draw();
+  }
+}

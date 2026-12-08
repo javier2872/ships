@@ -3,7 +3,9 @@
 // A la derecha, una leyenda explica las flechas (▲ produce, ▼ necesita) y cada mercancía; el título
 // va dentro del mapa, sobre el mar (la franja de arriba de la pantalla la tapa la barra del móvil).
 // Es una pantalla bloqueada: solo se sale con la ✕.
-class RegionMap {
+import { Goods } from '../data/goods.js';
+
+export class RegionMap {
   constructor(el, land, getShip, onCity) {
     this.el = el; this.land = land; this.getShip = getShip; this.onCity = onCity;
     this.cv = el.querySelector('canvas'); this.ctx = this.cv.getContext('2d');

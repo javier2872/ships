@@ -336,7 +336,7 @@ def svg_for(heading):
 
 if __name__ == "__main__":
     import os
-    ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     OUT = os.path.join(ROOT, "assets", "ships", "fenicio")
     os.makedirs(OUT, exist_ok=True)
     for k in range(16):

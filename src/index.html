@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Página del juego. tools/build/build.mjs mete aquí los estilos y el código empaquetado
+     y genera demo/demo_barco_fenicio.html (un solo fichero que se abre sin servidor). -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Ships – costa de Fenicia</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="compass" width="150" height="160"></canvas>
+<button id="sail">⛵ Arriar vela</button>
+<div id="btns">
+  <button id="mapBtn">Mapa</button>
+  <div id="zoom"><button id="zout">−</button><button id="zin">+</button></div>
+</div>
+<div id="stick"><div id="knob"></div></div>
+<canvas id="minimap"></canvas>
+<div id="toast"><b></b></div>
+<button id="dock"></button>
+<div id="regionMap"><canvas></canvas><button class="close" aria-label="Cerrar">✕</button></div>
+<div id="cityCard"></div>
+<div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Pellizca o rueda: zoom · Espacio: vela · Toca el nombre de una ciudad: sus mercancías · Mapa o minimapa: todas las ciudades</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 """
 Genera el mapa de la costa de Fenicia (c. 800-600 a.C.) para el juego:
-  - src/map_fenicia.js   datos en coordenadas de mundo (tierra, isla de Tiro, ciudades)
+  - src/data/maps/fenicia.js   datos en coordenadas de mundo (tierra, isla de Tiro, ciudades)
   - docs/mapa_fenicia.svg mapa general con las ciudades
 
 Costa: Natural Earth 10m (data/costa_fenicia_ne10m.json). Se corrige Tiro, que en esa época
@@ -9,7 +9,7 @@ Escala: 1 unidad de mundo = 10 m. Norte arriba.
 """
 import json, math, os
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LON0, LON1, LAT0, LAT1 = 34.55, 35.75, 32.80, 34.00     # límites del mapa
 M_PER_U = 10.0
 KX = math.cos(math.radians((LAT0 + LAT1) / 2)) * 111320 / M_PER_U
@@ -76,9 +76,9 @@ CITIES = [
 FACTIONS = {"fenicios": {"nombre": "Fenicios", "color": "#7b2d8e"}}
 
 # mercancías: lo que cada ciudad PRODUCE (barato) y lo que NECESITA (caro), según su historia
-# y las cadenas de producción (src/goods.js, Goods.RECIPES): lo que necesita son las materias
+# y las cadenas de producción (src/data/goods.js, Goods.RECIPES): lo que necesita son las materias
 # primas que le faltan para sus productos, más la comida
-# (ver docs/bitacora_juego.md, "Las ciudades y sus mercancías"). Catálogo e iconos en src/goods.js
+# (ver docs/bitacora_juego.md, "Las ciudades y sus mercancías"). Catálogo e iconos en src/data/goods.js
 GOODS = {
     "tiro":    {"produce": ["telas", "pescado"],                                         "needs": ["lana", "sal", "trigo", "plata", "frutas"]},
     "sarepta": {"produce": ["ceramica", "aceite", "telas", "frutas"],                    "needs": ["lana", "trigo", "carne", "cuero"]},
@@ -111,10 +111,10 @@ LABELS = [{"text": "Montes del Líbano", "x": to_world(35.66, 33.72)[0], "y": to
 data = {"name": "Costa de Fenicia", "cityScale": 4, "reliefs": RELIEFS, "labels": LABELS, "era": "c. 800-600 a.C.", "w": W, "h": H, "metersPerUnit": M_PER_U,
         "land": land, "islands": [island], "cities": cities, "factions": FACTIONS,
         "start": {"x": to_world(35.150, 33.3080)[0], "y": to_world(35.150, 33.3080)[1], "heading": math.pi}}
-js = ("// Generado por tools/build_map.py – no editar a mano.\n"
+js = ("// Generado por tools/map/build_map.py – no editar a mano.\n"
       "// Costa: Natural Earth 10m (dominio público). Escala 1 u = 10 m, norte arriba.\n"
-      "const MAP = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
-open(os.path.join(ROOT, "src", "map_fenicia.js"), "w", encoding="utf-8").write(js)
+      "export const MAP = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
+open(os.path.join(ROOT, "src", "data", "maps", "fenicia.js"), "w", encoding="utf-8").write(js)
 
 # ---------------------------------------------------------------- mapa SVG
 S = 0.06                       # px por unidad

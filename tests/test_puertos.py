@@ -1,0 +1,46 @@
+"""Puertos: atracar y zarpar en los 6 puertos sin tocar tierra, y muelles sólidos."""
+from helpers import check, open_page, FIX_WIND, SLEEP
+
+
+def test_puertos(b):
+    print('\n[puertos] atracar y zarpar en todos los puertos')
+    pg = open_page(b)
+    pg.evaluate(f"() => ({FIX_WIND})(0.5, 0.5)")
+    for cid in ['tiro', 'sidon', 'aco', 'berito', 'sarepta', 'aczib']:
+        r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP};
+          const c = d.land.cities.find(c => c.id === '{cid}');
+          d.ship.mode = 'sail'; d.ship.berth = null; d.ship.sailUp = true; d.ship.v = 30; d.ship.h = 0;
+          for (const [ox, oy] of [[-250, 150], [-250, -150], [0, -300], [-350, 0], [0, 300]])
+            if (!d.land.inside(c.port[0] + ox, c.port[1] + oy) && d.land.seaDist(c.port[0] + ox, c.port[1] + oy) > 60) {{ d.ship.x = c.port[0] + ox; d.ship.y = c.port[1] + oy; break; }}
+          await sleep(400);
+          const btn = document.getElementById('dock'), boton = btn.classList.contains('on') ? btn.textContent : '';
+          btn.click();
+          let t = 0, tierra = 0; while (d.ship.mode !== 'docked' && t < 30000) {{ await sleep(100); t += 100; if (d.land.inside(d.ship.x, d.ship.y)) tierra++; }}
+          const atracado = d.ship.mode, err = Math.hypot(d.ship.x - d.ship.berth.x, d.ship.y - d.ship.berth.y);
+          await sleep(1200);
+          const aviso = document.querySelector('#toast b').textContent, boton2 = btn.textContent, remos = d.ship.stow;
+          btn.click(); t = 0; let t2 = 0; while (d.ship.mode !== 'sail' && t2 < 20000) {{ await sleep(100); t2 += 100; if (d.land.inside(d.ship.x, d.ship.y)) tierra++; }}
+          return {{ boton, atracado, segAtraque: 0, err, aviso, boton2, remos, final: d.ship.mode, tierra, tAtraque: t / 1000 || null, tZarpe: t2 / 1000 }}; }}""")
+        name = cid.capitalize()
+        check(f'{name}: aparece «⚓ Atracar», atraca junto al muelle y zarpa sin tocar tierra',
+              r['boton'] == '⚓ Atracar' and r['atracado'] == 'docked' and r['err'] < 3 and r['aviso'].startswith('⚓ Atracado en')
+              and r['boton2'] == '⛵ Zarpar' and r['remos'] > 0.8 and r['final'] == 'sail' and r['tierra'] == 0, r)
+    # el muelle es sólido: lanzado contra él a toda vela, el barco no lo atraviesa
+    for cid in ['tiro', 'sidon', 'aco', 'berito', 'sarepta', 'aczib']:
+        r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP};
+          const c = d.land.cities.find(c => c.id === '{cid}'), B = c.berths[0], p = c.pier;
+          const h = Math.atan2(B.ny, -B.nx);                        // proa hacia el muelle
+          d.wind.sample = () => ({{ dir: h, s: 1, vx: Math.cos(h), vy: -Math.sin(h) }});
+          const ux = p.x1 - p.x0, uy = p.y1 - p.y0, L = Math.hypot(ux, uy);
+          const side = () => ((d.ship.x - p.x0) * uy - (d.ship.y - p.y0) * ux) / L;   // distancia con signo a la línea del muelle
+          d.ship.mode = 'sail'; d.ship.berth = null; d.ship.sailUp = true; d.ship.reef = 1;
+          d.ship.x = B.x + B.nx * 160; d.ship.y = B.y + B.ny * 160; d.ship.h = h; d.ship.v = 90;
+          const along = () => ((d.ship.x - p.x0) * ux + (d.ship.y - p.y0) * uy) / L;
+          const s0 = Math.sign(side()); let cruza = false, minD = 1e9;
+          for (let t = 0; t < 5000; t += 50) {{ d.ship.h = h; await sleep(50); const a = along();
+            if (a > 0 && a < L) {{ if (Math.sign(side()) !== s0) cruza = true; minD = Math.min(minD, Math.abs(side())); }} }}
+          return {{ cruza, minD: Math.round(minD), v: Math.round(d.ship.v) }}; }}""")
+        check(f'{cid.capitalize()}: el muelle es sólido (el barco no lo atraviesa)', not r['cruza'] and r['minD'] > 8, r)
+    pg.evaluate(f"() => ({FIX_WIND})(0.5, 0.5)")
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()

@@ -2,7 +2,10 @@
 // cambia poco a poco cuando el barco se aleja; con el tiempo solo cambia muy despacio (minutos).
 // Encima hay rachas pequeñas y tranquilas que se desplazan con el viento.
 // Ángulos en radianes: 0 = este (derecha), π/2 = norte (arriba). La dirección es HACIA dónde sopla.
-class Wind {
+import { Noise } from '../core/noise.js';
+import { MathX } from '../core/math.js';
+
+export class Wind {
   constructor(seed = (Math.random() * 1e6) | 0) {
     this.seed = seed;
     this.t = Math.random() * 1000;

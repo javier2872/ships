@@ -1,0 +1,50 @@
+// Minimapa (arriba a la derecha): viento de todo el mar, costa, ciudades, barco y lo que se ve
+// en pantalla. Se adapta a la altura de la pantalla (máx. 150 px, 32 % del alto) para que los
+// botones de debajo no pisen «Arriar vela». Tocarlo abre el mapa de la región (onTap).
+import { ShipModel } from '../ship/model3d.js';
+
+export class Minimap {
+  constructor(el, { world, wind, land, cam, ship, onTap }) {
+    Object.assign(this, { el, world, wind, land, cam, ship });
+    const W = world;
+    this.MH = Math.round(Math.min(150, innerHeight * 0.32)); this.MW = Math.round(this.MH * W.w / W.h);
+    this.FW = 30; this.FH = Math.round(30 * W.h / W.w);
+    this.field = document.createElement('canvas'); this.field.width = this.FW; this.field.height = this.FH;
+    el.width = this.MW * 2; el.height = this.MH * 2; el.style.width = this.MW + 'px'; el.style.height = this.MH + 'px';
+    this.landMini = document.createElement('canvas'); this.landMini.width = this.MW * 2; this.landMini.height = this.MH * 2;
+    { const g = this.landMini.getContext('2d'); g.scale(2, 2); land.drawMini(g, this.MW, this.MH); }
+    document.documentElement.style.setProperty('--mmh', this.MH + 'px');   // los botones se colocan debajo
+    this.ctx = el.getContext('2d');
+    this.timer = 0;
+    el.addEventListener('pointerdown', e => { e.stopPropagation(); onTap(); });
+  }
+
+  draw(dt, VW, VH) {
+    const { MW, MH, FW, FH, world: W, wind, land, cam, ship, ctx } = this;
+    this.timer -= dt;
+    if (this.timer <= 0) {                                   // el campo de viento se recalcula cada 0,4 s
+      this.timer = 0.4;
+      const fctx = this.field.getContext('2d'), img = fctx.createImageData(FW, FH), d = img.data;
+      for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) {
+        const s = wind.sample((i + 0.5) / FW * W.w, (j + 0.5) / FH * W.h).s, o = (j * FW + i) * 4;
+        d[o] = 60 - 45 * s; d[o + 1] = 150 - 95 * s; d[o + 2] = 190 - 90 * s; d[o + 3] = 255;
+      }
+      fctx.putImageData(img, 0, 0);
+    }
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(this.field, 0, 0, MW, MH);
+    const kx = MW / W.w, ky = MH / W.h;
+    ctx.drawImage(this.landMini, 0, 0, MW, MH);
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1;            // flechas de viento
+    for (let j = 1; j < 6; j++) for (let i = 1; i < 4; i++) {
+      const x = i / 4 * W.w * 0.75, y = j / 6 * W.h, w = wind.sample(x, y), l = 4 + 9 * w.s;
+      if (land.onLand(x, y)) continue;
+      const ux = Math.cos(w.dir), uy = -Math.sin(w.dir), X = x * kx, Y = y * ky;
+      ctx.beginPath(); ctx.moveTo(X - ux * l, Y - uy * l); ctx.lineTo(X + ux * l, Y + uy * l);
+      ctx.lineTo(X + ux * l - ux * 3 - uy * 2, Y + uy * l - uy * 3 + ux * 2); ctx.stroke();
+    }
+    const SE = ShipModel.SE, vw = VW / cam.z, vh = VH / (cam.z * SE);      // lo que se ve
+    ctx.strokeStyle = '#fff'; ctx.strokeRect((cam.x - vw / 2) * kx, (cam.y - vh / 2) * ky, vw * kx, vh * ky);
+    ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(ship.x * kx, ship.y * ky, 3, 0, Math.PI * 2); ctx.fill();
+  }
+}
