@@ -90,7 +90,12 @@ for cid, name, fac, c, p, size, desc in CITIES:
         item["port"] = pw
     cities.append(item)
 
-data = {"name": "Costa de Fenicia", "cityScale": 4, "era": "c. 800-600 a.C.", "w": W, "h": H, "metersPerUnit": M_PER_U,
+# relieves conocidos (para el relieve procedural) y rótulos del mapa
+RELIEFS = [{"name": "Monte Carmelo", "x": to_world(35.03, 32.80)[0], "y": to_world(35.03, 32.80)[1], "r": 900, "h": 0.95}]
+LABELS = [{"text": "Montes del Líbano", "x": to_world(35.66, 33.72)[0], "y": to_world(35.66, 33.72)[1]},
+          {"text": "Monte Carmelo", "x": to_world(35.09, 32.835)[0], "y": to_world(35.09, 32.835)[1]}]
+
+data = {"name": "Costa de Fenicia", "cityScale": 4, "reliefs": RELIEFS, "labels": LABELS, "era": "c. 800-600 a.C.", "w": W, "h": H, "metersPerUnit": M_PER_U,
         "land": land, "islands": [island], "cities": cities, "factions": FACTIONS,
         "start": {"x": to_world(35.150, 33.3080)[0], "y": to_world(35.150, 33.3080)[1], "heading": math.pi}}
 js = ("// Generado por tools/build_map.py – no editar a mano.\n"

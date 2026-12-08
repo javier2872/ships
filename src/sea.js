@@ -68,6 +68,9 @@ class Sea {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.gust, 0, 0, gw, gh, 0, 0, gw * CELL, gh * CELL);
 
+    // bajíos: agua clara junto a la costa y en los puertos (debajo de las olas)
+    if (this.land) this.land.drawShallows(ctx, cam, VW, VH);
+
     // líneas de viento
     ctx.lineCap = 'round';
     for (const p of this.streaks) {

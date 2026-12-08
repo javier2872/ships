@@ -155,7 +155,7 @@ class Ship {
     let row = 0;
     if (this.mode === 'docking' || this.mode === 'undocking') {
       const P = this.path, left = P.total - this.ps;
-      const target = clamp(left * 0.35, 4, this.mode === 'docking' ? 60 : 32);   // frena al llegar
+      const target = clamp(left * 0.43, 5.2, this.mode === 'docking' ? 61 : 34);   // frena al llegar
       this.v = approach(Math.abs(this.v), target, dt, 0.8);
       this.ps = Math.min(P.total, this.ps + this.v * dt);
       const q = Ship.pathAt(P, this.ps);

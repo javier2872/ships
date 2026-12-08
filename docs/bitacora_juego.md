@@ -42,7 +42,11 @@ Al empezar se elige uno de tres caminos:
 - **Tiro es una isla**, como en esa época (quedó unida a tierra después de que Alejandro Magno construyera un dique en el 332 a.C.), rodeada de murallas. Enfrente, en tierra firme, está **Ushu**.
 - Las ciudades se ven **más grandes de lo real** (unas 4 veces) para que tengan buen tamaño junto al barco; la costa sí es real.
 - **No se puede navegar por tierra**: el barco se detiene al tocar la costa.
-- El interior tiene relieve: llanura costera, campos y olivares, colinas y las montañas del Líbano con bosques de cedros.
+- El interior tiene relieve: llanura costera con campos y olivos, colinas y, a unos pocos kilómetros de la costa, la **cordillera del Líbano** con montañas en perspectiva, bosques de cedros y **nieve en las cumbres** más altas. Al sur, junto a Aco, el **monte Carmelo**. El relieve es aproximado (generado siguiendo la geografía, sin datos de altura reales).
+- **Profundidad del mar**: junto a la costa hay una franja de agua clara y poco profunda, y alrededor de cada puerto una **bahía** amplia de poco fondo, como en los puertos reales; el agua se va oscureciendo hasta el azul del mar abierto.
+
+![Bahía de Aco y monte Carmelo](demo_bajios.png)
+![Montañas detrás de Sidón](demo_montanas.png)
 
 | Ciudad | Facción | Distancia a Tiro | Descripción |
 |---|---|---|---|
@@ -62,9 +66,9 @@ Al empezar se elige uno de tres caminos:
 ![Barco atracado en Sidón](demo_atracado.png)
 
 - Junto a un puerto aparece el botón grande **"⚓ Atracar"** (abajo en el centro).
-- Al pulsarlo, el barco **atraca solo**: arría la vela y los remeros lo llevan a remo hasta el costado del muelle, girando poco a poco hasta quedar paralelo y con la proa hacia tierra. Tarda unos 10-15 segundos.
+- Al pulsarlo, el barco **atraca solo**: arría la vela y los remeros lo llevan a remo hasta el costado del muelle, girando poco a poco hasta quedar paralelo y con la proa hacia tierra. Tarda unos 7-12 segundos según el puerto.
 - Atracado: se tienden **dos amarras** al muelle, los remeros **recogen los remos** sobre la borda y la verga se gira a lo largo del barco. El aviso dice **"⚓ Atracado en …"**.
-- El botón cambia a **"⛵ Zarpar"**: el barco suelta amarras y sale **ciando** (remando hacia atrás) hasta agua libre; después vuelves a tener el control, con la vela arriada para izarla cuando quieras.
+- El botón cambia a **"⛵ Zarpar"**: el barco suelta amarras y sale **ciando** (remando hacia atrás) hasta agua libre, en unos 7,5 segundos; después vuelves a tener el control, con la vela arriada para izarla cuando quieras.
 - Durante las maniobras el joystick no mueve el barco y la cámara lo sigue.
 - Cada puerto tiene dos amarraderos, uno a cada lado del muelle; se usa el más cercano.
 
@@ -118,7 +122,7 @@ Al empezar se elige uno de tres caminos:
 - **Olas** cuyas crestas van perpendiculares al viento local y se mueven en la dirección del viento. Con más viento, más grandes, más rápidas y con **borreguitos** (espuma blanca).
 - **Color del agua**: más oscura donde sopla fuerte y más clara en calma, así se ven las zonas de viento.
 - **Líneas de viento** sobre el agua cuando sopla con fuerza.
-- Junto a la costa, **bajíos** de agua turquesa, la **rompiente** y la **playa**.
+- Junto a la costa, **bajíos** de agua turquesa (más amplios en los puertos), la **rompiente** y la **playa**.
 
 ## 8. Interfaz (móvil, horizontal) ✅
 
@@ -178,3 +182,4 @@ Al empezar se elige uno de tres caminos:
 | 2026-12-08 | Mapa real de la costa de Fenicia: Tiro como isla y las ciudades de Sarepta, Aczib, Sidón, Aco y Berito, con puertos, aviso de puerto y minimapa |
 | 2026-12-08 | Aviso de puerto solo con el nombre; abrigo de la costa: junto a tierra el viento es más flojo y con viento en contra se avanza despacio |
 | 2026-12-08 | Atracar y zarpar: botón en los puertos, maniobra automática a remo, amarras y remos recogidos |
+| 2026-12-08 | Atraque y salida 1,5 s más rápidos; bajíos junto a la costa y bahías en los puertos; costa uniforme; montañas del Líbano con nieve y monte Carmelo |
