@@ -36,7 +36,8 @@ class Wind {
     // rachas pequeñas
     const fx = (x - this.ox) / this.GUST_SCALE, fy = (y - this.oy) / this.GUST_SCALE;
     const gust = Noise.fbm(fx, fy, this.seed + 11);                                 // ~0.15..0.85
-    const s = MathX.clamp(this.base * (0.12 + 1.05 * zoneS) * (0.8 + 0.5 * gust), 0, 1);
+    let s = MathX.clamp(this.base * (0.12 + 1.05 * zoneS) * (0.8 + 0.5 * gust), 0, 1);
+    if (this.shelter) s *= this.shelter(x, y);                  // cerca de la costa sopla más flojo
     const dev = (Noise.fbm(fx * 0.7 + 50, fy * 0.7, this.seed + 21) - 0.5) * 0.4; // ± ~10°
     const dir = this.dir + zoneDir + dev;
     return { dir, s, vx: Math.cos(dir) * s, vy: -Math.sin(dir) * s };

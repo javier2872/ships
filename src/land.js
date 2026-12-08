@@ -2,6 +2,10 @@
 // bajíos, relieve hacia las montañas del Líbano, colisión, ciudades con edificios, puertos,
 // nombres y aviso al entrar en un puerto.
 class Land {
+  static SHELTER_MIN = 0.6;     // fuerza del viento junto a la costa
+  static SHELTER_NEAR = 300;    // hasta ~3 km de la costa: abrigo máximo
+  static SHELTER_FAR = 1200;    // a ~12 km el viento ya sopla con toda su fuerza
+
   constructor(map) {
     this.map = map;
     this.polys = [map.land, ...map.islands].map(p => {
@@ -15,6 +19,7 @@ class Land {
     for (let i = 0; i < L.length - 3; i++) this.coastSegs.push([L[i], L[i + 1]]);
     for (const isl of map.islands) for (let i = 0; i < isl.length; i++) this.coastSegs.push([isl[i], isl[(i + 1) % isl.length]]);
     this.buildMask();
+    this.buildSeaDist();
     this.buildTexture();
     this.cities = map.cities.map(c => Object.assign({}, c, this.makeCity(c)));
     this.ports = this.cities.filter(c => c.port);
@@ -44,6 +49,27 @@ class Land {
     if (i < 0 || j < 0 || i >= this.mw || j >= this.mh) return this.inside(x, y);
     return this.mask[j * this.mw + i] === 1;
   }
+  // distancia a la costa en el mar (rejilla de 100 u, interpolada): para el abrigo del viento
+  buildSeaDist() {
+    const C = this.DC = 100;
+    this.dw = Math.ceil(this.map.w / C) + 1; this.dh = Math.ceil(this.map.h / C) + 1;
+    this.sdist = new Float32Array(this.dw * this.dh);
+    for (let j = 0; j < this.dh; j++) for (let i = 0; i < this.dw; i++) {
+      const x = i * C, y = j * C;
+      this.sdist[j * this.dw + i] = this.inside(x, y) ? 0 : this.coastDist(x, y);
+    }
+  }
+  seaDist(x, y) {
+    const fx = MathX.clamp(x / this.DC, 0, this.dw - 1.001), fy = MathX.clamp(y / this.DC, 0, this.dh - 1.001);
+    const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, W = this.dw, d = this.sdist;
+    const a = d[j * W + i], b = d[j * W + i + 1], c = d[(j + 1) * W + i], e = d[(j + 1) * W + i + 1];
+    return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + e * u) * v;
+  }
+  // factor del viento por abrigo de la costa: 60 % pegado a tierra, 100 % a partir de ~12 km
+  shelter(x, y) {
+    return Land.SHELTER_MIN + (1 - Land.SHELTER_MIN) * MathX.smoothstep(Land.SHELTER_NEAR, Land.SHELTER_FAR, this.seaDist(x, y));
+  }
+
   coastDist(x, y) {
     let best = 1e9;
     for (const [[ax, ay], [bx, by]] of this.coastSegs) {

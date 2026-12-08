@@ -14,6 +14,7 @@
 
   const wind = new Wind();
   const land = new Land(MAP);
+  wind.shelter = (x, y) => land.shelter(x, y);                  // la costa frena el viento
   const ship = new Ship(MAP.start.x, MAP.start.y);               // sale del puerto de Tiro
   ship.h = ship.desired = MAP.start.heading;
   const sea = new Sea(WORLD, wind, land);
@@ -127,7 +128,6 @@
     portShown = c;
     if (c) {
       toast.querySelector('b').textContent = '⚓ Puerto de ' + c.name;
-      toast.querySelector('span').textContent = c.desc;
       toast.classList.add('on');
     } else toast.classList.remove('on');
   }

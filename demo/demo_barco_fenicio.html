@@ -21,7 +21,6 @@
          background:rgba(123,45,142,.88);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:14px;padding:8px 18px;text-align:center;max-width:46%;pointer-events:none}
   #toast.on{opacity:1;transform:translate(-50%,0)}
   #toast b{display:block;font-size:17px}
-  #toast span{font-size:12px;opacity:.9}
   #help{position:absolute;left:50%;bottom:10px;max-width:50%;transform:translateX(-50%);color:rgba(246,236,212,.85);font-size:12px;text-shadow:0 1px 2px #000;text-align:center;pointer-events:none}
   @media (max-width:640px),(max-height:500px){#help{display:none}}
 </style>
@@ -36,7 +35,7 @@
 </div>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="minimap"></canvas>
-<div id="toast"><b></b><span></span></div>
+<div id="toast"><b></b></div>
 <div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Arrastra el mar: mover la vista · Pellizca o rueda: zoom · Espacio: vela · C: centrar</div>
 <script>
 // ===== src/noise.js =====
@@ -113,7 +112,8 @@ class Wind {
     // rachas pequeñas
     const fx = (x - this.ox) / this.GUST_SCALE, fy = (y - this.oy) / this.GUST_SCALE;
     const gust = Noise.fbm(fx, fy, this.seed + 11);                                 // ~0.15..0.85
-    const s = MathX.clamp(this.base * (0.12 + 1.05 * zoneS) * (0.8 + 0.5 * gust), 0, 1);
+    let s = MathX.clamp(this.base * (0.12 + 1.05 * zoneS) * (0.8 + 0.5 * gust), 0, 1);
+    if (this.shelter) s *= this.shelter(x, y);                  // cerca de la costa sopla más flojo
     const dev = (Noise.fbm(fx * 0.7 + 50, fy * 0.7, this.seed + 21) - 0.5) * 0.4; // ± ~10°
     const dir = this.dir + zoneDir + dev;
     return { dir, s, vx: Math.cos(dir) * s, vy: -Math.sin(dir) * s };
@@ -500,6 +500,10 @@ class Ship {
 // bajíos, relieve hacia las montañas del Líbano, colisión, ciudades con edificios, puertos,
 // nombres y aviso al entrar en un puerto.
 class Land {
+  static SHELTER_MIN = 0.6;     // fuerza del viento junto a la costa
+  static SHELTER_NEAR = 300;    // hasta ~3 km de la costa: abrigo máximo
+  static SHELTER_FAR = 1200;    // a ~12 km el viento ya sopla con toda su fuerza
+
   constructor(map) {
     this.map = map;
     this.polys = [map.land, ...map.islands].map(p => {
@@ -513,6 +517,7 @@ class Land {
     for (let i = 0; i < L.length - 3; i++) this.coastSegs.push([L[i], L[i + 1]]);
     for (const isl of map.islands) for (let i = 0; i < isl.length; i++) this.coastSegs.push([isl[i], isl[(i + 1) % isl.length]]);
     this.buildMask();
+    this.buildSeaDist();
     this.buildTexture();
     this.cities = map.cities.map(c => Object.assign({}, c, this.makeCity(c)));
     this.ports = this.cities.filter(c => c.port);
@@ -542,6 +547,27 @@ class Land {
     if (i < 0 || j < 0 || i >= this.mw || j >= this.mh) return this.inside(x, y);
     return this.mask[j * this.mw + i] === 1;
   }
+  // distancia a la costa en el mar (rejilla de 100 u, interpolada): para el abrigo del viento
+  buildSeaDist() {
+    const C = this.DC = 100;
+    this.dw = Math.ceil(this.map.w / C) + 1; this.dh = Math.ceil(this.map.h / C) + 1;
+    this.sdist = new Float32Array(this.dw * this.dh);
+    for (let j = 0; j < this.dh; j++) for (let i = 0; i < this.dw; i++) {
+      const x = i * C, y = j * C;
+      this.sdist[j * this.dw + i] = this.inside(x, y) ? 0 : this.coastDist(x, y);
+    }
+  }
+  seaDist(x, y) {
+    const fx = MathX.clamp(x / this.DC, 0, this.dw - 1.001), fy = MathX.clamp(y / this.DC, 0, this.dh - 1.001);
+    const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, W = this.dw, d = this.sdist;
+    const a = d[j * W + i], b = d[j * W + i + 1], c = d[(j + 1) * W + i], e = d[(j + 1) * W + i + 1];
+    return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + e * u) * v;
+  }
+  // factor del viento por abrigo de la costa: 60 % pegado a tierra, 100 % a partir de ~12 km
+  shelter(x, y) {
+    return Land.SHELTER_MIN + (1 - Land.SHELTER_MIN) * MathX.smoothstep(Land.SHELTER_NEAR, Land.SHELTER_FAR, this.seaDist(x, y));
+  }
+
   coastDist(x, y) {
     let best = 1e9;
     for (const [[ax, ay], [bx, by]] of this.coastSegs) {
@@ -966,6 +992,7 @@ class Compass {
 
   const wind = new Wind();
   const land = new Land(MAP);
+  wind.shelter = (x, y) => land.shelter(x, y);                  // la costa frena el viento
   const ship = new Ship(MAP.start.x, MAP.start.y);               // sale del puerto de Tiro
   ship.h = ship.desired = MAP.start.heading;
   const sea = new Sea(WORLD, wind, land);
@@ -1079,7 +1106,6 @@ class Compass {
     portShown = c;
     if (c) {
       toast.querySelector('b').textContent = '⚓ Puerto de ' + c.name;
-      toast.querySelector('span').textContent = c.desc;
       toast.classList.add('on');
     } else toast.classList.remove('on');
   }

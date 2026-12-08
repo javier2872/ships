@@ -55,7 +55,7 @@ Al empezar se elige uno de tres caminos:
 | Berito | Fenicios | 75 km | Puerto del norte junto al cabo, entre Biblos y Sidón |
 
 - Cada ciudad tiene casas, un templo con estandarte púrpura y un **muelle**, con su nombre en una etiqueta del color de la facción y un **ancla** en el puerto.
-- Al acercarte a un puerto aparece el aviso **"⚓ Puerto de …"** con una breve descripción de la ciudad.
+- Al acercarte a un puerto aparece el aviso **"⚓ Puerto de …"**.
 
 ## 5. Navegación ✅
 
@@ -99,7 +99,8 @@ Al empezar se elige uno de tres caminos:
 - **Distinto en cada zona del mar**: el mar está dividido de forma natural en grandes zonas de viento con fuerza y dirección propias. **Al alejarse de la posición inicial el viento cambia poco a poco**; si te quedas en la misma zona, apenas cambia.
 - **Cambia muy despacio con el tiempo**: la dirección rola lentamente y la fuerza sube o baja en ciclos de varios minutos.
 - **Rachas**: encima del viento de la zona hay rachas pequeñas y suaves que se desplazan con el viento.
-- **Fuerzas**: de calma a temporal. Con temporal en contra el barco se para; con temporal a favor va al doble.
+- **Abrigo de la costa**: como en una costa real, la tierra frena el viento. Pegado a la costa sopla al **60 %** de su fuerza y la recupera poco a poco hasta unos **12 km** mar adentro. Por eso, con el viento máximo en contra, junto a la costa el barco **sigue avanzando despacio** (al 40 % de su velocidad) en lugar de pararse; cerca de la costa también hay olas más pequeñas.
+- **Fuerzas**: de calma a temporal. Mar adentro, con temporal en contra el barco se para y con temporal a favor va al doble.
 
 ## 7. El mar ✅
 
@@ -112,7 +113,7 @@ Al empezar se elige uno de tres caminos:
 
 | Zona de la pantalla | Elemento |
 |---|---|
-| Arriba centro | **Aviso de puerto** al acercarte a una ciudad |
+| Arriba centro | **Aviso de puerto** («⚓ Puerto de …») al acercarte a una ciudad |
 | Arriba izquierda | **Brújula**: silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
 | Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo, la cámara va allí |
 | Derecha, bajo el minimapa | **Centrar** la cámara en el barco y **zoom** (− / +) |
@@ -162,3 +163,4 @@ Al empezar se elige uno de tres caminos:
 | 2026-12-08 | Remos animados: con la vela arriada se vira a remo (una banda rema y la otra cía); la brújula muestra tu barco |
 | 2026-12-08 | App Android: APK generado automáticamente en GitHub en cada versión |
 | 2026-12-08 | Mapa real de la costa de Fenicia: Tiro como isla y las ciudades de Sarepta, Aczib, Sidón, Aco y Berito, con puertos, aviso de puerto y minimapa |
+| 2026-12-08 | Aviso de puerto solo con el nombre; abrigo de la costa: junto a tierra el viento es más flojo y con viento en contra se avanza despacio |
