@@ -4,6 +4,7 @@
 // va dentro del mapa, sobre el mar (arriba a la izquierda, sobre el mar).
 // Es una pantalla bloqueada: solo se sale con la ✕.
 import { Goods } from '../data/goods.js';
+import { MathX } from '../core/math.js';
 
 export class RegionMap {
   constructor(el, land, getShip, onCity) {
@@ -46,8 +47,8 @@ export class RegionMap {
     this.x0 = 0; this.x1 = Math.min(M.w, Math.max(...xs) + 1600);
     this.insets = RegionMap.safeInsets();
     this.legend = this.layoutLegend(this.ctx, VW, VH);
-    // el mapa ocupa todo el alto (con un margen arriba para la barra del móvil) y el ancho que deja la leyenda
-    // márgenes: los bordes de la pantalla más la zona de la cámara frontal (si la hay); abajo, sitio
+    // el mapa llena todo el espacio que deja la leyenda (alto y ancho), mostrando más mar o más
+    // costa según la forma de la pantalla. Márgenes: los bordes de la pantalla más la zona de la cámara frontal (si la hay); abajo, sitio
     // para el texto «Toca una ciudad…»
     const I = this.insets, top = 8 + I.top, bottom = 26 + I.bottom, left = 12 + I.left, right = this.legend.x - 12;
     // si sobra ancho, el mapa se amplía hacia el oeste (más mar abierto) para que el título y las
@@ -56,11 +57,11 @@ export class RegionMap {
     // al este, sitio para las etiquetas de la derecha (sobre tierra; el polígono de tierra llega a x ≈ 13900)
     this.x1 = Math.min(13900, Math.max(...xs) + Math.max(1600, 175 / sH));
     let s;
-    if ((this.x1 - this.x0) * sH <= availW) { s = sH; this.x0 = this.x1 - Math.min(availW / s, Math.max(this.x1, 1.25 * (this.y1 - this.y0))); }
+    if ((this.x1 - this.x0) * sH <= availW) { s = sH; this.x0 = this.x1 - availW / s; }          // sobra ancho: más mar al oeste
     else {
       // pantalla estrecha: el ancho manda, así que se aprovecha el alto que sobra mostrando más
       // costa al sur (y, si no hay más mapa, al norte): las etiquetas tienen más sitio
-      s = (availW - 20) / (this.x1 - this.x0);
+      s = availW / (this.x1 - this.x0);
       const want = (VH - top - bottom) / s, M = this.land.map;
       this.y1 = Math.min(M.h, this.y0 + want); this.y0 = Math.max(0, this.y1 - want);
     }
@@ -70,27 +71,37 @@ export class RegionMap {
   }
 
   // leyenda (panel a la derecha, con la ✕ en la cabecera): qué significan ▲ y ▼ y el nombre de cada
-  // mercancía con su icono. Si no cabe en una columna, la lista de mercancías se reparte en varias
+  // mercancía con su icono. Ocupa todo el alto de la pantalla y se adapta a ella: se elige la letra
+  // más grande (con sus iconos y filas) con la que cabe en el alto, repartiendo la lista en columnas
+  // si hace falta, sin pasar del 42 % del ancho
   layoutLegend(g, VW, VH) {
-    const small = VH < 480, fs = small ? 10.5 : 12, rowH = small ? 16 : 19, IS = small ? 13 : 15, pad = 8;
-    const font = `${fs}px Georgia`, bold = `bold ${fs}px Georgia`;
+    const pad = 8;
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
     const tw = (t, f) => { g.font = f; return g.measureText(t).width; };
     const arrows = [['▲', 'Produce', 'rgba(52,110,58,.95)'], ['▼', 'Necesita', 'rgba(160,100,32,.95)']];
     const goods = [['h', 'Materias primas'], ...Goods.ids.filter(Goods.isRaw).map(id => ['g', id]),
                    ['h', 'Elaborados'], ...Goods.ids.filter(id => !Goods.isRaw(id)).map(id => ['g', id])];
-    const headH = 52, arrowsH = arrows.length * rowH + 6;
     const I = this.insets || { top: 0, right: 0, bottom: 0, left: 0 }, y = 8 + I.top, h = VH - 16 - I.top - I.bottom;
-    const rows = Math.max(4, Math.floor((h - headH - arrowsH - 2 * pad) / rowH));
-    const cols = Math.ceil(goods.length / rows), perCol = Math.ceil(goods.length / cols);
-    // los elaborados llevan detrás «←» y los iconos de lo que se necesita para hacerlos
-    const recipeW = id => Goods.isRaw(id) ? 0 : 6 + tw('←', font) + 3 + Goods.inputs(id).length * (IS + 2);
-    const colW = Math.max(...goods.map(([k, v]) => k === 'h' ? tw(v, `bold ${fs - 0.5}px Georgia`) : IS + 6 + tw(Goods.name(v), font) + recipeW(v))) + 12;
-    const w = Math.ceil(Math.max(cols * colW, ...arrows.map(a => 22 + tw(a[1], font)), 90) + 2 * pad);
+    const maxW = VW * 0.42, headH = 52;
+    const fit = fs => {
+      const rowH = Math.round(fs * 1.55), IS = Math.round(fs * 1.25), font = `${fs}px Georgia`;
+      const arrowsH = arrows.length * rowH + 6;
+      const rows = Math.max(4, Math.floor((h - headH - arrowsH - 2 * pad) / rowH));
+      const cols = Math.ceil(goods.length / rows), perCol = Math.ceil(goods.length / cols);
+      // los elaborados llevan detrás «←» y los iconos de lo que se necesita para hacerlos
+      const recipeW = id => Goods.isRaw(id) ? 0 : 6 + tw('←', font) + 3 + Goods.inputs(id).length * (IS + 2);
+      const colW = Math.max(...goods.map(([k, v]) => k === 'h' ? tw(v, `bold ${fs - 0.5}px Georgia`) : IS + 6 + tw(Goods.name(v), font) + recipeW(v))) + 12;
+      const w = Math.ceil(Math.max(cols * colW, ...arrows.map(a => 22 + tw(a[1], font)), 90) + 2 * pad);
+      return { fs, rowH, IS, font, bold: `bold ${fs}px Georgia`, arrowsH, cols, perCol, colW, w,
+               ok: w <= maxW && cols <= 3 && headH + arrowsH + perCol * rowH + 2 * pad <= h };
+    };
+    let L = null;
+    for (let fs = 26; fs >= 9.5 && !(L && L.ok); fs -= 0.5) L = fit(fs);
     g.restore();
-    const x = VW - w - 10 - I.right;
-    const usedH = headH + arrowsH + perCol * rowH + 2 * pad;
-    return { x, y, w, h: Math.min(h, usedH), pad, fs, rowH, IS, font, bold, arrows, goods, perCol, colW, headH, arrowsH };
+    const x = VW - L.w - 10 - I.right;
+    // lo que sobre de alto se reparte entre las filas de mercancías (hasta 1,5 veces más separadas)
+    L.gRowH = Math.min(L.rowH * 1.5, Math.max(L.rowH, (h - headH - L.arrowsH - 2 * pad) / L.perCol));
+    return Object.assign(L, { x, y, h, pad, arrows, goods, headH });
   }
 
   drawLegend(g) {
@@ -110,7 +121,7 @@ export class RegionMap {
     ry += 6;
     g.strokeStyle = 'rgba(90,53,24,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + pad, ry - 3); g.lineTo(x + w - pad, ry - 3); g.stroke();
     L.goods.forEach(([k, v], i) => {
-      const cx = x + pad + Math.floor(i / L.perCol) * L.colW, cy = ry + (i % L.perCol) * rowH + rowH / 2;
+      const cx = x + pad + Math.floor(i / L.perCol) * L.colW, cy = ry + (i % L.perCol) * L.gRowH + L.gRowH / 2;
       if (k === 'h') { g.fillStyle = '#7a5530'; g.font = `bold ${fs - 0.5}px Georgia`; g.fillText(v, cx, cy + 1); return; }
       g.drawImage(Goods.icon(v), cx, cy - IS / 2, IS, IS);
       g.fillStyle = '#3e2410'; g.font = L.font; g.fillText(Goods.name(v), cx + IS + 6, cy + 1);
@@ -125,8 +136,9 @@ export class RegionMap {
 
   // título dentro del mapa, en la esquina de arriba a la izquierda (sobre el mar)
   drawTitle(g) {
-    const M = this.land.map, x = this.ox + 10, y = this.oy + 10;
-    g.save(); g.textAlign = 'left'; g.textBaseline = 'middle';
+    const M = this.land.map, x = this.ox + 10, y = this.oy + 10, k = MathX.clamp(this.mapH / 430, 0.75, 1.8);
+    g.save(); g.translate(x, y); g.scale(k, k); g.translate(-x, -y);       // a escala, como las etiquetas
+    g.textAlign = 'left'; g.textBaseline = 'middle';
     g.font = 'bold 15px Georgia'; const w1 = g.measureText(M.name).width;
     g.font = 'italic 11px Georgia'; const w = Math.max(w1, g.measureText(M.era).width) + 20, h = 40;
     g.fillStyle = 'rgba(246,236,212,.93)'; g.strokeStyle = '#5a3518'; g.lineWidth = 1.5;
@@ -134,7 +146,7 @@ export class RegionMap {
     g.fillStyle = '#3e2410'; g.font = 'bold 15px Georgia'; g.fillText(M.name, x + 10, y + 13);
     g.fillStyle = '#5a3d1e'; g.font = 'italic 11px Georgia'; g.fillText(M.era, x + 10, y + 30);
     g.restore();
-    this.titleRect = { x0: x, y0: y, x1: x + w, y1: y + h };
+    this.titleRect = { x0: x, y0: y, x1: x + w * k, y1: y + h * k };
   }
 
   toM(x, y) { return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s]; }
@@ -144,12 +156,13 @@ export class RegionMap {
     return null;
   }
 
-  // tamaño de la etiqueta de una ciudad (nombre arriba, filas ▲ y ▼ debajo)
-  labelSize(g, c, IS) {
+  // tamaño de la etiqueta de una ciudad (nombre arriba, filas ▲ y ▼ debajo), ya multiplicado por
+  // la escala k de las etiquetas
+  labelSize(g, c, IS, k) {
     g.font = 'bold 13px Georgia';
     const rowW = n => n ? 14 + n * (IS + 2) + 2 : 0;
     const w = Math.max(g.measureText(c.name).width + 16, rowW((c.produce || []).length), rowW((c.needs || []).length)) + 10;
-    return { w, h: 18 + 2 * (IS + 6) + 4 };
+    return { w: w * k, h: (18 + 2 * (IS + 6) + 4) * k, k };
   }
 
   draw() {
@@ -199,9 +212,11 @@ export class RegionMap {
     // (en el mar) y a la derecha (sobre tierra) para que quepan; si dos de un mismo lado están
     // muy cerca, la etiqueta se desplaza y una línea la une a su ciudad
     this.hits = [];
-    const IS = this.mapH < 300 ? 12 : this.mapH < 380 ? 14 : 16;   // iconos más pequeños en pantallas muy bajas
+    // las etiquetas (y el título) se escalan con el tamaño del mapa: pequeñas en un móvil pequeño y
+    // grandes en una tableta u ordenador
+    const IS = 16, K = MathX.clamp(this.mapH / 430, 0.75, 1.8);
     const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
-      const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS);
+      const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS, K);
       const side = i % 2 === 0 ? -1 : 1;
       const x = side < 0 ? Math.max(4, cx - 16 - sz.w) : Math.min(this.legend.x - 6 - sz.w, cx + 16);
       return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
@@ -247,8 +262,20 @@ export class RegionMap {
       g.fillStyle = fac.color; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
       g.beginPath(); g.arc(it.cx, it.cy, 3.5 + it.c.size * 1.3, 0, Math.PI * 2); g.fill(); g.stroke();
     }
-    for (const { c, cx, cy, w, h, x, y } of all) {
+    for (const { c, cx, cy, w, h, x, y, k } of all) {
       const fac = this.land.map.factions[c.faction] || { color: '#555' };
+      this.hits.push({ c, x0: x, y0: y, x1: x + w, y1: y + h, label: true });
+      this.hits.push({ c, x0: cx - 14, y0: cy - 14, x1: cx + 14, y1: cy + 14 });
+      g.save(); g.translate(x, y); g.scale(k, k);                        // la etiqueta se dibuja a escala k
+      this.drawCityLabel(g, c, fac, w / k, h / k, IS);
+      g.restore();
+    }
+  }
+
+  // etiqueta de una ciudad a tamaño base (quien la llama aplica la escala)
+  drawCityLabel(g, c, fac, w, h, IS) {
+    const x = 0, y = 0;
+    {
       g.fillStyle = 'rgba(40,28,16,.9)'; g.beginPath(); g.roundRect(x, y, w, h, 8); g.fill();
       g.strokeStyle = fac.color; g.lineWidth = 2; g.stroke();
       g.fillStyle = '#f6ecd4'; g.font = 'bold 13px Georgia'; g.textAlign = 'left';
@@ -262,8 +289,6 @@ export class RegionMap {
         ids.forEach((id, k) => g.drawImage(Goods.icon(id), x + 18 + k * (IS + 2), ry + 2, IS, IS));
         ry += IS + 6;
       }
-      this.hits.push({ c, x0: x, y0: y, x1: x + w, y1: y + h, label: true });
-      this.hits.push({ c, x0: cx - 14, y0: cy - 14, x1: cx + 14, y1: cy + 14 });
     }
   }
 }

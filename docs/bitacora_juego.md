@@ -58,7 +58,8 @@ Al empezar se elige uno de tres caminos:
 | Berito | Fenicios | 75 km | Puerto del norte junto al cabo, entre Biblos y Sidón |
 
 - Cada ciudad tiene casas, un templo con estandarte púrpura y un **muelle**, con su nombre en una etiqueta del color de la facción y un **ancla** en el puerto.
-- La etiqueta (nombre y mercancías) va **fija junto al muelle, donde toca la costa**: no se mueve con el barco ni con la cámara. El lado del muelle donde va se elige para que, con el barco atracado, se lea entera sin quedar debajo de la brújula, el minimapa, el aviso ni los botones.
+- En el mar, cada ciudad muestra **solo su nombre**, **fijo junto al muelle**: no se mueve con el barco ni con la cámara, y con el barco atracado se lee sin quedar debajo de ningún botón.
+- **Recursos del puerto**: al acercarte sale arriba el aviso «⚓ Puerto de Sarepta» y, justo debajo, lo que la ciudad **▲ produce** y **▼ necesita**. Se mantiene mientras atracas, mientras estás atracado y al zarpar; al alejarte desaparece. Tocarlo abre la ficha de la ciudad (o la ventana de la ciudad si estás atracado).
 - El **muelle es sólido**: el barco choca con él igual que con la costa y no lo puede atravesar.
 - Al acercarte a un puerto aparece el aviso **"⚓ Puerto de …"**.
 - **El juego es de ciudades con puerto**: todas las ciudades del mapa tienen puerto y muelle.
@@ -130,6 +131,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - Se abre con el botón **«Mapa»** o **tocando el minimapa**.
 - El título **«Costa de Fenicia · c. 800-600 a.C.»** va dentro del mapa, arriba a la izquierda, sobre el mar. El mapa empieza arriba del todo y en pantallas estrechas muestra más costa al sur para aprovechar el alto.
 - A la derecha hay una **leyenda**: qué significan las flechas (▲ Produce, ▼ Necesita) y el icono y nombre de las 15 mercancías; en los **elaborados** se ve además de qué se hacen (p. ej. «Herramientas ← hierro + madera», con iconos). En pantallas pequeñas la lista va en dos columnas.
+- El mapa y la leyenda **se adaptan a la pantalla**: la leyenda ocupa todo el alto con la letra más grande que cabe y el mapa llena el resto, mostrando más mar o más costa según la forma de la pantalla. En una tableta u ordenador las etiquetas de las ciudades se ven más grandes.
 - Debajo del mapa: «Toca una ciudad para ver su ficha». Ninguna etiqueta tapa el punto de otra ciudad.
 - Muestra toda la costa con las ciudades **dibujadas encima**: cada una con su punto y, al lado, su nombre y los iconos de ▲ produce y ▼ necesita. Las etiquetas se alternan a izquierda (mar) y derecha (tierra) para que no se pisen, unidas con una línea a su ciudad. La flecha amarilla es tu barco.
 - **Tocando una ciudad** (o su etiqueta) se abre su ficha; la ficha se cierra con su ✕ o tocando el mapa de fondo, y vuelves al mapa.
@@ -294,3 +296,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-08 | Ventana de la ciudad, fase 3: misiones (llevar lo que la ciudad necesita o transportar su carga a otra ciudad) e influencia en cada ciudad, que mejora los precios |
 | 2026-12-09 | Arreglo: la etiqueta de la ciudad ya no sigue al barco al atracar; queda fija junto al muelle |
 | 2026-12-09 | Pantalla completa en el móvil: se ocultan la hora, la cobertura, la batería y la barra de navegación (aparecen un momento deslizando desde un borde); el juego ocupa también la zona de la cámara frontal. El mapa de la región y la ventana de la ciudad aprovechan la parte de arriba |
+| 2026-12-09 | El nombre de la ciudad, solo y fijo junto al puerto; sus recursos, bajo el aviso del puerto mientras dura. El mapa de la región y la leyenda se adaptan a la pantalla |

@@ -11,8 +11,9 @@ def test_ui(b):
           const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
           return { btnsVela: hit(R('btns'), R('sail')), btnsMini: hit(R('btns'), R('minimap')), go: !!document.querySelector('.go') }; }""")
         check(f'[{tag}] los botones de la derecha no pisan la vela ni el minimapa', not r['btnsVela'] and not r['btnsMini'], r)
-        # atracado en cada amarradero: el nombre y los recursos del puerto se ven enteros, cerca del
-        # muelle y sin quedar debajo de la brújula, el minimapa, el aviso ni los botones
+        # atracado en cada amarradero: el nombre de la ciudad se ve entero junto al muelle (sin quedar
+        # debajo de la brújula, el minimapa, el aviso ni los botones) y, bajo el aviso del puerto, el
+        # panel con lo que produce y necesita
         P = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, mal = [];
           const R = id => document.getElementById(id).getBoundingClientRect();
           const hit = (p, q) => p.x0 < q.right && q.left < p.x1 && p.y0 < q.bottom && q.top < p.y1;
@@ -24,13 +25,19 @@ def test_ui(b):
             const r = {{ x0: L.x0 + 6, y0: L.y0 + 6, x1: L.x1 - 6, y1: L.y1 - 6 }};
             if (r.x0 < 0 || r.y0 < 0 || r.x1 > innerWidth || r.y1 > innerHeight) mal.push(c.id + ': fuera de la pantalla');
             for (const id of ['compass', 'minimap', 'btns', 'sail', 'dock', 'toast']) if (hit(r, R(id))) mal.push(c.id + ': pisa #' + id);
+            const res = document.querySelector('#toast .res');
+            const prod = [...res.querySelectorAll('.p img')].map(i => i.alt).join(), need = [...res.querySelectorAll('.n img')].map(i => i.alt).join();
+            if (!res.classList.contains('on') || prod !== c.produce.map(d.Goods.name).join() || need !== c.needs.map(d.Goods.name).join()) mal.push(c.id + ': sin recursos bajo el aviso');
+            const T = R('toast'), RR = res.getBoundingClientRect();
+            if (RR.top < T.top || RR.bottom > T.bottom || RR.left < 0 || RR.right > innerWidth || ['compass', 'minimap'].some(id => hit({{ x0: RR.left, y0: RR.top, x1: RR.right, y1: RR.bottom }}, R(id)))) mal.push(c.id + ': el panel de recursos no cabe');
+            if (L.y1 - L.y0 > 50) mal.push(c.id + ': la etiqueta del mar lleva más que el nombre');
             const [qx, qy] = [(c.pier.x1 - d.cam.x) * d.cam.z + innerWidth / 2, (c.pier.y1 - d.cam.y) * d.ShipModel.SE * d.cam.z + innerHeight / 2];
             const dist = Math.hypot(Math.max(r.x0 - qx, 0, qx - r.x1), Math.max(r.y0 - qy, 0, qy - r.y1));
             if (dist > 140) mal.push(c.id + ': lejos del muelle (' + Math.round(dist) + ' px)');
           }}
           Object.assign(d.ship, {{ mode: 'sail', port: null, berth: null }});
           return mal; }}""")
-        check(f'[{tag}] atracado, el nombre y los recursos del puerto se ven enteros junto al muelle', not P, P)
+        check(f'[{tag}] atracado: el nombre fijo junto al muelle y los recursos bajo el aviso del puerto, enteros y sin pisar nada', not P, P)
         # mapa de la región
         pg.click('#mapBtn'); pg.wait_for_timeout(400)
         check(f'[{tag}] «Mapa» abre el mapa de la región', pg.evaluate("() => window.__demo.regionMap.isOpen"))
@@ -50,11 +57,15 @@ def test_ui(b):
                    mercancias: G.goods.filter(g => g[0] === 'g').length, flechas: G.arrows.map(a => a[1]).join('/'),
                    tapaPunto: m.hits.filter(h => h.label).flatMap(h => m.hits.filter(d => !d.label && d.c !== h.c)
                      .filter(d => { const x = (d.x0 + d.x1) / 2, y = (d.y0 + d.y1) / 2; return x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1; })
-                     .map(d => h.c.id + '>' + d.c.id)) }; }""")
+                     .map(d => h.c.id + '>' + d.c.id)),
+                   llena: { mapaIzq: Math.round(m.ox - 12 - m.insets.left), mapaDer: Math.round(G.x - 12 - (m.ox + m.mapW)), mapaAbajo: Math.round(innerHeight - 26 - (m.oy + m.mapH)),
+                            leyendaAlto: Math.round(innerHeight - 16 - G.h) } }; }""")
         check(f'[{tag}] el mapa empieza arriba del todo (sin margen para la barra del móvil), el título va dentro del mapa y la leyenda, con las 15 mercancías, '
               f'al lado sin pisar el mapa', G['titulo'] and G['leyenda'] and G['aspa'] and G['mercancias'] == 15
               and G['flechas'] == 'Produce/Necesita', G)
         check(f'[{tag}] ninguna etiqueta tapa el punto de otra ciudad', not G['tapaPunto'], G['tapaPunto'])
+        check(f'[{tag}] el mapa llena el espacio que deja la leyenda y la leyenda ocupa todo el alto',
+              all(abs(v) <= 2 for v in G['llena'].values()), G['llena'])
         pg.mouse.click(8, H / 2); pg.wait_for_timeout(300)
         check(f'[{tag}] el mapa está bloqueado: tocar fuera no lo cierra', pg.evaluate("() => window.__demo.regionMap.isOpen"))
         ok, info = True, {}
@@ -98,6 +109,17 @@ def test_ui(b):
         cerrada = not pg.evaluate("() => document.getElementById('cityCard').classList.contains('on')")
         ok = abierta and cerrada
     check('en el mar, tocar el nombre de una ciudad abre su ficha y tocar el mar la cierra', ok)
+    # el panel de recursos sale con el aviso del puerto y se va al alejarse; tocarlo abre la ficha
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; const c = d.land.cities.find(c => c.id === 'sarepta');
+      const on = () => document.querySelector('#toast .res').classList.contains('on');
+      d.ship.mode = 'sail'; d.ship.x = c.port[0] - 200; d.ship.y = c.port[1]; d.ship.v = 0; d.ship.sailUp = false; await sleep(600);
+      const cerca = on(), aviso = document.querySelector('#toast b').textContent;
+      document.querySelector('#toast .res').click(); await sleep(200);
+      const ficha = document.getElementById('cityCard').dataset.city; d.ui.closeCard();
+      d.ship.x = c.port[0] - 3000; await sleep(600); const lejos = on();
+      return {{ cerca, aviso, ficha, lejos }}; }}""")
+    check('cerca de Sarepta sale «⚓ Puerto de Sarepta» con sus recursos debajo; tocarlos abre la ficha; al alejarse desaparecen',
+          r == {'cerca': True, 'aviso': '⚓ Puerto de Sarepta', 'ficha': 'sarepta', 'lejos': False}, r)
     # móvil con la cámara frontal a la izquierda (se simula un margen de seguridad de 40 px): el
     # mapa de la región se aparta de ese borde
     r = pg.evaluate("""() => { const p = document.getElementById('safeProbe'); p.style.paddingLeft = '40px'; p.style.paddingRight = '30px';

@@ -25,6 +25,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
        background:rgba(123,45,142,.88);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:14px;padding:8px 18px;text-align:center;max-width:46%;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast b{display:block;font-size:17px}
+#toast .res{display:none;margin-top:6px;pointer-events:auto;cursor:pointer}
+#toast .res.on{display:flex;flex-direction:column;gap:4px;align-items:center}
+#toast .res span{display:inline-flex;align-items:center;gap:3px;padding:2px 8px 2px 6px;border-radius:8px;border:1px solid rgba(241,228,200,.7)}
+#toast .res .p{background:rgba(52,110,58,.92)} #toast .res .n{background:rgba(160,100,32,.94)}
+#toast .res i{font-style:normal;font-size:11px;margin-right:2px}
+#toast .res img{width:20px;height:20px}
 #regionMap{position:absolute;inset:0;display:none;z-index:20}
 #regionMap.on{display:block}
 #regionMap canvas{position:absolute;inset:0;width:100%;height:100%}

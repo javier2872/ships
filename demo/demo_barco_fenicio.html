@@ -34,6 +34,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
        background:rgba(123,45,142,.88);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:14px;padding:8px 18px;text-align:center;max-width:46%;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast b{display:block;font-size:17px}
+#toast .res{display:none;margin-top:6px;pointer-events:auto;cursor:pointer}
+#toast .res.on{display:flex;flex-direction:column;gap:4px;align-items:center}
+#toast .res span{display:inline-flex;align-items:center;gap:3px;padding:2px 8px 2px 6px;border-radius:8px;border:1px solid rgba(241,228,200,.7)}
+#toast .res .p{background:rgba(52,110,58,.92)} #toast .res .n{background:rgba(160,100,32,.94)}
+#toast .res i{font-style:normal;font-size:11px;margin-right:2px}
+#toast .res img{width:20px;height:20px}
 #regionMap{position:absolute;inset:0;display:none;z-index:20}
 #regionMap.on{display:block}
 #regionMap canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -114,7 +120,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 </div>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="minimap"></canvas>
-<div id="toast"><b></b></div>
+<div id="toast"><b></b><div class="res"></div></div>
 <div id="portBar"><button id="enterCity"></button><button id="dock"></button></div>
 <div id="regionMap"><canvas></canvas><button class="close" aria-label="Cerrar">✕</button></div>
 <div id="cityCard"></div>
@@ -1848,9 +1854,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   };
 
   // src/world/land/labels.js
-  var GOODS_MIN_ZOOM = 0.45;
   var LabelMethods = {
-    // Etiquetas de las ciudades: nombre y, con zoom suficiente, filas ▲ produce / ▼ necesita.
+    // Etiquetas de las ciudades: solo el nombre.
     // El bloque queda FIJO en el mapa, pegado al extremo del muelle que toca la costa: no se mueve
     // con el barco ni con la cámara. El lado del muelle donde va se elige una vez por ciudad (y por
     // tamaño de pantalla y zoom): el que, con el barco atracado y la cámara centrada en él, cabe en
@@ -1858,7 +1863,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     drawLabels(ctx2, cam2, VW2, VH2, { hidePortOf = null, safe = null } = {}) {
       const z = cam2.z, SE2 = ShipModel.SE;
       const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE2 * z + VH2 / 2];
-      const showGoods = z >= GOODS_MIN_ZOOM;
       const IS = 18, GAP = 3;
       this.labelRects = [];
       ctx2.save();
@@ -1868,7 +1872,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         const fs2 = 12 + c.size * 2;
         ctx2.font = `bold ${fs2}px Georgia`;
         const tw = ctx2.measureText(c.name).width + 18, nameH = fs2 * 1.6;
-        const rows = showGoods ? [["▲", c.produce || [], "rgba(52,110,58,.9)"], ["▼", c.needs || [], "rgba(160,100,32,.92)"]].filter((r) => r[1].length) : [];
+        const rows = [];
         const rowW = (n) => 16 + n * (IS + GAP) + 3;
         const bw = Math.max(tw, ...rows.map((r) => rowW(r[1].length))), bh = nameH + rows.length * (IS + 7) + (rows.length ? 4 : 0);
         let cx, cy;
@@ -1937,7 +1941,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     // atracado en cada amarradero con la cámara centrada en él, y se queda la que mejor cabe en la
     // zona libre sin tapar el barco. Se guarda por ciudad mientras no cambien pantalla, zoom ni tamaño.
     labelSide(c, z, VW2, VH2, bw, bh, safe) {
-      const key = [VW2, VH2, z.toFixed(3), bw, bh, safe ? 1 : 0].join("|");
+      const key = [VW2, VH2, z.toFixed(3), bw, bh, safe ? [safe.x0, safe.y0, safe.x1, safe.y1].join(",") : 0].join("|");
       const cache2 = this._labelSide || (this._labelSide = {});
       if (cache2[c.id] && cache2[c.id].key === key) return cache2[c.id].off;
       const SE2 = ShipModel.SE, p = c.pier;
@@ -2023,8 +2027,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 
   // src/world/land/land.js
   var Land = class _Land {
-    static GOODS_MIN_ZOOM = 0.45;
-    // por debajo de este zoom solo se ve el nombre de la ciudad
     static SHELTER_MIN = 0.6;
     // fuerza del viento junto a la costa
     static SHELTER_NEAR = 300;
@@ -2453,9 +2455,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       let s;
       if ((this.x1 - this.x0) * sH <= availW) {
         s = sH;
-        this.x0 = this.x1 - Math.min(availW / s, Math.max(this.x1, 1.25 * (this.y1 - this.y0)));
+        this.x0 = this.x1 - availW / s;
       } else {
-        s = (availW - 20) / (this.x1 - this.x0);
+        s = availW / (this.x1 - this.x0);
         const want = (VH2 - top - bottom) / s, M2 = this.land.map;
         this.y1 = Math.min(M2.h, this.y0 + want);
         this.y0 = Math.max(0, this.y1 - want);
@@ -2467,10 +2469,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.oy = top;
     }
     // leyenda (panel a la derecha, con la ✕ en la cabecera): qué significan ▲ y ▼ y el nombre de cada
-    // mercancía con su icono. Si no cabe en una columna, la lista de mercancías se reparte en varias
+    // mercancía con su icono. Ocupa todo el alto de la pantalla y se adapta a ella: se elige la letra
+    // más grande (con sus iconos y filas) con la que cabe en el alto, repartiendo la lista en columnas
+    // si hace falta, sin pasar del 42 % del ancho
     layoutLegend(g, VW2, VH2) {
-      const small = VH2 < 480, fs2 = small ? 10.5 : 12, rowH = small ? 16 : 19, IS = small ? 13 : 15, pad = 8;
-      const font = `${fs2}px Georgia`, bold = `bold ${fs2}px Georgia`;
+      const pad = 8;
       g.save();
       g.setTransform(1, 0, 0, 1, 0, 0);
       const tw = (t, f) => {
@@ -2484,17 +2487,36 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         ["h", "Elaborados"],
         ...Goods.ids.filter((id) => !Goods.isRaw(id)).map((id) => ["g", id])
       ];
-      const headH = 52, arrowsH = arrows.length * rowH + 6;
       const I = this.insets || { top: 0, right: 0, bottom: 0, left: 0 }, y = 8 + I.top, h = VH2 - 16 - I.top - I.bottom;
-      const rows = Math.max(4, Math.floor((h - headH - arrowsH - 2 * pad) / rowH));
-      const cols = Math.ceil(goods.length / rows), perCol = Math.ceil(goods.length / cols);
-      const recipeW = (id) => Goods.isRaw(id) ? 0 : 6 + tw("←", font) + 3 + Goods.inputs(id).length * (IS + 2);
-      const colW = Math.max(...goods.map(([k, v]) => k === "h" ? tw(v, `bold ${fs2 - 0.5}px Georgia`) : IS + 6 + tw(Goods.name(v), font) + recipeW(v))) + 12;
-      const w = Math.ceil(Math.max(cols * colW, ...arrows.map((a) => 22 + tw(a[1], font)), 90) + 2 * pad);
+      const maxW = VW2 * 0.42, headH = 52;
+      const fit = (fs2) => {
+        const rowH = Math.round(fs2 * 1.55), IS = Math.round(fs2 * 1.25), font = `${fs2}px Georgia`;
+        const arrowsH = arrows.length * rowH + 6;
+        const rows = Math.max(4, Math.floor((h - headH - arrowsH - 2 * pad) / rowH));
+        const cols = Math.ceil(goods.length / rows), perCol = Math.ceil(goods.length / cols);
+        const recipeW = (id) => Goods.isRaw(id) ? 0 : 6 + tw("←", font) + 3 + Goods.inputs(id).length * (IS + 2);
+        const colW = Math.max(...goods.map(([k, v]) => k === "h" ? tw(v, `bold ${fs2 - 0.5}px Georgia`) : IS + 6 + tw(Goods.name(v), font) + recipeW(v))) + 12;
+        const w = Math.ceil(Math.max(cols * colW, ...arrows.map((a) => 22 + tw(a[1], font)), 90) + 2 * pad);
+        return {
+          fs: fs2,
+          rowH,
+          IS,
+          font,
+          bold: `bold ${fs2}px Georgia`,
+          arrowsH,
+          cols,
+          perCol,
+          colW,
+          w,
+          ok: w <= maxW && cols <= 3 && headH + arrowsH + perCol * rowH + 2 * pad <= h
+        };
+      };
+      let L = null;
+      for (let fs2 = 26; fs2 >= 9.5 && !(L && L.ok); fs2 -= 0.5) L = fit(fs2);
       g.restore();
-      const x = VW2 - w - 10 - I.right;
-      const usedH = headH + arrowsH + perCol * rowH + 2 * pad;
-      return { x, y, w, h: Math.min(h, usedH), pad, fs: fs2, rowH, IS, font, bold, arrows, goods, perCol, colW, headH, arrowsH };
+      const x = VW2 - L.w - 10 - I.right;
+      L.gRowH = Math.min(L.rowH * 1.5, Math.max(L.rowH, (h - headH - L.arrowsH - 2 * pad) / L.perCol));
+      return Object.assign(L, { x, y, h, pad, arrows, goods, headH });
     }
     drawLegend(g) {
       const L = this.legend, { x, y, w, h, pad, fs: fs2, rowH, IS } = L;
@@ -2535,7 +2557,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       g.lineTo(x + w - pad, ry - 3);
       g.stroke();
       L.goods.forEach(([k, v], i) => {
-        const cx = x + pad + Math.floor(i / L.perCol) * L.colW, cy = ry + i % L.perCol * rowH + rowH / 2;
+        const cx = x + pad + Math.floor(i / L.perCol) * L.colW, cy = ry + i % L.perCol * L.gRowH + L.gRowH / 2;
         if (k === "h") {
           g.fillStyle = "#7a5530";
           g.font = `bold ${fs2 - 0.5}px Georgia`;
@@ -2561,8 +2583,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
     // título dentro del mapa, en la esquina de arriba a la izquierda (sobre el mar)
     drawTitle(g) {
-      const M = this.land.map, x = this.ox + 10, y = this.oy + 10;
+      const M = this.land.map, x = this.ox + 10, y = this.oy + 10, k = MathX.clamp(this.mapH / 430, 0.75, 1.8);
       g.save();
+      g.translate(x, y);
+      g.scale(k, k);
+      g.translate(-x, -y);
       g.textAlign = "left";
       g.textBaseline = "middle";
       g.font = "bold 15px Georgia";
@@ -2583,7 +2608,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       g.font = "italic 11px Georgia";
       g.fillText(M.era, x + 10, y + 30);
       g.restore();
-      this.titleRect = { x0: x, y0: y, x1: x + w, y1: y + h };
+      this.titleRect = { x0: x, y0: y, x1: x + w * k, y1: y + h * k };
     }
     toM(x, y) {
       return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s];
@@ -2592,12 +2617,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       for (const h of this.hits) if (x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return h.c;
       return null;
     }
-    // tamaño de la etiqueta de una ciudad (nombre arriba, filas ▲ y ▼ debajo)
-    labelSize(g, c, IS) {
+    // tamaño de la etiqueta de una ciudad (nombre arriba, filas ▲ y ▼ debajo), ya multiplicado por
+    // la escala k de las etiquetas
+    labelSize(g, c, IS, k) {
       g.font = "bold 13px Georgia";
       const rowW = (n) => n ? 14 + n * (IS + 2) + 2 : 0;
       const w = Math.max(g.measureText(c.name).width + 16, rowW((c.produce || []).length), rowW((c.needs || []).length)) + 10;
-      return { w, h: 18 + 2 * (IS + 6) + 4 };
+      return { w: w * k, h: (18 + 2 * (IS + 6) + 4) * k, k };
     }
     draw() {
       if (!this.isOpen) return;
@@ -2683,9 +2709,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       g.fillText("Toca una ciudad para ver su ficha", this.ox + this.mapW / 2, this.oy + this.mapH + 13);
       g.restore();
       this.hits = [];
-      const IS = this.mapH < 300 ? 12 : this.mapH < 380 ? 14 : 16;
+      const IS = 16, K = MathX.clamp(this.mapH / 430, 0.75, 1.8);
       const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
-        const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS);
+        const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS, K);
         const side = i % 2 === 0 ? -1 : 1;
         const x = side < 0 ? Math.max(4, cx - 16 - sz.w) : Math.min(this.legend.x - 6 - sz.w, cx + 16);
         return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
@@ -2735,8 +2761,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         g.fill();
         g.stroke();
       }
-      for (const { c, cx, cy, w, h, x, y } of all) {
+      for (const { c, cx, cy, w, h, x, y, k } of all) {
         const fac = this.land.map.factions[c.faction] || { color: "#555" };
+        this.hits.push({ c, x0: x, y0: y, x1: x + w, y1: y + h, label: true });
+        this.hits.push({ c, x0: cx - 14, y0: cy - 14, x1: cx + 14, y1: cy + 14 });
+        g.save();
+        g.translate(x, y);
+        g.scale(k, k);
+        this.drawCityLabel(g, c, fac, w / k, h / k, IS);
+        g.restore();
+      }
+    }
+    // etiqueta de una ciudad a tamaño base (quien la llama aplica la escala)
+    drawCityLabel(g, c, fac, w, h, IS) {
+      const x = 0, y = 0;
+      {
         g.fillStyle = "rgba(40,28,16,.9)";
         g.beginPath();
         g.roundRect(x, y, w, h, 8);
@@ -2762,8 +2801,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
           ids.forEach((id, k) => g.drawImage(Goods.icon(id), x + 18 + k * (IS + 2), ry + 2, IS, IS));
           ry += IS + 6;
         }
-        this.hits.push({ c, x0: x, y0: y, x1: x + w, y1: y + h, label: true });
-        this.hits.push({ c, x0: cx - 14, y0: cy - 14, x1: cx + 14, y1: cy + 14 });
       }
     }
   };
@@ -3750,7 +3787,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2 }) {
       Object.assign(this, { ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2 });
       const $ = (id) => document.getElementById(id);
-      this.el = { toast: $("toast"), dock: $("dock"), enter: $("enterCity"), sail: $("sail") };
+      this.el = { toast: $("toast"), res: $("toast").querySelector(".res"), dock: $("dock"), enter: $("enterCity"), sail: $("sail") };
       this.compass = new Compass($("compass"));
       this.card = new CityCard($("cityCard"));
       this.regionMap = new RegionMap($("regionMap"), land2, () => ship2, (c) => this.openCard(c));
@@ -3792,6 +3829,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       $("zin").onclick = () => this.zoomBy(1.25);
       $("zout").onclick = () => this.zoomBy(1 / 1.25);
       this.el.enter.onclick = () => this.openCity();
+      this.el.res.addEventListener("pointerdown", (e) => e.stopPropagation());
+      this.el.res.onclick = () => {
+        const s = this.ship, c = s.mode === "sail" ? this.land.portNear(s.x, s.y) : s.port;
+        if (!c) return;
+        if (s.mode === "docked") this.openCity();
+        else this.openCard(c);
+      };
       this.el.dock.onclick = () => {
         const s = this.ship;
         if (s.mode === "sail") {
@@ -3828,11 +3872,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         enter = "Entrar en " + c.name;
       } else if (s.mode === "undocking") msg = "⛵ Zarpando de " + c.name + "…";
       if (s.mode !== "docked" && this.cityWin.isOpen) this.cityWin.close();
-      const key = msg + "|" + btn + "|" + enter;
+      const key = msg + "|" + btn + "|" + enter + "|" + (msg && c ? c.id : "");
       if (key === this.portKey) return;
       this.portKey = key;
       this.el.toast.querySelector("b").textContent = msg;
       this.el.toast.classList.toggle("on", !!msg);
+      const ic2 = (ids) => ids.map((id) => `<img src="${Goods.dataURL(id)}" alt="${Goods.name(id)}">`).join("");
+      this.el.res.innerHTML = msg && c ? `<span class="p"><i>▲</i>${ic2(c.produce || [])}</span><span class="n"><i>▼</i>${ic2(c.needs || [])}</span>` : "";
+      this.el.res.dataset.city = msg && c ? c.id : "";
+      this.el.res.classList.toggle("on", !!(msg && c));
       this.el.dock.textContent = btn;
       this.el.dock.classList.toggle("on", !!btn);
       this.el.enter.textContent = enter;
@@ -3842,10 +3890,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     // zona libre de la pantalla para la etiqueta del puerto: sin brújula, minimapa ni botones de la
     // derecha, por debajo del aviso de arriba y por encima de los botones de abajo
     safeRect(VW2, VH2) {
-      if (this._safe && this._safe.VW === VW2 && this._safe.VH === VH2) return this._safe;
+      const t = this.el.toast, top = t.classList.contains("on") ? t.offsetTop + t.offsetHeight + 8 : 64;
+      if (this._safe && this._safe.VW === VW2 && this._safe.VH === VH2 && this._safe.y0 === top) return this._safe;
       const R = (id) => document.getElementById(id).getBoundingClientRect();
       const right = Math.min(R("minimap").left, R("btns").left);
-      this._safe = { VW: VW2, VH: VH2, x0: R("compass").right + 8, x1: right - 8, y0: 64, y1: VH2 - 92 };
+      this._safe = { VW: VW2, VH: VH2, x0: R("compass").right + 8, x1: right - 8, y0: top, y1: VH2 - 92 };
       return this._safe;
     }
     // ---------------------------------------------------------------- cada fotograma

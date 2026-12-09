@@ -1,13 +1,13 @@
-// Etiquetas de las ciudades (nombre y filas ▲ produce / ▼ necesita) junto a su muelle, y
-// detección del toque sobre una etiqueta para abrir la ficha.
+// Etiquetas de las ciudades en el mar: solo el nombre, fijo junto a su muelle, y detección del
+// toque sobre una etiqueta para abrir la ficha. Lo que la ciudad produce y necesita se ve en el
+// panel bajo el aviso del puerto (ui/hud.js) y en el mapa de la región.
 // Métodos de Land (se añaden a la clase en land.js).
 import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
-export const GOODS_MIN_ZOOM = 0.45;   // por debajo de este zoom solo se ve el nombre de la ciudad
 
 export const LabelMethods = {
 
-  // Etiquetas de las ciudades: nombre y, con zoom suficiente, filas ▲ produce / ▼ necesita.
+  // Etiquetas de las ciudades: solo el nombre.
   // El bloque queda FIJO en el mapa, pegado al extremo del muelle que toca la costa: no se mueve
   // con el barco ni con la cámara. El lado del muelle donde va se elige una vez por ciudad (y por
   // tamaño de pantalla y zoom): el que, con el barco atracado y la cámara centrada en él, cabe en
@@ -15,7 +15,6 @@ export const LabelMethods = {
   drawLabels(ctx, cam, VW, VH, { hidePortOf = null, safe = null } = {}) {
     const z = cam.z, SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
-    const showGoods = z >= GOODS_MIN_ZOOM;
     const IS = 18, GAP = 3;
     this.labelRects = [];
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -24,7 +23,7 @@ export const LabelMethods = {
       const fs = 12 + c.size * 2;
       ctx.font = `bold ${fs}px Georgia`;
       const tw = ctx.measureText(c.name).width + 18, nameH = fs * 1.6;
-      const rows = showGoods ? [['▲', c.produce || [], 'rgba(52,110,58,.9)'], ['▼', c.needs || [], 'rgba(160,100,32,.92)']].filter(r => r[1].length) : [];
+      const rows = [];                                   // los recursos van en el panel del aviso del puerto
       const rowW = n => 16 + n * (IS + GAP) + 3;
       const bw = Math.max(tw, ...rows.map(r => rowW(r[1].length))), bh = nameH + rows.length * (IS + 7) + (rows.length ? 4 : 0);
       let cx, cy;
@@ -72,7 +71,7 @@ export const LabelMethods = {
   // atracado en cada amarradero con la cámara centrada en él, y se queda la que mejor cabe en la
   // zona libre sin tapar el barco. Se guarda por ciudad mientras no cambien pantalla, zoom ni tamaño.
   labelSide(c, z, VW, VH, bw, bh, safe) {
-    const key = [VW, VH, z.toFixed(3), bw, bh, safe ? 1 : 0].join('|');
+    const key = [VW, VH, z.toFixed(3), bw, bh, safe ? [safe.x0, safe.y0, safe.x1, safe.y1].join(',') : 0].join('|');
     const cache = this._labelSide || (this._labelSide = {});
     if (cache[c.id] && cache[c.id].key === key) return cache[c.id].off;
     const SE = ShipModel.SE, p = c.pier;

@@ -7,11 +7,10 @@ import { MathX } from '../../core/math.js';
 import { ShipModel } from '../../ship/model3d.js';
 import { TerrainMethods } from './terrain.js';
 import { CityMethods } from './cities.js';
-import { LabelMethods, GOODS_MIN_ZOOM } from './labels.js';
+import { LabelMethods } from './labels.js';
 import { CollisionMethods } from './collision.js';
 
 export class Land {
-  static GOODS_MIN_ZOOM = 0.45;   // por debajo de este zoom solo se ve el nombre de la ciudad
   static SHELTER_MIN = 0.6;     // fuerza del viento junto a la costa
   static SHELTER_NEAR = 300;    // hasta ~3 km de la costa: abrigo máximo
   static SHELTER_FAR = 1200;    // a ~12 km el viento ya sopla con toda su fuerza
