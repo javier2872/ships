@@ -56,7 +56,7 @@ function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
   input.update();
 
-  state.update(dt);
+  state.update();                                          // tiempo real: usa el reloj, no dt
   wind.update(dt);
   const px = ship.x, py = ship.y;
   ship.update(dt, wind);
@@ -76,4 +76,4 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 // acceso para las pruebas automáticas (tests/)
-window.__demo = { wind, ship, cam, sea, land, ui, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, Buildings, ShipModel, GameState };
+window.__demo = { wind, ship, cam, sea, land, ui, input, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, Buildings, ShipModel, GameState };

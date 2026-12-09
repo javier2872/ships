@@ -29,7 +29,7 @@ export class UI {
     this.regionMap.owned = () => Object.keys(state.warehouses);
     this.cityWin = new CityWindow($('cityWin'), { state, getShip: () => ship });
     this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
-    this.awayEl = $('away'); this.showAway();
+    this.awayEl = $('away'); this.awaySeq = 0; this.showAway();
     this.missions = new MissionsPanel($('missions'), state, () => this.openMap());
     this.initButtons($);
     this.portKey = '';
@@ -115,17 +115,19 @@ export class UI {
   // ---------------------------------------------------------------- al volver al juego
   // «Mientras no estabas: +24 Trigo en Tiro», unos segundos al abrir el juego
   showAway() {
-    const a = this.state.away; if (!a) return;
+    const a = this.state.away; if (!a || a.seq === this.awaySeq) return;
+    this.awaySeq = a.seq;
     const parts = Object.entries(a.made).flatMap(([cid, g]) => Object.entries(g).map(([id, n]) => `+${n} ${Goods.name(id)} en ${this.state.cityName(cid)}`));
     if (!parts.length) return;
     this.awayEl.innerHTML = `<b>Mientras no estabas</b>${parts.join(' · ')}`;
     this.awayEl.classList.add('on');
     const hide = () => this.awayEl.classList.remove('on');
-    this.awayEl.onclick = hide; setTimeout(hide, 7000);
+    this.awayEl.onclick = hide; clearTimeout(this.awayT); this.awayT = setTimeout(hide, 7000);
   }
 
   // ---------------------------------------------------------------- cada fotograma
   update(dt, VW, VH) {
+    this.showAway();                                         // también al volver de segundo plano
     this.updatePort();
     this.missions.update(dt);
     this.compass.draw(this.ship);

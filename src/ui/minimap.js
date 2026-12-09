@@ -6,17 +6,27 @@ import { ShipModel } from '../ship/model3d.js';
 export class Minimap {
   constructor(el, { world, wind, land, cam, ship, onTap }) {
     Object.assign(this, { el, world, wind, land, cam, ship });
-    const W = world;
-    this.MH = Math.round(Math.min(150, innerHeight * 0.32)); this.MW = Math.round(this.MH * W.w / W.h);
-    this.FW = 30; this.FH = Math.round(30 * W.h / W.w);
+    this.FW = 30; this.FH = Math.round(30 * world.h / world.w);
     this.field = document.createElement('canvas'); this.field.width = this.FW; this.field.height = this.FH;
-    el.width = this.MW * 2; el.height = this.MH * 2; el.style.width = this.MW + 'px'; el.style.height = this.MH + 'px';
-    this.landMini = document.createElement('canvas'); this.landMini.width = this.MW * 2; this.landMini.height = this.MH * 2;
-    { const g = this.landMini.getContext('2d'); g.scale(2, 2); land.drawMini(g, this.MW, this.MH); }
-    document.documentElement.style.setProperty('--mmh', this.MH + 'px');   // los botones se colocan debajo
+    this.landMini = document.createElement('canvas');
+    this.resize();
+    addEventListener('resize', () => this.resize());           // al girar el móvil o cambiar el tamaño
     this.ctx = el.getContext('2d');
     this.timer = 0;
     el.addEventListener('pointerdown', e => { e.stopPropagation(); onTap(); });
+  }
+
+  // tamaño según la altura de la pantalla (máx. 150 px, 32 % del alto); el fondo de costa se
+  // vuelve a dibujar solo si cambia
+  resize() {
+    const W = this.world, MH = Math.round(Math.min(150, innerHeight * 0.32));
+    if (MH === this.MH) return;
+    this.MH = MH; this.MW = Math.round(MH * W.w / W.h);
+    const el = this.el;
+    el.width = this.MW * 2; el.height = MH * 2; el.style.width = this.MW + 'px'; el.style.height = MH + 'px';
+    this.landMini.width = this.MW * 2; this.landMini.height = MH * 2;
+    const g = this.landMini.getContext('2d'); g.scale(2, 2); this.land.drawMini(g, this.MW, MH);
+    document.documentElement.style.setProperty('--mmh', MH + 'px');   // los botones se colocan debajo
   }
 
   draw(dt, VW, VH) {

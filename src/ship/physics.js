@@ -4,8 +4,8 @@ import { MathX } from '../core/math.js';
 export class Ship {
   static BASE = 55;        // velocidad con viento de través o en calma (unidades/s)
   static MIN_FACTOR = 0;   // con viento máximo en contra el barco se para (0 = parado, 0.25 = avanza a remo)
-  static IDLE_TIME = 3;
-  static FURLED_MAX_DRIFT = 1.1;   // deriva máxima con la vela arriada y temporal (≈ 0,1 nudos)    // segundos sin tocar el timón antes de dejarse llevar por el viento
+  static IDLE_TIME = 3;            // segundos sin tocar el timón antes de dejarse llevar por el viento
+  static FURLED_MAX_DRIFT = 1.1;   // deriva máxima con la vela arriada y temporal (≈ 0,1 nudos)
 
   constructor(x, y) {
     Object.assign(this, {
@@ -109,7 +109,7 @@ export class Ship {
     this.berth = city.berths.reduce((a, b) => Math.hypot(b.ax - this.x, b.ay - this.y) < Math.hypot(a.ax - this.x, a.ay - this.y) ? b : a);
     this.port = city; this.mode = 'docking'; this.sailUp = false;
     this.path = Ship.makePath(this.x, this.y, this.h, this.berth);
-    this.ps = 0; this.v = Math.max(0, this.v);
+    this.ps = 0;
     return true;
   }
   undock() {
@@ -151,6 +151,10 @@ export class Ship {
   maneuver(dt, w) {
     const { clamp, wrap, approach } = MathX;
     const B = this.berth;
+    if (!B || ((this.mode === 'docking' || this.mode === 'undocking') && !this.path)) {   // sin amarradero o sin trayectoria: vuelve a navegar
+      Object.assign(this, { mode: 'sail', berth: null, path: null, v: 0, desired: this.h });
+      return;
+    }
     // vela recogida y quieta
     this.reef = approach(this.reef, 0.12, dt, 1.0);
     this.yard = approach(this.yard, this.mode === 'docked' ? 1.4 : 0, dt, 1.0);   // atracado: verga a lo largo del barco

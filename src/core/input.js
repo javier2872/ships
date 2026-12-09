@@ -1,5 +1,5 @@
 // Controles: joystick (rumbo), teclado (flechas / WASD = rumbo, Espacio = vela), pellizco y
-// rueda (zoom) y toque corto en el mar (ficha de la ciudad tocada). No se puede arrastrar la vista.
+// rueda (zoom) y toque corto en el mar (cierra la ficha abierta). No se puede arrastrar la vista.
 import { ShipModel } from '../ship/model3d.js';
 
 export class Input {
@@ -18,9 +18,10 @@ export class Input {
     const cam = this.cam, ptrs = new Map();
     let pinch0 = null, tap = null;
     cv.addEventListener('pointerdown', e => {
-      cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { cv.setPointerCapture(e.pointerId); } catch (err) { /* puntero ya liberado */ }
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
-      if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z }; }
+      if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); pinch0 = d > 10 ? { d, z: cam.z } : null; }   // dedos casi juntos: sin pellizco (evita dividir por 0)
     });
     cv.addEventListener('pointermove', e => {
       const p = ptrs.get(e.pointerId); if (!p) return;
@@ -46,7 +47,7 @@ export class Input {
       knob.style.transform = `translate(${dx}px,${dy}px)`;
       if (m > R * 0.25) this.ship.steer(Math.atan2(-dy / ShipModel.SE, dx));   // dirección en pantalla -> rumbo en el mar
     };
-    stick.addEventListener('pointerdown', e => { e.stopPropagation(); this.joy = true; stick.setPointerCapture(e.pointerId); move(e); });
+    stick.addEventListener('pointerdown', e => { e.stopPropagation(); this.joy = true; try { stick.setPointerCapture(e.pointerId); } catch (err) { /* puntero ya liberado */ } move(e); });
     stick.addEventListener('pointermove', e => { if (this.joy) move(e); });
     const end = () => { this.joy = false; knob.style.transform = ''; };
     stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
@@ -59,6 +60,7 @@ export class Input {
       if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     });
     addEventListener('keyup', e => { this.keys[e.code] = false; });
+    addEventListener('blur', () => { this.keys = {}; });      // al perder el foco se sueltan todas las teclas
   }
 
   // cada fotograma: rumbo con el teclado; mientras se usa el joystick el barco no va «sin timón»

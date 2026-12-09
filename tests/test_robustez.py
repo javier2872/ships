@@ -1,0 +1,70 @@
+"""
+Robustez: fallos que no deben romper el juego.
+Partida guardada con datos raros, vuelta desde segundo plano (el tiempo real cuenta), pellizco con
+los dos dedos en el mismo punto, teclas al perder el foco, minimapa al cambiar el tamaño de la
+pantalla y barco «atracado» sin amarradero.
+"""
+from helpers import check, open_page
+
+SLEEP = 'ms => new Promise(f => setTimeout(f, ms))'
+
+
+def test_robustez(b):
+    print('\n[robustez] datos raros, segundo plano, pellizco, teclas, minimapa y barco')
+    # 1. partida guardada con datos raros: valores por defecto, nada de NaN
+    pg = open_page(b)
+    pg.evaluate("""() => localStorage.setItem('ships.partida.v1', JSON.stringify({
+      last: Date.now(), money: 'mucho', crew: 99, weapons: { lanzas: -3, arcos: 'x' }, cargo: { trigo: 5, oro: 9, sal: -2, lana: 2.7 },
+      warehouses: { tiro: { purpura: 10 }, atlantida: { trigo: 5 } }, buildings: { tiro: { purpura: 9 } },
+      influence: { tiro: 500, sidon: null }, markets: { tiro: { purpura: -40, pescado: 'x' } },
+      active: [{ id: 1, type: 'deliver', from: 'tiro', to: 'tiro', good: 'lana' }],
+      offers: { tiro: [null, 7] }, log: [{ t: 'ayer' }], nextMissionId: NaN }))""")
+    pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
+    r = pg.evaluate("""() => { const s = window.__demo.state;
+      return { money: s.money, crew: s.crew, weapons: s.weapons, cargo: s.cargo, wh: Object.keys(s.warehouses), bs: s.buildings.tiro,
+               inf: s.influence.tiro, stock: s.markets.tiro.stock('purpura'), active: s.active.length, offers: s.offers.tiro.length,
+               finite: [s.money, s.t, s.nextMissionId, s.upkeep()].every(Number.isFinite) }; }""")
+    check('partida guardada con datos raros: valores por defecto y sin NaN',
+          r['money'] == 1000 and r['crew'] == 20 and r['weapons'] == {'lanzas': 0, 'arcos': 0, 'escudos': 0}
+          and r['cargo'] == {'trigo': 5, 'lana': 2} and r['wh'] == ['tiro'] and r['bs'] == {'purpura': 3}
+          and r['inf'] == 100 and r['stock'] >= 0 and r['active'] == 0 and r['offers'] == 3 and r['finite'], r)
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+
+    # 2. vuelta desde segundo plano: el tiempo real cuenta (sin sueldos) y sale el aviso
+    pg = open_page(b)
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, s = d.state, sleep = {SLEEP}, C = d.land.cities.find(c => c.id === 'tiro');
+      s.money = 5000; s.buyWarehouse('tiro'); s.build(C, 'purpura');
+      const m = s.money, up = s.upkeep(), G = d.GameState, real = G.now;
+      G.now = () => real() + 3600e3; await sleep(400);        // como si la app hubiera estado 1 h en segundo plano
+      const e = document.getElementById('away');
+      return {{ purpura: s.stored('tiro', 'purpura'), pagado: m - s.money, up, aviso: e.classList.contains('on') ? e.textContent : '' }}; }}""")
+    check('1 h en segundo plano: la pesquería produce (6), se paga 1 h de mantenimiento (sin sueldos) y sale «Mientras no estabas»',
+          r['purpura'] == 6 and abs(r['pagado'] - r['up']) <= 1 and r['aviso'].startswith('Mientras no estabas+6 Púrpura'), r)
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+
+    # 3. pellizco con los dos dedos en el mismo punto: el zoom no se rompe
+    pg = open_page(b)
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, cv = document.getElementById('c'), sleep = {SLEEP}, z0 = d.cam.z;
+      const ev = (type, id, x, y) => cv.dispatchEvent(new PointerEvent(type, {{ pointerId: id, clientX: x, clientY: y, bubbles: true }}));
+      ev('pointerdown', 11, 400, 200); ev('pointerdown', 12, 400, 200); ev('pointermove', 12, 460, 200); ev('pointerup', 12, 460, 200); ev('pointerup', 11, 400, 200);
+      await sleep(100); return {{ z: d.cam.z, z0 }}; }}""")
+    check('pellizco con los dos dedos juntos: el zoom sigue siendo un número válido', isinstance(r['z'], (int, float)) and r['z'] == r['z'] and 0.29 < r['z'] < 2.6, r)
+    # 4. teclas: al perder el foco se sueltan
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo;
+      dispatchEvent(new KeyboardEvent('keydown', {{ code: 'ArrowLeft' }})); dispatchEvent(new Event('blur'));
+      return Object.values(d.input.keys).some(Boolean); }}""")
+    check('al perder el foco se sueltan las teclas (el barco no sigue girando)', r is False, r)
+    # 5. barco «atracado» sin amarradero: vuelve a navegar sin romperse
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; Object.assign(d.ship, {{ mode: 'docked', berth: null }}); await sleep(300); return d.ship.mode; }}""")
+    check('barco «atracado» sin amarradero: vuelve a navegar', r == 'sail', r)
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    # 6. minimapa al cambiar el tamaño de la pantalla
+    h0 = pg.evaluate("() => document.getElementById('minimap').getBoundingClientRect().height")
+    pg.set_viewport_size({'width': 640, 'height': 320}); pg.wait_for_timeout(400)
+    r = pg.evaluate("""() => { const R = id => document.getElementById(id).getBoundingClientRect(), b = R('btns'), s = R('sail');
+      return { h: R('minimap').height, pisa: b.bottom > s.top && b.left < s.right && s.left < b.right }; }""")
+    check('al cambiar el tamaño de la pantalla el minimapa se adapta y los botones no pisan la vela',
+          r['h'] < h0 - 15 and not r['pisa'], (h0, r))
+    pg.close()

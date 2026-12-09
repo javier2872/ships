@@ -548,12 +548,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const cam2 = this.cam, ptrs = /* @__PURE__ */ new Map();
       let pinch0 = null, tap = null;
       cv2.addEventListener("pointerdown", (e) => {
-        cv2.setPointerCapture(e.pointerId);
+        try {
+          cv2.setPointerCapture(e.pointerId);
+        } catch (err) {
+        }
         ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
         tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
         if (ptrs.size === 2) {
-          const [a, b] = [...ptrs.values()];
-          pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam2.z };
+          const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+          pinch0 = d > 10 ? { d, z: cam2.z } : null;
         }
       });
       cv2.addEventListener("pointermove", (e) => {
@@ -595,7 +598,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       stick.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
         this.joy = true;
-        stick.setPointerCapture(e.pointerId);
+        try {
+          stick.setPointerCapture(e.pointerId);
+        } catch (err) {
+        }
         move(e);
       });
       stick.addEventListener("pointermove", (e) => {
@@ -616,6 +622,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       });
       addEventListener("keyup", (e) => {
         this.keys[e.code] = false;
+      });
+      addEventListener("blur", () => {
+        this.keys = {};
       });
     }
     // cada fotograma: rumbo con el teclado; mientras se usa el joystick el barco no va «sin timón»
@@ -1185,8 +1194,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     static MIN_FACTOR = 0;
     // con viento máximo en contra el barco se para (0 = parado, 0.25 = avanza a remo)
     static IDLE_TIME = 3;
+    // segundos sin tocar el timón antes de dejarse llevar por el viento
     static FURLED_MAX_DRIFT = 1.1;
-    // deriva máxima con la vela arriada y temporal (≈ 0,1 nudos)    // segundos sin tocar el timón antes de dejarse llevar por el viento
+    // deriva máxima con la vela arriada y temporal (≈ 0,1 nudos)
     constructor(x, y) {
       Object.assign(this, {
         x,
@@ -1304,7 +1314,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.sailUp = false;
       this.path = _Ship.makePath(this.x, this.y, this.h, this.berth);
       this.ps = 0;
-      this.v = Math.max(0, this.v);
       return true;
     }
     undock() {
@@ -1347,6 +1356,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     maneuver(dt, w) {
       const { clamp, wrap, approach } = MathX;
       const B = this.berth;
+      if (!B || (this.mode === "docking" || this.mode === "undocking") && !this.path) {
+        Object.assign(this, { mode: "sail", berth: null, path: null, v: 0, desired: this.h });
+        return;
+      }
       this.reef = approach(this.reef, 0.12, dt, 1);
       this.yard = approach(this.yard, this.mode === "docked" ? 1.4 : 0, dt, 1);
       this.fill = approach(this.fill, 0, dt, 0.8);
@@ -2273,9 +2286,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
           ship2.x = nx;
           ship2.y = ny;
           hit = false;
-        } else if (before) {
-          ship2.v *= 0.25;
-          ship2.dvx = ship2.dvy = 0;
         } else {
           ship2.v *= 0.25;
           ship2.dvx = ship2.dvy = 0;
@@ -2867,33 +2877,39 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   var Minimap = class {
     constructor(el, { world, wind: wind2, land: land2, cam: cam2, ship: ship2, onTap }) {
       Object.assign(this, { el, world, wind: wind2, land: land2, cam: cam2, ship: ship2 });
-      const W = world;
-      this.MH = Math.round(Math.min(150, innerHeight * 0.32));
-      this.MW = Math.round(this.MH * W.w / W.h);
       this.FW = 30;
-      this.FH = Math.round(30 * W.h / W.w);
+      this.FH = Math.round(30 * world.h / world.w);
       this.field = document.createElement("canvas");
       this.field.width = this.FW;
       this.field.height = this.FH;
-      el.width = this.MW * 2;
-      el.height = this.MH * 2;
-      el.style.width = this.MW + "px";
-      el.style.height = this.MH + "px";
       this.landMini = document.createElement("canvas");
-      this.landMini.width = this.MW * 2;
-      this.landMini.height = this.MH * 2;
-      {
-        const g = this.landMini.getContext("2d");
-        g.scale(2, 2);
-        land2.drawMini(g, this.MW, this.MH);
-      }
-      document.documentElement.style.setProperty("--mmh", this.MH + "px");
+      this.resize();
+      addEventListener("resize", () => this.resize());
       this.ctx = el.getContext("2d");
       this.timer = 0;
       el.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
         onTap();
       });
+    }
+    // tamaño según la altura de la pantalla (máx. 150 px, 32 % del alto); el fondo de costa se
+    // vuelve a dibujar solo si cambia
+    resize() {
+      const W = this.world, MH = Math.round(Math.min(150, innerHeight * 0.32));
+      if (MH === this.MH) return;
+      this.MH = MH;
+      this.MW = Math.round(MH * W.w / W.h);
+      const el = this.el;
+      el.width = this.MW * 2;
+      el.height = MH * 2;
+      el.style.width = this.MW + "px";
+      el.style.height = MH + "px";
+      this.landMini.width = this.MW * 2;
+      this.landMini.height = MH * 2;
+      const g = this.landMini.getContext("2d");
+      g.scale(2, 2);
+      this.land.drawMini(g, this.MW, MH);
+      document.documentElement.style.setProperty("--mmh", MH + "px");
     }
     draw(dt, VW2, VH2) {
       const { MW, MH, FW, FH, world: W, wind: wind2, land: land2, cam: cam2, ship: ship2, ctx: ctx2 } = this;
@@ -4294,6 +4310,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.cityWin = new CityWindow($("cityWin"), { state: state2, getShip: () => ship2 });
       this.minimap = new Minimap($("minimap"), { world, wind: wind2, land: land2, cam: cam2, ship: ship2, onTap: () => this.openMap() });
       this.awayEl = $("away");
+      this.awaySeq = 0;
       this.showAway();
       this.missions = new MissionsPanel($("missions"), state2, () => this.openMap());
       this.initButtons($);
@@ -4396,17 +4413,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     // «Mientras no estabas: +24 Trigo en Tiro», unos segundos al abrir el juego
     showAway() {
       const a = this.state.away;
-      if (!a) return;
+      if (!a || a.seq === this.awaySeq) return;
+      this.awaySeq = a.seq;
       const parts = Object.entries(a.made).flatMap(([cid, g]) => Object.entries(g).map(([id, n]) => `+${n} ${Goods.name(id)} en ${this.state.cityName(cid)}`));
       if (!parts.length) return;
       this.awayEl.innerHTML = `<b>Mientras no estabas</b>${parts.join(" · ")}`;
       this.awayEl.classList.add("on");
       const hide = () => this.awayEl.classList.remove("on");
       this.awayEl.onclick = hide;
-      setTimeout(hide, 7e3);
+      clearTimeout(this.awayT);
+      this.awayT = setTimeout(hide, 7e3);
     }
     // ---------------------------------------------------------------- cada fotograma
     update(dt, VW2, VH2) {
+      this.showAway();
       this.updatePort();
       this.missions.update(dt);
       this.compass.draw(this.ship);
@@ -4475,7 +4495,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     const dt = Math.min(0.05, (t - last) / 1e3);
     last = t;
     input.update();
-    state.update(dt);
+    state.update();
     wind.update(dt);
     const px = ship.x, py = ship.y;
     ship.update(dt, wind);
@@ -4492,7 +4512,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.__demo = { wind, ship, cam, sea, land, ui, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, Buildings, ShipModel, GameState };
+  window.__demo = { wind, ship, cam, sea, land, ui, input, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, Buildings, ShipModel, GameState };
 })();
 </script>
 </body>

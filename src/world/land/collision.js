@@ -15,8 +15,7 @@ export const CollisionMethods = {
       const nx = ship.x, ny = ship.y; ship.x = px; ship.y = py;
       const before = hits();
       if (before && this.clearance(nx, ny) > this.clearance(px, py) + 0.01) { ship.x = nx; ship.y = ny; hit = false; }   // ya tocaba: que salga
-      else if (before) { ship.v *= 0.25; ship.dvx = ship.dvy = 0; }
-      else { ship.v *= 0.25; ship.dvx = ship.dvy = 0; }
+      else { ship.v *= 0.25; ship.dvx = ship.dvy = 0; }          // choca: se queda donde estaba y frena
     }
     ship.x = MathX.clamp(ship.x, 60, this.map.w - 60);
     ship.y = MathX.clamp(ship.y, 60, this.map.h - 60);
