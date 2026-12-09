@@ -7,7 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ships – costa de Fenicia</title>
 <style>
-/* Estilos de la interfaz del juego (móvil, horizontal). */
+/* Estilos de la interfaz del juego (móvil, horizontal). Todo lo que va pegado a un borde respeta
+   env(safe-area-inset-*): en el APK el juego ocupa también la zona de la cámara frontal. */
+#safeProbe{position:absolute;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Georgia,serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:absolute;inset:0;display:block}
 #compass{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));pointer-events:none}
@@ -55,7 +57,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 
 /* ---- ventana de la ciudad (src/ui/city_window/) ---- */
 #cityWin{position:absolute;inset:0;z-index:25;display:none;flex-direction:column;background:#efe2c2;color:#3e2410;
-         padding:max(26px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));box-sizing:border-box}
+         padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));box-sizing:border-box}
 #cityWin.on{display:flex}
 #cityWin .head{display:flex;align-items:center;gap:14px;padding:0 4px 6px}
 #cityWin .title{font-size:22px;color:#7b2d8e}
@@ -117,6 +119,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 <div id="regionMap"><canvas></canvas><button class="close" aria-label="Cerrar">✕</button></div>
 <div id="cityCard"></div>
 <div id="cityWin"></div>
+<div id="safeProbe"></div>
 <div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Pellizca o rueda: zoom · Espacio: vela · Toca el nombre de una ciudad: sus mercancías · Mapa o minimapa: todas las ciudades</div>
 <script>
 (() => {
@@ -2383,7 +2386,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   };
 
   // src/ui/region_map.js
-  var RegionMap = class {
+  var RegionMap = class _RegionMap {
     constructor(el, land2, getShip, onCity) {
       this.el = el;
       this.land = land2;
@@ -2421,6 +2424,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.el.classList.remove("on");
       if (this.onClose) this.onClose();
     }
+    // márgenes de seguridad de la pantalla (zona de la cámara frontal, barras) en px, leídos de
+    // env(safe-area-inset-*) con un elemento invisible (#safeProbe)
+    static safeInsets() {
+      const el = document.getElementById("safeProbe");
+      if (!el) return { top: 0, right: 0, bottom: 0, left: 0 };
+      const cs = getComputedStyle(el), n = (v) => parseFloat(v) || 0;
+      return { top: n(cs.paddingTop), right: n(cs.paddingRight), bottom: n(cs.paddingBottom), left: n(cs.paddingLeft) };
+    }
     layout() {
       const DPR2 = Math.min(2, window.devicePixelRatio || 1), VW2 = innerWidth, VH2 = innerHeight;
       this.VW = VW2;
@@ -2434,20 +2445,26 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.y1 = Math.min(M.h, Math.max(...ys) + 700);
       this.x0 = 0;
       this.x1 = Math.min(M.w, Math.max(...xs) + 1600);
+      this.insets = _RegionMap.safeInsets();
       this.legend = this.layoutLegend(this.ctx, VW2, VH2);
-      const top = 26, bottom = 26, left = 12, right = this.legend.x - 12;
+      const I = this.insets, top = 8 + I.top, bottom = 26 + I.bottom, left = 12 + I.left, right = this.legend.x - 12;
       const sH = (VH2 - top - bottom) / (this.y1 - this.y0), availW = right - left;
       this.x1 = Math.min(13900, Math.max(...xs) + Math.max(1600, 175 / sH));
       let s;
       if ((this.x1 - this.x0) * sH <= availW) {
         s = sH;
         this.x0 = this.x1 - Math.min(availW / s, Math.max(this.x1, 1.25 * (this.y1 - this.y0)));
-      } else s = (availW - 20) / (this.x1 - this.x0);
+      } else {
+        s = (availW - 20) / (this.x1 - this.x0);
+        const want = (VH2 - top - bottom) / s, M2 = this.land.map;
+        this.y1 = Math.min(M2.h, this.y0 + want);
+        this.y0 = Math.max(0, this.y1 - want);
+      }
       this.s = s;
       this.mapW = (this.x1 - this.x0) * s;
       this.mapH = (this.y1 - this.y0) * s;
       this.ox = left + (right - left - this.mapW) / 2;
-      this.oy = top + (VH2 - top - bottom - this.mapH) / 2;
+      this.oy = top;
     }
     // leyenda (panel a la derecha, con la ✕ en la cabecera): qué significan ▲ y ▼ y el nombre de cada
     // mercancía con su icono. Si no cabe en una columna, la lista de mercancías se reparte en varias
@@ -2468,14 +2485,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         ...Goods.ids.filter((id) => !Goods.isRaw(id)).map((id) => ["g", id])
       ];
       const headH = 52, arrowsH = arrows.length * rowH + 6;
-      const y = 8, h = VH2 - 16;
+      const I = this.insets || { top: 0, right: 0, bottom: 0, left: 0 }, y = 8 + I.top, h = VH2 - 16 - I.top - I.bottom;
       const rows = Math.max(4, Math.floor((h - headH - arrowsH - 2 * pad) / rowH));
       const cols = Math.ceil(goods.length / rows), perCol = Math.ceil(goods.length / cols);
       const recipeW = (id) => Goods.isRaw(id) ? 0 : 6 + tw("←", font) + 3 + Goods.inputs(id).length * (IS + 2);
       const colW = Math.max(...goods.map(([k, v]) => k === "h" ? tw(v, `bold ${fs2 - 0.5}px Georgia`) : IS + 6 + tw(Goods.name(v), font) + recipeW(v))) + 12;
       const w = Math.ceil(Math.max(cols * colW, ...arrows.map((a) => 22 + tw(a[1], font)), 90) + 2 * pad);
       g.restore();
-      const x = VW2 - w - 10;
+      const x = VW2 - w - 10 - I.right;
       const usedH = headH + arrowsH + perCol * rowH + 2 * pad;
       return { x, y, w, h: Math.min(h, usedH), pad, fs: fs2, rowH, IS, font, bold, arrows, goods, perCol, colW, headH, arrowsH };
     }
@@ -2666,7 +2683,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       g.fillText("Toca una ciudad para ver su ficha", this.ox + this.mapW / 2, this.oy + this.mapH + 13);
       g.restore();
       this.hits = [];
-      const IS = this.mapH < 300 ? 14 : 16;
+      const IS = this.mapH < 300 ? 12 : this.mapH < 380 ? 14 : 16;
       const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
         const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS);
         const side = i % 2 === 0 ? -1 : 1;
@@ -2695,6 +2712,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         if (o === a || o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) continue;
         if (a.side < 0) a.x = Math.max(4, o.cx - 10 - a.w);
         else a.x = Math.min(this.legend.x - 6 - a.w, o.cx + 10);
+        if (o.cx > a.x - 6 && o.cx < a.x + a.w + 6) {
+          const free = (y) => y >= this.oy + 4 && y + a.h <= this.oy + this.mapH - 4 && !all.some((q) => q !== a && a.x < q.x + q.w && q.x < a.x + a.w && y < q.y + q.h + 4 && q.y < y + a.h + 4);
+          const up = o.cy - 12 - a.h, down = o.cy + 12;
+          if (free(up)) a.y = up;
+          else if (free(down)) a.y = down;
+        }
       }
       for (const it of all) {
         const fac = this.land.map.factions[it.c.faction] || { color: "#555" };

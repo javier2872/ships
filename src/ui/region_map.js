@@ -1,7 +1,7 @@
 // Mapa de la región a pantalla completa: la costa con las ciudades dibujadas encima, cada una
 // con su nombre y lo que produce (▲) y necesita (▼), y la posición de tu barco.
 // A la derecha, una leyenda explica las flechas (▲ produce, ▼ necesita) y cada mercancía; el título
-// va dentro del mapa, sobre el mar (la franja de arriba de la pantalla la tapa la barra del móvil).
+// va dentro del mapa, sobre el mar (arriba a la izquierda, sobre el mar).
 // Es una pantalla bloqueada: solo se sale con la ✕.
 import { Goods } from '../data/goods.js';
 
@@ -25,6 +25,15 @@ export class RegionMap {
   open() { this.el.classList.add('on'); this.layout(); this.draw(); }
   close() { this.el.classList.remove('on'); if (this.onClose) this.onClose(); }
 
+  // márgenes de seguridad de la pantalla (zona de la cámara frontal, barras) en px, leídos de
+  // env(safe-area-inset-*) con un elemento invisible (#safeProbe)
+  static safeInsets() {
+    const el = document.getElementById('safeProbe');
+    if (!el) return { top: 0, right: 0, bottom: 0, left: 0 };
+    const cs = getComputedStyle(el), n = v => parseFloat(v) || 0;
+    return { top: n(cs.paddingTop), right: n(cs.paddingRight), bottom: n(cs.paddingBottom), left: n(cs.paddingLeft) };
+  }
+
   layout() {
     const DPR = Math.min(2, window.devicePixelRatio || 1), VW = innerWidth, VH = innerHeight;
     this.VW = VW; this.VH = VH; this.DPR = DPR;
@@ -35,9 +44,12 @@ export class RegionMap {
     const ys = cs.map(c => c.y), xs = cs.map(c => c.x);
     this.y0 = Math.max(0, Math.min(...ys) - 800); this.y1 = Math.min(M.h, Math.max(...ys) + 700);
     this.x0 = 0; this.x1 = Math.min(M.w, Math.max(...xs) + 1600);
+    this.insets = RegionMap.safeInsets();
     this.legend = this.layoutLegend(this.ctx, VW, VH);
     // el mapa ocupa todo el alto (con un margen arriba para la barra del móvil) y el ancho que deja la leyenda
-    const top = 26, bottom = 26, left = 12, right = this.legend.x - 12;   // abajo, el texto «Toca una ciudad…»
+    // márgenes: los bordes de la pantalla más la zona de la cámara frontal (si la hay); abajo, sitio
+    // para el texto «Toca una ciudad…»
+    const I = this.insets, top = 8 + I.top, bottom = 26 + I.bottom, left = 12 + I.left, right = this.legend.x - 12;
     // si sobra ancho, el mapa se amplía hacia el oeste (más mar abierto) para que el título y las
     // etiquetas de la izquierda quepan sobre el mar sin tapar las ciudades
     const sH = (VH - top - bottom) / (this.y1 - this.y0), availW = right - left;
@@ -45,10 +57,16 @@ export class RegionMap {
     this.x1 = Math.min(13900, Math.max(...xs) + Math.max(1600, 175 / sH));
     let s;
     if ((this.x1 - this.x0) * sH <= availW) { s = sH; this.x0 = this.x1 - Math.min(availW / s, Math.max(this.x1, 1.25 * (this.y1 - this.y0))); }
-    else s = (availW - 20) / (this.x1 - this.x0);
+    else {
+      // pantalla estrecha: el ancho manda, así que se aprovecha el alto que sobra mostrando más
+      // costa al sur (y, si no hay más mapa, al norte): las etiquetas tienen más sitio
+      s = (availW - 20) / (this.x1 - this.x0);
+      const want = (VH - top - bottom) / s, M = this.land.map;
+      this.y1 = Math.min(M.h, this.y0 + want); this.y0 = Math.max(0, this.y1 - want);
+    }
     this.s = s;
     this.mapW = (this.x1 - this.x0) * s; this.mapH = (this.y1 - this.y0) * s;
-    this.ox = left + (right - left - this.mapW) / 2; this.oy = top + (VH - top - bottom - this.mapH) / 2;
+    this.ox = left + (right - left - this.mapW) / 2; this.oy = top;                  // pegado arriba: sin hueco
   }
 
   // leyenda (panel a la derecha, con la ✕ en la cabecera): qué significan ▲ y ▼ y el nombre de cada
@@ -62,7 +80,7 @@ export class RegionMap {
     const goods = [['h', 'Materias primas'], ...Goods.ids.filter(Goods.isRaw).map(id => ['g', id]),
                    ['h', 'Elaborados'], ...Goods.ids.filter(id => !Goods.isRaw(id)).map(id => ['g', id])];
     const headH = 52, arrowsH = arrows.length * rowH + 6;
-    const y = 8, h = VH - 16;
+    const I = this.insets || { top: 0, right: 0, bottom: 0, left: 0 }, y = 8 + I.top, h = VH - 16 - I.top - I.bottom;
     const rows = Math.max(4, Math.floor((h - headH - arrowsH - 2 * pad) / rowH));
     const cols = Math.ceil(goods.length / rows), perCol = Math.ceil(goods.length / cols);
     // los elaborados llevan detrás «←» y los iconos de lo que se necesita para hacerlos
@@ -70,7 +88,7 @@ export class RegionMap {
     const colW = Math.max(...goods.map(([k, v]) => k === 'h' ? tw(v, `bold ${fs - 0.5}px Georgia`) : IS + 6 + tw(Goods.name(v), font) + recipeW(v))) + 12;
     const w = Math.ceil(Math.max(cols * colW, ...arrows.map(a => 22 + tw(a[1], font)), 90) + 2 * pad);
     g.restore();
-    const x = VW - w - 10;
+    const x = VW - w - 10 - I.right;
     const usedH = headH + arrowsH + perCol * rowH + 2 * pad;
     return { x, y, w, h: Math.min(h, usedH), pad, fs, rowH, IS, font, bold, arrows, goods, perCol, colW, headH, arrowsH };
   }
@@ -181,7 +199,7 @@ export class RegionMap {
     // (en el mar) y a la derecha (sobre tierra) para que quepan; si dos de un mismo lado están
     // muy cerca, la etiqueta se desplaza y una línea la une a su ciudad
     this.hits = [];
-    const IS = this.mapH < 300 ? 14 : 16;
+    const IS = this.mapH < 300 ? 12 : this.mapH < 380 ? 14 : 16;   // iconos más pequeños en pantallas muy bajas
     const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
       const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS);
       const side = i % 2 === 0 ? -1 : 1;
@@ -214,6 +232,13 @@ export class RegionMap {
       if (o === a || o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) continue;
       if (a.side < 0) a.x = Math.max(4, o.cx - 10 - a.w);
       else a.x = Math.min(this.legend.x - 6 - a.w, o.cx + 10);
+      // si pegada al borde todavía lo tapa, se sube (o se baja) para dejar el punto a la vista
+      if (o.cx > a.x - 6 && o.cx < a.x + a.w + 6) {
+        const free = y => y >= this.oy + 4 && y + a.h <= this.oy + this.mapH - 4
+          && !all.some(q => q !== a && a.x < q.x + q.w && q.x < a.x + a.w && y < q.y + q.h + 4 && q.y < y + a.h + 4);
+        const up = o.cy - 12 - a.h, down = o.cy + 12;
+        if (free(up)) a.y = up; else if (free(down)) a.y = down;
+      }
     }
     for (const it of all) {                                                // líneas y puntos primero
       const fac = this.land.map.factions[it.c.faction] || { color: '#555' };

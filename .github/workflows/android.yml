@@ -74,12 +74,15 @@ jobs:
       - name: Crear el proyecto Android
         run: npx cap add android
 
-      - name: Ajustes de la app (horizontal y pantalla completa)
+      - name: Ajustes de la app (horizontal y pantalla completa inmersiva)
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
           sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' "$MANIFEST"
-          STYLES=android/app/src/main/res/values/styles.xml
-          sed -i 's#<item name="windowActionBar">false</item>#<item name="windowActionBar">false</item>\n        <item name="android:windowFullscreen">true</item>#' "$STYLES"
+          # pantalla principal propia: oculta la barra de arriba (hora, cobertura, batería) y la de
+          # abajo (modo inmersivo) y dibuja también junto a la cámara frontal
+          DIR=android/app/src/main/java/com/javier2872/ships
+          rm -f "$DIR"/MainActivity.*
+          cp mobile/MainActivity.java "$DIR/MainActivity.java"
           npx cap sync android
 
       - name: Firma fija y número de versión

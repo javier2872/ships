@@ -139,7 +139,7 @@ def test_ciudad(b):
             r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), q = s => w.querySelector(s).getBoundingClientRect();
               const x = q('.x'), tabs = [...w.querySelectorAll('.tabs [data-tab]')].map(b => b.getBoundingClientRect()), body = q('.body');
               const btns = [...w.querySelectorAll('.body button')].map(b => b.getBoundingClientRect()).filter(r => r.width);
-              return { x: x.right <= innerWidth && x.top >= 0 && x.height >= 40, tabs: tabs.every(t => t.right <= innerWidth && t.height >= 36 && t.top >= 20),
+              return { x: x.right <= innerWidth && x.top >= 0 && x.height >= 40, tabs: tabs.every(t => t.right <= innerWidth && t.height >= 36 && t.top >= 4), arriba: w.querySelector('.head').getBoundingClientRect().top <= 12,
                        body: body.bottom <= innerHeight && body.height > 80, botones: btns.every(r => r.height >= 38 && r.right <= innerWidth + 1),
                        ancho: w.scrollWidth <= innerWidth }; }""")
             if not all(r.values()): bad.append({tab: r})

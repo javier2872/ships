@@ -39,19 +39,19 @@ def test_ui(b):
             if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) ov.push(a.c.id + '/' + b.c.id); }
           const m = window.__demo.regionMap, T = m.titleRect, G = m.legend;
           const pisa = (h, r) => h.x0 < r.x1 && r.x0 < h.x1 && h.y0 < r.y1 && r.y0 < h.y1;
-          return { n: L.length, ov, fuera: L.filter(h => h.x0 < 0 || h.y0 < 24 || h.y1 > innerHeight || pisa(h, T)
+          return { n: L.length, ov, fuera: L.filter(h => h.x0 < 0 || h.y0 < 4 || h.y1 > innerHeight || pisa(h, T)
                      || pisa(h, { x0: G.x, y0: G.y, x1: G.x + G.w, y1: G.y + G.h })).map(h => h.c.id),
                    pos: L.map(h => ({ id: h.c.id, x: (h.x0 + h.x1) / 2, y: (h.y0 + h.y1) / 2 })) }; }""")
         check(f'[{tag}] las 6 ciudades aparecen en el mapa sin pisarse, sin salirse y sin tapar el título ni la leyenda', L['n'] == 6 and not L['ov'] and not L['fuera'], L)
         G = pg.evaluate("""() => { const m = window.__demo.regionMap, G = m.legend, T = m.titleRect, x = document.querySelector('#regionMap .close').getBoundingClientRect();
-          return { titulo: T.x0 >= m.ox && T.y0 >= m.oy && T.x1 <= m.ox + m.mapW && T.y1 <= m.oy + m.mapH && T.y0 >= 24,
+          return { titulo: T.x0 >= m.ox && T.y0 >= m.oy && T.x1 <= m.ox + m.mapW && T.y1 <= m.oy + m.mapH && T.y0 >= 4 && m.oy <= 12,
                    leyenda: G.x >= m.ox + m.mapW && G.x + G.w <= innerWidth && G.y >= 0 && G.y + G.h <= innerHeight,
                    aspa: x.left >= G.x && x.right <= G.x + G.w && x.bottom <= G.y + G.headH + 4,
                    mercancias: G.goods.filter(g => g[0] === 'g').length, flechas: G.arrows.map(a => a[1]).join('/'),
                    tapaPunto: m.hits.filter(h => h.label).flatMap(h => m.hits.filter(d => !d.label && d.c !== h.c)
                      .filter(d => { const x = (d.x0 + d.x1) / 2, y = (d.y0 + d.y1) / 2; return x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1; })
                      .map(d => h.c.id + '>' + d.c.id)) }; }""")
-        check(f'[{tag}] el título va dentro del mapa (lejos de la barra del móvil) y la leyenda, con las 15 mercancías, '
+        check(f'[{tag}] el mapa empieza arriba del todo (sin margen para la barra del móvil), el título va dentro del mapa y la leyenda, con las 15 mercancías, '
               f'al lado sin pisar el mapa', G['titulo'] and G['leyenda'] and G['aspa'] and G['mercancias'] == 15
               and G['flechas'] == 'Produce/Necesita', G)
         check(f'[{tag}] ninguna etiqueta tapa el punto de otra ciudad', not G['tapaPunto'], G['tapaPunto'])
@@ -98,5 +98,11 @@ def test_ui(b):
         cerrada = not pg.evaluate("() => document.getElementById('cityCard').classList.contains('on')")
         ok = abierta and cerrada
     check('en el mar, tocar el nombre de una ciudad abre su ficha y tocar el mar la cierra', ok)
+    # móvil con la cámara frontal a la izquierda (se simula un margen de seguridad de 40 px): el
+    # mapa de la región se aparta de ese borde
+    r = pg.evaluate("""() => { const p = document.getElementById('safeProbe'); p.style.paddingLeft = '40px'; p.style.paddingRight = '30px';
+      const m = window.__demo.regionMap; m.open(); m.draw(); const G = m.legend;
+      const out = { mapa: Math.round(m.ox), leyenda: Math.round(innerWidth - (G.x + G.w)) }; m.close(); p.style.paddingLeft = p.style.paddingRight = ''; return out; }""")
+    check('con cámara frontal en un lado, el mapa de la región no se mete debajo', r['mapa'] >= 52 and r['leyenda'] >= 40, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

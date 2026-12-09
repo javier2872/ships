@@ -128,7 +128,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 ![Mapa de la región](img/mapa_region.png)
 
 - Se abre con el botón **«Mapa»** o **tocando el minimapa**.
-- El título **«Costa de Fenicia · c. 800-600 a.C.»** va dentro del mapa, sobre el mar (arriba de la pantalla lo taparía la barra del móvil).
+- El título **«Costa de Fenicia · c. 800-600 a.C.»** va dentro del mapa, arriba a la izquierda, sobre el mar. El mapa empieza arriba del todo y en pantallas estrechas muestra más costa al sur para aprovechar el alto.
 - A la derecha hay una **leyenda**: qué significan las flechas (▲ Produce, ▼ Necesita) y el icono y nombre de las 15 mercancías; en los **elaborados** se ve además de qué se hacen (p. ej. «Herramientas ← hierro + madera», con iconos). En pantallas pequeñas la lista va en dos columnas.
 - Debajo del mapa: «Toca una ciudad para ver su ficha». Ninguna etiqueta tapa el punto de otra ciudad.
 - Muestra toda la costa con las ciudades **dibujadas encima**: cada una con su punto y, al lado, su nombre y los iconos de ▲ produce y ▼ necesita. Las etiquetas se alternan a izquierda (mar) y derecha (tierra) para que no se pisen, unidas con una línea a su ciudad. La flecha amarilla es tu barco.
@@ -259,7 +259,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - Cada versión subida a GitHub genera automáticamente un **APK de Android** en unos 5 minutos.
 - Descarga: **https://github.com/javier2872/ships/releases/latest** → `ships.apk`. La primera vez hay que permitir instalar apps de orígenes desconocidos.
 - Las nuevas versiones se instalan encima de la anterior.
-- La app se abre en horizontal y a pantalla completa.
+- La app se abre en horizontal y a **pantalla completa de verdad** (modo inmersivo): no se ven la hora, la cobertura, la batería ni la barra de navegación de Android. Deslizando desde un borde aparecen un momento y se vuelven a ocultar solas. El juego también ocupa la zona de la cámara frontal, sin botones debajo de ella.
 - Antes de compilar, GitHub pasa las **pruebas automáticas** del juego (`tests/`: datos, física, puertos, cámara, interfaz y ventana de la ciudad en 5 tamaños de pantalla). Si alguna falla, **no se publica** el APK.
 
 ## 12. Planificado 📋
@@ -293,3 +293,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-08 | Ventana de la ciudad, fase 2: almacén propio en cada ciudad y edificios que producen para ti (materias primas y talleres que gastan materias de tu almacén); pestaña Almacén para cargar y descargar el barco |
 | 2026-12-08 | Ventana de la ciudad, fase 3: misiones (llevar lo que la ciudad necesita o transportar su carga a otra ciudad) e influencia en cada ciudad, que mejora los precios |
 | 2026-12-09 | Arreglo: la etiqueta de la ciudad ya no sigue al barco al atracar; queda fija junto al muelle |
+| 2026-12-09 | Pantalla completa en el móvil: se ocultan la hora, la cobertura, la batería y la barra de navegación (aparecen un momento deslizando desde un borde); el juego ocupa también la zona de la cámara frontal. El mapa de la región y la ventana de la ciudad aprovechan la parte de arriba |

@@ -1,4 +1,6 @@
-/* Estilos de la interfaz del juego (móvil, horizontal). */
+/* Estilos de la interfaz del juego (móvil, horizontal). Todo lo que va pegado a un borde respeta
+   env(safe-area-inset-*): en el APK el juego ocupa también la zona de la cámara frontal. */
+#safeProbe{position:absolute;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Georgia,serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:absolute;inset:0;display:block}
 #compass{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));pointer-events:none}
@@ -46,7 +48,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 
 /* ---- ventana de la ciudad (src/ui/city_window/) ---- */
 #cityWin{position:absolute;inset:0;z-index:25;display:none;flex-direction:column;background:#efe2c2;color:#3e2410;
-         padding:max(26px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));box-sizing:border-box}
+         padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));box-sizing:border-box}
 #cityWin.on{display:flex}
 #cityWin .head{display:flex;align-items:center;gap:14px;padding:0 4px 6px}
 #cityWin .title{font-size:22px;color:#7b2d8e}
