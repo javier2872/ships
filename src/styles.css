@@ -58,6 +58,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 #regionMap{position:absolute;inset:0;display:none;z-index:20}
 #regionMap.on{display:block}
 #regionMap canvas{position:absolute;inset:0;width:100%;height:100%}
+/* perfil del jugador («Tu casa comercial») a la izquierda del mapa de la región */
+#regionMap .profile{position:absolute;box-sizing:border-box;padding:10px 12px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+ background:#f6ecd4;border:2px solid #5a3518;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,.3);font:12.5px Georgia,serif;color:#3e2410}
+#regionMap .profile h2{margin:0 0 6px;font:bold 16px Georgia,serif;color:#7b2d8e}
+#regionMap .profile h3{margin:10px 0 3px;font:bold 11.5px Georgia,serif;text-transform:uppercase;letter-spacing:.6px;color:#7a5a32;border-bottom:1px solid #d8c6a0;padding-bottom:2px}
+#regionMap .profile .kv{display:flex;justify-content:space-between;align-items:center;margin:2px 0}
+#regionMap .profile .kv b{font-size:14px}
+#regionMap .profile img{width:16px;height:16px;vertical-align:-3px}
+#regionMap .profile .city{margin:5px 0 1px;font-weight:bold;color:#7b2d8e;cursor:pointer}
+#regionMap .profile .sub{color:#6b5236;font-size:11.5px;margin-left:8px;line-height:1.5}
+#regionMap .profile .sub i{color:#b5520f}
+#regionMap .profile .m{margin:4px 0;line-height:1.3}
+#regionMap .profile .m b[data-city]{cursor:pointer}
+#regionMap .profile .m small{display:block;color:#6b5236;font-size:11px}
+#regionMap .profile .late{color:#b5520f}
+#regionMap .profile .none{margin:3px 0;color:#6b5236;font-size:11.5px;font-style:italic}
 #regionMap .close{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:48px;height:48px;border-radius:50%;
                   font:bold 22px Georgia;color:#f6ecd4;background:rgba(62,36,16,.85);border:2px solid #f1e4c8}
 #cityCard{z-index:30;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:all .25s;

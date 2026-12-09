@@ -128,6 +128,14 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 
 ### 4.3 Mapa de la región ✅
 
+- **Tu casa comercial** (perfil del jugador), a la izquierda del mapa: un resumen de tu estado.
+  - **Monedas**, lo que **producen** tus edificios cada hora (en monedas, a precio base), el **mantenimiento** y los **sueldos** por hora.
+  - **Tus barcos**: por ahora el gaulo fenicio, con dónde está («Atracado en Tiro», «Navegando cerca de Sidón»), la bodega, los marineros y las armas.
+  - **Almacenes y edificios** de cada ciudad: almacén ocupado (p. ej. 24/100) y edificios, y si alguno está parado («parado: falta sal»).
+  - **Misiones** con el tiempo que queda y el premio.
+  - Si no cabe, se desliza con el dedo. Tocar una ciudad del perfil abre su ficha.
+- Las ciudades donde tienes **almacén** llevan una pequeña **ánfora** en la esquina de su etiqueta.
+
 ![Mapa de la región](img/mapa_region.png)
 
 - Se abre **tocando el minimapa** (ya no hay botón «Mapa»).
@@ -307,3 +315,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-09 | Sin botón «Mapa» (se abre tocando el minimapa). Mapa de la región al 70 % y leyenda al 30 % como mucho. El aviso del puerto pasa a ser un rótulo de pergamino con marco de trenza fenicia dorada sobre púrpura |
 | 2026-12-09 | Nueva mercancía **púrpura** (el tinte de múrice) y telas ← lana + púrpura. La partida empieza atracada en Tiro (antes el barco quedaba atrapado). Mapa a pantalla completa sin leyenda. Ficha de la ciudad en dos columnas con tamaño, influencia, edificios y almacén. Letra alef delante del nombre de las ciudades |
 | 2026-12-09 | **Tiempo real, sin fecha**: el juego no tiene fin. Mercados que se recuperan en 15 min, edificios que producen por hora (se pagan en ~4 h) también con el juego cerrado hasta llenar el almacén, sueldos solo jugando y misiones de 10-40 min; aviso «Mientras no estabas». **Panel desplegable de misiones** bajo el zoom. Brújula más pequeña. Mapa sin título. El nombre de la ciudad es solo un nombre: para entrar, el botón «Entrar en …» |
+| 2026-12-09 | **Tu casa comercial**: perfil del jugador a la izquierda del mapa de la región con monedas, producción y gastos por hora, tu barco, tus almacenes y edificios y tus misiones. Ánfora en las ciudades donde tienes almacén |

@@ -68,11 +68,17 @@ def test_ui(b):
                    tapaPunto: m.hits.filter(h => h.label).flatMap(h => m.hits.filter(d => !d.label && d.c !== h.c)
                      .filter(d => { const x = (d.x0 + d.x1) / 2, y = (d.y0 + d.y1) / 2; return x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1; })
                      .map(d => h.c.id + '>' + d.c.id)),
-                   llena: { izq: Math.round(m.ox - 12 - m.insets.left), der: Math.round(innerWidth - 12 - m.insets.right - (m.ox + m.mapW)),
+                   llena: { izq: Math.round(m.ox - 12 - m.insets.left - m.panelW - 8), der: Math.round(innerWidth - 12 - m.insets.right - (m.ox + m.mapW)),
                             abajo: Math.round(innerHeight - 26 - (m.oy + m.mapH)) } }; }""")
         check(f'[{tag}] el mapa está limpio (sin leyenda ni título) y empieza arriba del todo', G['titulo'] and G['sinLeyenda'] and G['aspa'], G)
         check(f'[{tag}] ninguna etiqueta tapa el punto de otra ciudad', not G['tapaPunto'], G['tapaPunto'])
-        check(f'[{tag}] el mapa ocupa toda la pantalla', all(abs(v) <= 2 for v in G['llena'].values()), G['llena'])
+        check(f'[{tag}] el mapa ocupa toda la pantalla menos el perfil', all(abs(v) <= 2 for v in G['llena'].values()), G['llena'])
+        P = pg.evaluate("""() => { const m = window.__demo.regionMap, e = document.querySelector('#regionMap .profile'), r = e.getBoundingClientRect();
+          return { visible: r.width > 150 && r.height > 100, izquierda: r.left >= 0 && r.left <= 20 + m.insets.left, noPisa: r.right <= m.ox,
+                   dentro: r.top >= 0 && r.bottom <= innerHeight, titulo: (e.querySelector('h2') || {}).textContent,
+                   etiquetas: m.hits.filter(h => h.label).every(h => h.x0 >= r.right) }; }""")
+        check(f'[{tag}] perfil «Tu casa comercial» a la izquierda, sin pisar el mapa ni las etiquetas',
+              P['visible'] and P['izquierda'] and P['noPisa'] and P['dentro'] and P['titulo'] == 'Tu casa comercial' and P['etiquetas'], P)
         pg.mouse.click(8, H / 2); pg.wait_for_timeout(300)
         check(f'[{tag}] el mapa está bloqueado: tocar fuera no lo cierra', pg.evaluate("() => window.__demo.regionMap.isOpen"))
         ok, info = True, {}
@@ -101,6 +107,32 @@ def test_ui(b):
         pg.click('#regionMap .close'); pg.wait_for_timeout(300)
         check(f'[{tag}] sin errores de JavaScript', not pg.errors, pg.errors)
         pg.close()
+
+    # perfil del jugador: monedas, producción, barco, almacenes y edificios, misiones; tocar una ciudad
+    # abre su ficha; las ciudades con almacén llevan un ánfora en el mapa
+    pg = open_page(b)
+    pg.evaluate("""() => { const d = window.__demo, s = d.state, C = id => d.land.cities.find(c => c.id === id); s.money = 6000;
+      s.buyWarehouse('tiro'); s.build(C('tiro'), 'purpura'); s.build(C('tiro'), 'purpura'); s.build(C('tiro'), 'pescado');
+      s.buyWarehouse('sidon'); s.build(C('sidon'), 'plata'); s.cargo = { trigo: 6 };
+      s.active.push({ id: 991, type: 'deliver', from: 'sidon', to: 'sidon', good: 'trigo', qty: 6, offered: s.t, mins: 30, due: s.t + 13 * 60000 - 30000, reward: 130, infl: 7 });
+      s.advance(1); s.changed(); }""")
+    pg.click('#minimap'); pg.wait_for_timeout(600)
+    r = pg.evaluate("""() => { const e = document.querySelector('#regionMap .profile'), s = window.__demo.state, B = window.__demo.Buildings, G = window.__demo.Goods;
+      const prod = Math.round(2 * B.forGood('purpura').perHour * G.price('purpura') + B.forGood('pescado').perHour * G.price('pescado') + B.forGood('plata').perHour * G.price('plata'));
+      return { txt: e.innerText, money: s.money, up: s.upkeep(), prod, ciudades: [...e.querySelectorAll('.city')].map(c => c.textContent),
+               marcas: window.__demo.regionMap.ownedMarks.map(m => m.id).sort() }; }""")
+    t = r['txt']
+    check('el perfil muestra monedas, producción, mantenimiento y sueldos por hora',
+          f"Monedas\n{r['money']}" in t.replace('\t', '\n') or f"Monedas {r['money']}" in t.replace('\n', ' ') and f"+{r['prod']} /hora" in t and f"−{r['up']} /hora" in t and '−144 /hora' in t, t)
+    check('el perfil muestra el barco (dónde está, bodega, marineros y armas)', 'Gaulo fenicio' in t and 'Navegando cerca de Tiro' in t and 'bodega 6/40' in t and '12 marineros' in t, t)
+    check('el perfil muestra almacenes y edificios por ciudad y si alguno está parado',
+          r['ciudades'] == ['Tiro', 'Sidón'] and 'Pesquería de múrice ×2' in t and 'Saladero · parado: falta sal' in t and 'Mina de plata' in t, t)
+    check('el perfil muestra las misiones con el tiempo que queda', 'Misiones (1/3)' in t.replace('MISIONES', 'Misiones') and '6 Trigo → Sidón' in t and '13 min · 130 monedas' in t, t)
+    check('en el mapa, las ciudades con almacén (Tiro y Sidón) llevan un ánfora', r['marcas'] == ['sidon', 'tiro'], r['marcas'])
+    pg.click('#regionMap .profile .city[data-city=sidon]'); pg.wait_for_timeout(300)
+    check('tocar una ciudad del perfil abre su ficha', pg.evaluate("() => document.getElementById('cityCard').classList.contains('on') && document.getElementById('cityCard').dataset.city === 'sidon'"))
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
 
     # en el mar, el nombre de la ciudad es solo un nombre: tocarlo no abre la ficha
     pg = open_page(b)

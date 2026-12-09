@@ -1,7 +1,8 @@
 // Mapa de la región a pantalla completa: la costa con las ciudades dibujadas encima, cada una
 // con su nombre y lo que produce (▲) y necesita (▼), y la posición de tu barco.
-// El mapa ocupa toda la pantalla (sin leyenda: al tocar una ciudad se abre su ficha con todo); el
-// título va dentro del mapa, arriba a la izquierda, sobre el mar.
+// A la izquierda va el perfil del jugador («Tu casa comercial», ProfilePanel) y el mapa ocupa el
+// resto de la pantalla (sin leyenda ni título: al tocar una ciudad se abre su ficha con todo). Las
+// ciudades donde tienes almacén llevan una pequeña ánfora en la esquina de su etiqueta.
 // Es una pantalla bloqueada: solo se sale con la ✕.
 import { Goods } from '../data/goods.js';
 import { MathX } from '../core/math.js';
@@ -50,7 +51,10 @@ export class RegionMap {
     // el mapa llena toda la pantalla (alto y ancho), mostrando más mar o más
     // costa según la forma de la pantalla. Márgenes: los bordes de la pantalla más la zona de la cámara frontal (si la hay); abajo, sitio
     // para el texto «Toca una ciudad…»
-    const I = this.insets, top = 8 + I.top, bottom = 26 + I.bottom, left = 12 + I.left, right = VW - 12 - I.right;   // el mapa ocupa toda la pantalla
+    // a la izquierda, el perfil del jugador (28 % del ancho, entre 200 y 300 px)
+    this.panelW = this.hasPanel ? Math.round(MathX.clamp(VW * 0.28, 200, 300)) : 0;
+    const I = this.insets, top = 8 + I.top, bottom = 26 + I.bottom, left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0), right = VW - 12 - I.right;
+    if (this.onLayout) this.onLayout(this.panelW, I);
     // si sobra ancho, el mapa se amplía hacia el oeste (más mar abierto) para que el título y las
     // etiquetas de la izquierda quepan sobre el mar sin tapar las ciudades
     const sH = (VH - top - bottom) / (this.y1 - this.y0), availW = right - left;
@@ -141,7 +145,7 @@ export class RegionMap {
     const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
       const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS, K);
       const side = i % 2 === 0 ? -1 : 1;
-      const x = side < 0 ? Math.max(4, cx - 16 - sz.w) : Math.min(this.ox + this.mapW - 6 - sz.w, cx + 16);
+      const x = side < 0 ? Math.max(this.ox + 4, cx - 16 - sz.w) : Math.min(this.ox + this.mapW - 6 - sz.w, cx + 16);
       return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
     });
     const GAP = 4, maxY = this.oy + this.mapH - 4;
@@ -162,12 +166,12 @@ export class RegionMap {
     // una etiqueta de la izquierda que choca con una de la derecha (p. ej. Tiro, que está en una isla
     // al oeste de la costa) se aparta más hacia el mar
     for (const a of all.filter(it => it.side < 0)) for (const b of all.filter(it => it.side > 0))
-      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) a.x = Math.max(4, b.x - a.w - 4);
+      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) a.x = Math.max(this.ox + 4, b.x - a.w - 4);
     // ninguna etiqueta tapa el punto de otra ciudad: la de la izquierda se aparta hacia el mar y la
     // de la derecha hacia tierra (sin salirse del mapa)
     for (let pass = 0; pass < 2; pass++) for (const a of all) for (const o of all) {
       if (o === a || o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) continue;
-      if (a.side < 0) a.x = Math.max(4, o.cx - 10 - a.w);
+      if (a.side < 0) a.x = Math.max(this.ox + 4, o.cx - 10 - a.w);
       else a.x = Math.min(this.ox + this.mapW - 6 - a.w, o.cx + 10);
       // si pegada al borde todavía lo tapa, se sube (o se baja) para dejar el punto a la vista
       if (o.cx > a.x - 6 && o.cx < a.x + a.w + 6) {
@@ -177,6 +181,7 @@ export class RegionMap {
         if (free(up)) a.y = up; else if (free(down)) a.y = down;
       }
     }
+    this.ownedMarks = [];
     for (const it of all) {                                                // líneas y puntos primero
       const fac = this.land.map.factions[it.c.faction] || { color: '#555' };
       g.strokeStyle = 'rgba(62,36,16,.8)'; g.lineWidth = 1.4;
@@ -191,6 +196,13 @@ export class RegionMap {
       g.save(); g.translate(x, y); g.scale(k, k);                        // la etiqueta se dibuja a escala k
       this.drawCityLabel(g, c, fac, w / k, h / k, IS);
       g.restore();
+      if (this.owned && this.owned().includes(c.id)) {                   // tienes almacén aquí: ánfora en la esquina de la etiqueta
+        const ax = x + w - 3, ay = y + 3, R = 9 * Math.min(k, 1.3);
+        g.fillStyle = '#f6ecd4'; g.strokeStyle = '#5a3518'; g.lineWidth = 1.2;
+        g.beginPath(); g.arc(ax, ay, R, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.drawImage(Goods.icon('ceramica'), ax - R * 0.8, ay - R * 0.8, R * 1.6, R * 1.6);
+        this.ownedMarks.push({ id: c.id, x: ax, y: ay });
+      }
     }
   }
 

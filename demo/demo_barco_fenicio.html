@@ -67,6 +67,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 #regionMap{position:absolute;inset:0;display:none;z-index:20}
 #regionMap.on{display:block}
 #regionMap canvas{position:absolute;inset:0;width:100%;height:100%}
+/* perfil del jugador («Tu casa comercial») a la izquierda del mapa de la región */
+#regionMap .profile{position:absolute;box-sizing:border-box;padding:10px 12px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+ background:#f6ecd4;border:2px solid #5a3518;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,.3);font:12.5px Georgia,serif;color:#3e2410}
+#regionMap .profile h2{margin:0 0 6px;font:bold 16px Georgia,serif;color:#7b2d8e}
+#regionMap .profile h3{margin:10px 0 3px;font:bold 11.5px Georgia,serif;text-transform:uppercase;letter-spacing:.6px;color:#7a5a32;border-bottom:1px solid #d8c6a0;padding-bottom:2px}
+#regionMap .profile .kv{display:flex;justify-content:space-between;align-items:center;margin:2px 0}
+#regionMap .profile .kv b{font-size:14px}
+#regionMap .profile img{width:16px;height:16px;vertical-align:-3px}
+#regionMap .profile .city{margin:5px 0 1px;font-weight:bold;color:#7b2d8e;cursor:pointer}
+#regionMap .profile .sub{color:#6b5236;font-size:11.5px;margin-left:8px;line-height:1.5}
+#regionMap .profile .sub i{color:#b5520f}
+#regionMap .profile .m{margin:4px 0;line-height:1.3}
+#regionMap .profile .m b[data-city]{cursor:pointer}
+#regionMap .profile .m small{display:block;color:#6b5236;font-size:11px}
+#regionMap .profile .late{color:#b5520f}
+#regionMap .profile .none{margin:3px 0;color:#6b5236;font-size:11.5px;font-style:italic}
 #regionMap .close{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:48px;height:48px;border-radius:50%;
                   font:bold 22px Georgia;color:#f6ecd4;background:rgba(62,36,16,.85);border:2px solid #f1e4c8}
 #cityCard{z-index:30;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:all .25s;
@@ -157,7 +173,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 <div id="away"></div>
 <div id="toast"><b></b><div class="res"></div></div>
 <div id="portBar"><button id="enterCity"></button><button id="dock"></button></div>
-<div id="regionMap"><canvas></canvas><button class="close" aria-label="Cerrar">✕</button></div>
+<div id="regionMap"><canvas></canvas><div class="profile"></div><button class="close" aria-label="Cerrar">✕</button></div>
 <div id="cityCard"></div>
 <div id="cityWin"></div>
 <div id="safeProbe"></div>
@@ -2904,7 +2920,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.x0 = 0;
       this.x1 = Math.min(M.w, Math.max(...xs) + 1600);
       this.insets = _RegionMap.safeInsets();
-      const I = this.insets, top = 8 + I.top, bottom = 26 + I.bottom, left = 12 + I.left, right = VW2 - 12 - I.right;
+      this.panelW = this.hasPanel ? Math.round(MathX.clamp(VW2 * 0.28, 200, 300)) : 0;
+      const I = this.insets, top = 8 + I.top, bottom = 26 + I.bottom, left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0), right = VW2 - 12 - I.right;
+      if (this.onLayout) this.onLayout(this.panelW, I);
       const sH = (VH2 - top - bottom) / (this.y1 - this.y0), availW = right - left;
       this.x1 = Math.min(13900, Math.max(...xs) + Math.max(1600, 175 / sH));
       let s;
@@ -3026,7 +3044,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
         const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS, K);
         const side = i % 2 === 0 ? -1 : 1;
-        const x = side < 0 ? Math.max(4, cx - 16 - sz.w) : Math.min(this.ox + this.mapW - 6 - sz.w, cx + 16);
+        const x = side < 0 ? Math.max(this.ox + 4, cx - 16 - sz.w) : Math.min(this.ox + this.mapW - 6 - sz.w, cx + 16);
         return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
       });
       const GAP = 4, maxY = this.oy + this.mapH - 4;
@@ -3045,10 +3063,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         }
       }
       for (const a of all.filter((it) => it.side < 0)) for (const b of all.filter((it) => it.side > 0))
-        if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) a.x = Math.max(4, b.x - a.w - 4);
+        if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) a.x = Math.max(this.ox + 4, b.x - a.w - 4);
       for (let pass = 0; pass < 2; pass++) for (const a of all) for (const o of all) {
         if (o === a || o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) continue;
-        if (a.side < 0) a.x = Math.max(4, o.cx - 10 - a.w);
+        if (a.side < 0) a.x = Math.max(this.ox + 4, o.cx - 10 - a.w);
         else a.x = Math.min(this.ox + this.mapW - 6 - a.w, o.cx + 10);
         if (o.cx > a.x - 6 && o.cx < a.x + a.w + 6) {
           const free = (y) => y >= this.oy + 4 && y + a.h <= this.oy + this.mapH - 4 && !all.some((q) => q !== a && a.x < q.x + q.w && q.x < a.x + a.w && y < q.y + q.h + 4 && q.y < y + a.h + 4);
@@ -3057,6 +3075,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
           else if (free(down)) a.y = down;
         }
       }
+      this.ownedMarks = [];
       for (const it of all) {
         const fac = this.land.map.factions[it.c.faction] || { color: "#555" };
         g.strokeStyle = "rgba(62,36,16,.8)";
@@ -3082,6 +3101,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         g.scale(k, k);
         this.drawCityLabel(g, c, fac, w / k, h / k, IS);
         g.restore();
+        if (this.owned && this.owned().includes(c.id)) {
+          const ax = x + w - 3, ay = y + 3, R = 9 * Math.min(k, 1.3);
+          g.fillStyle = "#f6ecd4";
+          g.strokeStyle = "#5a3518";
+          g.lineWidth = 1.2;
+          g.beginPath();
+          g.arc(ax, ay, R, 0, Math.PI * 2);
+          g.fill();
+          g.stroke();
+          g.drawImage(Goods.icon("ceramica"), ax - R * 0.8, ay - R * 0.8, R * 1.6, R * 1.6);
+          this.ownedMarks.push({ id: c.id, x: ax, y: ay });
+        }
       }
     }
     // etiqueta de una ciudad a tamaño base (quien la llama aplica la escala)
@@ -3978,6 +4009,88 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/ui/profile_panel.js
+  var LATE_MS = 3 * 6e4;
+  var ProfilePanel = class {
+    constructor(el, { state: state2, land: land2, getShip, onCity, onBlank }) {
+      Object.assign(this, { el, state: state2, land: land2, getShip, onCity, onBlank });
+      this.html = "";
+      this.t = 1;
+      el.addEventListener("pointerdown", (e) => e.stopPropagation());
+      el.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-city]");
+        if (!b) {
+          if (this.onBlank) this.onBlank();
+          return;
+        }
+        const c = land2.cities.find((c2) => c2.id === b.dataset.city);
+        if (c) onCity(c);
+      });
+    }
+    // tamaño y posición (los pone el mapa de la región al colocarse)
+    place(w, I) {
+      Object.assign(this.el.style, { width: w + "px", left: 8 + I.left + "px", top: 8 + I.top + "px", bottom: 8 + I.bottom + "px" });
+    }
+    // dónde está el barco: «Atracado en Tiro», «Navegando cerca de Sidón»…
+    where() {
+      const s = this.getShip(), p = s.port;
+      if (s.mode === "docked") return `Atracado en ${p.name}`;
+      if (s.mode === "docking") return `Atracando en ${p.name}`;
+      if (s.mode === "undocking") return `Zarpando de ${p.name}`;
+      let best = null, bd = Infinity;
+      for (const c of this.land.cities) {
+        const d = Math.hypot(c.port[0] - s.x, c.port[1] - s.y);
+        if (d < bd) {
+          bd = d;
+          best = c;
+        }
+      }
+      return best ? `Navegando cerca de ${best.name}` : "Navegando";
+    }
+    render() {
+      const s = this.state, gi2 = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
+      let prod = 0;
+      for (const bs of Object.values(s.buildings)) for (const [id, n] of Object.entries(bs)) prod += n * Buildings.forGood(id).perHour * Goods.price(id);
+      const wages = Math.round(s.crew * GameState.WAGE * 3600 / GameState.WAGE_S);
+      const arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
+      const ship2 = `<div class="m"><b>Gaulo fenicio</b><small>${this.where()} · bodega ${s.cargoUsed}/${GameState.CAPACITY}<br>${s.crew} marineros · ${arms}</small></div>`;
+      const why = (cid, id) => {
+        const r = (s.lastReport[cid] || {})[id];
+        if (!r) return "";
+        return r.short.length ? `parado: falta ${r.short.map((i) => Goods.name(i).toLowerCase()).join(" y ")}` : r.full ? "parado: almacén lleno" : r.broke ? "parado: sin monedas" : "";
+      };
+      const props = this.land.cities.filter((c) => s.hasWarehouse(c.id)).map((c) => {
+        const bs = Object.entries(s.buildings[c.id] || {});
+        return `<div class="city" data-city="${c.id}">${c.name}</div><div class="sub">Almacén ${s.storedUsed(c.id)}/${Buildings.WAREHOUSE.capacity}` + bs.map(([id, n]) => {
+          const w = why(c.id, id);
+          return `<br>${gi2(id)} ${Buildings.forGood(id).name}${n > 1 ? " ×" + n : ""}${w ? ` <i>· ${w}</i>` : ""}`;
+        }).join("") + "</div>";
+      }).join("") || '<p class="none">Aún no tienes almacenes: cómpralos en la pestaña Ciudad de cada puerto.</p>';
+      const ms = s.active.map((m) => {
+        const left = s.left(m), late = left < LATE_MS;
+        return `<div class="m">${gi2(m.good)} ${m.qty} ${Goods.name(m.good)} → <b data-city="${m.to}">${s.cityName(m.to)}</b><small class="${late ? "late" : ""}">${late ? "¡" : ""}${Missions.timeText(left)}${late ? "!" : ""} · ${m.reward} monedas</small></div>`;
+      }).join("") || '<p class="none">Ninguna: acéptalas en la pestaña Misiones de cada puerto.</p>';
+      return `<h2>Tu casa comercial</h2>
+      <div class="kv">Monedas <b>${s.money}</b></div>
+      <div class="kv">Producción <span>+${Math.round(prod)} /hora</span></div>
+      <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
+      <div class="kv">Sueldos <span>−${wages} /hora</span></div>
+      <h3>Tus barcos (1)</h3>${ship2}
+      <h3>Almacenes y edificios</h3>${props}
+      <h3>Misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${ms}`;
+    }
+    // cada fotograma con el mapa abierto: se repinta (como mucho 4 veces por segundo) si algo cambió
+    update(dt) {
+      if ((this.t += dt) < 0.25) return;
+      this.t = 0;
+      const h = this.render();
+      if (h !== this.html) {
+        this.html = h;
+        this.el.innerHTML = h;
+      }
+    }
+  };
+
   // src/ui/hud.js
   var UI = class {
     constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2 }) {
@@ -3990,6 +4103,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.regionMap.isBlocked = () => this.cardOpen;
       this.regionMap.onBlockedTap = () => this.closeCard();
       this.regionMap.onClose = () => this.closeCard();
+      this.profile = new ProfilePanel($("regionMap").querySelector(".profile"), { state: state2, land: land2, getShip: () => ship2, onCity: (c) => this.openCard(c), onBlank: () => this.closeCard() });
+      this.regionMap.hasPanel = true;
+      this.regionMap.onLayout = (w, I) => this.profile.place(w, I);
+      this.regionMap.owned = () => Object.keys(state2.warehouses);
       this.cityWin = new CityWindow($("cityWin"), { state: state2, getShip: () => ship2 });
       this.minimap = new Minimap($("minimap"), { world, wind: wind2, land: land2, cam: cam2, ship: ship2, onTap: () => this.openMap() });
       this.awayEl = $("away");
@@ -4038,7 +4155,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
     openMap() {
       this.closeCard();
+      this.profile.t = 1;
       this.regionMap.open();
+      this.profile.update(0);
     }
     toggleSail() {
       if (this.ship.mode !== "sail") return;
@@ -4109,6 +4228,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.compass.draw(this.ship);
       this.minimap.draw(dt, VW2, VH2);
       this.regionMap.draw();
+      if (this.regionMap.isOpen) this.profile.update(dt);
     }
   };
 

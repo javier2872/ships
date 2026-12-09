@@ -26,7 +26,7 @@ Todas las características del juego están descritas en la **[bitácora del jue
 - **Mar vivo**: olas y borreguitos que siguen al viento local, escora, cabeceo y estela según el viento y la velocidad.
 - **Brújula** arriba a la izquierda (tu barco, flecha del viento y nudos), minimapa arriba a la derecha con la costa, las ciudades y el viento, cámara siempre fija en el barco y zoom con dos dedos.
 - **Tiempo real, sin fin**: no hay fecha; los mercados se recuperan en ~15 min, tus edificios producen por hora (también con el juego cerrado, hasta llenar el almacén) y las misiones tienen plazos de 10-40 min. Bajo el zoom, un panel desplegable con tus misiones y el tiempo que queda.
-- **Mapa de la región** (tocando el minimapa): a pantalla completa, toda la costa con las ciudades y lo que produce y necesita cada una.
+- **Mapa de la región** (tocando el minimapa): a la izquierda, **Tu casa comercial** (monedas, producción y gastos por hora, tu barco, tus almacenes y edificios y tus misiones); a pantalla completa, toda la costa con las ciudades y lo que produce y necesita cada una.
 
 ![Puerto de Tiro](docs/img/demo_tiro.png)
 

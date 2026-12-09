@@ -9,6 +9,7 @@ import { RegionMap } from './region_map.js';
 import { CityWindow } from './city_window/city_window.js';
 import { Goods } from '../data/goods.js';
 import { MissionsPanel } from './missions_panel.js';
+import { ProfilePanel } from './profile_panel.js';
 
 export class UI {
   constructor({ ship, land, wind, cam, world, zoomBy, state }) {
@@ -21,6 +22,11 @@ export class UI {
     this.regionMap.isBlocked = () => this.cardOpen;          // con la ficha abierta, tocar el mapa la cierra
     this.regionMap.onBlockedTap = () => this.closeCard();
     this.regionMap.onClose = () => this.closeCard();
+    // perfil del jugador a la izquierda del mapa
+    this.profile = new ProfilePanel($('regionMap').querySelector('.profile'), { state, land, getShip: () => ship, onCity: c => this.openCard(c), onBlank: () => this.closeCard() });
+    this.regionMap.hasPanel = true;
+    this.regionMap.onLayout = (w, I) => this.profile.place(w, I);
+    this.regionMap.owned = () => Object.keys(state.warehouses);
     this.cityWin = new CityWindow($('cityWin'), { state, getShip: () => ship });
     this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
     this.awayEl = $('away'); this.showAway();
@@ -57,7 +63,7 @@ export class UI {
       else if (s.mode === 'docked') s.undock();
     };
   }
-  openMap() { this.closeCard(); this.regionMap.open(); }
+  openMap() { this.closeCard(); this.profile.t = 1; this.regionMap.open(); this.profile.update(0); }
   toggleSail() {
     if (this.ship.mode !== 'sail') return;
     this.ship.sailUp = !this.ship.sailUp;
@@ -125,5 +131,6 @@ export class UI {
     this.compass.draw(this.ship);
     this.minimap.draw(dt, VW, VH);
     this.regionMap.draw();
+    if (this.regionMap.isOpen) this.profile.update(dt);
   }
 }
