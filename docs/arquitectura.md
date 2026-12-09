@@ -1,0 +1,161 @@
+# Arquitectura del código
+
+Mapa del código de *Ships* para encontrar rápido de dónde sale cada cosa. Las decisiones técnicas y
+el historial están en `CLAUDE.md`. Lo que hace el juego está en `docs/bitacora_juego.md`.
+
+## 1. Cómo funciona un fotograma
+
+```mermaid
+flowchart LR
+  main["main.js<br/>bucle (requestAnimationFrame)"] --> input["core/input.js<br/>joystick, teclas, pellizco"]
+  main --> state["game/state.js<br/>partida (tiempo real)"]
+  main --> wind["world/wind.js<br/>viento"]
+  main --> ship["ship/physics.js<br/>barco"]
+  main --> land["world/land/<br/>costa, colisión, etiquetas"]
+  main --> sea["world/sea.js<br/>mar y olas"]
+  main --> cam["core/camera.js"]
+  main --> model["ship/model3d.js<br/>dibujo del barco"]
+  main --> ui["ui/hud.js<br/>interfaz"]
+  ui --> panels["brújula, minimapa, mapa de la región,<br/>perfil, ficha, ventana de la ciudad, misiones"]
+  panels -. leen y cambian .-> state
+```
+
+En cada fotograma, `main.js` hace siempre lo mismo y en este orden:
+
+1. Lee los controles.
+2. Hace avanzar la partida con el reloj real (`state.update()`).
+3. Actualiza el viento y el barco, y comprueba los choques.
+4. Mueve las olas y la cámara.
+5. Dibuja, por este orden: el mar, la tierra, el barco, las etiquetas y la interfaz.
+
+La interfaz no mueve nada del mundo. Lo que hace es leer la partida (`GameState`) y llamar a sus
+métodos (comprar, construir, aceptar…). Cada cambio guarda la partida y avisa a quien escuche
+(`state.onChange`).
+
+## 2. Carpetas
+
+| Carpeta | Qué hay | Regla |
+|---|---|---|
+| `src/core/` | Utilidades sin nada del juego: matemáticas, ruido, cámara, controles, `mixin` | No importa nada del juego |
+| `src/data/` | Datos fijos: mercancías (precios, recetas, iconos), edificios, mapa generado | Sin estado |
+| `src/game/` | La partida: dinero, comercio, producción, misiones, tiempo y guardado | No dibuja ni toca el DOM (página HTML) |
+| `src/world/` | El mundo: viento, mar y tierra (costa, ciudades, colisión, etiquetas) | — |
+| `src/ship/` | Física y dibujo del barco | — |
+| `src/ui/` | Todo lo que va encima del mar (HTML y lienzos de la interfaz) | Lee y cambia la partida por sus métodos |
+| `tools/` | Montaje (esbuild), mapa (Python), sprites del barco, este documento | Se ejecutan con `npm run …` |
+| `tests/` | Pruebas en el navegador (Playwright) y `tests/unit/` (lógica, sin navegador) | — |
+
+### Clases repartidas en varios ficheros
+
+Dos clases grandes están partidas por temas. Sus métodos se añaden a la clase al final de su
+fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
+
+- **`Land`** (`world/land/land.js`): en `terrain.js`, `cities.js`, `labels.js` y `collision.js`.
+- **`GameState`** (`game/state.js`): en `state_time.js`, `state_trade.js`,
+  `state_production.js`, `state_crew.js` y `state_missions.js`. La lectura y la comprobación de la
+  partida guardada están en `save.js`.
+
+## 3. ¿Dónde está…?
+
+| Quiero cambiar / entender… | Dónde |
+|---|---|
+| **Cualquier número del juego** (precios de edificios, sueldos, ritmos, plazos, premios, bodega…) | `game/balance.js` |
+| Precio base y receta de cada mercancía | `data/goods.js` (`PRICES`, `RECIPES`) |
+| Cómo se calcula el precio en un mercado | `game/market.js` (`priceAt`, `buyPrice`, `sellPrice`) |
+| Comprar y vender, la bodega | `game/state_trade.js` |
+| Producción de los edificios, almacén | `game/state_production.js` (`produce`); coste y ritmo en `data/buildings.js` (`forGood`) |
+| Paso del tiempo real, juego cerrado o en segundo plano | `game/state_time.js` (`update`, `simulate`, `simulateAway`) |
+| Partida guardada (qué se guarda y cómo se comprueba) | `game/save.js` (`sanitize`, `serialize`) |
+| Generar encargos, plazos y premios | `game/missions.js` (`make`, `refresh`) |
+| Aceptar, entregar y que venzan las misiones; influencia | `game/state_missions.js` |
+| Viento en un punto del mar | `world/wind.js` (`sample`) |
+| Velocidad, timón, vela, remos del barco | `ship/physics.js` (`update`) |
+| Atracar y zarpar | `ship/physics.js` (`dock`, `undock`, `maneuver`); muelles y amarraderos en `world/land/cities.js` |
+| Choques con la costa y los muelles | `world/land/collision.js` (`collide`) |
+| Dónde se coloca la etiqueta de una ciudad | `world/land/labels.js` (`labelSide`) |
+| Dibujo del barco | `ship/model3d.js` |
+| Mar, olas, estela | `world/sea.js` |
+| Relieve, texturas, montañas, bajíos | `world/land/terrain.js` |
+| Costa y ciudades del mapa | `tools/map/build_map.py` → `data/maps/fenicia.js` (generado: no editar a mano) |
+| Aviso del puerto, botones Atracar / Zarpar / Entrar | `ui/hud.js` (`updatePort`) |
+| Ventana de la ciudad y sus pestañas | `ui/city_window/` |
+| Ficha de la ciudad | `ui/city_card.js` |
+| Mapa de la región y perfil «Tu casa comercial» | `ui/region_map.js`, `ui/profile_panel.js` |
+| Panel desplegable de misiones | `ui/missions_panel.js` |
+| Textos comunes (moneda, «13 min», hora, «parado: …») | `ui/format.js` |
+| Iconos de mercancías / de la interfaz | `data/goods.js` (`DRAW`) / `ui/icons.js` |
+| Estilos | `src/styles.css` |
+| APK de Android | `.github/workflows/android.yml`, `mobile/MainActivity.java`, `capacitor.config.json` |
+
+## 4. Normas del código
+
+- **Un número del juego va en `game/balance.js`**, con un comentario que diga qué es. Los datos de
+  las mercancías van en `data/goods.js`.
+- **La partida solo se cambia con sus métodos** (`state.buy`, `state.build`…). Cada método
+  comprueba lo que recibe y devuelve cuánto se hizo de verdad (0 si nada); nunca deja monedas,
+  existencias ni carga en negativo. Al final llama a `changed()`, que guarda y avisa.
+- **Lo que viene de fuera se comprueba**: la partida guardada (`save.js`) y los toques (pellizco
+  con los dedos juntos, punteros que ya no existen).
+- **Cada fotograma cuesta poco**: no se crean objetos ni se lee el DOM (la página HTML) en cada
+  fotograma si se puede evitar; lo que cambia despacio se recalcula cada cierto tiempo (olas,
+  color del mar, mapa de la región).
+- **Cada fichero empieza con un comentario** que dice qué hace. Quién usa a quién está en la tabla
+  del apartado 5.
+- **Comprobaciones**:
+  - `npm run lint`: ESLint (revisión automática del código).
+  - `npm run test:unit`: lógica del juego, sin navegador, en segundos.
+  - `npm test`: el juego entero en Chromium, en 5 tamaños de pantalla.
+  - En GitHub se ejecutan las tres antes de compilar el APK.
+
+## 5. Quién usa a quién
+
+Esta tabla se genera con `npm run deps` a partir de los `import`.
+
+<!-- deps -->
+| Módulo | Usa | Lo usan |
+|---|---|---|
+| `core/camera.js` | `core/math.js` | `main.js` |
+| `core/input.js` | `core/view.js` | `main.js` |
+| `core/math.js` | — | `core/camera.js`, `game/market.js`, `main.js`, `ship/physics.js`, `ui/region_map.js`, `world/land/collision.js`, `world/land/land.js`, `world/land/terrain.js`, `world/sea.js`, `world/wind.js` |
+| `core/mixin.js` | — | `game/state.js` |
+| `core/noise.js` | — | `game/market.js`, `game/missions.js`, `world/land/cities.js`, `world/land/terrain.js`, `world/wind.js` |
+| `core/view.js` | — | `core/input.js`, `ship/model3d.js` |
+| `data/buildings.js` | `data/goods.js`, `game/balance.js` | `game/state_production.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/profile_panel.js` |
+| `data/goods.js` | — | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state_missions.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/format.js`, `ui/hud.js`, `ui/missions_panel.js`, `ui/profile_panel.js`, `ui/region_map.js` |
+| `data/maps/fenicia.js` | — | `main.js` |
+| `game/balance.js` | — | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state.js`, `game/state_crew.js`, `game/state_missions.js`, `game/state_time.js`, `game/state_trade.js`, `ui/format.js` |
+| `game/market.js` | `data/goods.js`, `core/noise.js`, `core/math.js`, `game/balance.js` | `game/state.js` |
+| `game/missions.js` | `data/goods.js`, `core/noise.js`, `game/balance.js` | `game/state.js`, `game/state_missions.js`, `game/state_time.js`, `game/state_trade.js`, `ui/city_card.js`, `ui/city_window/missions_tab.js`, `ui/format.js`, `ui/profile_panel.js` |
+| `game/save.js` | `data/goods.js`, `game/balance.js` | `game/state.js` |
+| `game/state.js` | `core/mixin.js`, `game/balance.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state_time.js`, `game/state_trade.js`, `game/state_production.js`, `game/state_crew.js`, `game/state_missions.js` | `main.js`, `ui/city_window/port_tab.js`, `ui/profile_panel.js` |
+| `game/state_crew.js` | `game/balance.js` | `game/state.js` |
+| `game/state_missions.js` | `game/balance.js`, `game/missions.js`, `data/goods.js` | `game/state.js` |
+| `game/state_production.js` | `data/buildings.js` | `game/state.js` |
+| `game/state_time.js` | `game/balance.js`, `game/missions.js` | `game/state.js` |
+| `game/state_trade.js` | `game/balance.js`, `game/missions.js` | `game/state.js` |
+| `main.js` | `core/math.js`, `core/camera.js`, `core/input.js`, `data/goods.js`, `data/maps/fenicia.js`, `world/wind.js`, `world/sea.js`, `world/land/land.js`, `ship/physics.js`, `ship/model3d.js`, `ui/hud.js`, `game/state.js`, `data/buildings.js` | — |
+| `ship/model3d.js` | `core/view.js` | `main.js`, `ui/city_window/port_tab.js`, `ui/minimap.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/land.js`, `world/land/terrain.js`, `world/sea.js` |
+| `ship/physics.js` | `core/math.js` | `main.js`, `world/sea.js` |
+| `ui/city_card.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `ui/icons.js` | `ui/hud.js` |
+| `ui/city_window/build_tab.js` | `data/goods.js`, `data/buildings.js`, `ui/format.js` | `ui/city_window/city_window.js` |
+| `ui/city_window/city_window.js` | `ui/icons.js`, `ui/city_window/port_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/build_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/city_window/missions_tab.js` | `ui/hud.js` |
+| `ui/city_window/market_tab.js` | `data/goods.js`, `ui/format.js` | `ui/city_window/city_window.js` |
+| `ui/city_window/missions_tab.js` | `data/goods.js`, `game/missions.js`, `ui/format.js` | `ui/city_window/city_window.js` |
+| `ui/city_window/port_tab.js` | `data/goods.js`, `ship/model3d.js`, `game/state.js`, `ui/format.js` | `ui/city_window/city_window.js` |
+| `ui/city_window/warehouse_tab.js` | `data/goods.js`, `data/buildings.js`, `ui/format.js` | `ui/city_window/city_window.js` |
+| `ui/compass.js` | — | `ui/hud.js` |
+| `ui/format.js` | `data/goods.js`, `ui/icons.js`, `game/missions.js`, `game/balance.js` | `ui/city_window/build_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/missions_panel.js`, `ui/profile_panel.js` |
+| `ui/hud.js` | `ui/compass.js`, `ui/city_card.js`, `ui/minimap.js`, `ui/region_map.js`, `ui/city_window/city_window.js`, `data/goods.js`, `ui/missions_panel.js`, `ui/profile_panel.js` | `main.js` |
+| `ui/icons.js` | — | `ui/city_card.js`, `ui/city_window/city_window.js`, `ui/format.js`, `ui/region_map.js`, `world/land/labels.js` |
+| `ui/minimap.js` | `ship/model3d.js` | `ui/hud.js` |
+| `ui/missions_panel.js` | `data/goods.js`, `ui/format.js` | `ui/hud.js` |
+| `ui/profile_panel.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `game/state.js`, `ui/format.js` | `ui/hud.js` |
+| `ui/region_map.js` | `data/goods.js`, `core/math.js`, `ui/icons.js` | `ui/hud.js` |
+| `world/land/cities.js` | `core/noise.js`, `ship/model3d.js` | `world/land/land.js` |
+| `world/land/collision.js` | `core/math.js` | `world/land/land.js` |
+| `world/land/labels.js` | `ship/model3d.js`, `ui/icons.js` | `world/land/land.js` |
+| `world/land/land.js` | `core/math.js`, `ship/model3d.js`, `world/land/terrain.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/collision.js` | `main.js` |
+| `world/land/terrain.js` | `core/math.js`, `core/noise.js`, `ship/model3d.js` | `world/land/land.js` |
+| `world/sea.js` | `core/math.js`, `ship/physics.js`, `ship/model3d.js` | `main.js` |
+| `world/wind.js` | `core/noise.js`, `core/math.js` | `main.js` |
+<!-- /deps -->

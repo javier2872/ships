@@ -2,11 +2,7 @@
 // las mercancías de esa ciudad. Lo que producen va a tu almacén en tiempo real (también con el juego cerrado).
 import { Goods } from '../../data/goods.js';
 import { Buildings } from '../../data/buildings.js';
-import { Icons } from '../icons.js';
-
-const coin = () => `<img src="${Icons.dataURL('moneda')}" alt="">`;
-const fmt = x => String(x).replace('.', ',');
-const gi = id => `<img src="${Goods.dataURL(id)}" alt="">`;
+import { coin, decimal, goodImg as gi, stopReason } from '../format.js';
 
 export const BuildTab = {
   render(w) {
@@ -21,10 +17,9 @@ export const BuildTab = {
       const n = s.count(c.id, B.id), r = rep[B.id];
       const recipe = B.inputs.length ? ` · gasta lo mismo de ${B.inputs.map(i => Goods.name(i).toLowerCase()).join(' + ')}` : '';
       let status = '';
-      if (n && r) status = r.short.length ? ` · parado: falta ${r.short.map(i => Goods.name(i).toLowerCase()).join(' y ')}`
-                         : r.full ? ' · parado: almacén lleno' : r.broke ? ' · parado: sin monedas' : ' · produciendo';
+      if (n && r) status = ' · ' + (stopReason(r) || 'produciendo');
       return `<div class="row" data-building="${B.id}">${gi(B.good)}<span class="nm">${B.name}${n ? ` ×${n}` : ''}
-          <small>${fmt(B.perHour)} ${Goods.name(B.good).toLowerCase()}/hora${recipe} · mantenimiento ${B.upkeep}/hora${status}</small></span>
+          <small>${decimal(B.perHour)} ${Goods.name(B.good).toLowerCase()}/hora${recipe} · mantenimiento ${B.upkeep}/hora${status}</small></span>
           <button data-act="build" data-id="${B.id}" ${s.canBuild(c, B.id) ? '' : 'disabled'}>Construir ${coin()}${B.cost}</button></div>`;
     };
     const note = has ? '' : '<p class="hint">Primero compra un almacén: los edificios dejan ahí lo que producen.</p>';
@@ -39,7 +34,7 @@ export const BuildTab = {
     if (act === 'warehouse') return s.buyWarehouse(c.id) ? `Ya tienes almacén en ${c.name}.` : 'No tienes monedas suficientes.';
     if (act === 'build') {
       const B = Buildings.forGood(d.id);
-      return s.build(c, d.id) ? `Has construido: ${B.name}. Producirá desde mañana.` : 'No puedes construirlo.';
+      return s.build(c, d.id) ? `Has construido: ${B.name}. Ya está produciendo.` : 'No puedes construirlo.';
     }
     return '';
   },

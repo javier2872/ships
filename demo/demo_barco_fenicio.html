@@ -221,316 +221,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
-  // src/ship/model3d.js
-  var ShipModel = (() => {
-    const ELEV = 48 * Math.PI / 180, SE2 = Math.sin(ELEV), CE = Math.cos(ELEV);
-    const norm = (v) => {
-      const l = Math.hypot(v[0], v[1], v[2]) || 1;
-      return [v[0] / l, v[1] / l, v[2] / l];
-    };
-    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    const LIGHT = norm([-0.45, -0.35, 0.82]);
-    const CAM = [0, -CE, SE2];
-    const L = 60, W = 17;
-    const WOOD = [150, 98, 52], WOOD_IN = [190, 140, 88], DECK = [190, 145, 92], RED = [178, 50, 42];
-    const CREAM = [241, 228, 200], SAILRED = [184, 56, 46], DARK = "#3e2410";
-    const rgb = (c, k) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
-    const halfW = (x) => {
-      const t = Math.min(1, Math.abs(x) / L);
-      return W * Math.pow(Math.max(0, 1 - Math.pow(t, 2.3)), 0.65);
-    };
-    const zg = (x) => 12 + 7 * Math.pow(Math.abs(x) / L, 3);
-    const MX = 4;
-    const P = [], SUB = [], OARS = [];
-    const poly = (p, c, o = {}) => P.push(Object.assign({ k: "poly", p, c }, o));
-    const line = (a, b, col, w, o = {}) => P.push(Object.assign({ k: "line", a, b, col, w }, o));
-    const polyline = (pts, col, w, o) => {
-      for (let i2 = 0; i2 < pts.length - 1; i2++) line(pts[i2], pts[i2 + 1], col, w, o);
-    };
-    function disc(center, n, rx, ry, c, o = {}) {
-      n = norm(n);
-      const u = Math.abs(n[2]) < 0.95 ? norm(cross([0, 0, 1], n)) : [1, 0, 0];
-      const v = cross(n, u), p = [];
-      for (let i2 = 0; i2 < 16; i2++) {
-        const a = 2 * Math.PI * i2 / 16;
-        p.push([0, 1, 2].map((j) => center[j] + u[j] * rx * Math.cos(a) + v[j] * ry * Math.sin(a)));
-      }
-      poly(p, c, Object.assign({ n, cull: true, stroke: DARK, sw: 0.6, dot: { p: center, r: o.dotR || rx * 0.28, col: o.dotCol || DARK } }, o));
-    }
-    const xs = [];
-    for (let i2 = 0; i2 <= 22; i2++) xs.push(-L * Math.cos(Math.PI * i2 / 22));
-    for (let i2 = 0; i2 < xs.length - 1; i2++) {
-      const a = xs[i2], b = xs[i2 + 1], wa = halfW(a), wb = halfW(b), ga = zg(a), gb = zg(b);
-      for (const s of [1, -1]) {
-        const top_a = [a, s * wa, ga], top_b = [b, s * wb, gb];
-        const band_a = [a, s * wa * 0.96, ga - 3], band_b = [b, s * wb * 0.96, gb - 3];
-        const bot_a = [a, s * wa * 0.78, 0], bot_b = [b, s * wb * 0.78, 0];
-        const sub_a = [a, s * wa * 0.5, -6], sub_b = [b, s * wb * 0.5, -6];
-        const dk_a = [a, s * wa * 0.88, ga - 3.2], dk_b = [b, s * wb * 0.88, gb - 3.2];
-        const red = [band_a, band_b, top_b, top_a], wood = [bot_a, bot_b, band_b, band_a], inner = [top_a, top_b, dk_b, dk_a];
-        const subq = [sub_a, sub_b, bot_b, bot_a];
-        poly(s === 1 ? red.slice().reverse() : red, RED, { cull: true });
-        poly(s === 1 ? [band_a, band_b, bot_b, bot_a] : wood, WOOD, { cull: true });
-        poly(s === 1 ? inner : inner.slice().reverse(), WOOD_IN, { cull: true });
-        line(top_a, top_b, "#5a3518", 1.4, { bias: -0.3 });
-        SUB.push({
-          p: s === -1 ? subq : subq.slice().reverse(),
-          foam: [[a, s * wa * 0.78, 0.2], [b, s * wb * 0.78, 0.2]],
-          wet: [[a, s * wa * 0.8, 1.2], [b, s * wb * 0.8, 1.2]]
-        });
-      }
-      poly([[a, -wa * 0.88, ga - 3.2], [b, -wb * 0.88, gb - 3.2], [b, wb * 0.88, gb - 3.2], [a, wa * 0.88, ga - 3.2]], DECK, { two: true, bias: 0.5 });
-      for (const f of [-0.55, -0.2, 0.2, 0.55]) line([a, f * wa, ga - 3.15], [b, f * wb, gb - 3.15], "#9c6c3c", 0.5, { bias: 0.2 });
-    }
-    for (let x = -36; x < 40; x += 12) {
-      const w = halfW(x) * 0.86;
-      line([x, -w, zg(x) - 2.6], [x, w, zg(x) - 2.6], "#7a4a22", 1.6, { bias: 0.1 });
-    }
-    let i = 0;
-    for (let x = -40; x < 46; x += 9, i++) for (const s of [1, -1])
-      disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, i % 2 === 0 ? [217, 180, 74] : [47, 95, 138], { bias: -0.6 });
-    for (const s of [1, -1]) disc([49, s * (halfW(49) * 0.9 + 0.3), 4.8], [0.25, s, 0.1], 3.2, 1.5, CREAM, { bias: -0.6, dotR: 0.8, dotCol: "#1a0f06" });
-    for (let x = -36; x < 40; x += 12) for (const s of [1, -1]) {
-      const w = halfW(x);
-      OARS.push({ s, a: [x, s * w * 0.97, zg(x) - 2.2], b: [x - 9, s * (w + 25), -3.5] });
-    }
-    for (const s of [1, -1]) {
-      const a = [-48, s * (halfW(-48) + 0.8), zg(-48) + 3], b = [-63, s * (halfW(-48) + 5), -1];
-      line(a, b, "#5a3518", 2.3, { bias: -0.4 });
-      const m = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * 0.75);
-      poly([m, [b[0] - 1, b[1], b[2] + 0.5], [b[0] + 1.5, b[1] + s * 0.5, b[2] - 0.5], [m[0] + 2.5, m[1], m[2]]], [122, 74, 34], { two: true, stroke: "#4a2c12", sw: 0.5, bias: -0.45 });
-    }
-    polyline([[L - 1, 0, zg(L)], [L + 3, 0, 19], [L + 5, 0, 24]], "#7a4a22", 3.6, { bias: -0.2 });
-    const hx = L + 5, hz = 24, T = 2;
-    const prof = [[-2, -2], [-2.5, 4], [-0.5, 8], [3, 10.5], [7.5, 10], [11.5, 7.5], [12.5, 5.5], [10, 4.8], [6.5, 5.2], [3.5, 2.5], [3, -2]].map(([px, pz]) => [hx + px * 0.95, hz + pz * 0.95]);
-    for (const s of [1, -1]) {
-      const pts = prof.map(([px, pz]) => [px, s * T, pz]);
-      poly(s === 1 ? pts : pts.slice().reverse(), [155, 101, 51], { cull: true, stroke: DARK, sw: 0.6, bias: -0.5 });
-      disc([hx + 6.2, s * (T + 0.05), hz + 7.8], [0, s, 0], 0.9, 0.9, [26, 15, 6], { bias: -0.7, dotR: 0.3 });
-      poly([[hx + 1, s * 1.2, hz + 8.5], [hx + 1.8, s * 1.2, hz + 13.5], [hx + 3.4, s * 1.2, hz + 9.2]], [122, 74, 34], { two: true, stroke: DARK, sw: 0.5, bias: -0.6 });
-    }
-    for (let k = 0; k < prof.length; k++) {
-      const p = prof[k], q = prof[(k + 1) % prof.length];
-      poly([[p[0], T, p[1]], [q[0], T, q[1]], [q[0], -T, q[1]], [p[0], -T, p[1]]], [130, 84, 42], { cull: true, bias: -0.45 });
-    }
-    polyline([[-L + 1, 0, zg(L)], [-L - 4, 0, 21], [-L - 5, 0, 27], [-L - 2, 0, 31], [-L + 2, 0, 30.5], [-L + 2.5, 0, 27.5], [-L + 0.5, 0, 26.5]], "#7a4a22", 3.6, { bias: -0.2 });
-    for (let z = 6; z < 72; z += 11) line([MX, 0, z], [MX, 0, Math.min(72, z + 11)], "#6b4220", 3.2);
-    const ring = (r, z) => Array.from({ length: 8 }, (_, k) => [MX + r * Math.cos(2 * Math.PI * k / 8), r * Math.sin(2 * Math.PI * k / 8), z]);
-    const lo = ring(3.4, 69), hi = ring(4.6, 76);
-    for (let k = 0; k < 8; k++) {
-      const j = (k + 1) % 8;
-      poly([lo[k], lo[j], hi[j], hi[k]], [138, 90, 43], { cull: true, stroke: "#4a2c12", sw: 0.4, bias: -0.1 });
-    }
-    poly(hi.slice().reverse(), [70, 42, 18], { cull: true, bias: 0.3 });
-    line([MX, 0, 70], [L + 3, 0, 19], "#2e1f12", 0.6, { bias: -0.1 });
-    line([MX, 0, 70], [-L - 3, 0, 22], "#2e1f12", 0.6, { bias: -0.1 });
-    function render(ctx2, cx, cy, zoom, st) {
-      const ch = Math.cos(st.h), sh = Math.sin(st.h), cr = Math.cos(st.heel), sr = Math.sin(st.heel);
-      const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
-      const R = (p) => {
-        const y1 = p[1] * cr - p[2] * sr, z1 = p[1] * sr + p[2] * cr;
-        const x2 = p[0] * cp + z1 * sp, z2 = -p[0] * sp + z1 * cp;
-        return [x2 * ch - y1 * sh, x2 * sh + y1 * ch, z2];
-      };
-      const Tw = (p) => {
-        const r = R(p);
-        r[2] += st.bob;
-        return r;
-      };
-      const proj = (w) => [cx + w[0] * zoom, cy - (w[1] * SE2 + w[2] * CE) * zoom, w[1] * CE - w[2] * SE2];
-      const items = [];
-      const shade = (n, two) => {
-        let d = dot(n, LIGHT);
-        if (two) d = Math.abs(d);
-        return 0.62 + 0.45 * Math.max(0, d);
-      };
-      function addPoly(q, wpts) {
-        let n = q.n ? R(q.n) : norm(cross(sub(wpts[1], wpts[0]), sub(wpts[2], wpts[0])));
-        const f = dot(n, CAM);
-        if (q.cull && f <= (q.n ? 0.05 : 0)) return;
-        if (q.two && f < 0) n = n.map((v2) => -v2);
-        const s = wpts.map(proj);
-        let d = 0;
-        for (const p of s) d += p[2];
-        d = d / s.length + (q.bias || 0);
-        const fill = rgb(q.c, shade(n, q.two));
-        items.push({ d, t: 0, s, fill, stroke: q.stroke || fill, sw: (q.sw || 0.5) * zoom });
-        if (q.dot) {
-          const c = proj(Tw(q.dot.p));
-          items.push({ d: d - 0.01, t: 2, x: c[0], y: c[1], r: q.dot.r * zoom, col: q.dot.col });
-        }
-      }
-      function addLine(a, b, col, w, bias = 0, op = 1) {
-        const A = proj(a), B2 = proj(b);
-        items.push({ d: (A[2] + B2[2]) / 2 + bias, t: 1, a: A, b: B2, col, w: w * zoom, op });
-      }
-      for (const q of P) {
-        if (q.k === "poly") addPoly(q, q.p.map(Tw));
-        else addLine(Tw(q.a), Tw(q.b), q.col, q.w, q.bias || 0, q.op || 1);
-      }
-      const under = [];
-      const G = (p) => {
-        const w = Tw(p);
-        w[2] = 0;
-        return proj(w);
-      };
-      const wl = xs.map((x) => [x, 0.78 * halfW(x) + 1.8, 0]).concat(xs.slice().reverse().map((x) => [x, -(0.78 * halfW(x) + 1.8), 0])).map(G);
-      ctx2.save();
-      ctx2.beginPath();
-      wl.forEach((p, k) => k ? ctx2.lineTo(p[0], p[1]) : ctx2.moveTo(p[0], p[1]));
-      ctx2.closePath();
-      ctx2.fillStyle = "rgba(11,42,68,.28)";
-      ctx2.fill();
-      ctx2.strokeStyle = "rgba(255,255,255,.3)";
-      ctx2.lineWidth = 2.6 * zoom;
-      ctx2.stroke();
-      for (const q of SUB) {
-        const w = q.p.map(Tw);
-        const n = norm(cross(sub(w[1], w[0]), sub(w[2], w[0])));
-        if (dot(n, CAM) <= 0) continue;
-        const s = w.map(proj);
-        under.push({ d: (s[0][2] + s[1][2] + s[2][2] + s[3][2]) / 4, s });
-        addLine(Tw(q.foam[0]), Tw(q.foam[1]), "#ffffff", 1.6, -0.4, 0.8);
-        addLine(Tw(q.wet[0]), Tw(q.wet[1]), "#3b2a1c", 1.4, -0.35, 0.45);
-      }
-      under.sort((a, b) => b.d - a.d);
-      ctx2.fillStyle = "rgba(47,93,110,.55)";
-      for (const u of under) {
-        ctx2.beginPath();
-        u.s.forEach((p, k) => k ? ctx2.lineTo(p[0], p[1]) : ctx2.moveTo(p[0], p[1]));
-        ctx2.closePath();
-        ctx2.fill();
-      }
-      const ph = st.rowPhase || 0, rk = st.rowK || 0;
-      const drive = ph < 0.5;
-      const sweepF = drive ? 1 - 4 * ph : -1 + 4 * (ph - 0.5);
-      const lift = drive ? 0 : Math.sin(Math.PI * (ph - 0.5) * 2) * 6;
-      for (const o of OARS) {
-        const sideDir = st.rowMode ? st.rowMode : -o.s * (st.rowDir || 1);
-        const sweep = sideDir * sweepF * rk;
-        let tip = [o.b[0] + 11 * sweep, o.b[1] - o.s * 3 * Math.abs(sweep), o.b[2] + lift * rk];
-        const so = st.stow || 0;
-        if (so > 0) {
-          const inb = [o.a[0] - 26, o.a[1] + o.s * 3, o.a[2] + 2.5];
-          tip = tip.map((v2, k) => v2 + (inb[k] - v2) * so);
-        }
-        const a = Tw(o.a), b0 = Tw(tip);
-        if (b0[2] >= 0) {
-          addLine(a, b0, "#4a2c12", 1.5, -0.2);
-          continue;
-        }
-        const t = a[2] / (a[2] - b0[2]);
-        const b = [0, 1, 2].map((k) => a[k] + (b0[k] - a[k]) * t);
-        addLine(a, b, "#4a2c12", 1.5, -0.2);
-        const P0 = proj(b), P1 = proj(b0);
-        ctx2.strokeStyle = "rgba(47,93,110,.6)";
-        ctx2.lineWidth = 1.5 * zoom;
-        ctx2.beginPath();
-        ctx2.moveTo(P0[0], P0[1]);
-        ctx2.lineTo(P1[0], P1[1]);
-        ctx2.stroke();
-        const splash = rk > 0.05 && drive ? 1 + 1.4 * rk * (1 - ph * 2) : 1;
-        ctx2.strokeStyle = `rgba(255,255,255,${0.5 + 0.35 * rk * (drive ? 1 - ph * 2 : 0)})`;
-        ctx2.lineWidth = 0.7 * zoom * splash;
-        ctx2.beginPath();
-        ctx2.ellipse(P0[0], P0[1], 2.3 * splash * zoom, 2.3 * splash * SE2 * zoom, 0, 0, Math.PI * 2);
-        ctx2.stroke();
-      }
-      const v = st.speed01;
-      if (v > 0.02) {
-        ctx2.strokeStyle = `rgba(255,255,255,${0.25 + 0.55 * v})`;
-        ctx2.lineWidth = (1.2 + 1.2 * v) * zoom;
-        ctx2.lineCap = "round";
-        const len = 0.35 + 0.65 * v;
-        for (const s of [1, -1]) {
-          const p0 = G([L + 2, 0, 0]), p1 = G([L - 14 * len, s * (halfW(L - 14) + 6 * len), 0]), p2 = G([L - 34 * len, s * (halfW(L - 34) + 12 * len), 0]);
-          ctx2.beginPath();
-          ctx2.moveTo(p0[0], p0[1]);
-          ctx2.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]);
-          ctx2.stroke();
-        }
-      }
-      ctx2.restore();
-      const be = st.yard, fwd = [Math.cos(be), Math.sin(be), 0], acr = [-Math.sin(be), Math.cos(be), 0];
-      const yc = [MX + fwd[0] * 2.2, fwd[1] * 2.2];
-      const NC = 14, NR = 5, TOP = 62.5, BOT = 24, HALF = 31, B = 12;
-      const bottom = TOP - (TOP - BOT) * st.reef;
-      const sp_ = (ii, j) => {
-        const u = ii / NC, v2 = j / NR, s = -HALF + 2 * HALF * u, z = TOP - (TOP - bottom) * v2;
-        const bulge = st.bsign * B * st.fill * Math.sin(Math.PI * u) * Math.sin(Math.PI * (0.15 + 0.75 * v2));
-        const flap = st.luff * 3.2 * Math.sin(st.flap + u * 7 + v2 * 2.5) * Math.sin(Math.PI * u) * (0.35 + v2);
-        const off = 0.6 + bulge + flap;
-        return [yc[0] + acr[0] * s + fwd[0] * off, yc[1] + acr[1] * s + fwd[1] * off, z];
-      };
-      const grid = [];
-      for (let ii = 0; ii <= NC; ii++) {
-        grid.push([]);
-        for (let j = 0; j <= NR; j++) grid[ii].push(Tw(sp_(ii, j)));
-      }
-      for (let ii = 0; ii < NC; ii++) {
-        const col = ii % 2 === 0 ? SAILRED : CREAM;
-        for (let j = 0; j < NR; j++) addPoly({ c: col, two: true, sw: 0.6 }, [grid[ii][j], grid[ii + 1][j], grid[ii + 1][j + 1], grid[ii][j + 1]]);
-      }
-      for (let ii = 0; ii < NC; ii++) addLine(grid[ii][NR], grid[ii + 1][NR], "#4a2c12", 0.9, -0.05);
-      for (let j = 0; j < NR; j++) {
-        addLine(grid[0][j], grid[0][j + 1], "#4a2c12", 0.9, -0.05);
-        addLine(grid[NC][j], grid[NC][j + 1], "#4a2c12", 0.9, -0.05);
-      }
-      const yp = (k) => {
-        const s = -34 + k * 6.8;
-        return Tw([yc[0] + acr[0] * s, yc[1] + acr[1] * s, 63 + 1.5 * (s / 34) ** 2]);
-      };
-      for (let k = 0; k < 10; k++) addLine(yp(k), yp(k + 1), "#5a3518", 2.4, -0.15);
-      for (const s of [1, -1]) {
-        addLine(grid[s < 0 ? 0 : NC][NR], Tw([-14, s * halfW(-14), zg(-14)]), "#2e1f12", 0.6, -0.1);
-        addLine(yp(s < 0 ? 0 : 10), Tw([MX + 1, s * halfW(MX) * 0.95, zg(MX)]), "#2e1f12", 0.5, -0.1);
-      }
-      if (st.moor) {
-        const s = st.moor.side;
-        const ends = [[45, s * halfW(45) * 0.95, zg(45)], [-45, s * halfW(-45) * 0.95, zg(-45)]];
-        st.moor.pts.forEach(([dx, dy], k) => {
-          addLine(Tw(ends[k]), [dx, -dy, 4], "#5a3d1e", 2.4, -0.8);
-          addLine(Tw(ends[k]), [dx, -dy, 4], "#d8c091", 1.3, -0.81);
-        });
-      }
-      items.sort((a, b) => b.d - a.d);
-      ctx2.save();
-      ctx2.lineJoin = "round";
-      ctx2.lineCap = "round";
-      for (const it of items) {
-        if (it.t === 0) {
-          ctx2.beginPath();
-          const s = it.s;
-          ctx2.moveTo(s[0][0], s[0][1]);
-          for (let k = 1; k < s.length; k++) ctx2.lineTo(s[k][0], s[k][1]);
-          ctx2.closePath();
-          ctx2.fillStyle = it.fill;
-          ctx2.fill();
-          ctx2.strokeStyle = it.stroke;
-          ctx2.lineWidth = it.sw;
-          ctx2.stroke();
-        } else if (it.t === 1) {
-          ctx2.globalAlpha = it.op;
-          ctx2.strokeStyle = it.col;
-          ctx2.lineWidth = it.w;
-          ctx2.beginPath();
-          ctx2.moveTo(it.a[0], it.a[1]);
-          ctx2.lineTo(it.b[0], it.b[1]);
-          ctx2.stroke();
-          ctx2.globalAlpha = 1;
-        } else {
-          ctx2.fillStyle = it.col;
-          ctx2.beginPath();
-          ctx2.arc(it.x, it.y, Math.max(0.3, it.r), 0, Math.PI * 2);
-          ctx2.fill();
-        }
-      }
-      ctx2.restore();
-    }
-    return { render, SE: SE2, CE, L };
-  })();
+  // src/core/view.js
+  var ELEV = 48 * Math.PI / 180;
+  var SE = Math.sin(ELEV);
+  var CE = Math.cos(ELEV);
 
   // src/core/input.js
   var Input = class {
@@ -593,7 +287,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
           dy *= lim / m;
         }
         knob.style.transform = `translate(${dx}px,${dy}px)`;
-        if (m > R * 0.25) this.ship.steer(Math.atan2(-dy / ShipModel.SE, dx));
+        if (m > R * 0.25) this.ship.steer(Math.atan2(-dy / SE, dx));
       };
       stick.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
@@ -1439,6 +1133,316 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/ship/model3d.js
+  var ShipModel = (() => {
+    const norm = (v) => {
+      const l = Math.hypot(v[0], v[1], v[2]) || 1;
+      return [v[0] / l, v[1] / l, v[2] / l];
+    };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const LIGHT = norm([-0.45, -0.35, 0.82]);
+    const CAM = [0, -CE, SE];
+    const L = 60, W = 17;
+    const WOOD = [150, 98, 52], WOOD_IN = [190, 140, 88], DECK = [190, 145, 92], RED = [178, 50, 42];
+    const CREAM = [241, 228, 200], SAILRED = [184, 56, 46], DARK = "#3e2410";
+    const rgb = (c, k) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
+    const halfW = (x) => {
+      const t = Math.min(1, Math.abs(x) / L);
+      return W * Math.pow(Math.max(0, 1 - Math.pow(t, 2.3)), 0.65);
+    };
+    const zg = (x) => 12 + 7 * Math.pow(Math.abs(x) / L, 3);
+    const MX = 4;
+    const P = [], SUB = [], OARS = [];
+    const poly = (p, c, o = {}) => P.push(Object.assign({ k: "poly", p, c }, o));
+    const line = (a, b, col, w, o = {}) => P.push(Object.assign({ k: "line", a, b, col, w }, o));
+    const polyline = (pts, col, w, o) => {
+      for (let i2 = 0; i2 < pts.length - 1; i2++) line(pts[i2], pts[i2 + 1], col, w, o);
+    };
+    function disc(center, n, rx, ry, c, o = {}) {
+      n = norm(n);
+      const u = Math.abs(n[2]) < 0.95 ? norm(cross([0, 0, 1], n)) : [1, 0, 0];
+      const v = cross(n, u), p = [];
+      for (let i2 = 0; i2 < 16; i2++) {
+        const a = 2 * Math.PI * i2 / 16;
+        p.push([0, 1, 2].map((j) => center[j] + u[j] * rx * Math.cos(a) + v[j] * ry * Math.sin(a)));
+      }
+      poly(p, c, Object.assign({ n, cull: true, stroke: DARK, sw: 0.6, dot: { p: center, r: o.dotR || rx * 0.28, col: o.dotCol || DARK } }, o));
+    }
+    const xs = [];
+    for (let i2 = 0; i2 <= 22; i2++) xs.push(-L * Math.cos(Math.PI * i2 / 22));
+    for (let i2 = 0; i2 < xs.length - 1; i2++) {
+      const a = xs[i2], b = xs[i2 + 1], wa = halfW(a), wb = halfW(b), ga = zg(a), gb = zg(b);
+      for (const s of [1, -1]) {
+        const top_a = [a, s * wa, ga], top_b = [b, s * wb, gb];
+        const band_a = [a, s * wa * 0.96, ga - 3], band_b = [b, s * wb * 0.96, gb - 3];
+        const bot_a = [a, s * wa * 0.78, 0], bot_b = [b, s * wb * 0.78, 0];
+        const sub_a = [a, s * wa * 0.5, -6], sub_b = [b, s * wb * 0.5, -6];
+        const dk_a = [a, s * wa * 0.88, ga - 3.2], dk_b = [b, s * wb * 0.88, gb - 3.2];
+        const red = [band_a, band_b, top_b, top_a], wood = [bot_a, bot_b, band_b, band_a], inner = [top_a, top_b, dk_b, dk_a];
+        const subq = [sub_a, sub_b, bot_b, bot_a];
+        poly(s === 1 ? red.slice().reverse() : red, RED, { cull: true });
+        poly(s === 1 ? [band_a, band_b, bot_b, bot_a] : wood, WOOD, { cull: true });
+        poly(s === 1 ? inner : inner.slice().reverse(), WOOD_IN, { cull: true });
+        line(top_a, top_b, "#5a3518", 1.4, { bias: -0.3 });
+        SUB.push({
+          p: s === -1 ? subq : subq.slice().reverse(),
+          foam: [[a, s * wa * 0.78, 0.2], [b, s * wb * 0.78, 0.2]],
+          wet: [[a, s * wa * 0.8, 1.2], [b, s * wb * 0.8, 1.2]]
+        });
+      }
+      poly([[a, -wa * 0.88, ga - 3.2], [b, -wb * 0.88, gb - 3.2], [b, wb * 0.88, gb - 3.2], [a, wa * 0.88, ga - 3.2]], DECK, { two: true, bias: 0.5 });
+      for (const f of [-0.55, -0.2, 0.2, 0.55]) line([a, f * wa, ga - 3.15], [b, f * wb, gb - 3.15], "#9c6c3c", 0.5, { bias: 0.2 });
+    }
+    for (let x = -36; x < 40; x += 12) {
+      const w = halfW(x) * 0.86;
+      line([x, -w, zg(x) - 2.6], [x, w, zg(x) - 2.6], "#7a4a22", 1.6, { bias: 0.1 });
+    }
+    let i = 0;
+    for (let x = -40; x < 46; x += 9, i++) for (const s of [1, -1])
+      disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, i % 2 === 0 ? [217, 180, 74] : [47, 95, 138], { bias: -0.6 });
+    for (const s of [1, -1]) disc([49, s * (halfW(49) * 0.9 + 0.3), 4.8], [0.25, s, 0.1], 3.2, 1.5, CREAM, { bias: -0.6, dotR: 0.8, dotCol: "#1a0f06" });
+    for (let x = -36; x < 40; x += 12) for (const s of [1, -1]) {
+      const w = halfW(x);
+      OARS.push({ s, a: [x, s * w * 0.97, zg(x) - 2.2], b: [x - 9, s * (w + 25), -3.5] });
+    }
+    for (const s of [1, -1]) {
+      const a = [-48, s * (halfW(-48) + 0.8), zg(-48) + 3], b = [-63, s * (halfW(-48) + 5), -1];
+      line(a, b, "#5a3518", 2.3, { bias: -0.4 });
+      const m = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * 0.75);
+      poly([m, [b[0] - 1, b[1], b[2] + 0.5], [b[0] + 1.5, b[1] + s * 0.5, b[2] - 0.5], [m[0] + 2.5, m[1], m[2]]], [122, 74, 34], { two: true, stroke: "#4a2c12", sw: 0.5, bias: -0.45 });
+    }
+    polyline([[L - 1, 0, zg(L)], [L + 3, 0, 19], [L + 5, 0, 24]], "#7a4a22", 3.6, { bias: -0.2 });
+    const hx = L + 5, hz = 24, T = 2;
+    const prof = [[-2, -2], [-2.5, 4], [-0.5, 8], [3, 10.5], [7.5, 10], [11.5, 7.5], [12.5, 5.5], [10, 4.8], [6.5, 5.2], [3.5, 2.5], [3, -2]].map(([px, pz]) => [hx + px * 0.95, hz + pz * 0.95]);
+    for (const s of [1, -1]) {
+      const pts = prof.map(([px, pz]) => [px, s * T, pz]);
+      poly(s === 1 ? pts : pts.slice().reverse(), [155, 101, 51], { cull: true, stroke: DARK, sw: 0.6, bias: -0.5 });
+      disc([hx + 6.2, s * (T + 0.05), hz + 7.8], [0, s, 0], 0.9, 0.9, [26, 15, 6], { bias: -0.7, dotR: 0.3 });
+      poly([[hx + 1, s * 1.2, hz + 8.5], [hx + 1.8, s * 1.2, hz + 13.5], [hx + 3.4, s * 1.2, hz + 9.2]], [122, 74, 34], { two: true, stroke: DARK, sw: 0.5, bias: -0.6 });
+    }
+    for (let k = 0; k < prof.length; k++) {
+      const p = prof[k], q = prof[(k + 1) % prof.length];
+      poly([[p[0], T, p[1]], [q[0], T, q[1]], [q[0], -T, q[1]], [p[0], -T, p[1]]], [130, 84, 42], { cull: true, bias: -0.45 });
+    }
+    polyline([[-L + 1, 0, zg(L)], [-L - 4, 0, 21], [-L - 5, 0, 27], [-L - 2, 0, 31], [-L + 2, 0, 30.5], [-L + 2.5, 0, 27.5], [-L + 0.5, 0, 26.5]], "#7a4a22", 3.6, { bias: -0.2 });
+    for (let z = 6; z < 72; z += 11) line([MX, 0, z], [MX, 0, Math.min(72, z + 11)], "#6b4220", 3.2);
+    const ring = (r, z) => Array.from({ length: 8 }, (_, k) => [MX + r * Math.cos(2 * Math.PI * k / 8), r * Math.sin(2 * Math.PI * k / 8), z]);
+    const lo = ring(3.4, 69), hi = ring(4.6, 76);
+    for (let k = 0; k < 8; k++) {
+      const j = (k + 1) % 8;
+      poly([lo[k], lo[j], hi[j], hi[k]], [138, 90, 43], { cull: true, stroke: "#4a2c12", sw: 0.4, bias: -0.1 });
+    }
+    poly(hi.slice().reverse(), [70, 42, 18], { cull: true, bias: 0.3 });
+    line([MX, 0, 70], [L + 3, 0, 19], "#2e1f12", 0.6, { bias: -0.1 });
+    line([MX, 0, 70], [-L - 3, 0, 22], "#2e1f12", 0.6, { bias: -0.1 });
+    function render(ctx2, cx, cy, zoom, st) {
+      const ch = Math.cos(st.h), sh = Math.sin(st.h), cr = Math.cos(st.heel), sr = Math.sin(st.heel);
+      const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+      const R = (p) => {
+        const y1 = p[1] * cr - p[2] * sr, z1 = p[1] * sr + p[2] * cr;
+        const x2 = p[0] * cp + z1 * sp, z2 = -p[0] * sp + z1 * cp;
+        return [x2 * ch - y1 * sh, x2 * sh + y1 * ch, z2];
+      };
+      const Tw = (p) => {
+        const r = R(p);
+        r[2] += st.bob;
+        return r;
+      };
+      const proj = (w) => [cx + w[0] * zoom, cy - (w[1] * SE + w[2] * CE) * zoom, w[1] * CE - w[2] * SE];
+      const items = [];
+      const shade = (n, two) => {
+        let d = dot(n, LIGHT);
+        if (two) d = Math.abs(d);
+        return 0.62 + 0.45 * Math.max(0, d);
+      };
+      function addPoly(q, wpts) {
+        let n = q.n ? R(q.n) : norm(cross(sub(wpts[1], wpts[0]), sub(wpts[2], wpts[0])));
+        const f = dot(n, CAM);
+        if (q.cull && f <= (q.n ? 0.05 : 0)) return;
+        if (q.two && f < 0) n = n.map((v2) => -v2);
+        const s = wpts.map(proj);
+        let d = 0;
+        for (const p of s) d += p[2];
+        d = d / s.length + (q.bias || 0);
+        const fill = rgb(q.c, shade(n, q.two));
+        items.push({ d, t: 0, s, fill, stroke: q.stroke || fill, sw: (q.sw || 0.5) * zoom });
+        if (q.dot) {
+          const c = proj(Tw(q.dot.p));
+          items.push({ d: d - 0.01, t: 2, x: c[0], y: c[1], r: q.dot.r * zoom, col: q.dot.col });
+        }
+      }
+      function addLine(a, b, col, w, bias = 0, op = 1) {
+        const A = proj(a), B2 = proj(b);
+        items.push({ d: (A[2] + B2[2]) / 2 + bias, t: 1, a: A, b: B2, col, w: w * zoom, op });
+      }
+      for (const q of P) {
+        if (q.k === "poly") addPoly(q, q.p.map(Tw));
+        else addLine(Tw(q.a), Tw(q.b), q.col, q.w, q.bias || 0, q.op || 1);
+      }
+      const under = [];
+      const G = (p) => {
+        const w = Tw(p);
+        w[2] = 0;
+        return proj(w);
+      };
+      const wl = xs.map((x) => [x, 0.78 * halfW(x) + 1.8, 0]).concat(xs.slice().reverse().map((x) => [x, -(0.78 * halfW(x) + 1.8), 0])).map(G);
+      ctx2.save();
+      ctx2.beginPath();
+      wl.forEach((p, k) => k ? ctx2.lineTo(p[0], p[1]) : ctx2.moveTo(p[0], p[1]));
+      ctx2.closePath();
+      ctx2.fillStyle = "rgba(11,42,68,.28)";
+      ctx2.fill();
+      ctx2.strokeStyle = "rgba(255,255,255,.3)";
+      ctx2.lineWidth = 2.6 * zoom;
+      ctx2.stroke();
+      for (const q of SUB) {
+        const w = q.p.map(Tw);
+        const n = norm(cross(sub(w[1], w[0]), sub(w[2], w[0])));
+        if (dot(n, CAM) <= 0) continue;
+        const s = w.map(proj);
+        under.push({ d: (s[0][2] + s[1][2] + s[2][2] + s[3][2]) / 4, s });
+        addLine(Tw(q.foam[0]), Tw(q.foam[1]), "#ffffff", 1.6, -0.4, 0.8);
+        addLine(Tw(q.wet[0]), Tw(q.wet[1]), "#3b2a1c", 1.4, -0.35, 0.45);
+      }
+      under.sort((a, b) => b.d - a.d);
+      ctx2.fillStyle = "rgba(47,93,110,.55)";
+      for (const u of under) {
+        ctx2.beginPath();
+        u.s.forEach((p, k) => k ? ctx2.lineTo(p[0], p[1]) : ctx2.moveTo(p[0], p[1]));
+        ctx2.closePath();
+        ctx2.fill();
+      }
+      const ph = st.rowPhase || 0, rk = st.rowK || 0;
+      const drive = ph < 0.5;
+      const sweepF = drive ? 1 - 4 * ph : -1 + 4 * (ph - 0.5);
+      const lift = drive ? 0 : Math.sin(Math.PI * (ph - 0.5) * 2) * 6;
+      for (const o of OARS) {
+        const sideDir = st.rowMode ? st.rowMode : -o.s * (st.rowDir || 1);
+        const sweep = sideDir * sweepF * rk;
+        let tip = [o.b[0] + 11 * sweep, o.b[1] - o.s * 3 * Math.abs(sweep), o.b[2] + lift * rk];
+        const so = st.stow || 0;
+        if (so > 0) {
+          const inb = [o.a[0] - 26, o.a[1] + o.s * 3, o.a[2] + 2.5];
+          tip = tip.map((v2, k) => v2 + (inb[k] - v2) * so);
+        }
+        const a = Tw(o.a), b0 = Tw(tip);
+        if (b0[2] >= 0) {
+          addLine(a, b0, "#4a2c12", 1.5, -0.2);
+          continue;
+        }
+        const t = a[2] / (a[2] - b0[2]);
+        const b = [0, 1, 2].map((k) => a[k] + (b0[k] - a[k]) * t);
+        addLine(a, b, "#4a2c12", 1.5, -0.2);
+        const P0 = proj(b), P1 = proj(b0);
+        ctx2.strokeStyle = "rgba(47,93,110,.6)";
+        ctx2.lineWidth = 1.5 * zoom;
+        ctx2.beginPath();
+        ctx2.moveTo(P0[0], P0[1]);
+        ctx2.lineTo(P1[0], P1[1]);
+        ctx2.stroke();
+        const splash = rk > 0.05 && drive ? 1 + 1.4 * rk * (1 - ph * 2) : 1;
+        ctx2.strokeStyle = `rgba(255,255,255,${0.5 + 0.35 * rk * (drive ? 1 - ph * 2 : 0)})`;
+        ctx2.lineWidth = 0.7 * zoom * splash;
+        ctx2.beginPath();
+        ctx2.ellipse(P0[0], P0[1], 2.3 * splash * zoom, 2.3 * splash * SE * zoom, 0, 0, Math.PI * 2);
+        ctx2.stroke();
+      }
+      const v = st.speed01;
+      if (v > 0.02) {
+        ctx2.strokeStyle = `rgba(255,255,255,${0.25 + 0.55 * v})`;
+        ctx2.lineWidth = (1.2 + 1.2 * v) * zoom;
+        ctx2.lineCap = "round";
+        const len = 0.35 + 0.65 * v;
+        for (const s of [1, -1]) {
+          const p0 = G([L + 2, 0, 0]), p1 = G([L - 14 * len, s * (halfW(L - 14) + 6 * len), 0]), p2 = G([L - 34 * len, s * (halfW(L - 34) + 12 * len), 0]);
+          ctx2.beginPath();
+          ctx2.moveTo(p0[0], p0[1]);
+          ctx2.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]);
+          ctx2.stroke();
+        }
+      }
+      ctx2.restore();
+      const be = st.yard, fwd = [Math.cos(be), Math.sin(be), 0], acr = [-Math.sin(be), Math.cos(be), 0];
+      const yc = [MX + fwd[0] * 2.2, fwd[1] * 2.2];
+      const NC = 14, NR = 5, TOP = 62.5, BOT = 24, HALF = 31, B = 12;
+      const bottom = TOP - (TOP - BOT) * st.reef;
+      const sp_ = (ii, j) => {
+        const u = ii / NC, v2 = j / NR, s = -HALF + 2 * HALF * u, z = TOP - (TOP - bottom) * v2;
+        const bulge = st.bsign * B * st.fill * Math.sin(Math.PI * u) * Math.sin(Math.PI * (0.15 + 0.75 * v2));
+        const flap = st.luff * 3.2 * Math.sin(st.flap + u * 7 + v2 * 2.5) * Math.sin(Math.PI * u) * (0.35 + v2);
+        const off = 0.6 + bulge + flap;
+        return [yc[0] + acr[0] * s + fwd[0] * off, yc[1] + acr[1] * s + fwd[1] * off, z];
+      };
+      const grid = [];
+      for (let ii = 0; ii <= NC; ii++) {
+        grid.push([]);
+        for (let j = 0; j <= NR; j++) grid[ii].push(Tw(sp_(ii, j)));
+      }
+      for (let ii = 0; ii < NC; ii++) {
+        const col = ii % 2 === 0 ? SAILRED : CREAM;
+        for (let j = 0; j < NR; j++) addPoly({ c: col, two: true, sw: 0.6 }, [grid[ii][j], grid[ii + 1][j], grid[ii + 1][j + 1], grid[ii][j + 1]]);
+      }
+      for (let ii = 0; ii < NC; ii++) addLine(grid[ii][NR], grid[ii + 1][NR], "#4a2c12", 0.9, -0.05);
+      for (let j = 0; j < NR; j++) {
+        addLine(grid[0][j], grid[0][j + 1], "#4a2c12", 0.9, -0.05);
+        addLine(grid[NC][j], grid[NC][j + 1], "#4a2c12", 0.9, -0.05);
+      }
+      const yp = (k) => {
+        const s = -34 + k * 6.8;
+        return Tw([yc[0] + acr[0] * s, yc[1] + acr[1] * s, 63 + 1.5 * (s / 34) ** 2]);
+      };
+      for (let k = 0; k < 10; k++) addLine(yp(k), yp(k + 1), "#5a3518", 2.4, -0.15);
+      for (const s of [1, -1]) {
+        addLine(grid[s < 0 ? 0 : NC][NR], Tw([-14, s * halfW(-14), zg(-14)]), "#2e1f12", 0.6, -0.1);
+        addLine(yp(s < 0 ? 0 : 10), Tw([MX + 1, s * halfW(MX) * 0.95, zg(MX)]), "#2e1f12", 0.5, -0.1);
+      }
+      if (st.moor) {
+        const s = st.moor.side;
+        const ends = [[45, s * halfW(45) * 0.95, zg(45)], [-45, s * halfW(-45) * 0.95, zg(-45)]];
+        st.moor.pts.forEach(([dx, dy], k) => {
+          addLine(Tw(ends[k]), [dx, -dy, 4], "#5a3d1e", 2.4, -0.8);
+          addLine(Tw(ends[k]), [dx, -dy, 4], "#d8c091", 1.3, -0.81);
+        });
+      }
+      items.sort((a, b) => b.d - a.d);
+      ctx2.save();
+      ctx2.lineJoin = "round";
+      ctx2.lineCap = "round";
+      for (const it of items) {
+        if (it.t === 0) {
+          ctx2.beginPath();
+          const s = it.s;
+          ctx2.moveTo(s[0][0], s[0][1]);
+          for (let k = 1; k < s.length; k++) ctx2.lineTo(s[k][0], s[k][1]);
+          ctx2.closePath();
+          ctx2.fillStyle = it.fill;
+          ctx2.fill();
+          ctx2.strokeStyle = it.stroke;
+          ctx2.lineWidth = it.sw;
+          ctx2.stroke();
+        } else if (it.t === 1) {
+          ctx2.globalAlpha = it.op;
+          ctx2.strokeStyle = it.col;
+          ctx2.lineWidth = it.w;
+          ctx2.beginPath();
+          ctx2.moveTo(it.a[0], it.a[1]);
+          ctx2.lineTo(it.b[0], it.b[1]);
+          ctx2.stroke();
+          ctx2.globalAlpha = 1;
+        } else {
+          ctx2.fillStyle = it.col;
+          ctx2.beginPath();
+          ctx2.arc(it.x, it.y, Math.max(0.3, it.r), 0, Math.PI * 2);
+          ctx2.fill();
+        }
+      }
+      ctx2.restore();
+    }
+    return { render, SE, CE, L };
+  })();
+
   // src/world/sea.js
   var Sea = class {
     constructor(world, wind2, land2) {
@@ -1458,8 +1462,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       return this.land ? this.land.onLand(x, y) : false;
     }
     update(dt, cam2, VW2, VH2, ship2) {
-      const z = cam2.z, SE2 = ShipModel.SE;
-      const hw = VW2 / 2 / z + 120, hh = VH2 / 2 / (z * SE2) + 120;
+      const z = cam2.z, SE3 = ShipModel.SE;
+      const hw = VW2 / 2 / z + 120, hh = VH2 / 2 / (z * SE3) + 120;
       const inView = (p) => Math.abs(p.x - cam2.x) < hw && Math.abs(p.y - cam2.y) < hh;
       const spawn = (p) => {
         p.x = cam2.x + (Math.random() * 2 - 1) * hw;
@@ -1509,8 +1513,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       while (this.trail.length && this.trail[0].age > 7) this.trail.shift();
     }
     draw(ctx2, cam2, VW2, VH2, t) {
-      const z = cam2.z, SE2 = ShipModel.SE;
-      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE2 * z + VH2 / 2];
+      const z = cam2.z, SE3 = ShipModel.SE;
+      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE3 * z + VH2 / 2];
       const g = ctx2.createLinearGradient(0, 0, 0, VH2);
       g.addColorStop(0, "#2b82aa");
       g.addColorStop(1, "#1a6187");
@@ -1526,7 +1530,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         }
         const img = this.gctx.createImageData(gw, gh), d = img.data;
         for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
-          const wx = cam2.x + ((i - 2) * CELL - VW2 / 2) / z, wy = cam2.y + ((j - 2) * CELL - VH2 / 2) / (z * SE2);
+          const wx = cam2.x + ((i - 2) * CELL - VW2 / 2) / z, wy = cam2.y + ((j - 2) * CELL - VH2 / 2) / (z * SE3);
           const s = this.wind.sample(wx, wy).s, o = (j * gw + i) * 4;
           if (s > 0.35) {
             d[o] = 8;
@@ -1543,7 +1547,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         this.gctx.putImageData(img, 0, 0);
         this.gustAt = { x: cam2.x, y: cam2.y, z, gw, gh };
       }
-      const A = this.gustAt, offX = (A.x - cam2.x) * z - 2 * CELL, offY = (A.y - cam2.y) * SE2 * z - 2 * CELL;
+      const A = this.gustAt, offX = (A.x - cam2.x) * z - 2 * CELL, offY = (A.y - cam2.y) * SE3 * z - 2 * CELL;
       ctx2.imageSmoothingEnabled = true;
       ctx2.drawImage(this.gust, 0, 0, gw, gh, offX, offY, gw * CELL, gh * CELL);
       if (this.land) this.land.drawShallows(ctx2, cam2, VW2, VH2);
@@ -1583,7 +1587,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         if (p.white && w.s > 0.55) {
           ctx2.fillStyle = `rgba(255,255,255,${(w.s - 0.55) * 1.6 * a})`;
           ctx2.beginPath();
-          ctx2.ellipse(sc[0], sc[1], len * 0.18 * z, len * 0.08 * z * SE2 + 0.5, 0, 0, Math.PI * 2);
+          ctx2.ellipse(sc[0], sc[1], len * 0.18 * z, len * 0.08 * z * SE3 + 0.5, 0, 0, Math.PI * 2);
           ctx2.fill();
         }
       }
@@ -1738,15 +1742,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.peaks = out;
     },
     drawShallows(ctx2, cam2, VW2, VH2) {
-      const z = cam2.z, SE2 = ShipModel.SE, o = [(0 - cam2.x) * z + VW2 / 2, (0 - cam2.y) * SE2 * z + VH2 / 2];
+      const z = cam2.z, SE3 = ShipModel.SE, o = [(0 - cam2.x) * z + VW2 / 2, (0 - cam2.y) * SE3 * z + VH2 / 2];
       ctx2.imageSmoothingEnabled = true;
-      ctx2.drawImage(this.shallow, o[0], o[1], this.shallow.width * 40 * z, this.shallow.height * 40 * SE2 * z);
+      ctx2.drawImage(this.shallow, o[0], o[1], this.shallow.width * 40 * z, this.shallow.height * 40 * SE3 * z);
     },
     drawPeaks(ctx2, toS, cam2, VW2, VH2, z) {
-      const CE = ShipModel.CE, mx = VW2 / 2 / z + 400, my = VH2 / 2 / (z * ShipModel.SE) + 400;
+      const CE2 = ShipModel.CE, mx = VW2 / 2 / z + 400, my = VH2 / 2 / (z * ShipModel.SE) + 400;
       for (const p of this.peaks) {
         if (Math.abs(p.x - cam2.x) > mx || Math.abs(p.y - cam2.y) > my) continue;
-        const [sx, sy] = toS(p.x, p.y), w = p.w * z / 2, h = p.h * CE * z, ax = sx + p.sk * w;
+        const [sx, sy] = toS(p.x, p.y), w = p.w * z / 2, h = p.h * CE2 * z, ax = sx + p.sk * w;
         const rock = MathX.smoothstep(0.75, 1.05, p.e);
         const lit = p.forest ? [96, 128, 70] : [156 - 20 * (1 - rock), 146 - 4 * (1 - rock), 112 - 20 * (1 - rock)];
         const sh = lit.map((v) => v * 0.62);
@@ -1880,7 +1884,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       }
       return out;
     },
-    drawWalls(ctx2, toS, z, SE2) {
+    drawWalls(ctx2, toS, z, SE3) {
       const isl = this.map.islands[0], H = 16 * ShipModel.CE * z;
       const ring = (dy) => {
         ctx2.beginPath();
@@ -1930,9 +1934,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       ctx2.stroke();
       ctx2.restore();
     },
-    drawBuilding(ctx2, q, toS, z, SE2) {
-      const CE = ShipModel.CE, [sx, sy] = toS(q.x, q.y);
-      const w = q.w * z, d = q.d * SE2 * z, h = q.h * CE * z;
+    drawBuilding(ctx2, q, toS, z, SE3) {
+      const CE2 = ShipModel.CE, [sx, sy] = toS(q.x, q.y);
+      const w = q.w * z, d = q.d * SE3 * z, h = q.h * CE2 * z;
       const x0 = sx - w / 2, yTop = sy - d / 2 - h, yFront = sy + d / 2 - h;
       ctx2.fillStyle = "rgba(30,40,20,.22)";
       ctx2.fillRect(x0 + h * 0.35, sy - d / 2 + h * 0.15, w, d);
@@ -2142,15 +2146,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 
   // src/world/land/labels.js
   var LabelMethods = {
-    // Etiquetas de las ciudades: solo el nombre.
+    // Etiquetas de las ciudades: solo el símbolo y el nombre.
     // El bloque queda FIJO en el mapa, pegado al extremo del muelle que toca la costa: no se mueve
     // con el barco ni con la cámara. El lado del muelle donde va se elige una vez por ciudad (y por
     // tamaño de pantalla y zoom): el que, con el barco atracado y la cámara centrada en él, cabe en
     // la zona libre de la pantalla (safe: sin brújula, minimapa, aviso ni botones) sin tapar el barco.
     drawLabels(ctx2, cam2, VW2, VH2, { hidePortOf = null, safe = null } = {}) {
-      const z = cam2.z, SE2 = ShipModel.SE;
-      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE2 * z + VH2 / 2];
-      const IS = 18, GAP = 3;
+      const z = cam2.z, SE3 = ShipModel.SE;
+      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE3 * z + VH2 / 2];
       this.labelRects = [];
       ctx2.save();
       ctx2.textAlign = "center";
@@ -2160,9 +2163,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         ctx2.font = `bold ${fs2}px Georgia`;
         const em = FACTION_EMBLEM[c.faction], ES = em ? Math.round(fs2 * 1.25) : 0;
         const tw = ctx2.measureText(c.name).width + 18 + (em ? ES + 5 : 0), nameH = fs2 * 1.6;
-        const rows = [];
-        const rowW = (n) => 16 + n * (IS + GAP) + 3;
-        const bw = Math.max(tw, ...rows.map((r) => rowW(r[1].length))), bh = nameH + rows.length * (IS + 7) + (rows.length ? 4 : 0);
+        const bw = tw, bh = nameH;
         let cx, cy;
         if (c.pier) {
           const side = this.labelSide(c, z, VW2, VH2, bw, bh, safe);
@@ -2194,22 +2195,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         if (em) ctx2.drawImage(Icons.icon(em), cx - tw / 2 + 7, y - ES / 2, ES, ES);
         ctx2.fillStyle = "#f6ecd4";
         ctx2.fillText(c.name, cx + (em ? (ES + 5) / 2 : 0), y + 1);
-        let ry = top + nameH + 4;
-        for (const [mark, ids, bg] of rows) {
-          const w = rowW(ids.length), x0 = cx - w / 2;
-          ctx2.fillStyle = bg;
-          ctx2.beginPath();
-          ctx2.roundRect(x0, ry, w, IS + 4, 6);
-          ctx2.fill();
-          ctx2.strokeStyle = "rgba(241,228,200,.7)";
-          ctx2.lineWidth = 1;
-          ctx2.stroke();
-          ctx2.fillStyle = "#f6ecd4";
-          ctx2.font = "bold 10px Georgia";
-          ctx2.fillText(mark, x0 + 9, ry + IS / 2 + 2.5);
-          ids.forEach((id, k) => ctx2.drawImage(Goods.icon(id), x0 + 16 + k * (IS + GAP), ry + 2, IS, IS));
-          ry += IS + 7;
-        }
         this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: left + bw + 6, y1: top + bh + 6 });
         if (c.port && c !== hidePortOf) {
           const [px, py] = toS(c.port[0], c.port[1]);
@@ -2233,8 +2218,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const key = [VW2, VH2, z.toFixed(3), bw, bh, safe ? [safe.x0, safe.y0, safe.x1, safe.y1].join(",") : 0].join("|");
       const cache3 = this._labelSide || (this._labelSide = {});
       if (cache3[c.id] && cache3[c.id].key === key) return cache3[c.id].off;
-      const SE2 = ShipModel.SE, p = c.pier;
-      let dx = (p.x1 - p.x0) * z, dy = (p.y1 - p.y0) * SE2 * z;
+      const SE3 = ShipModel.SE, p = c.pier;
+      let dx = (p.x1 - p.x0) * z, dy = (p.y1 - p.y0) * SE3 * z;
       const L = Math.hypot(dx, dy) || 1;
       dx /= L;
       dy /= L;
@@ -2251,7 +2236,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       if (safe && c.berths && c.berths.length) {
         const ship2 = { x0: VW2 / 2 - 75 * z, y0: VH2 / 2 - 105 * z, x1: VW2 / 2 + 75 * z, y1: VH2 / 2 + 45 * z };
         const score = ([ox, oy]) => Math.max(...c.berths.map((B) => {
-          const x = (p.x1 - B.x) * z + VW2 / 2 + ox, y = (p.y1 - B.y) * SE2 * z + VH2 / 2 + oy;
+          const x = (p.x1 - B.x) * z + VW2 / 2 + ox, y = (p.y1 - B.y) * SE3 * z + VH2 / 2 + oy;
           const r = { x0: x - bw / 2, y0: y - bh / 2, x1: x + bw / 2, y1: y + bh / 2 };
           let o = 10 * (Math.max(0, safe.x0 - r.x0) + Math.max(0, r.x1 - safe.x1) + Math.max(0, safe.y0 - r.y0) + Math.max(0, r.y1 - safe.y1));
           const w = Math.min(r.x1, ship2.x1) - Math.max(r.x0, ship2.x0), h = Math.min(r.y1, ship2.y1) - Math.max(r.y0, ship2.y0);
@@ -2271,11 +2256,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       }
       cache3[c.id] = { key, off };
       return off;
-    },
-    // ¿se ha tocado la etiqueta de una ciudad? (coordenadas de pantalla)
-    labelAt(x, y) {
-      for (const r of this.labelRects || []) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r.c;
-      return null;
     }
   };
 
@@ -2429,8 +2409,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
     // ---------------------------------------------------------------- dibujo
     draw(ctx2, cam2, VW2, VH2, t) {
-      const z = cam2.z, SE2 = ShipModel.SE;
-      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE2 * z + VH2 / 2];
+      const z = cam2.z, SE3 = ShipModel.SE;
+      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE3 * z + VH2 / 2];
       const path = () => {
         ctx2.beginPath();
         for (const p of this.polys) p.pts.forEach(([x, y], k2) => {
@@ -2450,10 +2430,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       ctx2.clip("nonzero");
       const o = toS(0, 0);
       ctx2.imageSmoothingEnabled = true;
-      ctx2.drawImage(this.tex, o[0], o[1], this.tex.width * this.TC * z, this.tex.height * this.TC * SE2 * z);
+      ctx2.drawImage(this.tex, o[0], o[1], this.tex.width * this.TC * z, this.tex.height * this.TC * SE3 * z);
       if (!this.detailPat) this.detailPat = ctx2.createPattern(this.detail, "repeat");
       const k = 2.6 * z;
-      this.detailPat.setTransform(new DOMMatrix([k, 0, 0, k * SE2, o[0], o[1]]));
+      this.detailPat.setTransform(new DOMMatrix([k, 0, 0, k * SE3, o[0], o[1]]));
       ctx2.fillStyle = this.detailPat;
       ctx2.fillRect(0, 0, VW2, VH2);
       this.drawPeaks(ctx2, toS, cam2, VW2, VH2, z);
@@ -2464,12 +2444,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       ctx2.stroke();
       ctx2.restore();
       this.drawMapLabels(ctx2, toS, VW2, VH2);
-      const mx = VW2 / 2 / z + 500, my = VH2 / 2 / (z * SE2) + 500;
+      const mx = VW2 / 2 / z + 500, my = VH2 / 2 / (z * SE3) + 500;
       for (const c of this.cities) {
         if (Math.abs(c.x - cam2.x) > mx || Math.abs(c.y - cam2.y) > my) continue;
-        if (c.id === "tiro") this.drawWalls(ctx2, toS, z, SE2);
-        if (c.pier) this.drawPier(ctx2, c.pier, toS, z, SE2);
-        for (const q of c.buildings) this.drawBuilding(ctx2, q, toS, z, SE2);
+        if (c.id === "tiro") this.drawWalls(ctx2, toS, z, SE3);
+        if (c.pier) this.drawPier(ctx2, c.pier, toS, z, SE3);
+        for (const q of c.buildings) this.drawBuilding(ctx2, q, toS, z, SE3);
       }
     }
     // dibujo para el minimapa (una vez)
@@ -2855,16 +2835,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       if (p) p.classList.toggle("on", on);
     }
     open(c) {
-      const s = this.state, ic2 = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
-      const recipe = (id) => Goods.inputs(id).length ? `<small>← ${Goods.inputs(id).map((x) => ic2(x)).join(" + ")}</small>` : "";
-      const goods = (ids, withRecipe) => ids.map((id) => `<div class="it" data-good="${id}">${ic2(id)}<span>${Goods.name(id)}</span>${withRecipe ? recipe(id) : ""}</div>`).join("");
+      const s = this.state, ic = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
+      const recipe = (id) => Goods.inputs(id).length ? `<small>← ${Goods.inputs(id).map((x) => ic(x)).join(" + ")}</small>` : "";
+      const goods = (ids, withRecipe) => ids.map((id) => `<div class="it" data-good="${id}">${ic(id)}<span>${Goods.name(id)}</span>${withRecipe ? recipe(id) : ""}</div>`).join("");
       const size = SIZES[c.size] || SIZES[1];
       const inf = s ? s.influenceAt(c.id) : 0;
       const bs = s ? Object.entries(s.buildings[c.id] || {}).filter(([, n]) => n > 0) : [];
-      const builds = bs.length ? bs.map(([id, n]) => `<div class="it">${ic2(id)}<span>${Buildings.forGood(id).name}${n > 1 ? " ×" + n : ""}</span></div>`).join("") : '<div class="none">Ninguno</div>';
+      const builds = bs.length ? bs.map(([id, n]) => `<div class="it">${ic(id)}<span>${Buildings.forGood(id).name}${n > 1 ? " ×" + n : ""}</span></div>`).join("") : '<div class="none">Ninguno</div>';
       const has = s && s.hasWarehouse(c.id), cap = Buildings.WAREHOUSE.capacity;
       const wh = has ? `<button data-act="almacen">Ver almacén (${s.storedUsed(c.id)}/${cap})</button>` : '<div class="none">No tienes almacén aquí</div>';
-      const stored = has ? Object.entries(s.warehouses[c.id]).map(([id, n]) => `<div class="it">${ic2(id)}<span>${Goods.name(id)}</span><em>${n}</em></div>`).join("") || '<div class="none">Está vacío</div>' : "";
+      const stored = has ? Object.entries(s.warehouses[c.id]).map(([id, n]) => `<div class="it">${ic(id)}<span>${Goods.name(id)}</span><em>${n}</em></div>`).join("") || '<div class="none">Está vacío</div>' : "";
       const em = FACTION_EMBLEM[c.faction];
       this.el.innerHTML = `<button class="x" aria-label="Cerrar">✕</button>
       <div class="t">${em ? `<img class="em" src="${Icons.dataURL(em)}" alt="">` : ""}${c.name}</div>
@@ -2957,7 +2937,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         ctx2.lineTo(X + ux * l - ux * 3 - uy * 2, Y + uy * l - uy * 3 + ux * 2);
         ctx2.stroke();
       }
-      const SE2 = ShipModel.SE, vw = VW2 / cam2.z, vh = VH2 / (cam2.z * SE2);
+      const SE3 = ShipModel.SE, vw = VW2 / cam2.z, vh = VH2 / (cam2.z * SE3);
       ctx2.strokeStyle = "#fff";
       ctx2.strokeRect((cam2.x - vw / 2) * kx, (cam2.y - vh / 2) * ky, vw * kx, vh * ky);
       ctx2.fillStyle = "#ffd34d";
@@ -3878,32 +3858,45 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     save() {
       writeSave(this.storage, serialize(this));
     }
-    // hora real «19:32»
-    static clock(t) {
-      const d = new Date(t);
-      return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-    }
   };
   mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods);
 
+  // src/ui/format.js
+  var goodImg = (id, alt = "") => `<img src="${Goods.dataURL(id)}" alt="${alt}">`;
+  var iconImg = (id) => `<img src="${Icons.dataURL(id)}" alt="">`;
+  var coin = (cls = "") => `<img${cls ? ` class="${cls}"` : ""} src="${Icons.dataURL("moneda")}" alt="">`;
+  var decimal = (x) => String(x).replace(".", ",");
+  function timeLeft(ms) {
+    const late = ms < BALANCE.LATE_MS, t = Missions.timeText(ms);
+    return { late, text: late ? `¡${t}!` : t };
+  }
+  var clock = (t) => {
+    const d = new Date(t);
+    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  function stopReason(r) {
+    if (!r) return "";
+    if (r.short.length) return `parado: falta ${r.short.map((i) => Goods.name(i).toLowerCase()).join(" y ")}`;
+    return r.full ? "parado: almacén lleno" : r.broke ? "parado: sin monedas" : "";
+  }
+
   // src/ui/city_window/port_tab.js
-  var ic = (id) => `<img src="${Icons.dataURL(id)}" alt="">`;
   var PortTab = {
     render(w) {
       const s = w.state, G = GameState;
       const units = Object.entries(s.cargo).flatMap(([id, n]) => Array(n).fill(id));
       const slots = Array.from({ length: G.CAPACITY }, (_, i) => units[i] ? `<span class="slot full"><img src="${Goods.dataURL(units[i])}" alt="${Goods.name(units[i])}"></span>` : '<span class="slot"></span>').join("");
       const list = Object.entries(s.cargo).map(([id, n]) => `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n}</span>`).join("") || '<span class="ld empty">La bodega está vacía</span>';
-      const wrow = ([k, W]) => `<div class="row" data-weapon="${k}">${ic(k)}<span class="nm">${W.name}<small>${s.weapons[k]} de ${s.crew} marineros</small></span>
-      <button data-act="buyWeapon" data-id="${k}" ${s.weapons[k] < s.crew && s.money >= W.price ? "" : "disabled"}>Comprar ${ic("moneda")}${W.price}</button>
+      const wrow = ([k, W]) => `<div class="row" data-weapon="${k}">${iconImg(k)}<span class="nm">${W.name}<small>${s.weapons[k]} de ${s.crew} marineros</small></span>
+      <button data-act="buyWeapon" data-id="${k}" ${s.weapons[k] < s.crew && s.money >= W.price ? "" : "disabled"}>Comprar ${iconImg("moneda")}${W.price}</button>
       <button data-act="sellWeapon" data-id="${k}" ${s.weapons[k] > 0 ? "" : "disabled"}>Vender</button></div>`;
       return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>
         <h3>Bodega ${s.cargoUsed}/${G.CAPACITY}</h3><div class="hold">${slots}</div><div class="load">${list}</div></section>
       <section class="crewArms">
         <h3>Marineros</h3>
-        <div class="row" data-crew>${ic("marinero")}<span class="nm">${s.crew} marineros<small>mín. ${G.CREW_MIN} · máx. ${G.CREW_MAX} · sueldos ${Math.round(s.crew * G.WAGE * 3600 / G.WAGE_S)} monedas/hora jugando</small></span>
-          <button data-act="hire" ${s.crew < G.CREW_MAX && s.money >= G.HIRE_COST ? "" : "disabled"}>Contratar ${ic("moneda")}${G.HIRE_COST}</button>
+        <div class="row" data-crew>${iconImg("marinero")}<span class="nm">${s.crew} marineros<small>mín. ${G.CREW_MIN} · máx. ${G.CREW_MAX} · sueldos ${Math.round(s.crew * G.WAGE * 3600 / G.WAGE_S)} monedas/hora jugando</small></span>
+          <button data-act="hire" ${s.crew < G.CREW_MAX && s.money >= G.HIRE_COST ? "" : "disabled"}>Contratar ${iconImg("moneda")}${G.HIRE_COST}</button>
           <button data-act="fire" ${s.crew > G.CREW_MIN ? "" : "disabled"}>Despedir</button></div>
         <h3>Armamento</h3>${Object.entries(WEAPONS).map(wrow).join("")}
         <p class="hint">Las armas se revenden a mitad de precio. Servirán para defenderte de los piratas.</p>
@@ -3940,7 +3933,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   };
 
   // src/ui/city_window/market_tab.js
-  var coin = () => `<img class="c" src="${Icons.dataURL("moneda")}" alt="">`;
+  var coin2 = () => coin("c");
   function row(w, id, mode) {
     const s = w.state, m = s.markets[w.city.id], cid = w.city.id;
     const price = mode === "buy" ? s.buyPrice(cid, id) : s.sellPrice(cid, id);
@@ -3949,7 +3942,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     const btns = mode === "buy" ? btn(1, "+1") + btn(5, "+5") : btn(1, "−1") + btn(999, "Todo");
     return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
     <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · Tienes ${s.have(id)}</small></span>
-    <span class="pr">${coin()}${price}</span>${btns}</div>`;
+    <span class="pr">${coin2()}${price}</span>${btns}</div>`;
   }
   var MarketTab = {
     render(w) {
@@ -3977,24 +3970,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   };
 
   // src/ui/city_window/build_tab.js
-  var coin2 = () => `<img src="${Icons.dataURL("moneda")}" alt="">`;
-  var fmt = (x) => String(x).replace(".", ",");
-  var gi = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
   var BuildTab = {
     render(w) {
       const s = w.state, c = w.city, WH = Buildings.WAREHOUSE, has = s.hasWarehouse(c.id);
-      const wh = has ? `<div class="row" data-warehouse>${gi("ceramica")}<span class="nm">Tu almacén en ${c.name}<small>${s.storedUsed(c.id)}/${WH.capacity} ocupado · mantenimiento ${WH.upkeep} monedas/hora</small></span>
-           <button data-tab="almacen">Abrir</button></div>` : `<div class="row" data-warehouse>${gi("ceramica")}<span class="nm">Almacén<small>Guarda hasta ${WH.capacity} mercancías en ${c.name}. Hace falta para tener edificios: lo que producen va aquí. Mantenimiento ${WH.upkeep} monedas/hora.</small></span>
-           <button data-act="warehouse" ${s.money >= WH.cost ? "" : "disabled"}>Comprar ${coin2()}${WH.cost}</button></div>`;
+      const wh = has ? `<div class="row" data-warehouse>${goodImg("ceramica")}<span class="nm">Tu almacén en ${c.name}<small>${s.storedUsed(c.id)}/${WH.capacity} ocupado · mantenimiento ${WH.upkeep} monedas/hora</small></span>
+           <button data-tab="almacen">Abrir</button></div>` : `<div class="row" data-warehouse>${goodImg("ceramica")}<span class="nm">Almacén<small>Guarda hasta ${WH.capacity} mercancías en ${c.name}. Hace falta para tener edificios: lo que producen va aquí. Mantenimiento ${WH.upkeep} monedas/hora.</small></span>
+           <button data-act="warehouse" ${s.money >= WH.cost ? "" : "disabled"}>Comprar ${coin()}${WH.cost}</button></div>`;
       const rep = s.lastReport[c.id] || {};
       const row3 = (B) => {
         const n = s.count(c.id, B.id), r = rep[B.id];
         const recipe = B.inputs.length ? ` · gasta lo mismo de ${B.inputs.map((i) => Goods.name(i).toLowerCase()).join(" + ")}` : "";
         let status = "";
-        if (n && r) status = r.short.length ? ` · parado: falta ${r.short.map((i) => Goods.name(i).toLowerCase()).join(" y ")}` : r.full ? " · parado: almacén lleno" : r.broke ? " · parado: sin monedas" : " · produciendo";
-        return `<div class="row" data-building="${B.id}">${gi(B.good)}<span class="nm">${B.name}${n ? ` ×${n}` : ""}
-          <small>${fmt(B.perHour)} ${Goods.name(B.good).toLowerCase()}/hora${recipe} · mantenimiento ${B.upkeep}/hora${status}</small></span>
-          <button data-act="build" data-id="${B.id}" ${s.canBuild(c, B.id) ? "" : "disabled"}>Construir ${coin2()}${B.cost}</button></div>`;
+        if (n && r) status = " · " + (stopReason(r) || "produciendo");
+        return `<div class="row" data-building="${B.id}">${goodImg(B.good)}<span class="nm">${B.name}${n ? ` ×${n}` : ""}
+          <small>${decimal(B.perHour)} ${Goods.name(B.good).toLowerCase()}/hora${recipe} · mantenimiento ${B.upkeep}/hora${status}</small></span>
+          <button data-act="build" data-id="${B.id}" ${s.canBuild(c, B.id) ? "" : "disabled"}>Construir ${coin()}${B.cost}</button></div>`;
       };
       const note = has ? "" : '<p class="hint">Primero compra un almacén: los edificios dejan ahí lo que producen.</p>';
       return `<div class="build">
@@ -4008,7 +3998,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       if (act === "warehouse") return s.buyWarehouse(c.id) ? `Ya tienes almacén en ${c.name}.` : "No tienes monedas suficientes.";
       if (act === "build") {
         const B = Buildings.forGood(d.id);
-        return s.build(c, d.id) ? `Has construido: ${B.name}. Producirá desde mañana.` : "No puedes construirlo.";
+        return s.build(c, d.id) ? `Has construido: ${B.name}. Ya está produciendo.` : "No puedes construirlo.";
       }
       return "";
     }
@@ -4028,7 +4018,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const inWh = Object.keys(s.warehouses[cid] || {}), inShip = Object.keys(s.cargo);
       const prod = Object.entries(s.buildings[cid] || {}).map(([id, n]) => {
         const B = Buildings.forGood(id);
-        const k = String(Math.round(n * B.perHour * 10) / 10).replace(".", ",");
+        const k = decimal(Math.round(n * B.perHour * 10) / 10);
         return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map((i) => k + " " + Goods.name(i).toLowerCase()).join(" + ")})` : ""}`;
       }).join(" · ");
       return `<p class="hint top">Almacén ${s.storedUsed(cid)}/${cap} · Bodega del barco ${s.cargoUsed}/${s.constructor.CAPACITY}${prod ? ` · Cada hora: ${prod}` : ""}</p>
@@ -4052,31 +4042,30 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   };
 
   // src/ui/city_window/missions_tab.js
-  var coin3 = () => `<img src="${Icons.dataURL("moneda")}" alt="">`;
   var MissionsTab = {
     render(w) {
       const s = w.state, c = w.city, inf = s.influenceAt(c.id), name = (id) => s.cityName(id);
-      const left = (m) => `quedan ${Missions.timeText(s.left(m))}`;
+      const left = (m) => `quedan ${timeLeft(s.left(m)).text}`;
       const offer = (m) => `<div class="row" data-offer="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${Missions.text(m, name)}<small>${m.type === "transport" ? "Te dan la carga · " : ""}plazo ${m.mins} min · +${m.infl} de influencia</small></span>
-        <span class="pr">${coin3()}${m.reward}</span>
+        <span class="pr">${coin()}${m.reward}</span>
         <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? "" : "disabled"}>Aceptar</button></div>`;
       const active = (m) => {
         const here = s.canDeliver(m, c.id);
         const why = m.to !== c.id ? `entrégalo en ${name(m.to)}` : s.have(m.good) < m.qty ? `te faltan ${m.qty - s.have(m.good)} de ${Goods.name(m.good).toLowerCase()}` : "";
         return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${Missions.text(m, name)}<small>${left(m)}${why ? " · " + why : ""}</small></span>
-        <span class="pr">${coin3()}${m.reward}</span>
+        <span class="pr">${coin()}${m.reward}</span>
         <button data-act="deliver" data-id="${m.id}" ${here ? "" : "disabled"}>Entregar</button></div>`;
       };
       const offers = s.offers[c.id] || [];
       const full = s.active.length >= Missions.MAX_ACTIVE ? `<p class="hint">Ya tienes ${Missions.MAX_ACTIVE} misiones: cumple alguna para aceptar otra.</p>` : "";
-      const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map((l) => `${s.constructor.clock(l.t)}: ${l.text}`).join("<br>")}</p>` : "";
+      const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map((l) => `${clock(l.t)}: ${l.text}`).join("<br>")}</p>` : "";
       return `<div class="infl"><b>Tu influencia en ${c.name}: ${Math.floor(inf)}</b> · ${Missions.level(inf)}
         <span class="bar"><i style="width:${inf}%"></i></span>
         <small>Mejora tus precios aquí (hasta un 10 %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>
       <div class="market">
-        <section class="buy"><h3>Encargos de ${c.name}</h3>${full}${offers.map(offer).join("") || '<p class="hint">No hay encargos hoy.</p>'}</section>
+        <section class="buy"><h3>Encargos de ${c.name}</h3>${full}${offers.map(offer).join("") || '<p class="hint">No hay encargos ahora: vuelve en unos minutos.</p>'}</section>
         <section class="sell"><h3>Tus misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${s.active.map(active).join("") || '<p class="hint">No tienes misiones en curso.</p>'}${log}</section>
       </div>`;
     },
@@ -4210,28 +4199,25 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       } catch (e) {
       }
     }
-    static LATE_MS = 3 * 6e4;
-    // con menos de 3 min sale en naranja
     update(dt) {
       const s = this.state, act = s.active;
       if (this.isOpen && act.length && (this.openT += dt) > _MissionsPanel.AUTO_CLOSE) this.setOpen(false, false);
-      const key = act.map((m) => m.id + ":" + Missions.timeText(s.left(m)) + (s.left(m) < _MissionsPanel.LATE_MS)).join(",");
+      const key = act.map((m) => m.id + ":" + timeLeft(s.left(m)).text).join(",");
       if (key === this.key) return;
       this.key = key;
       this.el.classList.toggle("on", act.length > 0);
-      const late = act.some((m) => s.left(m) < _MissionsPanel.LATE_MS);
+      const late = act.some((m) => timeLeft(s.left(m)).late);
       const b = this.head.querySelector("b");
       b.textContent = act.length;
       b.classList.toggle("late", late);
       this.list.innerHTML = act.map((m) => {
-        const d = s.left(m), lt = d < _MissionsPanel.LATE_MS;
-        return `<div class="m" data-id="${m.id}">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b><small class="${lt ? "late" : ""}">${lt ? "¡" : ""}${Missions.timeText(d)}${lt ? "!" : ""} · ${m.reward} monedas</small></div>`;
+        const T = timeLeft(s.left(m));
+        return `<div class="m" data-id="${m.id}">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b><small class="${T.late ? "late" : ""}">${T.text} · ${m.reward} monedas</small></div>`;
       }).join("");
     }
   };
 
   // src/ui/profile_panel.js
-  var LATE_MS = 3 * 6e4;
   var ProfilePanel = class {
     constructor(el, { state: state2, land: land2, getShip, onCity, onBlank }) {
       Object.assign(this, { el, state: state2, land: land2, getShip, onCity, onBlank });
@@ -4269,27 +4255,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       return best ? `Navegando cerca de ${best.name}` : "Navegando";
     }
     render() {
-      const s = this.state, gi2 = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
+      const s = this.state, gi = (id) => goodImg(id);
       let prod = 0;
       for (const bs of Object.values(s.buildings)) for (const [id, n] of Object.entries(bs)) prod += n * Buildings.forGood(id).perHour * Goods.price(id);
       const wages = Math.round(s.crew * GameState.WAGE * 3600 / GameState.WAGE_S);
       const arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
       const ship2 = `<div class="m"><b>Gaulo fenicio</b><small>${this.where()} · bodega ${s.cargoUsed}/${GameState.CAPACITY}<br>${s.crew} marineros · ${arms}</small></div>`;
-      const why = (cid, id) => {
-        const r = (s.lastReport[cid] || {})[id];
-        if (!r) return "";
-        return r.short.length ? `parado: falta ${r.short.map((i) => Goods.name(i).toLowerCase()).join(" y ")}` : r.full ? "parado: almacén lleno" : r.broke ? "parado: sin monedas" : "";
-      };
+      const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
       const props = this.land.cities.filter((c) => s.hasWarehouse(c.id)).map((c) => {
         const bs = Object.entries(s.buildings[c.id] || {});
         return `<div class="city" data-city="${c.id}">${c.name}</div><div class="sub">Almacén ${s.storedUsed(c.id)}/${Buildings.WAREHOUSE.capacity}` + bs.map(([id, n]) => {
           const w = why(c.id, id);
-          return `<br>${gi2(id)} ${Buildings.forGood(id).name}${n > 1 ? " ×" + n : ""}${w ? ` <i>· ${w}</i>` : ""}`;
+          return `<br>${gi(id)} ${Buildings.forGood(id).name}${n > 1 ? " ×" + n : ""}${w ? ` <i>· ${w}</i>` : ""}`;
         }).join("") + "</div>";
       }).join("") || '<p class="none">Aún no tienes almacenes: cómpralos en la pestaña Ciudad de cada puerto.</p>';
       const ms = s.active.map((m) => {
-        const left = s.left(m), late = left < LATE_MS;
-        return `<div class="m">${gi2(m.good)} ${m.qty} ${Goods.name(m.good)} → <b data-city="${m.to}">${s.cityName(m.to)}</b><small class="${late ? "late" : ""}">${late ? "¡" : ""}${Missions.timeText(left)}${late ? "!" : ""} · ${m.reward} monedas</small></div>`;
+        const T = timeLeft(s.left(m));
+        return `<div class="m">${gi(m.good)} ${m.qty} ${Goods.name(m.good)} → <b data-city="${m.to}">${s.cityName(m.to)}</b><small class="${T.late ? "late" : ""}">${T.text} · ${m.reward} monedas</small></div>`;
       }).join("") || '<p class="none">Ninguna: acéptalas en la pestaña Misiones de cada puerto.</p>';
       return `<h2>Tu casa comercial</h2>
       <div class="kv">Monedas <b>${s.money}</b></div>
@@ -4411,8 +4393,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this._safe = null;
       this.el.toast.querySelector("b").textContent = msg;
       this.el.toast.classList.toggle("on", !!msg);
-      const ic2 = (ids) => ids.map((id) => `<img src="${Goods.dataURL(id)}" alt="${Goods.name(id)}">`).join("");
-      this.el.res.innerHTML = msg && c ? `<span class="p"><i>▲</i>${ic2(c.produce || [])}</span><span class="n"><i>▼</i>${ic2(c.needs || [])}</span>` : "";
+      const ic = (ids) => ids.map((id) => `<img src="${Goods.dataURL(id)}" alt="${Goods.name(id)}">`).join("");
+      this.el.res.innerHTML = msg && c ? `<span class="p"><i>▲</i>${ic(c.produce || [])}</span><span class="n"><i>▼</i>${ic(c.needs || [])}</span>` : "";
       this.el.res.dataset.city = msg && c ? c.id : "";
       this.el.res.classList.toggle("on", !!(msg && c));
       this.el.dock.textContent = btn;
@@ -4461,7 +4443,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   };
 
   // src/main.js
-  var SE = ShipModel.SE;
+  var SE2 = ShipModel.SE;
   var WORLD = { w: MAP.w, h: MAP.h };
   var cv = document.getElementById("c");
   var ctx = cv.getContext("2d");
@@ -4529,7 +4511,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     sea.draw(ctx, cam, VW, VH, t);
     land.draw(ctx, cam, VW, VH, t);
-    const z = cam.z, sx = (ship.x - cam.x) * z + VW / 2, sy = (ship.y - cam.y) * SE * z + VH / 2;
+    const z = cam.z, sx = (ship.x - cam.x) * z + VW / 2, sy = (ship.y - cam.y) * SE2 * z + VH / 2;
     ShipModel.render(ctx, sx, sy, z, ship.renderState());
     land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === "sail" ? null : ship.port, safe: ui.safeRect(VW, VH) });
     ui.update(dt, VW, VH);

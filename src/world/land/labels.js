@@ -1,14 +1,13 @@
-// Etiquetas de las ciudades en el mar: solo el nombre, fijo junto a su muelle, y detección del
-// toque sobre una etiqueta para abrir la ficha. Lo que la ciudad produce y necesita se ve en el
-// panel bajo el aviso del puerto (ui/hud.js) y en el mapa de la región.
+// Etiquetas de las ciudades en el mar: el símbolo de la facción y el nombre, fijos junto a su
+// muelle, y el ancla de cada puerto. Son solo un nombre (tocarlas no hace nada). Lo que la ciudad
+// produce y necesita se ve en el panel bajo el aviso del puerto (ui/hud.js) y en el mapa de la región.
 // Métodos de Land (se añaden a la clase en land.js).
-import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
 import { Icons, FACTION_EMBLEM } from '../../ui/icons.js';
 
 export const LabelMethods = {
 
-  // Etiquetas de las ciudades: solo el nombre.
+  // Etiquetas de las ciudades: solo el símbolo y el nombre.
   // El bloque queda FIJO en el mapa, pegado al extremo del muelle que toca la costa: no se mueve
   // con el barco ni con la cámara. El lado del muelle donde va se elige una vez por ciudad (y por
   // tamaño de pantalla y zoom): el que, con el barco atracado y la cámara centrada en él, cabe en
@@ -16,7 +15,6 @@ export const LabelMethods = {
   drawLabels(ctx, cam, VW, VH, { hidePortOf = null, safe = null } = {}) {
     const z = cam.z, SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
-    const IS = 18, GAP = 3;
     this.labelRects = [];
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const c of this.cities) {
@@ -25,9 +23,7 @@ export const LabelMethods = {
       ctx.font = `bold ${fs}px Georgia`;
       const em = FACTION_EMBLEM[c.faction], ES = em ? Math.round(fs * 1.25) : 0;   // símbolo de la facción delante del nombre
       const tw = ctx.measureText(c.name).width + 18 + (em ? ES + 5 : 0), nameH = fs * 1.6;
-      const rows = [];                                   // los recursos van en el panel del aviso del puerto
-      const rowW = n => 16 + n * (IS + GAP) + 3;
-      const bw = Math.max(tw, ...rows.map(r => rowW(r[1].length))), bh = nameH + rows.length * (IS + 7) + (rows.length ? 4 : 0);
+      const bw = tw, bh = nameH;
       let cx, cy;
       if (c.pier) {
         const side = this.labelSide(c, z, VW, VH, bw, bh, safe);
@@ -47,17 +43,7 @@ export const LabelMethods = {
       ctx.globalAlpha = 1; ctx.strokeStyle = '#f1e4c8'; ctx.lineWidth = 1.5; ctx.stroke();
       if (em) ctx.drawImage(Icons.icon(em), cx - tw / 2 + 7, y - ES / 2, ES, ES);
       ctx.fillStyle = '#f6ecd4'; ctx.fillText(c.name, cx + (em ? (ES + 5) / 2 : 0), y + 1);
-      // filas de mercancías
-      let ry = top + nameH + 4;
-      for (const [mark, ids, bg] of rows) {
-        const w = rowW(ids.length), x0 = cx - w / 2;
-        ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x0, ry, w, IS + 4, 6); ctx.fill();
-        ctx.strokeStyle = 'rgba(241,228,200,.7)'; ctx.lineWidth = 1; ctx.stroke();
-        ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 10px Georgia'; ctx.fillText(mark, x0 + 9, ry + IS / 2 + 2.5);
-        ids.forEach((id, k) => ctx.drawImage(Goods.icon(id), x0 + 16 + k * (IS + GAP), ry + 2, IS, IS));
-        ry += IS + 7;
-      }
-      this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: left + bw + 6, y1: top + bh + 6 });
+      this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: left + bw + 6, y1: top + bh + 6 });   // dónde quedó cada etiqueta (para las pruebas)
       if (c.port && c !== hidePortOf) {
         const [px, py] = toS(c.port[0], c.port[1]);
         ctx.fillStyle = 'rgba(20,30,40,.55)'; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
@@ -106,11 +92,5 @@ export const LabelMethods = {
     }
     cache[c.id] = { key, off };
     return off;
-  },
-
-  // ¿se ha tocado la etiqueta de una ciudad? (coordenadas de pantalla)
-  labelAt(x, y) {
-    for (const r of this.labelRects || []) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r.c;
-    return null;
   },
 };

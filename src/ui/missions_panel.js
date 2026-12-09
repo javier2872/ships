@@ -4,7 +4,7 @@
 // a los 8 s; tocar una misión abre el mapa de la región. Si no tienes misiones no aparece.
 // Se recuerda si lo dejaste abierto.
 import { Goods } from '../data/goods.js';
-import { Missions } from '../game/missions.js';
+import { timeLeft } from './format.js';
 
 export class MissionsPanel {
   static KEY = 'ships.misiones.abierto';
@@ -30,21 +30,19 @@ export class MissionsPanel {
     if (remember) try { localStorage.setItem(MissionsPanel.KEY, open ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
   }
 
-  static LATE_MS = 3 * 60000;       // con menos de 3 min sale en naranja
-
   update(dt) {
     const s = this.state, act = s.active;
     if (this.isOpen && act.length && (this.openT += dt) > MissionsPanel.AUTO_CLOSE) this.setOpen(false, false);
-    const key = act.map(m => m.id + ':' + Missions.timeText(s.left(m)) + (s.left(m) < MissionsPanel.LATE_MS)).join(',');
+    const key = act.map(m => m.id + ':' + timeLeft(s.left(m)).text).join(',');
     if (key === this.key) return;                                          // solo se toca el DOM cuando cambia
     this.key = key;
     this.el.classList.toggle('on', act.length > 0);
-    const late = act.some(m => s.left(m) < MissionsPanel.LATE_MS);
+    const late = act.some(m => timeLeft(s.left(m)).late);
     const b = this.head.querySelector('b'); b.textContent = act.length; b.classList.toggle('late', late);
     this.list.innerHTML = act.map(m => {
-      const d = s.left(m), lt = d < MissionsPanel.LATE_MS;
+      const T = timeLeft(s.left(m));
       return `<div class="m" data-id="${m.id}">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b>` +
-             `<small class="${lt ? 'late' : ''}">${lt ? '¡' : ''}${Missions.timeText(d)}${lt ? '!' : ''} · ${m.reward} monedas</small></div>`;
+             `<small class="${T.late ? 'late' : ''}">${T.text} · ${m.reward} monedas</small></div>`;
     }).join('');
   }
 }

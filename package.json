@@ -8,7 +8,10 @@
     "build:web": "node tools/build/build.mjs --www",
     "test": "python3 tests/run_all.py",
     "map": "python3 tools/map/build_map.py",
-    "ships": "python3 tools/ship/ship3d.py"
+    "ships": "python3 tools/ship/ship3d.py",
+    "lint": "eslint .",
+    "test:unit": "node --test tests/unit/",
+    "deps": "node tools/docs/deps.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",
@@ -16,6 +19,9 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.1.1",
-    "esbuild": "^0.25.12"
+    "@eslint/js": "^9.39.5",
+    "esbuild": "^0.25.12",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0"
   }
 }

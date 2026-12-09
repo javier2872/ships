@@ -73,9 +73,6 @@ export class GameState {
   onChange(fn) { this.listeners.push(fn); }
   changed() { this.save(); for (const fn of this.listeners) fn(); }
   save() { writeSave(this.storage, serialize(this)); }
-
-  // hora real «19:32»
-  static clock(t) { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; }
 }
 
 mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods);

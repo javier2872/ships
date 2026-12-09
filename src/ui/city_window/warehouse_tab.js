@@ -2,6 +2,7 @@
 // edificios. Se carga en el barco o se descarga del barco al almacén.
 import { Goods } from '../../data/goods.js';
 import { Buildings } from '../../data/buildings.js';
+import { decimal } from '../format.js';
 
 function row(w, id, mode) {
   const s = w.state, cid = w.city.id;
@@ -17,7 +18,7 @@ export const WarehouseTab = {
     const inWh = Object.keys(s.warehouses[cid] || {}), inShip = Object.keys(s.cargo);
     const prod = Object.entries(s.buildings[cid] || {}).map(([id, n]) => {
       const B = Buildings.forGood(id);
-      const k = String(Math.round(n * B.perHour * 10) / 10).replace('.', ',');
+      const k = decimal(Math.round(n * B.perHour * 10) / 10);
       return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map(i => k + ' ' + Goods.name(i).toLowerCase()).join(' + ')})` : ''}`;
     }).join(' · ');
     return `<p class="hint top">Almacén ${s.storedUsed(cid)}/${cap} · Bodega del barco ${s.cargoUsed}/${s.constructor.CAPACITY}${prod ? ` · Cada hora: ${prod}` : ''}</p>

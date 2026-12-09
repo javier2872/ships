@@ -1,4 +1,5 @@
-// Ficha de una ciudad (al tocar su nombre en el mar o en el mapa de la región), en dos columnas:
+// Ficha de una ciudad (al tocarla en el mapa de la región, en el perfil o en el panel de recursos
+// bajo el aviso del puerto), en dos columnas:
 //  - Mercancías: «▲ Produce» y debajo cada mercancía (con su receta), y «▼ Necesita» y las suyas.
 //  - La ciudad: tamaño (metrópoli, ciudad o puerto menor), tu influencia, tus edificios
 //    y, si tienes almacén allí, un botón que abre una ventana con lo que guardas.

@@ -1,6 +1,6 @@
 // Controles: joystick (rumbo), teclado (flechas / WASD = rumbo, Espacio = vela), pellizco y
 // rueda (zoom) y toque corto en el mar (cierra la ficha abierta). No se puede arrastrar la vista.
-import { ShipModel } from '../ship/model3d.js';
+import { SE } from './view.js';
 
 export class Input {
   // canvas: el lienzo del mar; cam: la cámara (zoom); ship: rumbo; onTap(x, y) y onToggleSail()
@@ -45,7 +45,7 @@ export class Input {
       const m = Math.hypot(dx, dy), lim = R * 0.75;
       if (m > lim) { dx *= lim / m; dy *= lim / m; }
       knob.style.transform = `translate(${dx}px,${dy}px)`;
-      if (m > R * 0.25) this.ship.steer(Math.atan2(-dy / ShipModel.SE, dx));   // dirección en pantalla -> rumbo en el mar
+      if (m > R * 0.25) this.ship.steer(Math.atan2(-dy / SE, dx));   // dirección en pantalla -> rumbo en el mar
     };
     stick.addEventListener('pointerdown', e => { e.stopPropagation(); this.joy = true; try { stick.setPointerCapture(e.pointerId); } catch (err) { /* puntero ya liberado */ } move(e); });
     stick.addEventListener('pointermove', e => { if (this.joy) move(e); });

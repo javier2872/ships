@@ -5,8 +5,7 @@ import { Goods } from '../data/goods.js';
 import { Buildings } from '../data/buildings.js';
 import { Missions } from '../game/missions.js';
 import { GameState, WEAPONS } from '../game/state.js';
-
-const LATE_MS = 3 * 60000;
+import { goodImg, timeLeft, stopReason } from './format.js';
 
 export class ProfilePanel {
   constructor(el, { state, land, getShip, onCity, onBlank }) {
@@ -34,23 +33,22 @@ export class ProfilePanel {
   }
 
   render() {
-    const s = this.state, gi = id => `<img src="${Goods.dataURL(id)}" alt="">`;
+    const s = this.state, gi = id => goodImg(id);
     let prod = 0;
     for (const bs of Object.values(s.buildings)) for (const [id, n] of Object.entries(bs)) prod += n * Buildings.forGood(id).perHour * Goods.price(id);
     const wages = Math.round(s.crew * GameState.WAGE * 3600 / GameState.WAGE_S);
     const arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(', ');
     const ship = `<div class="m"><b>Gaulo fenicio</b><small>${this.where()} · bodega ${s.cargoUsed}/${GameState.CAPACITY}<br>${s.crew} marineros · ${arms}</small></div>`;
-    const why = (cid, id) => { const r = (s.lastReport[cid] || {})[id]; if (!r) return '';
-      return r.short.length ? `parado: falta ${r.short.map(i => Goods.name(i).toLowerCase()).join(' y ')}` : r.full ? 'parado: almacén lleno' : r.broke ? 'parado: sin monedas' : ''; };
+    const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
     const props = this.land.cities.filter(c => s.hasWarehouse(c.id)).map(c => {
       const bs = Object.entries(s.buildings[c.id] || {});
       return `<div class="city" data-city="${c.id}">${c.name}</div><div class="sub">Almacén ${s.storedUsed(c.id)}/${Buildings.WAREHOUSE.capacity}` +
         bs.map(([id, n]) => { const w = why(c.id, id); return `<br>${gi(id)} ${Buildings.forGood(id).name}${n > 1 ? ' ×' + n : ''}${w ? ` <i>· ${w}</i>` : ''}`; }).join('') + '</div>';
     }).join('') || '<p class="none">Aún no tienes almacenes: cómpralos en la pestaña Ciudad de cada puerto.</p>';
     const ms = s.active.map(m => {
-      const left = s.left(m), late = left < LATE_MS;
+      const T = timeLeft(s.left(m));
       return `<div class="m">${gi(m.good)} ${m.qty} ${Goods.name(m.good)} → <b data-city="${m.to}">${s.cityName(m.to)}</b>` +
-        `<small class="${late ? 'late' : ''}">${late ? '¡' : ''}${Missions.timeText(left)}${late ? '!' : ''} · ${m.reward} monedas</small></div>`;
+        `<small class="${T.late ? 'late' : ''}">${T.text} · ${m.reward} monedas</small></div>`;
     }).join('') || '<p class="none">Ninguna: acéptalas en la pestaña Misiones de cada puerto.</p>';
     return `<h2>Tu casa comercial</h2>
       <div class="kv">Monedas <b>${s.money}</b></div>

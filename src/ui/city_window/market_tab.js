@@ -1,9 +1,9 @@
 // Pestaña Mercado: comprar lo que produce la ciudad (barato) y vender lo que necesita (caro).
 // Cada unidad cambia las existencias de la ciudad y por tanto el precio de la siguiente.
 import { Goods } from '../../data/goods.js';
-import { Icons } from '../icons.js';
+import { coin as coinImg } from '../format.js';
 
-const coin = () => `<img class="c" src="${Icons.dataURL('moneda')}" alt="">`;
+const coin = () => coinImg('c');
 
 function row(w, id, mode) {
   const s = w.state, m = s.markets[w.city.id], cid = w.city.id;

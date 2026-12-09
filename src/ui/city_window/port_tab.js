@@ -3,9 +3,7 @@
 import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
 import { GameState, WEAPONS } from '../../game/state.js';
-import { Icons } from '../icons.js';
-
-const ic = id => `<img src="${Icons.dataURL(id)}" alt="">`;
+import { iconImg as ic } from '../format.js';
 
 export const PortTab = {
   render(w) {
