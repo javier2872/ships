@@ -2,30 +2,28 @@
 //  - «deliver»: la ciudad necesita una mercancía; llévale N unidades antes de que acabe el plazo (minutos reales).
 //  - «transport»: la ciudad te da N unidades de lo que produce para llevarlas a otra ciudad.
 // Al cumplirlas ganas monedas e influencia; si se pasa el plazo pierdes influencia y, en los
-// transportes, la ciudad recupera su cargamento y te cobra lo que falte (a su precio base). La influencia (0-100) mejora tus precios en esa
-// ciudad (hasta un 10 %) y también sube un poco al venderle lo que necesita.
+// transportes, la ciudad recupera su cargamento y te cobra lo que falte (a su precio base).
+// La influencia (0-100) mejora tus precios en esa ciudad (hasta un 10 %) y también sube un poco
+// al venderle lo que necesita. Aquí se generan los encargos y sus textos; aceptar, entregar y
+// vencer están en game/state_missions.js. Los números, en game/balance.js.
 import { Goods } from '../data/goods.js';
 import { Noise } from '../core/noise.js';
+import { BALANCE as B } from './balance.js';
 
 const MIN = 60000;                       // un minuto en milisegundos
 
 export const Missions = {
-  OFFERS_PER_CITY: 3,       // encargos que ofrece cada ciudad a la vez
-  MAX_ACTIVE: 3,            // misiones que puedes tener aceptadas a la vez
-  SLOT_MIN: 15,             // cada 15 min reales cada ciudad repone sus encargos
-  OFFER_MIN: 45,            // un encargo sin aceptar desaparece a los 45 min
-  FAIL_INFLUENCE: 5,        // influencia que pierdes si no cumples a tiempo
-
-  LEVELS: [[80, 'Ilustre'], [50, 'Respetado'], [20, 'Conocido'], [0, 'Desconocido']],
-  level: inf => Missions.LEVELS.find(([min]) => inf >= min)[1],
-  bonus: inf => Math.floor(inf) / 1000,                    // 100 de influencia = precios un 10 % mejores
+  MAX_ACTIVE: B.MAX_ACTIVE,
+  LEVELS: B.LEVELS,
+  level: inf => B.LEVELS.find(([min]) => inf >= min)[1],
+  bonus: inf => Math.floor(inf) * B.INFLUENCE_BONUS,        // 100 de influencia = precios un 10 % mejores
 
   // distancia entre dos ciudades en km (de puerto a puerto, en línea recta; 1 u = 10 m)
   km(a, b) { return Math.hypot(a.port[0] - b.port[0], a.port[1] - b.port[1]) / 100; },
   // plazos en minutos reales (el viaje dura 1-3 min): transportar 10-20 min; llevar 20-40 min,
   // porque antes hay que ir a comprarlo
-  transportMin: km => Math.round(Math.min(20, 10 + km / 7.5)),
-  deliverMin: km => Math.round(Math.min(40, 20 + km / 3.75)),
+  transportMin: km => { const [a, k, max] = B.TRANSPORT_MIN; return Math.round(Math.min(max, a + km / k)); },
+  deliverMin: km => { const [a, k, max] = B.DELIVER_MIN; return Math.round(Math.min(max, a + km / k)); },
 
   // genera un encargo de la ciudad c (now: hora en ms; rng: generador con semilla)
   make(c, cities, now, id, r) {
@@ -37,29 +35,29 @@ export const Missions = {
       const far = src.length ? Math.max(...src.map(o => Missions.km(c, o))) : 40;
       const mins = Missions.deliverMin(far);
       return { id, type: 'deliver', from: c.id, to: c.id, good, qty, offered: now, mins, due: 0,
-               reward: Math.round(qty * Goods.price(good) * 1.6 + 30), infl: 6 + Math.round(qty / 5) };
+               reward: Math.round(qty * Goods.price(good) * B.DELIVER_REWARD[0] + B.DELIVER_REWARD[1]), infl: 6 + Math.round(qty / 5) };
     }
     // transporte: a una ciudad que no necesite esa mercancía (así no compensa quedársela y venderla allí)
     const good = pick(c.produce), qty = 5 + Math.floor(r() * 3) * 5;
     const dest = others.filter(o => !(o.needs || []).includes(good)), to = pick(dest.length ? dest : others);
     const km = Missions.km(c, to), mins = Missions.transportMin(km);
     return { id, type: 'transport', from: c.id, to: to.id, good, qty, offered: now, mins, due: 0,
-             reward: Math.round(40 + 2 * qty + 15 * km / 10), infl: 5 + Math.round(qty / 5) };
+             reward: Math.round(B.TRANSPORT_REWARD[0] + B.TRANSPORT_REWARD[1] * qty + B.TRANSPORT_REWARD[2] * km / 10), infl: 5 + Math.round(qty / 5) };
   },
 
   // repone los encargos de cada ciudad (quita los caducados y completa hasta OFFERS_PER_CITY); se
-  // llama al cambiar de «turno» de 15 min (state.offerSlot)
+  // llama al cambiar de «turno» de SLOT_MIN minutos (state.offerSlot)
   refresh(state, cities, now) {
-    const slot = Math.floor(now / (Missions.SLOT_MIN * MIN));
+    const slot = Missions.slot(now);
     for (const c of cities) {
-      const list = (state.offers[c.id] || []).filter(m => now - m.offered < Missions.OFFER_MIN * MIN);
+      const list = (state.offers[c.id] || []).filter(m => now - m.offered < B.OFFER_MIN * MIN);
       const r = Noise.rng(slot * 7919 + [...c.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 17));
-      while (list.length < Missions.OFFERS_PER_CITY) list.push(Missions.make(c, cities, now, state.nextMissionId++, r));
+      while (list.length < B.OFFERS_PER_CITY) list.push(Missions.make(c, cities, now, state.nextMissionId++, r));
       state.offers[c.id] = list;
     }
     state.offerSlot = slot;
   },
-  slot: now => Math.floor(now / (Missions.SLOT_MIN * MIN)),
+  slot: now => Math.floor(now / (B.SLOT_MIN * MIN)),
 
   // «12 min», «1 h 5 min», «menos de 1 min»
   timeText(ms) {

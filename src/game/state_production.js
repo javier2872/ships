@@ -1,0 +1,83 @@
+// Tus almacenes y edificios en las ciudades (métodos de GameState, se añaden en game/state.js).
+// Cada edificio produce por hora (data/buildings.js) y deja lo producido en tu almacén de esa
+// ciudad; los talleres gastan de él las materias de su receta. Con el almacén lleno, sin materias
+// o sin monedas, se para (lastReport dice por qué). Lo que está a medio producir va en prog.
+import { Buildings } from '../data/buildings.js';
+
+export const ProductionMethods = {
+  hasWarehouse(cityId) { return !!this.warehouses[cityId]; },
+  stored(cityId, id) { return (this.warehouses[cityId] || {})[id] || 0; },
+  storedUsed(cityId) { return Object.values(this.warehouses[cityId] || {}).reduce((a, b) => a + b, 0); },
+  storedFree(cityId) { return Buildings.WAREHOUSE.capacity - this.storedUsed(cityId); },
+  count(cityId, id) { return (this.buildings[cityId] || {})[id] || 0; },
+  // mantenimiento de todo lo tuyo, en monedas por hora
+  upkeep() {
+    let u = Object.keys(this.warehouses).length * Buildings.WAREHOUSE.upkeep;
+    for (const bs of Object.values(this.buildings)) for (const [id, n] of Object.entries(bs)) u += n * Buildings.forGood(id).upkeep;
+    return u;
+  },
+
+  // ---------------------------------------------------------------- comprar y construir
+  buyWarehouse(cityId) {
+    if (this.hasWarehouse(cityId) || this.money < Buildings.WAREHOUSE.cost || !this.markets[cityId]) return false;
+    this.money -= Buildings.WAREHOUSE.cost; this.warehouses[cityId] = {}; this.changed(); return true;
+  },
+  // se puede si tienes almacén en la ciudad, la ciudad produce esa mercancía, no llegas al máximo y tienes monedas
+  canBuild(city, id) {
+    return !!city && this.hasWarehouse(city.id) && (city.produce || []).includes(id)
+      && this.count(city.id, id) < Buildings.MAX_PER_TYPE && this.money >= Buildings.forGood(id).cost;
+  },
+  build(city, id) {
+    if (!this.canBuild(city, id)) return false;
+    this.money -= Buildings.forGood(id).cost;
+    const bs = this.buildings[city.id] || (this.buildings[city.id] = {});
+    bs[id] = (bs[id] || 0) + 1;
+    this.changed(); return true;
+  },
+
+  // ---------------------------------------------------------------- producción
+  // sec segundos de producción: primero las materias primas y después los talleres.
+  // made: ciudad -> { mercancía: unidades } (se va sumando y se devuelve)
+  produce(sec, made = {}) {
+    for (const [cityId, bs] of Object.entries(this.buildings)) {
+      const W = this.warehouses[cityId]; if (!W) continue;
+      const P = this.prog[cityId] || (this.prog[cityId] = {}), rep = {};
+      let free = this.storedFree(cityId);
+      const order = Object.keys(bs).sort((a, b) => Buildings.forGood(b).raw - Buildings.forGood(a).raw);
+      for (const id of order) {
+        const B = Buildings.forGood(id);
+        const short = B.inputs.filter(inp => (W[inp] || 0) <= 0);
+        rep[id] = { short, full: free <= 0, broke: this.money <= 0 };
+        if (short.length || free <= 0 || this.money <= 0) continue;
+        P[id] = (P[id] || 0) + bs[id] * B.perHour * sec / 3600;
+        let n = Math.floor(P[id]); if (!n) continue;
+        P[id] -= n;
+        for (const inp of B.inputs) n = Math.min(n, W[inp] || 0);           // materias que hay
+        n = Math.min(n, free);
+        if (n <= 0) continue;
+        for (const inp of B.inputs) { W[inp] -= n; if (!W[inp]) delete W[inp]; }
+        W[id] = (W[id] || 0) + n;
+        free += B.inputs.length * n - n;
+        const M = made[cityId] || (made[cityId] = {}); M[id] = (M[id] || 0) + n;
+      }
+      this.lastReport[cityId] = rep;
+    }
+    return made;
+  },
+
+  // ---------------------------------------------------------------- barco <-> almacén
+  maxToShip(cityId, id) { return Math.min(this.stored(cityId, id), this.cargoFree); },
+  maxToWarehouse(cityId, id) { return this.hasWarehouse(cityId) ? Math.min(this.have(id), this.storedFree(cityId)) : 0; },
+  toShip(cityId, id, n) {
+    n = Math.min(Math.floor(n) || 0, this.maxToShip(cityId, id)); if (n <= 0) return 0;
+    const W = this.warehouses[cityId]; W[id] -= n; if (!W[id]) delete W[id];
+    this.addCargo(id, n);
+    this.changed(); return n;
+  },
+  toWarehouse(cityId, id, n) {
+    n = Math.min(Math.floor(n) || 0, this.maxToWarehouse(cityId, id)); if (n <= 0) return 0;
+    const W = this.warehouses[cityId]; W[id] = (W[id] || 0) + n;
+    this.addCargo(id, -n);
+    this.changed(); return n;
+  },
+};

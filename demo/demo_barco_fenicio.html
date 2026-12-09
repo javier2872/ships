@@ -1072,9 +1072,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         }
       }
     };
-    const SCALE2 = 3, cache2 = {};
+    const SCALE2 = 3, cache3 = {};
     function icon(id) {
-      if (cache2[id]) return cache2[id];
+      if (cache3[id]) return cache3[id];
       const cv2 = document.createElement("canvas");
       cv2.width = cv2.height = 24 * SCALE2;
       const g = cv2.getContext("2d");
@@ -1084,7 +1084,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         circle(gg, 12, 12, 8);
         fillStroke(gg, "#999");
       }))(g);
-      return cache2[id] = cv2;
+      return cache3[id] = cv2;
     }
     const name = (id) => LIST[id] || id;
     const dataURL = (id) => icon(id).toDataURL();
@@ -2204,8 +2204,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     // zona libre sin tapar el barco. Se guarda por ciudad mientras no cambien pantalla, zoom ni tamaño.
     labelSide(c, z, VW2, VH2, bw, bh, safe) {
       const key = [VW2, VH2, z.toFixed(3), bw, bh, safe ? [safe.x0, safe.y0, safe.x1, safe.y1].join(",") : 0].join("|");
-      const cache2 = this._labelSide || (this._labelSide = {});
-      if (cache2[c.id] && cache2[c.id].key === key) return cache2[c.id].off;
+      const cache3 = this._labelSide || (this._labelSide = {});
+      if (cache3[c.id] && cache3[c.id].key === key) return cache3[c.id].off;
       const SE2 = ShipModel.SE, p = c.pier;
       let dx = (p.x1 - p.x0) * z, dy = (p.y1 - p.y0) * SE2 * z;
       const L = Math.hypot(dx, dy) || 1;
@@ -2242,7 +2242,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
           if (bs <= 0) break;
         }
       }
-      cache2[c.id] = { key, off };
+      cache3[c.id] = { key, off };
       return off;
     },
     // ¿se ha tocado la etiqueta de una ciudad? (coordenadas de pantalla)
@@ -2582,6 +2582,93 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/game/balance.js
+  var BALANCE = {
+    // ---------------------------------------------------------------- partida y barco
+    START_MONEY: 1e3,
+    // monedas al empezar
+    CAPACITY: 40,
+    // huecos de la bodega del barco (una unidad de carga cada uno)
+    CREW_START: 12,
+    // marineros al empezar
+    CREW_MIN: 8,
+    // mínimo para gobernar el barco
+    CREW_MAX: 20,
+    HIRE_COST: 25,
+    // contratar a un marinero
+    WAGE: 1,
+    // sueldo de cada marinero: WAGE monedas…
+    WAGE_S: 300,
+    // …cada 5 minutos, solo mientras juegas
+    WEAPONS: {
+      // armamento: uno de cada por marinero como máximo; se revende a la mitad
+      lanzas: { name: "Lanzas", one: "una lanza", price: 15 },
+      arcos: { name: "Arcos", one: "un arco", price: 22 },
+      escudos: { name: "Escudos", one: "un escudo", price: 12 }
+    },
+    // ---------------------------------------------------------------- tiempo
+    MAX_AWAY_H: 72,
+    // con el juego cerrado (o en segundo plano) se cuentan como mucho 3 días
+    SIM_STEP_S: 60,
+    // los saltos grandes de tiempo se simulan en pasos de 1 min
+    SAVE_EVERY_S: 5,
+    // además de en cada cambio, se guarda cada 5 s (la hora)
+    // ---------------------------------------------------------------- mercado de cada ciudad
+    PRODUCE_TARGET: 60,
+    // existencias normales de lo que la ciudad produce
+    NEED_TARGET: 30,
+    // existencias con las que estaría bien servida de lo que necesita
+    PRODUCE_K: 0.7,
+    // lo que produce sale barato: 0,7 × precio base con existencias normales
+    NEED_K: 1.4,
+    // lo que necesita se paga caro: 1,4 × precio base
+    RECOVER_S: 900,
+    // en 15 min la ciudad produce (o consume) sus existencias normales
+    PRODUCE_CAP: 1.5,
+    // lo producido se acumula hasta 1,5 × lo normal
+    SPREAD: 0.05,
+    // diferencia entre comprar y vender (+5 % / −5 %)
+    // ---------------------------------------------------------------- almacenes y edificios
+    WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 5, capacity: 100 },
+    // mantenimiento en monedas/hora
+    MAX_PER_TYPE: 3,
+    // como mucho 3 edificios iguales por ciudad
+    RAW_COST: [20, 150],
+    // coste de una granja, mina…: 20 × precio base + 150
+    WORKSHOP_COST: [15, 200],
+    // coste de un taller: 15 × precio base + 200
+    PAYBACK_H: 4,
+    // un edificio produce en 4 horas lo que cuesta (a precio base)
+    UPKEEP_K: 0.15,
+    // el mantenimiento es el 15 % de lo que produce
+    // ---------------------------------------------------------------- misiones e influencia
+    OFFERS_PER_CITY: 3,
+    // encargos que ofrece cada ciudad a la vez
+    MAX_ACTIVE: 3,
+    // misiones aceptadas a la vez
+    SLOT_MIN: 15,
+    // cada 15 min cada ciudad repone sus encargos
+    OFFER_MIN: 45,
+    // un encargo sin aceptar desaparece a los 45 min
+    TRANSPORT_MIN: [10, 7.5, 20],
+    // plazo de transportar: 10 + km / 7,5 min, hasta 20
+    DELIVER_MIN: [20, 3.75, 40],
+    // plazo de llevar: 20 + km / 3,75 min, hasta 40 (hay que ir a comprarlo)
+    DELIVER_REWARD: [1.6, 30],
+    // premio de llevar: N × precio base × 1,6 + 30
+    TRANSPORT_REWARD: [40, 2, 15],
+    // premio de transportar: 40 + 2 × N + 15 por cada 10 km
+    FAIL_INFLUENCE: 5,
+    // influencia que pierdes si no cumples a tiempo
+    LATE_MS: 3 * 6e4,
+    // con menos de 3 min la misión sale en naranja
+    SELL_INFLUENCE: 0.1,
+    // venderle a una ciudad lo que necesita: +1 de influencia por cada 10
+    INFLUENCE_BONUS: 1e-3,
+    // cada punto de influencia mejora tus precios un 0,1 % (100 = 10 %)
+    LEVELS: [[80, "Ilustre"], [50, "Respetado"], [20, "Conocido"], [0, "Desconocido"]]
+  };
+
   // src/data/buildings.js
   var NAMES = {
     trigo: "Granja de trigo",
@@ -2601,33 +2688,27 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     pescado: "Saladero",
     purpura: "Pesquería de múrice"
   };
+  var cache2 = {};
   var Buildings = {
-    MAX_PER_TYPE: 3,
-    // como mucho 3 edificios iguales por ciudad
-    PAYBACK_H: 4,
-    // un edificio produce en 4 horas lo que cuesta (a precio base)
-    UPKEEP_K: 0.15,
-    // el mantenimiento es el 15 % de lo que produce
-    WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 5, capacity: 100 },
-    // mantenimiento 5 monedas/hora
-    // edificio que produce la mercancía id
+    MAX_PER_TYPE: BALANCE.MAX_PER_TYPE,
+    WAREHOUSE: BALANCE.WAREHOUSE,
+    // edificio que produce la mercancía id: coste, producción por hora (se paga en PAYBACK_H horas a
+    // precio base) y mantenimiento por hora (UPKEEP_K de lo que produce). Ver game/balance.js.
     forGood(id) {
+      if (cache2[id]) return cache2[id];
       const base = Goods.price(id), raw = Goods.isRaw(id);
-      const cost = raw ? 20 * base + 150 : 15 * base + 200;
-      const perHour = Math.round(cost / (Buildings.PAYBACK_H * base) * 10) / 10;
-      return {
+      const [k, plus] = raw ? BALANCE.RAW_COST : BALANCE.WORKSHOP_COST, cost = k * base + plus;
+      const perHour = Math.round(cost / (BALANCE.PAYBACK_H * base) * 10) / 10;
+      return cache2[id] = Object.freeze({
         id,
         good: id,
         name: NAMES[id] || "Taller de " + Goods.name(id).toLowerCase(),
         raw,
         inputs: Goods.inputs(id),
         cost,
-        // lo que cuesta construirlo
         perHour,
-        // unidades por hora (se paga en PAYBACK_H horas)
-        upkeep: Math.max(1, Math.round(Buildings.UPKEEP_K * perHour * base))
-        // mantenimiento, monedas por hora
-      };
+        upkeep: Math.max(1, Math.round(BALANCE.UPKEEP_K * perHour * base))
+      });
     },
     forCity(city) {
       return (city.produce || []).map((id) => Buildings.forGood(id));
@@ -2637,19 +2718,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   // src/game/missions.js
   var MIN = 6e4;
   var Missions = {
-    OFFERS_PER_CITY: 3,
-    // encargos que ofrece cada ciudad a la vez
-    MAX_ACTIVE: 3,
-    // misiones que puedes tener aceptadas a la vez
-    SLOT_MIN: 15,
-    // cada 15 min reales cada ciudad repone sus encargos
-    OFFER_MIN: 45,
-    // un encargo sin aceptar desaparece a los 45 min
-    FAIL_INFLUENCE: 5,
-    // influencia que pierdes si no cumples a tiempo
-    LEVELS: [[80, "Ilustre"], [50, "Respetado"], [20, "Conocido"], [0, "Desconocido"]],
-    level: (inf) => Missions.LEVELS.find(([min]) => inf >= min)[1],
-    bonus: (inf) => Math.floor(inf) / 1e3,
+    MAX_ACTIVE: BALANCE.MAX_ACTIVE,
+    LEVELS: BALANCE.LEVELS,
+    level: (inf) => BALANCE.LEVELS.find(([min]) => inf >= min)[1],
+    bonus: (inf) => Math.floor(inf) * BALANCE.INFLUENCE_BONUS,
     // 100 de influencia = precios un 10 % mejores
     // distancia entre dos ciudades en km (de puerto a puerto, en línea recta; 1 u = 10 m)
     km(a, b) {
@@ -2657,8 +2729,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     },
     // plazos en minutos reales (el viaje dura 1-3 min): transportar 10-20 min; llevar 20-40 min,
     // porque antes hay que ir a comprarlo
-    transportMin: (km) => Math.round(Math.min(20, 10 + km / 7.5)),
-    deliverMin: (km) => Math.round(Math.min(40, 20 + km / 3.75)),
+    transportMin: (km) => {
+      const [a, k, max] = BALANCE.TRANSPORT_MIN;
+      return Math.round(Math.min(max, a + km / k));
+    },
+    deliverMin: (km) => {
+      const [a, k, max] = BALANCE.DELIVER_MIN;
+      return Math.round(Math.min(max, a + km / k));
+    },
     // genera un encargo de la ciudad c (now: hora en ms; rng: generador con semilla)
     make(c, cities, now, id, r) {
       const pick = (arr) => arr[Math.floor(r() * arr.length)];
@@ -2678,7 +2756,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
           offered: now,
           mins: mins2,
           due: 0,
-          reward: Math.round(qty2 * Goods.price(good2) * 1.6 + 30),
+          reward: Math.round(qty2 * Goods.price(good2) * BALANCE.DELIVER_REWARD[0] + BALANCE.DELIVER_REWARD[1]),
           infl: 6 + Math.round(qty2 / 5)
         };
       }
@@ -2695,23 +2773,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         offered: now,
         mins,
         due: 0,
-        reward: Math.round(40 + 2 * qty + 15 * km / 10),
+        reward: Math.round(BALANCE.TRANSPORT_REWARD[0] + BALANCE.TRANSPORT_REWARD[1] * qty + BALANCE.TRANSPORT_REWARD[2] * km / 10),
         infl: 5 + Math.round(qty / 5)
       };
     },
     // repone los encargos de cada ciudad (quita los caducados y completa hasta OFFERS_PER_CITY); se
-    // llama al cambiar de «turno» de 15 min (state.offerSlot)
+    // llama al cambiar de «turno» de SLOT_MIN minutos (state.offerSlot)
     refresh(state2, cities, now) {
-      const slot = Math.floor(now / (Missions.SLOT_MIN * MIN));
+      const slot = Missions.slot(now);
       for (const c of cities) {
-        const list = (state2.offers[c.id] || []).filter((m) => now - m.offered < Missions.OFFER_MIN * MIN);
+        const list = (state2.offers[c.id] || []).filter((m) => now - m.offered < BALANCE.OFFER_MIN * MIN);
         const r = Noise.rng(slot * 7919 + [...c.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 17));
-        while (list.length < Missions.OFFERS_PER_CITY) list.push(Missions.make(c, cities, now, state2.nextMissionId++, r));
+        while (list.length < BALANCE.OFFERS_PER_CITY) list.push(Missions.make(c, cities, now, state2.nextMissionId++, r));
         state2.offers[c.id] = list;
       }
       state2.offerSlot = slot;
     },
-    slot: (now) => Math.floor(now / (Missions.SLOT_MIN * MIN)),
+    slot: (now) => Math.floor(now / (BALANCE.SLOT_MIN * MIN)),
     // «12 min», «1 h 5 min», «menos de 1 min»
     timeText(ms) {
       const m = Math.ceil(ms / MIN);
@@ -3150,28 +3228,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/core/mixin.js
+  function mixin(cls, ...parts) {
+    for (const p of parts) Object.defineProperties(cls.prototype, Object.getOwnPropertyDescriptors(p));
+    return cls;
+  }
+
   // src/game/market.js
-  var Market = class _Market {
-    static PRODUCE_TARGET = 60;
-    // existencias normales de lo que produce
-    static NEED_TARGET = 30;
-    // existencias con las que la ciudad estaría bien servida
-    static PRODUCE_K = 0.7;
-    // lo que produce sale barato: 0,7 × precio base con existencias normales
-    static NEED_K = 1.4;
-    // lo que necesita se paga caro
-    static RECOVER_S = 900;
-    // en 15 min reales la ciudad produce (o consume) sus existencias normales
-    static SPREAD = 0.05;
-    // diferencia entre comprar y vender (+5 % / −5 %)
+  var Market = class {
     constructor(city, saved = null) {
       this.city = city;
       this.goods = {};
       const r = Noise.rng([...city.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7));
-      for (const id of city.produce || []) this.goods[id] = { kind: "produce", target: _Market.PRODUCE_TARGET, stock: Math.round(_Market.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
-      for (const id of city.needs || []) this.goods[id] = { kind: "need", target: _Market.NEED_TARGET, stock: Math.round(_Market.NEED_TARGET * (0.1 + 0.4 * r())) };
-      if (saved) {
-        for (const [id, s] of Object.entries(saved)) if (this.goods[id]) this.goods[id].stock = s;
+      for (const id of city.produce || []) this.goods[id] = { kind: "produce", target: BALANCE.PRODUCE_TARGET, stock: Math.round(BALANCE.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
+      for (const id of city.needs || []) this.goods[id] = { kind: "need", target: BALANCE.NEED_TARGET, stock: Math.round(BALANCE.NEED_TARGET * (0.1 + 0.4 * r())) };
+      if (saved && typeof saved === "object") {
+        for (const [id, s] of Object.entries(saved))
+          if (this.goods[id] && Number.isFinite(s) && s >= 0) this.goods[id].stock = Math.floor(s);
       }
     }
     get produce() {
@@ -3188,16 +3261,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     priceAt(id, stock) {
       const g = this.goods[id];
       if (!g) return 0;
-      const k = g.kind === "produce" ? _Market.PRODUCE_K : _Market.NEED_K;
+      const k = g.kind === "produce" ? BALANCE.PRODUCE_K : BALANCE.NEED_K;
       return Goods.price(id) * k * (1.5 - 0.5 * Math.min(stock / g.target, 2));
     }
     // lo que cuesta comprar la siguiente unidad / lo que te pagan por vender la siguiente.
     // bonus: rebaja por tu influencia en la ciudad (0..0,1): compras más barato y vendes más caro
     buyPrice(id, stock = this.stock(id), bonus = 0) {
-      return Math.max(1, Math.ceil(this.priceAt(id, stock) * (1 + _Market.SPREAD) * (1 - bonus)));
+      return Math.max(1, Math.ceil(this.priceAt(id, stock) * (1 + BALANCE.SPREAD) * (1 - bonus)));
     }
     sellPrice(id, stock = this.stock(id), bonus = 0) {
-      return Math.max(1, Math.floor(this.priceAt(id, stock) * (1 - _Market.SPREAD) * (1 + bonus)));
+      return Math.max(1, Math.floor(this.priceAt(id, stock) * (1 - BALANCE.SPREAD) * (1 + bonus)));
     }
     // cuánto costaría comprar n unidades (cada una sube el precio de la siguiente)
     costToBuy(id, n, bonus = 0) {
@@ -3210,16 +3283,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       for (let i = 0; i < n; i++) c += this.sellPrice(id, s++, bonus);
       return c;
     }
-    // pasa el tiempo (segundos reales): la ciudad produce lo suyo (hasta 1,5 × lo normal) y consume
+    // pasa el tiempo (segundos reales): la ciudad produce lo suyo (hasta PRODUCE_CAP × lo normal) y consume
     // lo que necesita, a un ritmo de «lo normal» cada RECOVER_S (15 min). Las existencias son enteras;
     // lo que falta para la siguiente unidad se acumula en g.f.
     tick(sec) {
       for (const g of Object.values(this.goods)) {
-        g.f = (g.f || 0) + g.target * sec / _Market.RECOVER_S;
+        g.f = (g.f || 0) + g.target * sec / BALANCE.RECOVER_S;
         const n = Math.floor(g.f);
         if (!n) continue;
         g.f -= n;
-        if (g.kind === "produce") g.stock = Math.min(Math.round(g.target * 1.5), Math.max(g.stock, g.stock + n));
+        if (g.kind === "produce") g.stock = Math.min(Math.round(g.target * BALANCE.PRODUCE_CAP), g.stock + n);
         else g.stock = MathX.clamp(g.stock - n, 0, g.target * 3);
       }
     }
@@ -3228,70 +3301,526 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
-  // src/game/state.js
-  var WEAPONS = {
-    // armamento del barco: uno por marinero como máximo
-    lanzas: { name: "Lanzas", one: "una lanza", price: 15 },
-    arcos: { name: "Arcos", one: "un arco", price: 22 },
-    escudos: { name: "Escudos", one: "un escudo", price: 12 }
+  // src/game/save.js
+  var SAVE_KEY = "ships.partida.v1";
+  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var num = (v, def, min = -Infinity, max = Infinity) => Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
+  var int = (v, def, min, max) => Math.floor(num(v, def, min, max));
+  var counts = (v, valid) => {
+    const out = {};
+    if (isObj(v)) {
+      for (const [id, n] of Object.entries(v)) if (valid(id) && Number.isFinite(n) && n >= 1) out[id] = Math.floor(n);
+    }
+    return out;
   };
+  var perCity = (v, cityIds, f) => {
+    const out = {};
+    if (isObj(v)) {
+      for (const [cid, x] of Object.entries(v)) if (cityIds.has(cid)) out[cid] = f(x, cid);
+    }
+    return out;
+  };
+  function validMission(m, cityIds) {
+    return isObj(m) && Number.isFinite(m.id) && (m.type === "deliver" || m.type === "transport") && cityIds.has(m.from) && cityIds.has(m.to) && Goods.LIST[m.good] !== void 0 && Number.isInteger(m.qty) && m.qty > 0 && Number.isFinite(m.mins) && m.mins > 0 && Number.isFinite(m.offered) && Number.isFinite(m.due) && Number.isFinite(m.reward) && Number.isFinite(m.infl);
+  }
+  function readSave(storage) {
+    try {
+      const raw = storage && storage.getItem(SAVE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function sanitize(s, cities, now) {
+    const cityIds = new Set(cities.map((c) => c.id)), good = (id) => Goods.LIST[id] !== void 0;
+    const isNew = !isObj(s);
+    if (isNew) s = {};
+    const crew = int(s.crew, BALANCE.CREW_START, BALANCE.CREW_MIN, BALANCE.CREW_MAX);
+    const weapons = {};
+    for (const w of Object.keys(BALANCE.WEAPONS)) weapons[w] = int((s.weapons || {})[w], 0, 0, crew);
+    const missions = (list) => Array.isArray(list) ? list.filter((m) => validMission(m, cityIds)) : [];
+    const active = missions(s.active).slice(0, BALANCE.MAX_ACTIVE);
+    const oldVersion = !isNew && !Number.isFinite(s.last);
+    if (oldVersion) for (const m of active) Object.assign(m, { mins: 20, offered: now, due: now + 20 * 6e4 });
+    return {
+      isNew,
+      oldVersion,
+      last: Number.isFinite(s.last) ? s.last : null,
+      money: int(s.money, BALANCE.START_MONEY, 0),
+      crew,
+      weapons,
+      cargo: counts(s.cargo, good),
+      wageAcc: num(s.wageAcc, 0, 0, 1),
+      upkeepAcc: num(s.upkeepAcc, 0, 0, 1),
+      warehouses: perCity(s.warehouses, cityIds, (w) => counts(w, good)),
+      buildings: perCity(s.buildings, cityIds, (b) => {
+        const out = counts(b, good);
+        for (const id in out) out[id] = Math.min(out[id], BALANCE.MAX_PER_TYPE);
+        return out;
+      }),
+      prog: perCity(s.prog, cityIds, (p) => {
+        const out = {};
+        if (isObj(p)) {
+          for (const [id, x] of Object.entries(p)) if (good(id)) out[id] = num(x, 0, 0, 1e6);
+        }
+        return out;
+      }),
+      influence: perCity(s.influence, cityIds, (x) => num(x, 0, 0, 100)),
+      offers: oldVersion ? {} : perCity(s.offers, cityIds, missions),
+      active,
+      nextMissionId: int(s.nextMissionId, 1, 1),
+      offerSlot: int(s.offerSlot, -1),
+      log: oldVersion || !Array.isArray(s.log) ? [] : s.log.filter((l) => isObj(l) && Number.isFinite(l.t) && typeof l.text === "string").slice(0, 8),
+      markets: isObj(s.markets) ? s.markets : {}
+      // cada Market comprueba las suyas
+    };
+  }
+  function serialize(st) {
+    return {
+      last: st.t,
+      money: st.money,
+      crew: st.crew,
+      weapons: st.weapons,
+      cargo: st.cargo,
+      wageAcc: st.wageAcc,
+      upkeepAcc: st.upkeepAcc,
+      warehouses: st.warehouses,
+      buildings: st.buildings,
+      prog: st.prog,
+      influence: st.influence,
+      offers: st.offers,
+      active: st.active,
+      nextMissionId: st.nextMissionId,
+      offerSlot: st.offerSlot,
+      log: st.log,
+      markets: Object.fromEntries(Object.entries(st.markets).map(([id, m]) => [id, m.save()]))
+    };
+  }
+  function writeSave(storage, data) {
+    if (!storage) return;
+    try {
+      storage.setItem(SAVE_KEY, JSON.stringify(data));
+    } catch (e) {
+    }
+  }
+
+  // src/game/state_time.js
+  var AWAY_S = 3;
+  var TimeMethods = {
+    // hora «del reloj» (las pruebas la adelantan con advance(); un reloj que va hacia atrás no
+    // hace retroceder la partida)
+    now() {
+      return this.constructor.now() + this.skew;
+    },
+    // cada fotograma, con el juego abierto
+    update() {
+      const gone = (this.now() - this.t) / 1e3;
+      if (gone <= 0) {
+        this.t = Math.max(this.t, this.now());
+        return;
+      }
+      if (gone > AWAY_S) this.away = this.simulateAway(gone);
+      else this.simulate(gone, true);
+      this.housekeeping();
+      if ((this.saveT += gone) > BALANCE.SAVE_EVERY_S) {
+        this.saveT = 0;
+        this.save();
+      }
+    },
+    // misiones vencidas y encargos nuevos (tras cualquier paso de tiempo)
+    housekeeping() {
+      this.expireMissions();
+      if (Missions.slot(this.t) !== this.offerSlot) {
+        Missions.refresh(this, this.cities, this.t);
+        this.changed();
+      }
+    },
+    // tiempo sin jugar (juego cerrado o en segundo plano), como mucho MAX_AWAY_H. Devuelve lo que
+    // produjeron los edificios ({ sec, made: { ciudad: { mercancía: n } }, seq }) o null
+    simulateAway(sec) {
+      const s = Math.min(sec, BALANCE.MAX_AWAY_H * 3600);
+      const made = this.simulate(s, false);
+      this.t = Math.max(this.t, this.now());
+      return { sec: s, made, seq: (this.away ? this.away.seq : 0) + 1 };
+    },
+    // pasan sec segundos: sueldos (solo jugando), mantenimiento, edificios y mercados.
+    // Devuelve lo producido por ciudad.
+    simulate(sec, playing) {
+      const made = {};
+      for (let left = sec; left > 0; ) {
+        const d = Math.min(left, BALANCE.SIM_STEP_S);
+        left -= d;
+        this.t += d * 1e3;
+        if (playing) this.wageAcc = this.pay(this.wageAcc + this.crew * BALANCE.WAGE * d / BALANCE.WAGE_S);
+        this.upkeepAcc = this.pay(this.upkeepAcc + this.upkeep() * d / 3600);
+        this.produce(d, made);
+        for (const m of Object.values(this.markets)) m.tick(d);
+      }
+      return made;
+    },
+    // cobra las monedas enteras de una deuda acumulada (nunca por debajo de 0); devuelve lo que queda
+    pay(acc) {
+      const n = Math.floor(acc);
+      if (n) this.money = Math.max(0, this.money - n);
+      return acc - n;
+    },
+    // para las pruebas: adelanta el reloj sec segundos como si estuvieras jugando
+    advance(sec) {
+      this.skew += sec * 1e3;
+      this.simulate(sec, true);
+      this.housekeeping();
+      this.save();
+    },
+    // ms que quedan de una misión
+    left(m) {
+      return m.due - this.t;
+    }
+  };
+
+  // src/game/state_trade.js
+  var TradeMethods = {
+    // ---------------------------------------------------------------- bodega
+    get cargoUsed() {
+      return Object.values(this.cargo).reduce((a, b) => a + b, 0);
+    },
+    get cargoFree() {
+      return BALANCE.CAPACITY - this.cargoUsed;
+    },
+    have(id) {
+      return this.cargo[id] || 0;
+    },
+    addCargo(id, n) {
+      this.cargo[id] = this.have(id) + n;
+      if (this.cargo[id] <= 0) delete this.cargo[id];
+    },
+    // ---------------------------------------------------------------- precios con tu influencia
+    bonus(cityId) {
+      return Missions.bonus(this.influenceAt(cityId));
+    },
+    market(cityId) {
+      return this.markets[cityId] || null;
+    },
+    buyPrice(cityId, id) {
+      const m = this.market(cityId);
+      return m ? m.buyPrice(id, void 0, this.bonus(cityId)) : 0;
+    },
+    sellPrice(cityId, id) {
+      const m = this.market(cityId);
+      return m ? m.sellPrice(id, void 0, this.bonus(cityId)) : 0;
+    },
+    costToBuy(cityId, id, n) {
+      const m = this.market(cityId);
+      return m ? m.costToBuy(id, n, this.bonus(cityId)) : 0;
+    },
+    valueToSell(cityId, id, n) {
+      const m = this.market(cityId);
+      return m ? m.valueToSell(id, n, this.bonus(cityId)) : 0;
+    },
+    // ---------------------------------------------------------------- comprar / vender
+    // solo se compra lo que la ciudad produce: tantas como quepan, haya y puedas pagar
+    maxBuy(cityId, id) {
+      const m = this.market(cityId);
+      if (!m || !m.goods[id] || m.goods[id].kind !== "produce") return 0;
+      const b = this.bonus(cityId);
+      let n = 0, cost = 0, s = m.stock(id);
+      while (n < this.cargoFree && s > 0) {
+        const p = m.buyPrice(id, s, b);
+        if (cost + p > this.money) break;
+        cost += p;
+        s--;
+        n++;
+      }
+      return n;
+    },
+    buy(cityId, id, n) {
+      n = Math.min(Math.floor(n) || 0, this.maxBuy(cityId, id));
+      if (n <= 0) return 0;
+      this.money -= this.costToBuy(cityId, id, n);
+      this.markets[cityId].goods[id].stock -= n;
+      this.addCargo(id, n);
+      this.changed();
+      return n;
+    },
+    // solo se vende lo que la ciudad necesita
+    maxSell(cityId, id) {
+      const m = this.market(cityId);
+      if (!m || !m.goods[id] || m.goods[id].kind !== "need") return 0;
+      return this.have(id);
+    },
+    sell(cityId, id, n) {
+      n = Math.min(Math.floor(n) || 0, this.maxSell(cityId, id));
+      if (n <= 0) return 0;
+      this.money += this.valueToSell(cityId, id, n);
+      this.addInfluence(cityId, n * BALANCE.SELL_INFLUENCE);
+      this.markets[cityId].goods[id].stock += n;
+      this.addCargo(id, -n);
+      this.changed();
+      return n;
+    }
+  };
+
+  // src/game/state_production.js
+  var ProductionMethods = {
+    hasWarehouse(cityId) {
+      return !!this.warehouses[cityId];
+    },
+    stored(cityId, id) {
+      return (this.warehouses[cityId] || {})[id] || 0;
+    },
+    storedUsed(cityId) {
+      return Object.values(this.warehouses[cityId] || {}).reduce((a, b) => a + b, 0);
+    },
+    storedFree(cityId) {
+      return Buildings.WAREHOUSE.capacity - this.storedUsed(cityId);
+    },
+    count(cityId, id) {
+      return (this.buildings[cityId] || {})[id] || 0;
+    },
+    // mantenimiento de todo lo tuyo, en monedas por hora
+    upkeep() {
+      let u = Object.keys(this.warehouses).length * Buildings.WAREHOUSE.upkeep;
+      for (const bs of Object.values(this.buildings)) for (const [id, n] of Object.entries(bs)) u += n * Buildings.forGood(id).upkeep;
+      return u;
+    },
+    // ---------------------------------------------------------------- comprar y construir
+    buyWarehouse(cityId) {
+      if (this.hasWarehouse(cityId) || this.money < Buildings.WAREHOUSE.cost || !this.markets[cityId]) return false;
+      this.money -= Buildings.WAREHOUSE.cost;
+      this.warehouses[cityId] = {};
+      this.changed();
+      return true;
+    },
+    // se puede si tienes almacén en la ciudad, la ciudad produce esa mercancía, no llegas al máximo y tienes monedas
+    canBuild(city, id) {
+      return !!city && this.hasWarehouse(city.id) && (city.produce || []).includes(id) && this.count(city.id, id) < Buildings.MAX_PER_TYPE && this.money >= Buildings.forGood(id).cost;
+    },
+    build(city, id) {
+      if (!this.canBuild(city, id)) return false;
+      this.money -= Buildings.forGood(id).cost;
+      const bs = this.buildings[city.id] || (this.buildings[city.id] = {});
+      bs[id] = (bs[id] || 0) + 1;
+      this.changed();
+      return true;
+    },
+    // ---------------------------------------------------------------- producción
+    // sec segundos de producción: primero las materias primas y después los talleres.
+    // made: ciudad -> { mercancía: unidades } (se va sumando y se devuelve)
+    produce(sec, made = {}) {
+      for (const [cityId, bs] of Object.entries(this.buildings)) {
+        const W = this.warehouses[cityId];
+        if (!W) continue;
+        const P = this.prog[cityId] || (this.prog[cityId] = {}), rep = {};
+        let free = this.storedFree(cityId);
+        const order = Object.keys(bs).sort((a, b) => Buildings.forGood(b).raw - Buildings.forGood(a).raw);
+        for (const id of order) {
+          const B = Buildings.forGood(id);
+          const short = B.inputs.filter((inp) => (W[inp] || 0) <= 0);
+          rep[id] = { short, full: free <= 0, broke: this.money <= 0 };
+          if (short.length || free <= 0 || this.money <= 0) continue;
+          P[id] = (P[id] || 0) + bs[id] * B.perHour * sec / 3600;
+          let n = Math.floor(P[id]);
+          if (!n) continue;
+          P[id] -= n;
+          for (const inp of B.inputs) n = Math.min(n, W[inp] || 0);
+          n = Math.min(n, free);
+          if (n <= 0) continue;
+          for (const inp of B.inputs) {
+            W[inp] -= n;
+            if (!W[inp]) delete W[inp];
+          }
+          W[id] = (W[id] || 0) + n;
+          free += B.inputs.length * n - n;
+          const M = made[cityId] || (made[cityId] = {});
+          M[id] = (M[id] || 0) + n;
+        }
+        this.lastReport[cityId] = rep;
+      }
+      return made;
+    },
+    // ---------------------------------------------------------------- barco <-> almacén
+    maxToShip(cityId, id) {
+      return Math.min(this.stored(cityId, id), this.cargoFree);
+    },
+    maxToWarehouse(cityId, id) {
+      return this.hasWarehouse(cityId) ? Math.min(this.have(id), this.storedFree(cityId)) : 0;
+    },
+    toShip(cityId, id, n) {
+      n = Math.min(Math.floor(n) || 0, this.maxToShip(cityId, id));
+      if (n <= 0) return 0;
+      const W = this.warehouses[cityId];
+      W[id] -= n;
+      if (!W[id]) delete W[id];
+      this.addCargo(id, n);
+      this.changed();
+      return n;
+    },
+    toWarehouse(cityId, id, n) {
+      n = Math.min(Math.floor(n) || 0, this.maxToWarehouse(cityId, id));
+      if (n <= 0) return 0;
+      const W = this.warehouses[cityId];
+      W[id] = (W[id] || 0) + n;
+      this.addCargo(id, -n);
+      this.changed();
+      return n;
+    }
+  };
+
+  // src/game/state_crew.js
+  var CrewMethods = {
+    hire() {
+      if (this.crew >= BALANCE.CREW_MAX || this.money < BALANCE.HIRE_COST) return false;
+      this.crew++;
+      this.money -= BALANCE.HIRE_COST;
+      this.changed();
+      return true;
+    },
+    fire() {
+      if (this.crew <= BALANCE.CREW_MIN) return false;
+      this.crew--;
+      for (const w of Object.keys(this.weapons)) this.weapons[w] = Math.min(this.weapons[w], this.crew);
+      this.changed();
+      return true;
+    },
+    buyWeapon(w) {
+      const W = BALANCE.WEAPONS[w];
+      if (!W || this.weapons[w] >= this.crew || this.money < W.price) return false;
+      this.weapons[w]++;
+      this.money -= W.price;
+      this.changed();
+      return true;
+    },
+    sellWeapon(w) {
+      const W = BALANCE.WEAPONS[w];
+      if (!W || this.weapons[w] <= 0) return false;
+      this.weapons[w]--;
+      this.money += Math.floor(W.price / 2);
+      this.changed();
+      return true;
+    }
+  };
+
+  // src/game/state_missions.js
+  var MissionMethods = {
+    // ---------------------------------------------------------------- influencia (0-100 por ciudad)
+    influenceAt(cityId) {
+      return this.influence[cityId] || 0;
+    },
+    addInfluence(cityId, d) {
+      this.influence[cityId] = Math.max(0, Math.min(100, this.influenceAt(cityId) + d));
+    },
+    cityName(id) {
+      const c = this.cities.find((c2) => c2.id === id);
+      return c ? c.name : id;
+    },
+    // registro de avisos (los 8 últimos), con la hora
+    note(text) {
+      this.log.unshift({ t: this.t, text });
+      this.log.length = Math.min(this.log.length, 8);
+    },
+    // ---------------------------------------------------------------- misiones
+    canAccept(m) {
+      return this.active.length < BALANCE.MAX_ACTIVE && (m.type !== "transport" || this.cargoFree >= m.qty);
+    },
+    accept(cityId, missionId) {
+      const list = this.offers[cityId] || [], m = list.find((o) => o.id === missionId);
+      if (!m || !this.canAccept(m)) return false;
+      list.splice(list.indexOf(m), 1);
+      m.due = this.t + m.mins * 6e4;
+      if (m.type === "transport") this.addCargo(m.good, m.qty);
+      this.active.push(m);
+      this.changed();
+      return true;
+    },
+    // ¿se puede entregar ya? (en la ciudad de destino y con la mercancía en la bodega)
+    canDeliver(m, cityId) {
+      return m.to === cityId && this.have(m.good) >= m.qty;
+    },
+    deliver(missionId, cityId) {
+      const m = this.active.find((a) => a.id === missionId);
+      if (!m || !this.canDeliver(m, cityId)) return false;
+      this.addCargo(m.good, -m.qty);
+      this.money += m.reward;
+      this.addInfluence(m.from, m.infl);
+      if (m.type === "transport") this.addInfluence(m.to, 2);
+      this.active.splice(this.active.indexOf(m), 1);
+      this.note(`Misión cumplida: ${Missions.text(m, (id) => this.cityName(id))}. +${m.reward} monedas.`);
+      this.changed();
+      return true;
+    },
+    // las misiones con el plazo vencido fallan: pierdes influencia y, en los transportes, la ciudad
+    // recupera su cargamento y te cobra lo que falte a precio base
+    expireMissions() {
+      const late = this.active.filter((m) => this.t > m.due);
+      if (!late.length) return;
+      for (const m of late) {
+        this.active.splice(this.active.indexOf(m), 1);
+        this.addInfluence(m.from, -BALANCE.FAIL_INFLUENCE);
+        if (m.type === "transport") {
+          const k = Math.min(m.qty, this.have(m.good));
+          this.addCargo(m.good, -k);
+          this.money = Math.max(0, this.money - (m.qty - k) * Goods.price(m.good));
+        }
+        this.note(`Misión fallida: ${Missions.text(m, (id) => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}.`);
+      }
+      this.changed();
+    }
+  };
+
+  // src/game/state.js
+  var WEAPONS = BALANCE.WEAPONS;
   var GameState = class _GameState {
-    static SAVE_KEY = "ships.partida.v1";
-    static START_MONEY = 1e3;
-    static CAPACITY = 40;
-    // huecos de la bodega del barco mercante fenicio
-    static CREW_START = 12;
-    static CREW_MIN = 8;
-    // mínimo para gobernar el barco
-    static CREW_MAX = 20;
-    static HIRE_COST = 25;
-    // lo que cuesta contratar a un marinero
-    static WAGE = 1;
-    // sueldo de cada marinero: 1 moneda…
-    static WAGE_S = 300;
-    // …cada 5 minutos jugando
-    static MAX_AWAY_H = 72;
-    // con el juego cerrado se cuentan como mucho 3 días
+    // alias de balance.js que usa la interfaz
+    static SAVE_KEY = SAVE_KEY;
+    static CAPACITY = BALANCE.CAPACITY;
+    static CREW_MIN = BALANCE.CREW_MIN;
+    static CREW_MAX = BALANCE.CREW_MAX;
+    static HIRE_COST = BALANCE.HIRE_COST;
+    static WAGE = BALANCE.WAGE;
+    static WAGE_S = BALANCE.WAGE_S;
     static now = () => Date.now();
+    // reloj (las pruebas pueden cambiarlo)
     constructor(cities, storage = _GameState.storage()) {
       this.storage = storage;
-      let saved = null;
-      try {
-        saved = JSON.parse(storage && storage.getItem(_GameState.SAVE_KEY));
-      } catch (e) {
-        saved = null;
-      }
-      const s = saved || {};
-      this.money = s.money ?? _GameState.START_MONEY;
-      this.t = _GameState.now();
-      this.wageAcc = s.wageAcc || 0;
-      this.upkeepAcc = s.upkeepAcc || 0;
-      this.prog = Object.assign({}, s.prog);
-      this.crew = s.crew ?? _GameState.CREW_START;
-      this.weapons = Object.assign({ lanzas: 0, arcos: 0, escudos: 0 }, s.weapons);
-      this.cargo = Object.assign({}, s.cargo);
-      this.warehouses = Object.assign({}, s.warehouses);
-      this.buildings = Object.assign({}, s.buildings);
-      this.lastReport = s.lastReport || {};
-      this.markets = {};
-      for (const c of cities) this.markets[c.id] = new Market(c, s.markets && s.markets[c.id]);
       this.cities = cities;
-      this.influence = Object.assign({}, s.influence);
-      this.offers = Object.assign({}, s.offers);
-      this.active = s.active || [];
-      this.nextMissionId = s.nextMissionId || 1;
-      this.log = (s.log || []).filter((l) => l.t);
-      this.offerSlot = s.offerSlot ?? -1;
-      if (s.money != null && !s.last) this.migrate(s);
       this.listeners = [];
+      this.skew = 0;
+      this.saveT = 0;
+      this.t = this.now();
+      const s = sanitize(readSave(storage), cities, this.t);
+      Object.assign(this, {
+        money: s.money,
+        crew: s.crew,
+        weapons: s.weapons,
+        cargo: s.cargo,
+        wageAcc: s.wageAcc,
+        upkeepAcc: s.upkeepAcc,
+        warehouses: s.warehouses,
+        // ciudad -> { mercancía: unidades } (solo si tienes almacén)
+        buildings: s.buildings,
+        // ciudad -> { mercancía: nº de edificios }
+        prog: s.prog,
+        // ciudad -> { mercancía: unidades a medio producir }
+        lastReport: {},
+        // ciudad -> { mercancía: por qué está parado } (se recalcula)
+        influence: s.influence,
+        // ciudad -> 0..100
+        offers: s.offers,
+        // ciudad -> encargos disponibles
+        active: s.active,
+        // misiones aceptadas
+        nextMissionId: s.nextMissionId,
+        offerSlot: s.offerSlot,
+        log: s.log
+      });
+      this.markets = {};
+      for (const c of cities) this.markets[c.id] = new Market(c, s.markets[c.id]);
       this.away = null;
-      const gone = s.last ? Math.min(_GameState.MAX_AWAY_H * 3600, Math.max(0, (this.t - s.last) / 1e3)) : 0;
-      if (gone > 1) {
-        const before = JSON.stringify(this.warehouses);
-        this.away = { sec: gone, made: this.simulate(gone, false) };
-        if (JSON.stringify(this.warehouses) === before) this.away.made = {};
+      if (s.last != null && this.t - s.last > 1e3) {
+        this.t = s.last;
+        const a = this.simulateAway((this.now() - s.last) / 1e3);
+        if (Object.keys(a.made).length) this.away = a;
       }
-      this.expireMissions();
+      this.housekeeping();
       if (Missions.slot(this.t) !== this.offerSlot) Missions.refresh(this, cities, this.t);
     }
     static storage() {
@@ -3301,6 +3830,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         return null;
       }
     }
+    // ---------------------------------------------------------------- avisos y guardado
     onChange(fn) {
       this.listeners.push(fn);
     }
@@ -3309,361 +3839,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       for (const fn of this.listeners) fn();
     }
     save() {
-      if (!this.storage) return;
-      const data = {
-        last: this.t,
-        wageAcc: this.wageAcc,
-        upkeepAcc: this.upkeepAcc,
-        prog: this.prog,
-        offerSlot: this.offerSlot,
-        money: this.money,
-        crew: this.crew,
-        weapons: this.weapons,
-        cargo: this.cargo,
-        warehouses: this.warehouses,
-        buildings: this.buildings,
-        lastReport: this.lastReport,
-        influence: this.influence,
-        offers: this.offers,
-        active: this.active,
-        nextMissionId: this.nextMissionId,
-        log: this.log,
-        markets: Object.fromEntries(Object.entries(this.markets).map(([id, m]) => [id, m.save()]))
-      };
-      try {
-        this.storage.setItem(_GameState.SAVE_KEY, JSON.stringify(data));
-      } catch (e) {
-      }
-    }
-    // ---------------------------------------------------------------- tiempo (real)
-    // cada fotograma, con el juego abierto
-    update(dt) {
-      if (!(dt > 0)) return;
-      this.simulate(dt, true);
-      this.expireMissions();
-      if (Missions.slot(this.t) !== this.offerSlot) {
-        Missions.refresh(this, this.cities, this.t);
-        this.changed();
-      }
-      if ((this.saveT = (this.saveT || 0) + dt) > 5) {
-        this.saveT = 0;
-        this.save();
-      }
-    }
-    // pasan sec segundos: edificios, mantenimiento, mercados y (solo jugando) sueldos. Devuelve lo
-    // producido por ciudad. Los saltos grandes se hacen en pasos de 1 min.
-    simulate(sec, playing) {
-      const made = {};
-      for (let left = sec; left > 0; ) {
-        const d = Math.min(left, 60);
-        left -= d;
-        this.t += d * 1e3;
-        if (playing) {
-          this.wageAcc += this.crew * _GameState.WAGE * d / _GameState.WAGE_S;
-          const w = Math.floor(this.wageAcc);
-          if (w) {
-            this.wageAcc -= w;
-            this.money = Math.max(0, this.money - w);
-          }
-        }
-        this.upkeepAcc += this.upkeep() * d / 3600;
-        const u = Math.floor(this.upkeepAcc);
-        if (u) {
-          this.upkeepAcc -= u;
-          this.money = Math.max(0, this.money - u);
-        }
-        this.produce(d, made);
-        for (const m of Object.values(this.markets)) m.tick(d);
-      }
-      return made;
-    }
-    // para las pruebas: adelanta el reloj sec segundos como si estuvieras jugando
-    advance(sec) {
-      this.update(sec);
-    }
-    // partida guardada con la versión de días: se quedan monedas, carga, edificios, etc.; las
-    // misiones aceptadas tienen 20 min y los encargos se renuevan
-    migrate(s) {
-      for (const m of this.active) {
-        m.mins = 20;
-        m.due = this.t + 20 * 6e4;
-        m.offered = this.t;
-      }
-      this.offers = {};
-      this.log = [];
+      writeSave(this.storage, serialize(this));
     }
     // hora real «19:32»
     static clock(t) {
       const d = new Date(t);
       return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
     }
-    // ---------------------------------------------------------------- almacenes y edificios
-    hasWarehouse(cityId) {
-      return !!this.warehouses[cityId];
-    }
-    stored(cityId, id) {
-      return (this.warehouses[cityId] || {})[id] || 0;
-    }
-    storedUsed(cityId) {
-      return Object.values(this.warehouses[cityId] || {}).reduce((a, b) => a + b, 0);
-    }
-    storedFree(cityId) {
-      return Buildings.WAREHOUSE.capacity - this.storedUsed(cityId);
-    }
-    count(cityId, id) {
-      return (this.buildings[cityId] || {})[id] || 0;
-    }
-    upkeep() {
-      let u = Object.keys(this.warehouses).length * Buildings.WAREHOUSE.upkeep;
-      for (const bs of Object.values(this.buildings)) for (const [id, n] of Object.entries(bs)) u += n * Buildings.forGood(id).upkeep;
-      return u;
-    }
-    buyWarehouse(cityId) {
-      if (this.hasWarehouse(cityId) || this.money < Buildings.WAREHOUSE.cost) return false;
-      this.money -= Buildings.WAREHOUSE.cost;
-      this.warehouses[cityId] = {};
-      this.changed();
-      return true;
-    }
-    // se puede construir si tienes almacén en la ciudad, la ciudad produce esa mercancía, no llegas al
-    // máximo y tienes monedas
-    canBuild(city, id) {
-      return this.hasWarehouse(city.id) && (city.produce || []).includes(id) && this.count(city.id, id) < Buildings.MAX_PER_TYPE && this.money >= Buildings.forGood(id).cost;
-    }
-    build(city, id) {
-      if (!this.canBuild(city, id)) return false;
-      this.money -= Buildings.forGood(id).cost;
-      const bs = this.buildings[city.id] || (this.buildings[city.id] = {});
-      bs[id] = (bs[id] || 0) + 1;
-      this.changed();
-      return true;
-    }
-    // producción de sec segundos: primero las materias primas y después los talleres, que gastan de tu
-    // almacén las materias de su receta. Cuando el almacén se llena, se para. Sin monedas para el
-    // mantenimiento, también. made: ciudad -> { mercancía: unidades } (se va sumando)
-    produce(sec, made = {}) {
-      for (const [cityId, bs] of Object.entries(this.buildings)) {
-        const W = this.warehouses[cityId];
-        if (!W) continue;
-        const P = this.prog[cityId] || (this.prog[cityId] = {}), rep = {};
-        const order = Object.keys(bs).sort((a, b) => Buildings.forGood(b).raw - Buildings.forGood(a).raw);
-        for (const id of order) {
-          const B = Buildings.forGood(id), free = Buildings.WAREHOUSE.capacity - Object.values(W).reduce((a, b) => a + b, 0);
-          const short = B.inputs.filter((inp) => (W[inp] || 0) <= 0);
-          rep[id] = { short, full: free <= 0, broke: this.money <= 0 };
-          if (short.length || free <= 0 || this.money <= 0) continue;
-          P[id] = (P[id] || 0) + bs[id] * B.perHour * sec / 3600;
-          let n = Math.floor(P[id]);
-          if (!n) continue;
-          for (const inp of B.inputs) n = Math.min(n, W[inp] || 0);
-          n = Math.min(n, free);
-          P[id] -= Math.floor(P[id]);
-          if (n <= 0) continue;
-          for (const inp of B.inputs) {
-            W[inp] -= n;
-            if (!W[inp]) delete W[inp];
-          }
-          W[id] = (W[id] || 0) + n;
-          const M = made[cityId] || (made[cityId] = {});
-          M[id] = (M[id] || 0) + n;
-        }
-        this.lastReport[cityId] = rep;
-      }
-      return made;
-    }
-    // mover mercancías entre la bodega del barco y el almacén de la ciudad
-    maxToShip(cityId, id) {
-      return Math.min(this.stored(cityId, id), this.cargoFree);
-    }
-    maxToWarehouse(cityId, id) {
-      return this.hasWarehouse(cityId) ? Math.min(this.have(id), this.storedFree(cityId)) : 0;
-    }
-    toShip(cityId, id, n) {
-      n = Math.min(n, this.maxToShip(cityId, id));
-      if (n <= 0) return 0;
-      const W = this.warehouses[cityId];
-      W[id] -= n;
-      if (!W[id]) delete W[id];
-      this.cargo[id] = this.have(id) + n;
-      this.changed();
-      return n;
-    }
-    toWarehouse(cityId, id, n) {
-      n = Math.min(n, this.maxToWarehouse(cityId, id));
-      if (n <= 0) return 0;
-      const W = this.warehouses[cityId];
-      W[id] = (W[id] || 0) + n;
-      this.cargo[id] -= n;
-      if (!this.cargo[id]) delete this.cargo[id];
-      this.changed();
-      return n;
-    }
-    // ---------------------------------------------------------------- bodega
-    get cargoUsed() {
-      return Object.values(this.cargo).reduce((a, b) => a + b, 0);
-    }
-    get cargoFree() {
-      return _GameState.CAPACITY - this.cargoUsed;
-    }
-    have(id) {
-      return this.cargo[id] || 0;
-    }
-    // ---------------------------------------------------------------- mercado
-    // devuelven cuántas unidades se han comprado / vendido de verdad (puede ser menos de las pedidas)
-    // precios con la rebaja por tu influencia en la ciudad
-    bonus(cityId) {
-      return Missions.bonus(this.influenceAt(cityId));
-    }
-    buyPrice(cityId, id) {
-      return this.markets[cityId].buyPrice(id, void 0, this.bonus(cityId));
-    }
-    sellPrice(cityId, id) {
-      return this.markets[cityId].sellPrice(id, void 0, this.bonus(cityId));
-    }
-    costToBuy(cityId, id, n) {
-      return this.markets[cityId].costToBuy(id, n, this.bonus(cityId));
-    }
-    valueToSell(cityId, id, n) {
-      return this.markets[cityId].valueToSell(id, n, this.bonus(cityId));
-    }
-    maxBuy(cityId, id) {
-      const m = this.markets[cityId];
-      if (!m || !m.goods[id] || m.goods[id].kind !== "produce") return 0;
-      const b = this.bonus(cityId);
-      let n = 0, cost = 0, s = m.stock(id);
-      while (n < this.cargoFree && s > 0 && cost + m.buyPrice(id, s, b) <= this.money) {
-        cost += m.buyPrice(id, s, b);
-        s--;
-        n++;
-      }
-      return n;
-    }
-    buy(cityId, id, n) {
-      n = Math.min(n, this.maxBuy(cityId, id));
-      if (n <= 0) return 0;
-      const m = this.markets[cityId];
-      this.money -= this.costToBuy(cityId, id, n);
-      m.goods[id].stock -= n;
-      this.cargo[id] = this.have(id) + n;
-      this.changed();
-      return n;
-    }
-    maxSell(cityId, id) {
-      const m = this.markets[cityId];
-      if (!m || !m.goods[id] || m.goods[id].kind !== "need") return 0;
-      return this.have(id);
-    }
-    sell(cityId, id, n) {
-      n = Math.min(n, this.maxSell(cityId, id));
-      if (n <= 0) return 0;
-      const m = this.markets[cityId];
-      this.money += this.valueToSell(cityId, id, n);
-      this.addInfluence(cityId, n / 10);
-      m.goods[id].stock += n;
-      this.cargo[id] -= n;
-      if (!this.cargo[id]) delete this.cargo[id];
-      this.changed();
-      return n;
-    }
-    // ---------------------------------------------------------------- tripulación y armamento
-    hire() {
-      if (this.crew >= _GameState.CREW_MAX || this.money < _GameState.HIRE_COST) return false;
-      this.crew++;
-      this.money -= _GameState.HIRE_COST;
-      this.changed();
-      return true;
-    }
-    fire() {
-      if (this.crew <= _GameState.CREW_MIN) return false;
-      this.crew--;
-      for (const w of Object.keys(this.weapons)) this.weapons[w] = Math.min(this.weapons[w], this.crew);
-      this.changed();
-      return true;
-    }
-    buyWeapon(w) {
-      const W = WEAPONS[w];
-      if (!W || this.weapons[w] >= this.crew || this.money < W.price) return false;
-      this.weapons[w]++;
-      this.money -= W.price;
-      this.changed();
-      return true;
-    }
-    sellWeapon(w) {
-      const W = WEAPONS[w];
-      if (!W || this.weapons[w] <= 0) return false;
-      this.weapons[w]--;
-      this.money += Math.floor(W.price / 2);
-      this.changed();
-      return true;
-    }
-    // ---------------------------------------------------------------- influencia y misiones
-    influenceAt(cityId) {
-      return this.influence[cityId] || 0;
-    }
-    addInfluence(cityId, d) {
-      this.influence[cityId] = Math.max(0, Math.min(100, this.influenceAt(cityId) + d));
-    }
-    cityName(id) {
-      const c = this.cities.find((c2) => c2.id === id);
-      return c ? c.name : id;
-    }
-    note(text) {
-      this.log.unshift({ t: this.t, text });
-      this.log.length = Math.min(this.log.length, 8);
-    }
-    canAccept(m) {
-      return this.active.length < Missions.MAX_ACTIVE && (m.type !== "transport" || this.cargoFree >= m.qty);
-    }
-    accept(cityId, missionId) {
-      const list = this.offers[cityId] || [], m = list.find((o) => o.id === missionId);
-      if (!m || !this.canAccept(m)) return false;
-      list.splice(list.indexOf(m), 1);
-      m.due = this.t + m.mins * 6e4;
-      if (m.type === "transport") this.cargo[m.good] = this.have(m.good) + m.qty;
-      this.active.push(m);
-      this.changed();
-      return true;
-    }
-    // ¿se puede entregar ya? (atracado en la ciudad de destino y con la mercancía en la bodega)
-    canDeliver(m, cityId) {
-      return m.to === cityId && this.have(m.good) >= m.qty;
-    }
-    deliver(missionId, cityId) {
-      const m = this.active.find((a) => a.id === missionId);
-      if (!m || !this.canDeliver(m, cityId)) return false;
-      this.cargo[m.good] -= m.qty;
-      if (!this.cargo[m.good]) delete this.cargo[m.good];
-      this.money += m.reward;
-      this.addInfluence(m.from, m.infl);
-      if (m.type === "transport") this.addInfluence(m.to, 2);
-      this.active.splice(this.active.indexOf(m), 1);
-      this.note(`Misión cumplida: ${Missions.text(m, (id) => this.cityName(id))}. +${m.reward} monedas.`);
-      this.changed();
-      return true;
-    }
-    // las misiones con el plazo vencido fallan
-    left(m) {
-      return m.due - this.t;
-    }
-    // ms que quedan
-    expireMissions() {
-      for (const m of [...this.active]) {
-        if (this.t <= m.due) continue;
-        this.active.splice(this.active.indexOf(m), 1);
-        this.addInfluence(m.from, -Missions.FAIL_INFLUENCE);
-        if (m.type === "transport") {
-          const k = Math.min(m.qty, this.have(m.good));
-          if (k) {
-            this.cargo[m.good] -= k;
-            if (!this.cargo[m.good]) delete this.cargo[m.good];
-          }
-          this.money = Math.max(0, this.money - (m.qty - k) * Goods.price(m.good));
-        }
-        this.note(`Misión fallida: ${Missions.text(m, (id) => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}.`);
-        this.changed();
-      }
-    }
   };
+  mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods);
 
   // src/ui/city_window/port_tab.js
   var ic = (id) => `<img src="${Icons.dataURL(id)}" alt="">`;

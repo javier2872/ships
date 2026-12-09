@@ -1,0 +1,93 @@
+// Partida guardada: leer, COMPROBAR y escribir en el almacenamiento del móvil (localStorage).
+// Lo guardado se valida campo a campo: un dato raro (no es un número, falta, es negativo, se
+// refiere a una ciudad o mercancía que no existe…) se cambia por su valor por defecto o se
+// descarta, para que nunca se propague un NaN ni una misión imposible.
+// Lo usa game/state.js (constructor y save()).
+import { Goods } from '../data/goods.js';
+import { BALANCE as B } from './balance.js';
+
+export const SAVE_KEY = 'ships.partida.v1';
+
+// ---------------------------------------------------------------- utilidades de validación
+const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+// número finito dentro de [min, max]; si no, def
+export const num = (v, def, min = -Infinity, max = Infinity) => (Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def);
+const int = (v, def, min, max) => Math.floor(num(v, def, min, max));
+// { id: cantidad entera > 0 } solo con ids válidos
+const counts = (v, valid) => {
+  const out = {};
+  if (isObj(v)) for (const [id, n] of Object.entries(v)) if (valid(id) && Number.isFinite(n) && n >= 1) out[id] = Math.floor(n);
+  return out;
+};
+// { ciudad: f(valor) } solo con ciudades que existen
+const perCity = (v, cityIds, f) => {
+  const out = {};
+  if (isObj(v)) for (const [cid, x] of Object.entries(v)) if (cityIds.has(cid)) out[cid] = f(x, cid);
+  return out;
+};
+
+// una misión guardada es válida si tiene todos sus campos con sentido
+function validMission(m, cityIds) {
+  return isObj(m) && Number.isFinite(m.id) && (m.type === 'deliver' || m.type === 'transport')
+    && cityIds.has(m.from) && cityIds.has(m.to) && Goods.LIST[m.good] !== undefined
+    && Number.isInteger(m.qty) && m.qty > 0 && Number.isFinite(m.mins) && m.mins > 0
+    && Number.isFinite(m.offered) && Number.isFinite(m.due) && Number.isFinite(m.reward) && Number.isFinite(m.infl);
+}
+
+// ---------------------------------------------------------------- leer
+export function readSave(storage) {
+  try { const raw = storage && storage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; }
+  catch (e) { return null; }                      // JSON roto: se empieza una partida nueva
+}
+
+// datos guardados (o null) → partida comprobada, con todos los campos y valores por defecto
+export function sanitize(s, cities, now) {
+  const cityIds = new Set(cities.map(c => c.id)), good = id => Goods.LIST[id] !== undefined;
+  const isNew = !isObj(s);
+  if (isNew) s = {};
+  const crew = int(s.crew, B.CREW_START, B.CREW_MIN, B.CREW_MAX);
+  const weapons = {};
+  for (const w of Object.keys(B.WEAPONS)) weapons[w] = int((s.weapons || {})[w], 0, 0, crew);
+  const missions = list => (Array.isArray(list) ? list.filter(m => validMission(m, cityIds)) : []);
+  const active = missions(s.active).slice(0, B.MAX_ACTIVE);
+  const oldVersion = !isNew && !Number.isFinite(s.last);       // partida de la versión con días
+  if (oldVersion) for (const m of active) Object.assign(m, { mins: 20, offered: now, due: now + 20 * 60000 });
+  return {
+    isNew, oldVersion,
+    last: Number.isFinite(s.last) ? s.last : null,
+    money: int(s.money, B.START_MONEY, 0),
+    crew, weapons,
+    cargo: counts(s.cargo, good),
+    wageAcc: num(s.wageAcc, 0, 0, 1), upkeepAcc: num(s.upkeepAcc, 0, 0, 1),
+    warehouses: perCity(s.warehouses, cityIds, w => counts(w, good)),
+    buildings: perCity(s.buildings, cityIds, b => {
+      const out = counts(b, good); for (const id in out) out[id] = Math.min(out[id], B.MAX_PER_TYPE); return out;
+    }),
+    prog: perCity(s.prog, cityIds, p => {
+      const out = {}; if (isObj(p)) for (const [id, x] of Object.entries(p)) if (good(id)) out[id] = num(x, 0, 0, 1e6); return out;
+    }),
+    influence: perCity(s.influence, cityIds, x => num(x, 0, 0, 100)),
+    offers: oldVersion ? {} : perCity(s.offers, cityIds, missions),
+    active,
+    nextMissionId: int(s.nextMissionId, 1, 1),
+    offerSlot: int(s.offerSlot, -1),
+    log: oldVersion || !Array.isArray(s.log) ? [] : s.log.filter(l => isObj(l) && Number.isFinite(l.t) && typeof l.text === 'string').slice(0, 8),
+    markets: isObj(s.markets) ? s.markets : {},               // cada Market comprueba las suyas
+  };
+}
+
+// ---------------------------------------------------------------- escribir
+export function serialize(st) {
+  return {
+    last: st.t, money: st.money, crew: st.crew, weapons: st.weapons, cargo: st.cargo,
+    wageAcc: st.wageAcc, upkeepAcc: st.upkeepAcc,
+    warehouses: st.warehouses, buildings: st.buildings, prog: st.prog,
+    influence: st.influence, offers: st.offers, active: st.active, nextMissionId: st.nextMissionId,
+    offerSlot: st.offerSlot, log: st.log,
+    markets: Object.fromEntries(Object.entries(st.markets).map(([id, m]) => [id, m.save()])),
+  };
+}
+export function writeSave(storage, data) {
+  if (!storage) return;
+  try { storage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* sin espacio o sin permiso: se sigue sin guardar */ }
+}

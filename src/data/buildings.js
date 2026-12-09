@@ -3,6 +3,7 @@
 // Las materias primas salen de la tierra; los talleres gastan de tu almacén las materias de su
 // receta (Goods.RECIPES): una unidad de cada materia por cada unidad que fabrican.
 import { Goods } from './goods.js';
+import { BALANCE as B } from '../game/balance.js';
 
 const NAMES = {
   trigo: 'Granja de trigo', lana: 'Rebaño de ovejas', madera: 'Aserradero', hierro: 'Mina de hierro',
@@ -11,25 +12,25 @@ const NAMES = {
   pescado: 'Saladero', purpura: 'Pesquería de múrice',
 };
 
+// cada edificio se calcula una sola vez (forGood se llama muchas veces por fotograma)
+const cache = {};
+
 export const Buildings = {
-  MAX_PER_TYPE: 3,             // como mucho 3 edificios iguales por ciudad
-  PAYBACK_H: 4,                // un edificio produce en 4 horas lo que cuesta (a precio base)
-  UPKEEP_K: 0.15,              // el mantenimiento es el 15 % de lo que produce
+  MAX_PER_TYPE: B.MAX_PER_TYPE,
+  WAREHOUSE: B.WAREHOUSE,
 
-  WAREHOUSE: { name: 'Almacén', cost: 400, upkeep: 5, capacity: 100 },   // mantenimiento 5 monedas/hora
-
-  // edificio que produce la mercancía id
+  // edificio que produce la mercancía id: coste, producción por hora (se paga en PAYBACK_H horas a
+  // precio base) y mantenimiento por hora (UPKEEP_K de lo que produce). Ver game/balance.js.
   forGood(id) {
+    if (cache[id]) return cache[id];
     const base = Goods.price(id), raw = Goods.isRaw(id);
-    const cost = raw ? 20 * base + 150 : 15 * base + 200;
-    const perHour = Math.round(cost / (Buildings.PAYBACK_H * base) * 10) / 10;
-    return {
+    const [k, plus] = raw ? B.RAW_COST : B.WORKSHOP_COST, cost = k * base + plus;
+    const perHour = Math.round(cost / (B.PAYBACK_H * base) * 10) / 10;
+    return (cache[id] = Object.freeze({
       id, good: id, name: NAMES[id] || 'Taller de ' + Goods.name(id).toLowerCase(),
-      raw, inputs: Goods.inputs(id),
-      cost,                                                     // lo que cuesta construirlo
-      perHour,                                                  // unidades por hora (se paga en PAYBACK_H horas)
-      upkeep: Math.max(1, Math.round(Buildings.UPKEEP_K * perHour * base)),   // mantenimiento, monedas por hora
-    };
+      raw, inputs: Goods.inputs(id), cost, perHour,
+      upkeep: Math.max(1, Math.round(B.UPKEEP_K * perHour * base)),
+    }));
   },
   forCity(city) { return (city.produce || []).map(id => Buildings.forGood(id)); },
 };

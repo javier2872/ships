@@ -1,0 +1,59 @@
+// Números del juego (equilibrio): TODO lo que se ajusta al probar el juego está aquí, con su
+// explicación. Los demás módulos los leen de este fichero; no hay números de juego repartidos.
+// Los precios base de cada mercancía están en data/goods.js (Goods.PRICES), junto a su receta.
+//
+// Unidades: el mundo usa 1 u = 10 m; el tiempo es REAL (segundos o minutos del reloj).
+
+export const BALANCE = {
+  // ---------------------------------------------------------------- partida y barco
+  START_MONEY: 1000,        // monedas al empezar
+  CAPACITY: 40,             // huecos de la bodega del barco (una unidad de carga cada uno)
+  CREW_START: 12,           // marineros al empezar
+  CREW_MIN: 8,              // mínimo para gobernar el barco
+  CREW_MAX: 20,
+  HIRE_COST: 25,            // contratar a un marinero
+  WAGE: 1,                  // sueldo de cada marinero: WAGE monedas…
+  WAGE_S: 300,              // …cada 5 minutos, solo mientras juegas
+  WEAPONS: {                // armamento: uno de cada por marinero como máximo; se revende a la mitad
+    lanzas:  { name: 'Lanzas',  one: 'una lanza', price: 15 },
+    arcos:   { name: 'Arcos',   one: 'un arco',   price: 22 },
+    escudos: { name: 'Escudos', one: 'un escudo', price: 12 },
+  },
+
+  // ---------------------------------------------------------------- tiempo
+  MAX_AWAY_H: 72,           // con el juego cerrado (o en segundo plano) se cuentan como mucho 3 días
+  SIM_STEP_S: 60,           // los saltos grandes de tiempo se simulan en pasos de 1 min
+  SAVE_EVERY_S: 5,          // además de en cada cambio, se guarda cada 5 s (la hora)
+
+  // ---------------------------------------------------------------- mercado de cada ciudad
+  PRODUCE_TARGET: 60,       // existencias normales de lo que la ciudad produce
+  NEED_TARGET: 30,          // existencias con las que estaría bien servida de lo que necesita
+  PRODUCE_K: 0.7,           // lo que produce sale barato: 0,7 × precio base con existencias normales
+  NEED_K: 1.4,              // lo que necesita se paga caro: 1,4 × precio base
+  RECOVER_S: 900,           // en 15 min la ciudad produce (o consume) sus existencias normales
+  PRODUCE_CAP: 1.5,         // lo producido se acumula hasta 1,5 × lo normal
+  SPREAD: 0.05,             // diferencia entre comprar y vender (+5 % / −5 %)
+
+  // ---------------------------------------------------------------- almacenes y edificios
+  WAREHOUSE: { name: 'Almacén', cost: 400, upkeep: 5, capacity: 100 },   // mantenimiento en monedas/hora
+  MAX_PER_TYPE: 3,          // como mucho 3 edificios iguales por ciudad
+  RAW_COST: [20, 150],      // coste de una granja, mina…: 20 × precio base + 150
+  WORKSHOP_COST: [15, 200], // coste de un taller: 15 × precio base + 200
+  PAYBACK_H: 4,             // un edificio produce en 4 horas lo que cuesta (a precio base)
+  UPKEEP_K: 0.15,           // el mantenimiento es el 15 % de lo que produce
+
+  // ---------------------------------------------------------------- misiones e influencia
+  OFFERS_PER_CITY: 3,       // encargos que ofrece cada ciudad a la vez
+  MAX_ACTIVE: 3,            // misiones aceptadas a la vez
+  SLOT_MIN: 15,             // cada 15 min cada ciudad repone sus encargos
+  OFFER_MIN: 45,            // un encargo sin aceptar desaparece a los 45 min
+  TRANSPORT_MIN: [10, 7.5, 20],   // plazo de transportar: 10 + km / 7,5 min, hasta 20
+  DELIVER_MIN: [20, 3.75, 40],    // plazo de llevar: 20 + km / 3,75 min, hasta 40 (hay que ir a comprarlo)
+  DELIVER_REWARD: [1.6, 30],      // premio de llevar: N × precio base × 1,6 + 30
+  TRANSPORT_REWARD: [40, 2, 15],  // premio de transportar: 40 + 2 × N + 15 por cada 10 km
+  FAIL_INFLUENCE: 5,        // influencia que pierdes si no cumples a tiempo
+  LATE_MS: 3 * 60000,       // con menos de 3 min la misión sale en naranja
+  SELL_INFLUENCE: 0.1,      // venderle a una ciudad lo que necesita: +1 de influencia por cada 10
+  INFLUENCE_BONUS: 0.001,   // cada punto de influencia mejora tus precios un 0,1 % (100 = 10 %)
+  LEVELS: [[80, 'Ilustre'], [50, 'Respetado'], [20, 'Conocido'], [0, 'Desconocido']],
+};
