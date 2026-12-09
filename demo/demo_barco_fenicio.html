@@ -49,19 +49,29 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 #regionMap canvas{position:absolute;inset:0;width:100%;height:100%}
 #regionMap .close{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:48px;height:48px;border-radius:50%;
                   font:bold 22px Georgia;color:#f6ecd4;background:rgba(62,36,16,.85);border:2px solid #f1e4c8}
-#cityCard .x{position:sticky;float:right;top:0;margin:-4px -8px 0 8px;width:40px;height:40px;border-radius:50%;font:bold 18px Georgia;color:#f6ecd4;background:rgba(123,45,142,.9);border:2px solid #f1e4c8;z-index:1}
 #cityCard{z-index:30;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:all .25s;
-          background:rgba(30,22,14,.92);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:16px;padding:12px 18px;max-width:min(80%,520px);max-height:92vh;overflow-y:auto;box-sizing:border-box}
+          background:rgba(30,22,14,.94);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:16px;padding:10px 16px 14px;width:min(calc(100% - 140px),640px);max-height:94vh;overflow-y:auto;box-sizing:border-box}
 #cityCard.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
-#cityCard b{display:block;font-size:20px;margin-bottom:8px;text-align:center}
-#cityCard .r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0;padding:6px 10px;border-radius:10px}
-#cityCard .p{background:rgba(52,110,58,.55)} #cityCard .n{background:rgba(160,100,32,.55)}
-#cityCard i{font-style:normal;font-weight:bold;font-size:13px;min-width:86px}
-#cityCard .g{display:inline-flex;align-items:center;gap:5px;font-size:14px}
-#cityCard img{width:26px;height:26px}
-#cityCard small{display:inline-flex;align-items:center;gap:3px;font-size:12px;opacity:.85;margin-left:4px}
-#cityCard small img{width:18px;height:18px}
-#cityCard .p{flex-direction:column;align-items:flex-start}
+#cityCard .x{position:sticky;float:right;top:0;margin:-2px -6px 0 8px;width:42px;height:42px;border-radius:50%;font:bold 18px Georgia;color:#f6ecd4;background:rgba(123,45,142,.9);border:2px solid #f1e4c8;z-index:2}
+#cityCard .t{display:flex;align-items:center;justify-content:center;gap:8px;font:bold 21px Georgia,serif;margin:2px 0 8px}
+#cityCard .t .em{width:30px;height:30px}
+#cityCard .cols{display:flex;flex-wrap:wrap;gap:10px 18px}
+#cityCard .col{flex:1 1 220px;min-width:0}
+#cityCard .h{font-weight:bold;font-size:14px;padding:4px 10px;border-radius:8px;margin:6px 0 4px;background:rgba(246,236,212,.12)}
+#cityCard .h.p{background:rgba(52,110,58,.75)} #cityCard .h.n{background:rgba(160,100,32,.75)}
+#cityCard .it{display:flex;align-items:center;gap:7px;font-size:14px;padding:2px 6px}
+#cityCard .it img{width:24px;height:24px;flex:none}
+#cityCard .it small{display:inline-flex;align-items:center;gap:3px;font-size:12px;opacity:.85}
+#cityCard .it small img{width:17px;height:17px}
+#cityCard .it em{margin-left:auto;font-style:normal;font-weight:bold}
+#cityCard .kv{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:14px;padding:4px 6px 0}
+#cityCard .kv span{opacity:.75;min-width:96px}
+#cityCard .bar{display:inline-block;width:110px;height:8px;border-radius:4px;background:rgba(246,236,212,.2);overflow:hidden}
+#cityCard .bar i{display:block;height:100%;background:#c99be0}
+#cityCard .none{font-size:13px;opacity:.7;padding:2px 8px}
+#cityCard [data-act=almacen]{margin:4px 6px;font:bold 14px Georgia,serif;color:#f6ecd4;background:#a0641f;border:2px solid #f1e4c8;border-radius:10px;min-height:40px;padding:6px 14px}
+#cityCard .whpop{display:none;position:absolute;inset:8px;background:rgba(30,22,14,.98);border:2px solid #c99be0;border-radius:12px;padding:10px 14px;overflow-y:auto;z-index:3}
+#cityCard .whpop.on{display:block}
 #help{position:absolute;left:50%;bottom:10px;max-width:50%;transform:translateX(-50%);color:rgba(246,236,212,.85);font-size:12px;text-shadow:0 1px 2px #000;text-align:center;pointer-events:none}
 @media (max-width:640px),(max-height:500px){#help{display:none}}
 
@@ -584,6 +594,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   var Goods = (() => {
     const LIST = {
       telas: "Telas",
+      purpura: "Púrpura",
       plata: "Plata",
       ceramica: "Cerámica",
       aceite: "Aceite de oliva",
@@ -603,8 +614,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       aceite: ["ceramica"],
       // ánforas para guardarlo y transportarlo
       vino: ["ceramica"],
-      telas: ["lana"],
-      // lana teñida con la púrpura del múrex local
+      telas: ["lana", "purpura"],
+      // lana teñida con púrpura: los famosos paños púrpura fenicios
       herramientas: ["hierro", "madera"],
       // cabeza de hierro y mango de madera
       pescado: ["sal"]
@@ -621,9 +632,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       sal: 6,
       frutas: 7,
       ceramica: 8,
+      purpura: 30,
+      // tinte de múrice: miles de caracolas para un poco de tinte
       aceite: 22,
       vino: 24,
-      telas: 34,
+      telas: 60,
       herramientas: 36,
       pescado: 16
     };
@@ -952,6 +965,42 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         g.quadraticCurveTo(18, 22.5, 22.5, 21.5);
         g.stroke();
       },
+      purpura(g) {
+        g.beginPath();
+        g.moveTo(4, 5);
+        g.quadraticCurveTo(10, 2.5, 15, 6);
+        g.quadraticCurveTo(19, 10, 16, 14.5);
+        g.quadraticCurveTo(13, 19, 6.5, 21);
+        g.quadraticCurveTo(8, 17, 6.5, 14);
+        g.quadraticCurveTo(2, 10, 4, 5);
+        g.closePath();
+        fillStroke(g, "#e6d3ad");
+        g.strokeStyle = "#a07a4a";
+        g.lineWidth = 0.9;
+        for (const t of [0, 1, 2]) {
+          g.beginPath();
+          g.moveTo(5 + t * 1.2, 7.5 + t * 3.3);
+          g.quadraticCurveTo(10 + t, 6.5 + t * 3.6, 14.5 - t * 0.8, 9 + t * 3.2);
+          g.stroke();
+        }
+        g.fillStyle = "#a07a4a";
+        for (const [x, y, dx, dy] of [[15, 6, 2.5, -2], [17.3, 10.5, 3, 0], [15.8, 14.5, 2.6, 2], [4, 5, -2, -2.2], [3.6, 10, -2.6, 0]]) {
+          g.beginPath();
+          g.moveTo(x - dy * 0.3, y + dx * 0.3);
+          g.lineTo(x + dx, y + dy);
+          g.lineTo(x + dy * 0.3, y - dx * 0.3);
+          g.fill();
+        }
+        g.beginPath();
+        g.moveTo(18, 14);
+        g.quadraticCurveTo(21.5, 18.5, 18.5, 21.5);
+        g.quadraticCurveTo(15.2, 18.5, 18, 14);
+        fillStroke(g, "#7b2d8e", 1);
+        g.beginPath();
+        g.ellipse(17.6, 18.8, 0.7, 1.2, 0.3, 0, Math.PI * 2);
+        g.fillStyle = "rgba(255,255,255,.6)";
+        g.fill();
+      },
       pescado(g) {
         g.beginPath();
         g.moveTo(3, 12);
@@ -1008,7 +1057,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   })();
 
   // src/data/maps/fenicia.js
-  var MAP = { "name": "Costa de Fenicia", "cityScale": 4, "reliefs": [{ "name": "Monte Carmelo", "x": 4460.9, "y": 13314, "r": 900, "h": 0.95 }], "labels": [{ "text": "Montes del Líbano", "x": 10315.8, "y": 3106.6 }, { "text": "Monte Carmelo", "x": 5018.5, "y": 12925.7 }], "era": "c. 800-600 a.C.", "w": 11152, "h": 13314, "metersPerUnit": 10, "land": [[10160.8, -977.2], [10008.8, -491.1], [10011.1, -220.1], [10040.5, -178.6], [10090.4, -147], [10133.6, -94.6], [10138.1, 6.4], [10099.6, 52], [9945.3, 54.4], [9884, 76], [9816.7, 186.2], [9704.8, 451.6], [9625.3, 544.7], [9683.6, 550], [9697.1, 566.7], [9694.2, 612.8], [9645.8, 703.5], [9557.3, 924.3], [9498.3, 998.8], [9362.9, 1046.6], [9276, 1040.8], [9143.5, 1031.3], [9053.6, 1081.4], [8990, 1081.4], [8933.3, 1031.3], [8826.7, 985.2], [8704.1, 965.4], [8604.3, 998.8], [8554.4, 1086.3], [8585.5, 1177.5], [8642.9, 1284.1], [8673.2, 1415.1], [8670.9, 1495.8], [8655, 1956.3], [8618, 2175.7], [8251.2, 3069.2], [8257.2, 3202.3], [8100.6, 3302.5], [7991.7, 3758.1], [7847.3, 3883.6], [7905.4, 3959.5], [7550.8, 4922.4], [7531.1, 5065.5], [7426.7, 5393.7], [7184, 5648.4], [6700.7, 6018.9], [6738.6, 6158.1], [6679.5, 6295.3], [6510.1, 6549], [6475.4, 6703.4], [6469.2, 7002.3], [6446.5, 7148.5], [6271.1, 7633.4], [6131.2, 7839.7], [5932.2, 7988.3], [6125.9, 8270], [6085, 8600.8], [5805.2, 9207.2], [5771.9, 9135.8], [5741.7, 9121.4], [5685.7, 9131.7], [5741.7, 9207.2], [5678.2, 9301], [5620.7, 9427.5], [5554.1, 9538], [5348.4, 9624.8], [5248.6, 9722.2], [5165.3, 9847.4], [5107.9, 9971.5], [5115.4, 10005.4], [5115.4, 10033.3], [5129.1, 10046.9], [5171.5, 10040.5], [5160.1, 10089.3], [5160.1, 10107.3], [5151, 10112.8], [5107.9, 10123.2], [5171.5, 10199], [5128.4, 10233.8], [5078.4, 10303.3], [5038.3, 10344], [5076.1, 10536.3], [5036.8, 10748.9], [4911.3, 11107.8], [4846.9, 11783.7], [4790.3, 11948.4], [4905.2, 12006.2], [4921.9, 12139.8], [4884, 12281.2], [4805.4, 12572.3], [4765.3, 12666.7], [4439.3, 13018.8], [4356.2, 13036.4], [4214, 13008.4], [4025.6, 12883.8], [3907.6, 12854.9], [3769.3, 12932.6], [3694.4, 13157], [3643.7, 14151.6], [13940.3, 14151.6], [13940.3, -977.2]], "islands": [[[6000.8, 8074.9], [5997.2, 8017.1], [5964.3, 7965.1], [5919.6, 7920.6], [5869.9, 7880.4], [5809.4, 7849.9], [5738.7, 7839.3], [5669.1, 7847.9], [5605.8, 7860.7], [5539.4, 7867], [5463.9, 7876.2], [5394.4, 7905.7], [5356.1, 7958.5], [5354.2, 8019.4], [5368.9, 8074.9], [5381.1, 8125.7], [5394.9, 8176.9], [5425.5, 8224.9], [5475.8, 8262.1], [5535.2, 8289.7], [5598.1, 8315.2], [5669.1, 8336.1], [5746.4, 8336.7], [5813.6, 8306.9], [5857.9, 8257.9], [5888.5, 8210.1], [5925.4, 8170.3], [5970.3, 8128.1]]], "cities": [{ "id": "tiro", "name": "Tiro", "faction": "fenicios", "x": 5669.1, "y": 8074.9, "size": 3, "desc": "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.", "produce": ["telas", "pescado"], "needs": ["lana", "sal", "trigo", "plata", "frutas"], "port": [5576.1, 7744.3] }, { "id": "sarepta", "name": "Sarepta", "faction": "fenicios", "x": 6830.7, "y": 5991.3, "size": 1, "desc": "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.", "produce": ["ceramica", "aceite", "telas", "frutas"], "needs": ["lana", "trigo", "carne", "cuero"], "port": [6617, 6024.6] }, { "id": "aczib", "name": "Aczib", "faction": "fenicios", "x": 5185.8, "y": 10562.4, "size": 1, "desc": "Puerto fenicio al sur de Tiro, en la frontera con Israel.", "produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"], "needs": ["herramientas", "pescado"], "port": [4999.9, 10551.3] }, { "id": "sidon", "name": "Sidón", "faction": "fenicios", "x": 7676.5, "y": 4870.7, "size": 3, "desc": "La gran rival de Tiro: púrpura, pesca y astilleros.", "produce": ["plata", "telas", "herramientas", "pescado"], "needs": ["lana", "hierro", "madera", "sal", "trigo"], "port": [7462.7, 4815.2] }, { "id": "aco", "name": "Aco", "faction": "fenicios", "x": 4897.7, "y": 11949.3, "size": 2, "desc": "Puerto en la bahía, puerta de las caravanas hacia Damasco.", "produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"], "needs": ["ceramica", "telas", "herramientas"], "port": [4702.5, 11982.6] }, { "id": "berito", "name": "Berito", "faction": "fenicios", "x": 8875.3, "y": 1165, "size": 2, "desc": "Puerto del norte junto al cabo, entre Biblos y Sidón.", "produce": ["madera", "vino", "sal", "frutas"], "needs": ["ceramica", "herramientas", "trigo"], "port": [8884.6, 998.6] }], "factions": { "fenicios": { "nombre": "Fenicios", "color": "#7b2d8e" } }, "start": { "x": 5576.1, "y": 7677.7, "heading": 3.141592653589793 } };
+  var MAP = { "name": "Costa de Fenicia", "cityScale": 4, "reliefs": [{ "name": "Monte Carmelo", "x": 4460.9, "y": 13314, "r": 900, "h": 0.95 }], "labels": [{ "text": "Montes del Líbano", "x": 10315.8, "y": 3106.6 }, { "text": "Monte Carmelo", "x": 5018.5, "y": 12925.7 }], "era": "c. 800-600 a.C.", "w": 11152, "h": 13314, "metersPerUnit": 10, "land": [[10160.8, -977.2], [10008.8, -491.1], [10011.1, -220.1], [10040.5, -178.6], [10090.4, -147], [10133.6, -94.6], [10138.1, 6.4], [10099.6, 52], [9945.3, 54.4], [9884, 76], [9816.7, 186.2], [9704.8, 451.6], [9625.3, 544.7], [9683.6, 550], [9697.1, 566.7], [9694.2, 612.8], [9645.8, 703.5], [9557.3, 924.3], [9498.3, 998.8], [9362.9, 1046.6], [9276, 1040.8], [9143.5, 1031.3], [9053.6, 1081.4], [8990, 1081.4], [8933.3, 1031.3], [8826.7, 985.2], [8704.1, 965.4], [8604.3, 998.8], [8554.4, 1086.3], [8585.5, 1177.5], [8642.9, 1284.1], [8673.2, 1415.1], [8670.9, 1495.8], [8655, 1956.3], [8618, 2175.7], [8251.2, 3069.2], [8257.2, 3202.3], [8100.6, 3302.5], [7991.7, 3758.1], [7847.3, 3883.6], [7905.4, 3959.5], [7550.8, 4922.4], [7531.1, 5065.5], [7426.7, 5393.7], [7184, 5648.4], [6700.7, 6018.9], [6738.6, 6158.1], [6679.5, 6295.3], [6510.1, 6549], [6475.4, 6703.4], [6469.2, 7002.3], [6446.5, 7148.5], [6271.1, 7633.4], [6131.2, 7839.7], [5932.2, 7988.3], [6125.9, 8270], [6085, 8600.8], [5805.2, 9207.2], [5771.9, 9135.8], [5741.7, 9121.4], [5685.7, 9131.7], [5741.7, 9207.2], [5678.2, 9301], [5620.7, 9427.5], [5554.1, 9538], [5348.4, 9624.8], [5248.6, 9722.2], [5165.3, 9847.4], [5107.9, 9971.5], [5115.4, 10005.4], [5115.4, 10033.3], [5129.1, 10046.9], [5171.5, 10040.5], [5160.1, 10089.3], [5160.1, 10107.3], [5151, 10112.8], [5107.9, 10123.2], [5171.5, 10199], [5128.4, 10233.8], [5078.4, 10303.3], [5038.3, 10344], [5076.1, 10536.3], [5036.8, 10748.9], [4911.3, 11107.8], [4846.9, 11783.7], [4790.3, 11948.4], [4905.2, 12006.2], [4921.9, 12139.8], [4884, 12281.2], [4805.4, 12572.3], [4765.3, 12666.7], [4439.3, 13018.8], [4356.2, 13036.4], [4214, 13008.4], [4025.6, 12883.8], [3907.6, 12854.9], [3769.3, 12932.6], [3694.4, 13157], [3643.7, 14151.6], [13940.3, 14151.6], [13940.3, -977.2]], "islands": [[[6000.8, 8074.9], [5997.2, 8017.1], [5964.3, 7965.1], [5919.6, 7920.6], [5869.9, 7880.4], [5809.4, 7849.9], [5738.7, 7839.3], [5669.1, 7847.9], [5605.8, 7860.7], [5539.4, 7867], [5463.9, 7876.2], [5394.4, 7905.7], [5356.1, 7958.5], [5354.2, 8019.4], [5368.9, 8074.9], [5381.1, 8125.7], [5394.9, 8176.9], [5425.5, 8224.9], [5475.8, 8262.1], [5535.2, 8289.7], [5598.1, 8315.2], [5669.1, 8336.1], [5746.4, 8336.7], [5813.6, 8306.9], [5857.9, 8257.9], [5888.5, 8210.1], [5925.4, 8170.3], [5970.3, 8128.1]]], "cities": [{ "id": "tiro", "name": "Tiro", "faction": "fenicios", "x": 5669.1, "y": 8074.9, "size": 3, "desc": "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.", "produce": ["telas", "purpura", "pescado"], "needs": ["lana", "sal", "trigo", "plata", "frutas"], "port": [5576.1, 7744.3] }, { "id": "sarepta", "name": "Sarepta", "faction": "fenicios", "x": 6830.7, "y": 5991.3, "size": 1, "desc": "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.", "produce": ["ceramica", "aceite", "telas", "purpura", "frutas"], "needs": ["lana", "trigo", "carne", "cuero"], "port": [6617, 6024.6] }, { "id": "aczib", "name": "Aczib", "faction": "fenicios", "x": 5185.8, "y": 10562.4, "size": 1, "desc": "Puerto fenicio al sur de Tiro, en la frontera con Israel.", "produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"], "needs": ["herramientas", "pescado", "purpura"], "port": [4999.9, 10551.3] }, { "id": "sidon", "name": "Sidón", "faction": "fenicios", "x": 7676.5, "y": 4870.7, "size": 3, "desc": "La gran rival de Tiro: púrpura, pesca y astilleros.", "produce": ["plata", "telas", "purpura", "herramientas", "pescado"], "needs": ["lana", "hierro", "madera", "sal", "trigo"], "port": [7462.7, 4815.2] }, { "id": "aco", "name": "Aco", "faction": "fenicios", "x": 4897.7, "y": 11949.3, "size": 2, "desc": "Puerto en la bahía, puerta de las caravanas hacia Damasco.", "produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"], "needs": ["ceramica", "telas", "herramientas", "purpura"], "port": [4702.5, 11982.6] }, { "id": "berito", "name": "Berito", "faction": "fenicios", "x": 8875.3, "y": 1165, "size": 2, "desc": "Puerto del norte junto al cabo, entre Biblos y Sidón.", "produce": ["madera", "vino", "sal", "frutas"], "needs": ["ceramica", "herramientas", "trigo", "purpura"], "port": [8884.6, 998.6] }], "factions": { "fenicios": { "nombre": "Fenicios", "color": "#7b2d8e" } }, "start": { "x": 5576.1, "y": 7677.7, "heading": 3.141592653589793 } };
 
   // src/core/noise.js
   var Noise = /* @__PURE__ */ (() => {
@@ -1856,6 +1905,176 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/ui/icons.js
+  var OUT = "#3a2410";
+  var fs = (g, fill, lw = 1.2) => {
+    g.fillStyle = fill;
+    g.fill();
+    g.lineWidth = lw;
+    g.strokeStyle = OUT;
+    g.stroke();
+  };
+  var DRAW = {
+    moneda(g) {
+      g.beginPath();
+      g.arc(12, 12, 9, 0, Math.PI * 2);
+      fs(g, "#d9d4c4", 1.4);
+      g.beginPath();
+      g.arc(12, 12, 6.8, 0, Math.PI * 2);
+      g.strokeStyle = "rgba(58,36,16,.5)";
+      g.lineWidth = 0.8;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(7, 13);
+      g.lineTo(17, 13);
+      g.quadraticCurveTo(16, 16, 12, 16);
+      g.quadraticCurveTo(8, 16, 7, 13);
+      g.fillStyle = "#7a6a4a";
+      g.fill();
+      g.beginPath();
+      g.moveTo(12, 13);
+      g.lineTo(12, 7.5);
+      g.strokeStyle = "#7a6a4a";
+      g.lineWidth = 0.9;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(9.5, 8.5);
+      g.lineTo(14.5, 8.5);
+      g.lineTo(14, 11.5);
+      g.lineTo(10, 11.5);
+      g.closePath();
+      g.fillStyle = "#9a8a66";
+      g.fill();
+    },
+    marinero(g) {
+      g.beginPath();
+      g.moveTo(6, 22);
+      g.quadraticCurveTo(6, 14, 12, 14);
+      g.quadraticCurveTo(18, 14, 18, 22);
+      g.closePath();
+      fs(g, "#8c5a9e");
+      g.beginPath();
+      g.arc(12, 10, 3.8, 0, Math.PI * 2);
+      fs(g, "#c89068");
+      g.beginPath();
+      g.moveTo(8, 8.5);
+      g.lineTo(12, 2);
+      g.lineTo(16, 8.5);
+      g.closePath();
+      fs(g, "#e8dcc0", 1);
+    },
+    lanzas(g) {
+      g.beginPath();
+      g.moveTo(4, 21);
+      g.lineTo(17, 8);
+      g.strokeStyle = OUT;
+      g.lineWidth = 2.4;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(4, 21);
+      g.lineTo(17, 8);
+      g.strokeStyle = "#9a6a38";
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(15, 6.5);
+      g.lineTo(21.5, 2.5);
+      g.lineTo(17.5, 9);
+      g.closePath();
+      fs(g, "#b8bcc0", 1);
+    },
+    arcos(g) {
+      g.beginPath();
+      g.moveTo(6, 3);
+      g.quadraticCurveTo(20, 12, 6, 21);
+      g.strokeStyle = OUT;
+      g.lineWidth = 2.6;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(6, 3);
+      g.quadraticCurveTo(20, 12, 6, 21);
+      g.strokeStyle = "#a0703a";
+      g.lineWidth = 1.4;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(6, 3);
+      g.lineTo(6, 21);
+      g.strokeStyle = "#e8dcc0";
+      g.lineWidth = 0.8;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(3, 12);
+      g.lineTo(19, 12);
+      g.strokeStyle = OUT;
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(21, 12);
+      g.lineTo(18, 10);
+      g.lineTo(18, 14);
+      g.closePath();
+      fs(g, "#b8bcc0", 0.8);
+    },
+    alef(g) {
+      g.beginPath();
+      g.arc(12, 12, 10.5, 0, Math.PI * 2);
+      g.fillStyle = "#f3e6c4";
+      g.fill();
+      g.lineWidth = 1.6;
+      g.strokeStyle = "#d9b870";
+      g.stroke();
+      g.beginPath();
+      g.arc(12, 12, 8.8, 0, Math.PI * 2);
+      g.lineWidth = 0.7;
+      g.strokeStyle = "rgba(90,29,107,.45)";
+      g.stroke();
+      g.strokeStyle = "#5a1d6b";
+      g.lineWidth = 2.3;
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      g.beginPath();
+      g.moveTo(5.5, 9);
+      g.lineTo(17.5, 6.8);
+      g.lineTo(15.8, 17);
+      g.closePath();
+      g.moveTo(9.2, 4.2);
+      g.lineTo(12.6, 19.6);
+      g.stroke();
+    },
+    escudos(g) {
+      g.beginPath();
+      g.arc(12, 12, 9, 0, Math.PI * 2);
+      fs(g, "#b5763a", 1.4);
+      g.beginPath();
+      g.arc(12, 12, 6, 0, Math.PI * 2);
+      g.strokeStyle = "#7b2d8e";
+      g.lineWidth = 2;
+      g.stroke();
+      g.beginPath();
+      g.arc(12, 12, 2.4, 0, Math.PI * 2);
+      fs(g, "#d9c27a", 1);
+    }
+  };
+  var SCALE = 3;
+  var cache = {};
+  var FACTION_EMBLEM = { fenicios: "alef" };
+  var Icons = {
+    icon(id) {
+      if (cache[id]) return cache[id];
+      const cv2 = document.createElement("canvas");
+      cv2.width = cv2.height = 24 * SCALE;
+      const g = cv2.getContext("2d");
+      g.scale(SCALE, SCALE);
+      g.lineJoin = "round";
+      g.lineCap = "round";
+      DRAW[id](g);
+      return cache[id] = cv2;
+    },
+    dataURL(id) {
+      return Icons.icon(id).toDataURL();
+    }
+  };
+
   // src/world/land/labels.js
   var LabelMethods = {
     // Etiquetas de las ciudades: solo el nombre.
@@ -1874,7 +2093,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       for (const c of this.cities) {
         const fs2 = 12 + c.size * 2;
         ctx2.font = `bold ${fs2}px Georgia`;
-        const tw = ctx2.measureText(c.name).width + 18, nameH = fs2 * 1.6;
+        const em = FACTION_EMBLEM[c.faction], ES = em ? Math.round(fs2 * 1.25) : 0;
+        const tw = ctx2.measureText(c.name).width + 18 + (em ? ES + 5 : 0), nameH = fs2 * 1.6;
         const rows = [];
         const rowW = (n) => 16 + n * (IS + GAP) + 3;
         const bw = Math.max(tw, ...rows.map((r) => rowW(r[1].length))), bh = nameH + rows.length * (IS + 7) + (rows.length ? 4 : 0);
@@ -1906,8 +2126,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         ctx2.strokeStyle = "#f1e4c8";
         ctx2.lineWidth = 1.5;
         ctx2.stroke();
+        if (em) ctx2.drawImage(Icons.icon(em), cx - tw / 2 + 7, y - ES / 2, ES, ES);
         ctx2.fillStyle = "#f6ecd4";
-        ctx2.fillText(c.name, cx, y + 1);
+        ctx2.fillText(c.name, cx + (em ? (ES + 5) / 2 : 0), y + 1);
         let ry = top + nameH + 4;
         for (const [mark, ids, bg] of rows) {
           const w = rowW(ids.length), x0 = cx - w / 2;
@@ -1994,19 +2215,48 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 
   // src/world/land/collision.js
   var CollisionMethods = {
-    // el barco no puede entrar en tierra: comprueba proa, centro y popa
+    // el barco no puede entrar en tierra ni atravesar un muelle: comprueba proa, centro y popa (y el
+    // casco contra los muelles). Si choca vuelve a la posición anterior y pierde velocidad. Pero si ya
+    // estaba tocando antes (al empezar, tras girar junto a un muelle…), se le deja moverse siempre que
+    // se aleje del obstáculo, para que pueda salir en vez de quedarse atrapado (y sin atravesarlo).
     collide(ship2, px, py) {
-      const [fx, fy] = ship2.fwd;
-      const hit = [0, 55, -55].some((k) => this.inside(ship2.x + fx * k, ship2.y + fy * k)) || this.hitsPier(ship2);
+      const hits = () => {
+        const [fx, fy] = ship2.fwd;
+        return [0, 55, -55].some((k) => this.inside(ship2.x + fx * k, ship2.y + fy * k)) || this.hitsPier(ship2);
+      };
+      let hit = hits();
       if (hit) {
+        const nx = ship2.x, ny = ship2.y;
         ship2.x = px;
         ship2.y = py;
-        ship2.v *= 0.25;
-        ship2.dvx = ship2.dvy = 0;
+        const before = hits();
+        if (before && this.clearance(nx, ny) > this.clearance(px, py) + 0.01) {
+          ship2.x = nx;
+          ship2.y = ny;
+          hit = false;
+        } else if (before) {
+          ship2.v *= 0.25;
+          ship2.dvx = ship2.dvy = 0;
+        } else {
+          ship2.v *= 0.25;
+          ship2.dvx = ship2.dvy = 0;
+        }
       }
       ship2.x = MathX.clamp(ship2.x, 60, this.map.w - 60);
       ship2.y = MathX.clamp(ship2.y, 60, this.map.h - 60);
       return hit;
+    },
+    // distancia del punto al obstáculo más cercano (costa o eje de un muelle): para saber si el barco
+    // se aleja de lo que está tocando
+    clearance(x, y) {
+      let d = this.seaDist(x, y);
+      for (const c of this.ports) {
+        const p = c.pier;
+        if (!p) continue;
+        const dx = p.x1 - p.x0, dy = p.y1 - p.y0, t = MathX.clamp(((x - p.x0) * dx + (y - p.y0) * dy) / (dx * dx + dy * dy), 0, 1);
+        d = Math.min(d, Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t));
+      }
+      return d;
     },
     // ¿el casco toca algún muelle? El muelle es un segmento de 16 u de ancho; el casco se comprueba
     // en 5 puntos a lo largo de la quilla y en ambos costados (±15 u)
@@ -2291,13 +2541,142 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/data/buildings.js
+  var NAMES = {
+    trigo: "Granja de trigo",
+    lana: "Rebaño de ovejas",
+    madera: "Aserradero",
+    hierro: "Mina de hierro",
+    plata: "Mina de plata",
+    carne: "Granja de ganado",
+    cuero: "Curtiduría",
+    sal: "Salinas",
+    frutas: "Huerto",
+    ceramica: "Alfarería",
+    aceite: "Almazara",
+    vino: "Lagar",
+    telas: "Taller de tintes",
+    herramientas: "Herrería",
+    pescado: "Saladero",
+    purpura: "Pesquería de múrice"
+  };
+  var Buildings = {
+    MAX_PER_TYPE: 3,
+    // como mucho 3 edificios iguales por ciudad
+    RAW_PER_DAY: 3,
+    // una granja, mina… produce 3 unidades al día
+    WORKSHOP_PER_DAY: 2,
+    // un taller fabrica 2 al día (si tiene materias)
+    WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 4, capacity: 100 },
+    // edificio que produce la mercancía id
+    forGood(id) {
+      const base = Goods.price(id), raw = Goods.isRaw(id);
+      return {
+        id,
+        good: id,
+        name: NAMES[id] || "Taller de " + Goods.name(id).toLowerCase(),
+        raw,
+        inputs: Goods.inputs(id),
+        perDay: raw ? Buildings.RAW_PER_DAY : Buildings.WORKSHOP_PER_DAY,
+        cost: raw ? 20 * base + 150 : 15 * base + 200,
+        // lo que cuesta construirlo
+        upkeep: raw ? Math.round(base / 2) + 2 : Math.round(base / 3) + 3
+        // mantenimiento al día
+      };
+    },
+    forCity(city) {
+      return (city.produce || []).map((id) => Buildings.forGood(id));
+    }
+  };
+
+  // src/game/missions.js
+  var Missions = {
+    OFFERS_PER_CITY: 3,
+    // encargos que ofrece cada ciudad a la vez
+    MAX_ACTIVE: 3,
+    // misiones que puedes tener aceptadas a la vez
+    OFFER_DAYS: 3,
+    // un encargo sin aceptar desaparece a los 3 días
+    FAIL_INFLUENCE: 5,
+    // influencia que pierdes si no cumples a tiempo
+    SPEED: 55,
+    // velocidad para calcular plazos (u/s, viento de través)
+    LEVELS: [[80, "Ilustre"], [50, "Respetado"], [20, "Conocido"], [0, "Desconocido"]],
+    level: (inf) => Missions.LEVELS.find(([min]) => inf >= min)[1],
+    bonus: (inf) => Math.floor(inf) / 1e3,
+    // 100 de influencia = precios un 10 % mejores
+    // días de viaje entre dos ciudades (de puerto a puerto, en línea recta) + margen
+    days(a, b, dayS) {
+      const d = Math.hypot(a.port[0] - b.port[0], a.port[1] - b.port[1]);
+      return Math.ceil(d / Missions.SPEED / dayS) + 2;
+    },
+    // genera un encargo de la ciudad c (rng: generador con semilla)
+    make(c, cities, day, dayS, id, r) {
+      const pick = (arr) => arr[Math.floor(r() * arr.length)];
+      const others = cities.filter((o) => o !== c && o.port);
+      if (r() < 0.5 && (c.needs || []).length) {
+        const good2 = pick(c.needs), qty2 = 5 + Math.floor(r() * 4) * 5;
+        const src = others.filter((o) => (o.produce || []).includes(good2));
+        const far = src.length ? Math.max(...src.map((o) => Missions.days(c, o, dayS))) : 4;
+        return {
+          id,
+          type: "deliver",
+          from: c.id,
+          to: c.id,
+          good: good2,
+          qty: qty2,
+          offered: day,
+          due: day + far * 2,
+          reward: Math.round(qty2 * Goods.price(good2) * 1.6 + 30),
+          infl: 6 + Math.round(qty2 / 5)
+        };
+      }
+      const good = pick(c.produce), qty = 5 + Math.floor(r() * 3) * 5;
+      const dest = others.filter((o) => !(o.needs || []).includes(good)), to = pick(dest.length ? dest : others);
+      const days = Missions.days(c, to, dayS);
+      return {
+        id,
+        type: "transport",
+        from: c.id,
+        to: to.id,
+        good,
+        qty,
+        offered: day,
+        due: day + days,
+        reward: Math.round(40 + days * 25 + qty * 2),
+        infl: 5 + Math.round(qty / 5)
+      };
+    },
+    // repone los encargos de cada ciudad (quita los caducados y completa hasta OFFERS_PER_CITY)
+    refresh(state2, cities, dayS) {
+      for (const c of cities) {
+        const list = (state2.offers[c.id] || []).filter((m) => state2.day - m.offered < Missions.OFFER_DAYS);
+        const r = Noise.rng(state2.day * 7919 + [...c.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 17));
+        while (list.length < Missions.OFFERS_PER_CITY) list.push(Missions.make(c, cities, state2.day, dayS, state2.nextMissionId++, r));
+        state2.offers[c.id] = list;
+      }
+    },
+    // texto de una misión
+    text(m, cityName) {
+      const g = Goods.name(m.good).toLowerCase();
+      return m.type === "deliver" ? `Llevar ${m.qty} de ${g} a ${cityName(m.to)}` : `Transportar ${m.qty} de ${g} de ${cityName(m.from)} a ${cityName(m.to)}`;
+    }
+  };
+
   // src/ui/city_card.js
+  var SIZES = { 3: "Metrópoli", 2: "Ciudad", 1: "Puerto menor" };
   var CityCard = class {
-    constructor(el) {
+    constructor(el, state2) {
       this.el = el;
+      this.state = state2;
       el.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
-        if (e.target.closest(".x")) this.close();
+        if (e.target.closest(".whpop .x")) {
+          e.preventDefault();
+          return this.showWarehouse(false);
+        }
+        if (e.target.closest(".x")) return this.close();
+        if (e.target.closest("[data-act=almacen]")) this.showWarehouse(true);
       });
     }
     get isOpen() {
@@ -2305,12 +2684,40 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
     close() {
       this.el.classList.remove("on");
+      this.showWarehouse(false);
+    }
+    showWarehouse(on) {
+      const p = this.el.querySelector(".whpop");
+      if (p) p.classList.toggle("on", on);
     }
     open(c) {
-      const ic2 = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
-      const recipe = (id) => Goods.inputs(id).length ? ` <small>← ${Goods.inputs(id).map((s) => ic2(s) + Goods.name(s)).join(" + ")}</small>` : "";
-      const row3 = (ids, withRecipe) => ids.map((id) => `<span class="g">${ic2(id)}${Goods.name(id)}${withRecipe ? recipe(id) : ""}</span>`).join("");
-      this.el.innerHTML = `<button class="x" aria-label="Cerrar">✕</button><b>${c.name}</b><div class="r p"><i>▲ Produce</i>${row3(c.produce || [], true)}</div><div class="r n"><i>▼ Necesita</i>${row3(c.needs || [], false)}</div>`;
+      const s = this.state, ic2 = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
+      const recipe = (id) => Goods.inputs(id).length ? `<small>← ${Goods.inputs(id).map((x) => ic2(x)).join(" + ")}</small>` : "";
+      const goods = (ids, withRecipe) => ids.map((id) => `<div class="it" data-good="${id}">${ic2(id)}<span>${Goods.name(id)}</span>${withRecipe ? recipe(id) : ""}</div>`).join("");
+      const size = SIZES[c.size] || SIZES[1];
+      const inf = s ? s.influenceAt(c.id) : 0;
+      const bs = s ? Object.entries(s.buildings[c.id] || {}).filter(([, n]) => n > 0) : [];
+      const builds = bs.length ? bs.map(([id, n]) => `<div class="it">${ic2(id)}<span>${Buildings.forGood(id).name}${n > 1 ? " ×" + n : ""}</span></div>`).join("") : '<div class="none">Ninguno</div>';
+      const has = s && s.hasWarehouse(c.id), cap = Buildings.WAREHOUSE.capacity;
+      const wh = has ? `<button data-act="almacen">Ver almacén (${s.storedUsed(c.id)}/${cap})</button>` : '<div class="none">No tienes almacén aquí</div>';
+      const stored = has ? Object.entries(s.warehouses[c.id]).map(([id, n]) => `<div class="it">${ic2(id)}<span>${Goods.name(id)}</span><em>${n}</em></div>`).join("") || '<div class="none">Está vacío</div>' : "";
+      const em = FACTION_EMBLEM[c.faction];
+      this.el.innerHTML = `<button class="x" aria-label="Cerrar">✕</button>
+      <div class="t">${em ? `<img class="em" src="${Icons.dataURL(em)}" alt="">` : ""}${c.name}</div>
+      <div class="cols">
+        <div class="col">
+          <div class="h p">▲ Produce</div>${goods(c.produce || [], true)}
+          <div class="h n">▼ Necesita</div>${goods(c.needs || [], false)}
+        </div>
+        <div class="col city">
+          <div class="h">La ciudad</div>
+          <div class="kv"><span>Tamaño</span><strong>${size}</strong></div>
+          <div class="kv"><span>Tu influencia</span><strong>${Math.floor(inf)} · ${Missions.level(inf)}</strong><i class="bar"><i style="width:${inf}%"></i></i></div>
+          <div class="kv"><span>Tus edificios</span></div>${builds}
+          <div class="kv"><span>Almacén</span></div>${wh}
+        </div>
+      </div>
+      ${has ? `<div class="whpop"><button class="x" aria-label="Cerrar">✕</button><div class="h">Tu almacén en ${c.name} · ${s.storedUsed(c.id)}/${cap}</div>${stored}</div>` : ""}`;
       this.el.dataset.city = c.id;
       this.el.classList.add("on");
     }
@@ -2451,14 +2858,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.x0 = 0;
       this.x1 = Math.min(M.w, Math.max(...xs) + 1600);
       this.insets = _RegionMap.safeInsets();
-      this.legend = this.layoutLegend(this.ctx, VW2, VH2);
-      const I = this.insets, top = 8 + I.top, bottom = 26 + I.bottom, left = 12 + I.left, right = this.legend.x - 12;
+      const I = this.insets, top = 8 + I.top, bottom = 26 + I.bottom, left = 12 + I.left, right = VW2 - 12 - I.right;
       const sH = (VH2 - top - bottom) / (this.y1 - this.y0), availW = right - left;
       this.x1 = Math.min(13900, Math.max(...xs) + Math.max(1600, 175 / sH));
       let s;
       if ((this.x1 - this.x0) * sH <= availW) {
         s = sH;
-        this.x0 = this.x1 - availW / s;
+        const need = availW / s, extra = need - (this.x1 - this.x0);
+        this.x1 = Math.min(13900, this.x1 + extra / 2);
+        this.x0 = this.x1 - need;
       } else {
         s = availW / (this.x1 - this.x0);
         const want = (VH2 - top - bottom) / s, M2 = this.land.map;
@@ -2470,120 +2878,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.mapH = (this.y1 - this.y0) * s;
       this.ox = left + (right - left - this.mapW) / 2;
       this.oy = top;
-    }
-    // leyenda (panel a la derecha, con la ✕ en la cabecera): qué significan ▲ y ▼ y el nombre de cada
-    // mercancía con su icono. Ocupa todo el alto de la pantalla y se adapta a ella: se elige la letra
-    // más grande (con sus iconos y filas) con la que cabe en el alto, en una o dos columnas, sin pasar
-    // del 30 % del ancho (el mapa se queda al menos con el 70 %)
-    layoutLegend(g, VW2, VH2) {
-      const pad = 8;
-      g.save();
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      const tw = (t, f) => {
-        g.font = f;
-        return g.measureText(t).width;
-      };
-      const arrows = [["▲", "Produce", "rgba(52,110,58,.95)"], ["▼", "Necesita", "rgba(160,100,32,.95)"]];
-      const goods = [
-        ["h", "Materias primas"],
-        ...Goods.ids.filter(Goods.isRaw).map((id) => ["g", id]),
-        ["h", "Elaborados"],
-        ...Goods.ids.filter((id) => !Goods.isRaw(id)).map((id) => ["g", id])
-      ];
-      const I = this.insets || { top: 0, right: 0, bottom: 0, left: 0 }, y = 8 + I.top, h = VH2 - 16 - I.top - I.bottom;
-      const maxW = VW2 * 0.3 - 10, headH = 52;
-      const fit = (fs2, rf = 1.55) => {
-        const rowH = Math.round(fs2 * rf), IS = Math.round(fs2 * 1.25), font = `${fs2}px Georgia`;
-        const arrowsH = arrows.length * rowH + 6;
-        const rows = Math.max(4, Math.floor((h - headH - arrowsH - 2 * pad) / rowH));
-        const cols = Math.ceil(goods.length / rows), perCol = Math.ceil(goods.length / cols);
-        const recipeW = (id) => Goods.isRaw(id) ? 0 : 6 + tw("←", font) + 3 + Goods.inputs(id).length * (IS + 2);
-        const colW = Math.max(...goods.map(([k, v]) => k === "h" ? tw(v, `bold ${fs2 - 0.5}px Georgia`) : IS + 6 + tw(Goods.name(v), font) + recipeW(v))) + 12;
-        const w = Math.ceil(Math.max(cols * colW, ...arrows.map((a) => 22 + tw(a[1], font)), 90) + 2 * pad);
-        return {
-          fs: fs2,
-          rowH,
-          IS,
-          font,
-          bold: `bold ${fs2}px Georgia`,
-          arrowsH,
-          cols,
-          perCol,
-          colW,
-          w,
-          ok: w <= maxW && cols <= 2 && headH + arrowsH + perCol * rowH + 2 * pad <= h
-        };
-      };
-      let L = null;
-      for (let fs2 = 26; fs2 >= 9.5 && !(L && L.ok); fs2 -= 0.5) L = fit(fs2);
-      for (let fs2 = 11; fs2 >= 8.5 && !L.ok; fs2 -= 0.5) L = fit(fs2, 1.3);
-      g.restore();
-      const x = VW2 - L.w - 10 - I.right;
-      L.gRowH = Math.min(L.rowH * 1.5, Math.max(L.rowH, (h - headH - L.arrowsH - 2 * pad) / L.perCol));
-      return Object.assign(L, { x, y, h, pad, arrows, goods, headH });
-    }
-    drawLegend(g) {
-      const L = this.legend, { x, y, w, h, pad, fs: fs2, rowH, IS } = L;
-      g.save();
-      g.fillStyle = "rgba(246,236,212,.97)";
-      g.strokeStyle = "#5a3518";
-      g.lineWidth = 2;
-      g.beginPath();
-      g.roundRect(x, y, w, h, 10);
-      g.fill();
-      g.stroke();
-      g.textAlign = "left";
-      g.textBaseline = "middle";
-      g.fillStyle = "#3e2410";
-      g.font = `bold ${fs2 + 3}px Georgia`;
-      g.fillText("Leyenda", x + pad + 2, y + 28);
-      let ry = y + L.headH;
-      for (const [mark, text, bg] of L.arrows) {
-        g.fillStyle = bg;
-        g.beginPath();
-        g.roundRect(x + pad, ry + 1, 16, rowH - 2, 4);
-        g.fill();
-        g.fillStyle = "#f6ecd4";
-        g.font = `bold ${fs2 - 1}px Georgia`;
-        g.textAlign = "center";
-        g.fillText(mark, x + pad + 8, ry + rowH / 2 + 1);
-        g.textAlign = "left";
-        g.fillStyle = "#3e2410";
-        g.font = L.font;
-        g.fillText(text, x + pad + 22, ry + rowH / 2 + 1);
-        ry += rowH;
-      }
-      ry += 6;
-      g.strokeStyle = "rgba(90,53,24,.35)";
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(x + pad, ry - 3);
-      g.lineTo(x + w - pad, ry - 3);
-      g.stroke();
-      L.goods.forEach(([k, v], i) => {
-        const cx = x + pad + Math.floor(i / L.perCol) * L.colW, cy = ry + i % L.perCol * L.gRowH + L.gRowH / 2;
-        if (k === "h") {
-          g.fillStyle = "#7a5530";
-          g.font = `bold ${fs2 - 0.5}px Georgia`;
-          g.fillText(v, cx, cy + 1);
-          return;
-        }
-        g.drawImage(Goods.icon(v), cx, cy - IS / 2, IS, IS);
-        g.fillStyle = "#3e2410";
-        g.font = L.font;
-        g.fillText(Goods.name(v), cx + IS + 6, cy + 1);
-        if (!Goods.isRaw(v)) {
-          let rx = cx + IS + 6 + g.measureText(Goods.name(v)).width + 6;
-          g.fillStyle = "#7a5530";
-          g.fillText("←", rx, cy + 1);
-          rx += g.measureText("←").width + 3;
-          for (const id of Goods.inputs(v)) {
-            g.drawImage(Goods.icon(id), rx, cy - IS / 2, IS, IS);
-            rx += IS + 2;
-          }
-        }
-      });
-      g.restore();
     }
     // título dentro del mapa, en la esquina de arriba a la izquierda (sobre el mar)
     drawTitle(g) {
@@ -2626,7 +2920,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     labelSize(g, c, IS, k) {
       g.font = "bold 13px Georgia";
       const rowW = (n) => n ? 14 + n * (IS + 2) + 2 : 0;
-      const w = Math.max(g.measureText(c.name).width + 16, rowW((c.produce || []).length), rowW((c.needs || []).length)) + 10;
+      const w = Math.max(g.measureText(c.name).width + 16 + (FACTION_EMBLEM[c.faction] ? 19 : 0), rowW((c.produce || []).length), rowW((c.needs || []).length)) + 10;
       return { w: w * k, h: (18 + 2 * (IS + 6) + 4) * k, k };
     }
     draw() {
@@ -2704,7 +2998,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10);
       g.stroke();
       this.drawTitle(g);
-      this.drawLegend(g);
       g.save();
       g.textAlign = "center";
       g.textBaseline = "middle";
@@ -2717,14 +3010,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
         const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS, K);
         const side = i % 2 === 0 ? -1 : 1;
-        const x = side < 0 ? Math.max(4, cx - 16 - sz.w) : Math.min(this.legend.x - 6 - sz.w, cx + 16);
+        const x = side < 0 ? Math.max(4, cx - 16 - sz.w) : Math.min(this.ox + this.mapW - 6 - sz.w, cx + 16);
         return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
       });
       const GAP = 4, maxY = this.oy + this.mapH - 4;
       for (const side of [-1, 1]) {
         const items = all.filter((it) => it.side === side);
         const T = this.titleRect, first = items[0];
-        const minY = side < 0 && first && first.x < T.x1 + 4 && first.x + first.w > T.x0 - 4 ? T.y1 + 6 : this.oy + 6;
+        const minY = side < 0 && first && first.x < T.x1 + 4 && first.x + first.w > T.x0 - 4 ? T.y1 + 6 : side > 0 ? this.oy + 58 : this.oy + 6;
         for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP);
         const last2 = items[items.length - 1];
         if (last2 && last2.y + last2.h > maxY) {
@@ -2741,7 +3034,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       for (let pass = 0; pass < 2; pass++) for (const a of all) for (const o of all) {
         if (o === a || o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) continue;
         if (a.side < 0) a.x = Math.max(4, o.cx - 10 - a.w);
-        else a.x = Math.min(this.legend.x - 6 - a.w, o.cx + 10);
+        else a.x = Math.min(this.ox + this.mapW - 6 - a.w, o.cx + 10);
         if (o.cx > a.x - 6 && o.cx < a.x + a.w + 6) {
           const free = (y) => y >= this.oy + 4 && y + a.h <= this.oy + this.mapH - 4 && !all.some((q) => q !== a && a.x < q.x + q.w && q.x < a.x + a.w && y < q.y + q.h + 4 && q.y < y + a.h + 4);
           const up = o.cy - 12 - a.h, down = o.cy + 12;
@@ -2790,7 +3083,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         g.fillStyle = "#f6ecd4";
         g.font = "bold 13px Georgia";
         g.textAlign = "left";
-        g.fillText(c.name, x + 8, y + 11);
+        const em = FACTION_EMBLEM[c.faction];
+        if (em) g.drawImage(Icons.icon(em), x + 6, y + 3, 16, 16);
+        g.fillText(c.name, x + (em ? 25 : 8), y + 11);
         let ry = y + 20;
         for (const [mark, ids, bg] of [["▲", c.produce || [], "rgba(52,110,58,.95)"], ["▼", c.needs || [], "rgba(160,100,32,.95)"]]) {
           if (!ids.length) continue;
@@ -2806,149 +3101,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
           ry += IS + 6;
         }
       }
-    }
-  };
-
-  // src/ui/icons.js
-  var OUT = "#3a2410";
-  var fs = (g, fill, lw = 1.2) => {
-    g.fillStyle = fill;
-    g.fill();
-    g.lineWidth = lw;
-    g.strokeStyle = OUT;
-    g.stroke();
-  };
-  var DRAW = {
-    moneda(g) {
-      g.beginPath();
-      g.arc(12, 12, 9, 0, Math.PI * 2);
-      fs(g, "#d9d4c4", 1.4);
-      g.beginPath();
-      g.arc(12, 12, 6.8, 0, Math.PI * 2);
-      g.strokeStyle = "rgba(58,36,16,.5)";
-      g.lineWidth = 0.8;
-      g.stroke();
-      g.beginPath();
-      g.moveTo(7, 13);
-      g.lineTo(17, 13);
-      g.quadraticCurveTo(16, 16, 12, 16);
-      g.quadraticCurveTo(8, 16, 7, 13);
-      g.fillStyle = "#7a6a4a";
-      g.fill();
-      g.beginPath();
-      g.moveTo(12, 13);
-      g.lineTo(12, 7.5);
-      g.strokeStyle = "#7a6a4a";
-      g.lineWidth = 0.9;
-      g.stroke();
-      g.beginPath();
-      g.moveTo(9.5, 8.5);
-      g.lineTo(14.5, 8.5);
-      g.lineTo(14, 11.5);
-      g.lineTo(10, 11.5);
-      g.closePath();
-      g.fillStyle = "#9a8a66";
-      g.fill();
-    },
-    marinero(g) {
-      g.beginPath();
-      g.moveTo(6, 22);
-      g.quadraticCurveTo(6, 14, 12, 14);
-      g.quadraticCurveTo(18, 14, 18, 22);
-      g.closePath();
-      fs(g, "#8c5a9e");
-      g.beginPath();
-      g.arc(12, 10, 3.8, 0, Math.PI * 2);
-      fs(g, "#c89068");
-      g.beginPath();
-      g.moveTo(8, 8.5);
-      g.lineTo(12, 2);
-      g.lineTo(16, 8.5);
-      g.closePath();
-      fs(g, "#e8dcc0", 1);
-    },
-    lanzas(g) {
-      g.beginPath();
-      g.moveTo(4, 21);
-      g.lineTo(17, 8);
-      g.strokeStyle = OUT;
-      g.lineWidth = 2.4;
-      g.stroke();
-      g.beginPath();
-      g.moveTo(4, 21);
-      g.lineTo(17, 8);
-      g.strokeStyle = "#9a6a38";
-      g.lineWidth = 1.2;
-      g.stroke();
-      g.beginPath();
-      g.moveTo(15, 6.5);
-      g.lineTo(21.5, 2.5);
-      g.lineTo(17.5, 9);
-      g.closePath();
-      fs(g, "#b8bcc0", 1);
-    },
-    arcos(g) {
-      g.beginPath();
-      g.moveTo(6, 3);
-      g.quadraticCurveTo(20, 12, 6, 21);
-      g.strokeStyle = OUT;
-      g.lineWidth = 2.6;
-      g.stroke();
-      g.beginPath();
-      g.moveTo(6, 3);
-      g.quadraticCurveTo(20, 12, 6, 21);
-      g.strokeStyle = "#a0703a";
-      g.lineWidth = 1.4;
-      g.stroke();
-      g.beginPath();
-      g.moveTo(6, 3);
-      g.lineTo(6, 21);
-      g.strokeStyle = "#e8dcc0";
-      g.lineWidth = 0.8;
-      g.stroke();
-      g.beginPath();
-      g.moveTo(3, 12);
-      g.lineTo(19, 12);
-      g.strokeStyle = OUT;
-      g.lineWidth = 1.2;
-      g.stroke();
-      g.beginPath();
-      g.moveTo(21, 12);
-      g.lineTo(18, 10);
-      g.lineTo(18, 14);
-      g.closePath();
-      fs(g, "#b8bcc0", 0.8);
-    },
-    escudos(g) {
-      g.beginPath();
-      g.arc(12, 12, 9, 0, Math.PI * 2);
-      fs(g, "#b5763a", 1.4);
-      g.beginPath();
-      g.arc(12, 12, 6, 0, Math.PI * 2);
-      g.strokeStyle = "#7b2d8e";
-      g.lineWidth = 2;
-      g.stroke();
-      g.beginPath();
-      g.arc(12, 12, 2.4, 0, Math.PI * 2);
-      fs(g, "#d9c27a", 1);
-    }
-  };
-  var SCALE = 3;
-  var cache = {};
-  var Icons = {
-    icon(id) {
-      if (cache[id]) return cache[id];
-      const cv2 = document.createElement("canvas");
-      cv2.width = cv2.height = 24 * SCALE;
-      const g = cv2.getContext("2d");
-      g.scale(SCALE, SCALE);
-      g.lineJoin = "round";
-      g.lineCap = "round";
-      DRAW[id](g);
-      return cache[id] = cv2;
-    },
-    dataURL(id) {
-      return Icons.icon(id).toDataURL();
     }
   };
 
@@ -3019,127 +3171,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
     save() {
       return Object.fromEntries(Object.entries(this.goods).map(([id, g]) => [id, g.stock]));
-    }
-  };
-
-  // src/data/buildings.js
-  var NAMES = {
-    trigo: "Granja de trigo",
-    lana: "Rebaño de ovejas",
-    madera: "Aserradero",
-    hierro: "Mina de hierro",
-    plata: "Mina de plata",
-    carne: "Granja de ganado",
-    cuero: "Curtiduría",
-    sal: "Salinas",
-    frutas: "Huerto",
-    ceramica: "Alfarería",
-    aceite: "Almazara",
-    vino: "Lagar",
-    telas: "Taller de tintes",
-    herramientas: "Herrería",
-    pescado: "Saladero"
-  };
-  var Buildings = {
-    MAX_PER_TYPE: 3,
-    // como mucho 3 edificios iguales por ciudad
-    RAW_PER_DAY: 3,
-    // una granja, mina… produce 3 unidades al día
-    WORKSHOP_PER_DAY: 2,
-    // un taller fabrica 2 al día (si tiene materias)
-    WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 4, capacity: 100 },
-    // edificio que produce la mercancía id
-    forGood(id) {
-      const base = Goods.price(id), raw = Goods.isRaw(id);
-      return {
-        id,
-        good: id,
-        name: NAMES[id] || "Taller de " + Goods.name(id).toLowerCase(),
-        raw,
-        inputs: Goods.inputs(id),
-        perDay: raw ? Buildings.RAW_PER_DAY : Buildings.WORKSHOP_PER_DAY,
-        cost: raw ? 20 * base + 150 : 15 * base + 200,
-        // lo que cuesta construirlo
-        upkeep: raw ? Math.round(base / 2) + 2 : Math.round(base / 3) + 3
-        // mantenimiento al día
-      };
-    },
-    forCity(city) {
-      return (city.produce || []).map((id) => Buildings.forGood(id));
-    }
-  };
-
-  // src/game/missions.js
-  var Missions = {
-    OFFERS_PER_CITY: 3,
-    // encargos que ofrece cada ciudad a la vez
-    MAX_ACTIVE: 3,
-    // misiones que puedes tener aceptadas a la vez
-    OFFER_DAYS: 3,
-    // un encargo sin aceptar desaparece a los 3 días
-    FAIL_INFLUENCE: 5,
-    // influencia que pierdes si no cumples a tiempo
-    SPEED: 55,
-    // velocidad para calcular plazos (u/s, viento de través)
-    LEVELS: [[80, "Ilustre"], [50, "Respetado"], [20, "Conocido"], [0, "Desconocido"]],
-    level: (inf) => Missions.LEVELS.find(([min]) => inf >= min)[1],
-    bonus: (inf) => Math.floor(inf) / 1e3,
-    // 100 de influencia = precios un 10 % mejores
-    // días de viaje entre dos ciudades (de puerto a puerto, en línea recta) + margen
-    days(a, b, dayS) {
-      const d = Math.hypot(a.port[0] - b.port[0], a.port[1] - b.port[1]);
-      return Math.ceil(d / Missions.SPEED / dayS) + 2;
-    },
-    // genera un encargo de la ciudad c (rng: generador con semilla)
-    make(c, cities, day, dayS, id, r) {
-      const pick = (arr) => arr[Math.floor(r() * arr.length)];
-      const others = cities.filter((o) => o !== c && o.port);
-      if (r() < 0.5 && (c.needs || []).length) {
-        const good2 = pick(c.needs), qty2 = 5 + Math.floor(r() * 4) * 5;
-        const src = others.filter((o) => (o.produce || []).includes(good2));
-        const far = src.length ? Math.max(...src.map((o) => Missions.days(c, o, dayS))) : 4;
-        return {
-          id,
-          type: "deliver",
-          from: c.id,
-          to: c.id,
-          good: good2,
-          qty: qty2,
-          offered: day,
-          due: day + far * 2,
-          reward: Math.round(qty2 * Goods.price(good2) * 1.6 + 30),
-          infl: 6 + Math.round(qty2 / 5)
-        };
-      }
-      const good = pick(c.produce), qty = 5 + Math.floor(r() * 3) * 5;
-      const dest = others.filter((o) => !(o.needs || []).includes(good)), to = pick(dest.length ? dest : others);
-      const days = Missions.days(c, to, dayS);
-      return {
-        id,
-        type: "transport",
-        from: c.id,
-        to: to.id,
-        good,
-        qty,
-        offered: day,
-        due: day + days,
-        reward: Math.round(40 + days * 25 + qty * 2),
-        infl: 5 + Math.round(qty / 5)
-      };
-    },
-    // repone los encargos de cada ciudad (quita los caducados y completa hasta OFFERS_PER_CITY)
-    refresh(state2, cities, dayS) {
-      for (const c of cities) {
-        const list = (state2.offers[c.id] || []).filter((m) => state2.day - m.offered < Missions.OFFER_DAYS);
-        const r = Noise.rng(state2.day * 7919 + [...c.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 17));
-        while (list.length < Missions.OFFERS_PER_CITY) list.push(Missions.make(c, cities, state2.day, dayS, state2.nextMissionId++, r));
-        state2.offers[c.id] = list;
-      }
-    },
-    // texto de una misión
-    text(m, cityName) {
-      const g = Goods.name(m.good).toLowerCase();
-      return m.type === "deliver" ? `Llevar ${m.qty} de ${g} a ${cityName(m.to)}` : `Transportar ${m.qty} de ${g} de ${cityName(m.from)} a ${cityName(m.to)}`;
     }
   };
 
@@ -3793,7 +3824,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const $ = (id) => document.getElementById(id);
       this.el = { toast: $("toast"), res: $("toast").querySelector(".res"), dock: $("dock"), enter: $("enterCity"), sail: $("sail") };
       this.compass = new Compass($("compass"));
-      this.card = new CityCard($("cityCard"));
+      this.card = new CityCard($("cityCard"), state2);
       this.regionMap = new RegionMap($("regionMap"), land2, () => ship2, (c) => this.openCard(c));
       this.regionMap.isBlocked = () => this.cardOpen;
       this.regionMap.onBlockedTap = () => this.closeCard();
@@ -3933,6 +3964,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   wind.shelter = (x, y) => land.shelter(x, y);
   var ship = new Ship(MAP.start.x, MAP.start.y);
   ship.h = ship.desired = MAP.start.heading;
+  {
+    const tiro = land.cities.find((c) => c.id === "tiro"), B = tiro && tiro.berths && tiro.berths[0];
+    if (B) Object.assign(ship, {
+      mode: "docked",
+      port: tiro,
+      berth: B,
+      x: B.x,
+      y: B.y,
+      h: B.h,
+      desired: B.h,
+      v: 0,
+      sailUp: false,
+      reef: 0,
+      stow: 1,
+      yard: 1.4
+    });
+  }
   var sea = new Sea(WORLD, wind, land);
   var state = new GameState(land.cities);
   var cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));

@@ -18,7 +18,9 @@ def check(name, cond, info=None):
     print(('  ✔ ' if cond else '  ✘ ') + name + ('' if cond or info is None else f'  →  {info}'), flush=True)
 
 
-def open_page(browser, w=844, h=390):
+def open_page(browser, w=844, h=390, sail=True):
+    """Abre la demo. La partida empieza con el barco atracado en Tiro; con sail=True (lo normal en
+    las pruebas) se pone en modo navegar mar adentro, delante del puerto de Tiro."""
     pg = browser.new_page(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
     pg.errors = []
     pg.on('pageerror', lambda e: pg.errors.append(str(e)))
@@ -26,6 +28,11 @@ def open_page(browser, w=844, h=390):
     pg.goto(URL)
     pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000)
     pg.wait_for_timeout(800)
+    if sail:
+        pg.evaluate("""() => { const d = window.__demo, B = d.ship.berth;
+          Object.assign(d.ship, { mode: 'sail', berth: null, port: null, stow: 0, x: B.ax, y: B.ay, h: B.h + Math.PI, desired: B.h + Math.PI, v: 0 });
+          d.cam.x = d.ship.x; d.cam.y = d.ship.y; }""")
+        pg.wait_for_timeout(200)
     return pg
 
 

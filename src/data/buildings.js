@@ -8,7 +8,7 @@ const NAMES = {
   trigo: 'Granja de trigo', lana: 'Rebaño de ovejas', madera: 'Aserradero', hierro: 'Mina de hierro',
   plata: 'Mina de plata', carne: 'Granja de ganado', cuero: 'Curtiduría', sal: 'Salinas', frutas: 'Huerto',
   ceramica: 'Alfarería', aceite: 'Almazara', vino: 'Lagar', telas: 'Taller de tintes', herramientas: 'Herrería',
-  pescado: 'Saladero',
+  pescado: 'Saladero', purpura: 'Pesquería de múrice',
 };
 
 export const Buildings = {

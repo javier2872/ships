@@ -13,9 +13,10 @@ Todas las características del juego están descritas en la **[bitácora del jue
 
 ## Estado actual
 
-- **Mapa real de la costa de Fenicia** (c. 800-600 a.C.): Tiro como isla y las ciudades de Sarepta, Aczib, Sidón, Aco y Berito, con puertos, aviso al llegar y costa con colisión.
+- **Mapa real de la costa de Fenicia** (c. 800-600 a.C.): Tiro como isla y las ciudades de Sarepta, Aczib, Sidón, Aco y Berito, con puertos, aviso al llegar y costa con colisión. Delante de cada nombre, la letra fenicia **alef**. La partida empieza atracada en Tiro.
 - **Relieve y profundidad**: montañas del Líbano en perspectiva (con nieve) y monte Carmelo; agua clara junto a la costa y bahías poco profundas en los puertos.
-- **Mercancías y cadenas de producción**: 8 materias primas y 7 productos elaborados (p. ej. herramientas ← hierro + madera); bajo el nombre de cada ciudad, iconos de lo que produce (▲) y necesita (▼); tocando el nombre se ve de qué se hace cada producto.
+- **Mercancías y cadenas de producción**: 11 materias primas (entre ellas la **púrpura** de Tiro) y 5 productos elaborados (p. ej. telas ← lana + púrpura, herramientas ← hierro + madera). Tocando el nombre de una ciudad se abre su ficha: lo que produce y necesita, su tamaño, tu influencia, tus edificios y tu almacén.
+- **Ciudad, mercado, edificios y misiones**: atracado, «Entrar en …» abre la ventana de la ciudad (puerto, mercado, construir, misiones y almacén).
 - **Atracar y zarpar**: junto a un puerto aparece el botón «⚓ Atracar» y el barco atraca solo a remo junto al muelle; después, «⛵ Zarpar».
 
 - Barco fenicio en vectorial (SVG) con cámara alta oblicua estilo *Patrician*, 16 direcciones (cada 22,5°).
@@ -24,7 +25,7 @@ Todas las características del juego están descritas en la **[bitácora del jue
 - **Vela dinámica**: la verga se orienta al viento, la vela se hincha, cuelga en calma o flamea en contra; se puede arriar.
 - **Mar vivo**: olas y borreguitos que siguen al viento local, escora, cabeceo y estela según el viento y la velocidad.
 - **Brújula** arriba a la izquierda (tu barco, flecha del viento y nudos), minimapa arriba a la derecha con la costa, las ciudades y el viento, cámara siempre fija en el barco y zoom con dos dedos.
-- **Mapa de la región** (tocando el minimapa): toda la costa con las ciudades y lo que produce y necesita cada una.
+- **Mapa de la región** (tocando el minimapa): a pantalla completa, toda la costa con las ciudades y lo que produce y necesita cada una.
 
 ![Puerto de Tiro](docs/img/demo_tiro.png)
 

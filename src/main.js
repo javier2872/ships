@@ -29,8 +29,13 @@ addEventListener('resize', resize); resize();
 const wind = new Wind();
 const land = new Land(MAP);
 wind.shelter = (x, y) => land.shelter(x, y);                    // la costa frena el viento
-const ship = new Ship(MAP.start.x, MAP.start.y);                 // sale del puerto de Tiro
+const ship = new Ship(MAP.start.x, MAP.start.y);
 ship.h = ship.desired = MAP.start.heading;
+{ // la partida empieza con el barco atracado en el puerto de Tiro (amarrado al muelle)
+  const tiro = land.cities.find(c => c.id === 'tiro'), B = tiro && tiro.berths && tiro.berths[0];
+  if (B) Object.assign(ship, { mode: 'docked', port: tiro, berth: B, x: B.x, y: B.y, h: B.h, desired: B.h, v: 0,
+                               sailUp: false, reef: 0, stow: 1, yard: 1.4 });
+}
 const sea = new Sea(WORLD, wind, land);
 
 // ---- partida: monedas, barco, mercados (se guarda en el móvil)

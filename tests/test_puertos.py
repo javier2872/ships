@@ -4,6 +4,25 @@ from helpers import check, open_page, FIX_WIND, SLEEP
 
 def test_puertos(b):
     print('\n[puertos] atracar y zarpar en todos los puertos')
+    # la partida empieza atracada en Tiro y el barco puede salir (antes quedaba atrapado en el muelle)
+    pg = open_page(b, sail=False)
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP};
+      const ini = {{ modo: d.ship.mode, puerto: d.ship.port && d.ship.port.id, entrar: document.getElementById('enterCity').textContent,
+                     zarpar: document.getElementById('dock').textContent }};
+      document.getElementById('dock').click();
+      let t = 0; while (d.ship.mode !== 'sail' && t < 20000) {{ await sleep(100); t += 100; }}
+      const h = d.ship.h; ({FIX_WIND})(h, 0.8);                      // viento a favor, mar adentro
+      const x0 = d.ship.x, y0 = d.ship.y; document.getElementById('sail').click();
+      for (let i = 0; i < 60; i++) {{ d.ship.steer(h); await sleep(100); }}
+      return {{ ...ini, final: d.ship.mode, recorrido: Math.round(Math.hypot(d.ship.x - x0, d.ship.y - y0)) }}; }}""")
+    check('la partida empieza atracada en Tiro («Entrar en Tiro» y «⛵ Zarpar») y al zarpar el barco navega sin quedarse atrapado',
+          r['modo'] == 'docked' and r['puerto'] == 'tiro' and r['entrar'] == 'Entrar en Tiro' and r['zarpar'] == '⛵ Zarpar'
+          and r['final'] == 'sail' and r['recorrido'] > 150, r)
+    r = pg.evaluate("""() => { const d = window.__demo, c = d.land.cities.find(c => c.id === 'tiro'), p = c.pier;
+      Object.assign(d.ship, { mode: 'sail', x: p.x0 + 5, y: p.y0 + 5, h: 0, v: 0 });   // casco encima de la punta del muelle
+      const px = d.ship.x, py = d.ship.y; d.ship.x += 3; d.land.collide(d.ship, px, py); return Math.round((d.ship.x - px) * 10) / 10; }""")
+    check('si el barco ya está tocando un muelle, la colisión le deja salir en vez de atraparlo', r == 3, r)
+    pg.close()
     pg = open_page(b)
     pg.evaluate(f"() => ({FIX_WIND})(0.5, 0.5)")
     for cid in ['tiro', 'sidon', 'aco', 'berito', 'sarepta', 'aczib']:

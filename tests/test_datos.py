@@ -19,8 +19,8 @@ def test_datos(b):
       }; }""")
     check('6 ciudades portuarias (sin Ushu)', sorted(d['ciudades']) == sorted(['tiro', 'sarepta', 'aczib', 'sidon', 'aco', 'berito']), d['ciudades'])
     check('todas las ciudades tienen puerto', not d['puertos'], d['puertos'])
-    check('15 mercancías (10 materias primas + 5 elaboradas)', d['n'] == 15 and d['raw'] == 10, [d['n'], d['raw']])
-    check('recetas', d['recetas'] == {'aceite': ['ceramica'], 'vino': ['ceramica'], 'telas': ['lana'],
+    check('16 mercancías (11 materias primas, con la púrpura, + 5 elaboradas)', d['n'] == 16 and d['raw'] == 11, [d['n'], d['raw']])
+    check('recetas', d['recetas'] == {'aceite': ['ceramica'], 'vino': ['ceramica'], 'telas': ['lana', 'purpura'],
                                       'herramientas': ['hierro', 'madera'], 'pescado': ['sal']}, d['recetas'])
     check('nombres (Telas, Cerámica, Madera, Pescado salado)',
           d['nombres'].get('telas') == 'Telas' and d['nombres'].get('ceramica') == 'Cerámica'
@@ -29,5 +29,7 @@ def test_datos(b):
     check('todo lo que necesita una ciudad lo produce otra', not d['sinFuente'], d['sinFuente'])
     check('todas las materias de las recetas se producen', not d['recetaSinFuente'], d['recetaSinFuente'])
     check('quien produce carne produce cuero', d['carneCuero'])
+    r = pg.evaluate("() => { const M = window.__demo.MAP; return { prod: M.cities.filter(c => c.produce.includes('purpura')).map(c => c.id).sort(), nec: M.cities.filter(c => c.needs.includes('purpura')).map(c => c.id).sort() }; }")
+    check('la púrpura la producen Tiro, Sidón y Sarepta y la necesitan Aco, Berito y Aczib', r == {'prod': ['sarepta', 'sidon', 'tiro'], 'nec': ['aco', 'aczib', 'berito']}, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

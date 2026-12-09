@@ -5,6 +5,7 @@
 export const Goods = (() => {
   const LIST = {
     telas:       'Telas',
+    purpura:     'Púrpura',
     plata:       'Plata',
     ceramica:    'Cerámica',
     aceite:      'Aceite de oliva',
@@ -25,7 +26,7 @@ export const Goods = (() => {
   const RECIPES = {
     aceite:       ['ceramica'],          // ánforas para guardarlo y transportarlo
     vino:         ['ceramica'],
-    telas:        ['lana'],              // lana teñida con la púrpura del múrex local
+    telas:        ['lana', 'purpura'],   // lana teñida con púrpura: los famosos paños púrpura fenicios
     herramientas: ['hierro', 'madera'],  // cabeza de hierro y mango de madera
     pescado:      ['sal'],               // salado con la sal de las salinas
   };
@@ -34,7 +35,8 @@ export const Goods = (() => {
   // (src/game/market.js)
   const PRICES = {
     trigo: 8, lana: 10, madera: 9, hierro: 16, plata: 40, carne: 10, cuero: 12, sal: 6, frutas: 7, ceramica: 8,
-    aceite: 22, vino: 24, telas: 34, herramientas: 36, pescado: 16,
+    purpura: 30,                       // tinte de múrice: miles de caracolas para un poco de tinte
+    aceite: 22, vino: 24, telas: 60, herramientas: 36, pescado: 16,
   };
   const OUT = '#3a2410';
   const P = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
@@ -146,6 +148,17 @@ export const Goods = (() => {
       g.fillStyle = 'rgba(120,140,160,.55)';
       for (const [x, y] of [[8, 15], [11, 12], [14, 16], [10, 17.5], [16.5, 13.5]]) { g.fillRect(x, y, 1.4, 1.4); }
       g.strokeStyle = '#4a8fb8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(1.5, 21.5); g.quadraticCurveTo(6, 20.5, 12, 21.5); g.quadraticCurveTo(18, 22.5, 22.5, 21.5); g.stroke();
+    },
+    purpura(g) {                         // caracola de múrice y una gota de tinte púrpura
+      g.beginPath(); g.moveTo(4, 5); g.quadraticCurveTo(10, 2.5, 15, 6); g.quadraticCurveTo(19, 10, 16, 14.5);
+      g.quadraticCurveTo(13, 19, 6.5, 21); g.quadraticCurveTo(8, 17, 6.5, 14); g.quadraticCurveTo(2, 10, 4, 5); g.closePath(); fillStroke(g, '#e6d3ad');
+      g.strokeStyle = '#a07a4a'; g.lineWidth = 0.9;
+      for (const t of [0, 1, 2]) { g.beginPath(); g.moveTo(5 + t * 1.2, 7.5 + t * 3.3); g.quadraticCurveTo(10 + t, 6.5 + t * 3.6, 14.5 - t * 0.8, 9 + t * 3.2); g.stroke(); }
+      g.fillStyle = '#a07a4a';                     // púas
+      for (const [x, y, dx, dy] of [[15, 6, 2.5, -2], [17.3, 10.5, 3, 0], [15.8, 14.5, 2.6, 2], [4, 5, -2, -2.2], [3.6, 10, -2.6, 0]]) {
+        g.beginPath(); g.moveTo(x - dy * 0.3, y + dx * 0.3); g.lineTo(x + dx, y + dy); g.lineTo(x + dy * 0.3, y - dx * 0.3); g.fill(); }
+      g.beginPath(); g.moveTo(18, 14); g.quadraticCurveTo(21.5, 18.5, 18.5, 21.5); g.quadraticCurveTo(15.2, 18.5, 18, 14); fillStroke(g, '#7b2d8e', 1);
+      g.beginPath(); g.ellipse(17.6, 18.8, 0.7, 1.2, 0.3, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.6)'; g.fill();
     },
     pescado(g) {                         // pescado salado
       g.beginPath(); g.moveTo(3, 12); g.quadraticCurveTo(9, 5, 16, 9); g.lineTo(21, 5.5); g.lineTo(19.5, 12); g.lineTo(21, 18.5); g.lineTo(16, 15);

@@ -15,7 +15,7 @@ export class UI {
     const $ = id => document.getElementById(id);
     this.el = { toast: $('toast'), res: $('toast').querySelector('.res'), dock: $('dock'), enter: $('enterCity'), sail: $('sail') };
     this.compass = new Compass($('compass'));
-    this.card = new CityCard($('cityCard'));
+    this.card = new CityCard($('cityCard'), state);
     this.regionMap = new RegionMap($('regionMap'), land, () => ship, c => this.openCard(c));
     this.regionMap.isBlocked = () => this.cardOpen;          // con la ficha abierta, tocar el mapa la cierra
     this.regionMap.onBlockedTap = () => this.closeCard();

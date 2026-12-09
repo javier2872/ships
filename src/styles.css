@@ -40,19 +40,29 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 #regionMap canvas{position:absolute;inset:0;width:100%;height:100%}
 #regionMap .close{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:48px;height:48px;border-radius:50%;
                   font:bold 22px Georgia;color:#f6ecd4;background:rgba(62,36,16,.85);border:2px solid #f1e4c8}
-#cityCard .x{position:sticky;float:right;top:0;margin:-4px -8px 0 8px;width:40px;height:40px;border-radius:50%;font:bold 18px Georgia;color:#f6ecd4;background:rgba(123,45,142,.9);border:2px solid #f1e4c8;z-index:1}
 #cityCard{z-index:30;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:all .25s;
-          background:rgba(30,22,14,.92);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:16px;padding:12px 18px;max-width:min(80%,520px);max-height:92vh;overflow-y:auto;box-sizing:border-box}
+          background:rgba(30,22,14,.94);color:#f6ecd4;border:2px solid #f1e4c8;border-radius:16px;padding:10px 16px 14px;width:min(calc(100% - 140px),640px);max-height:94vh;overflow-y:auto;box-sizing:border-box}
 #cityCard.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
-#cityCard b{display:block;font-size:20px;margin-bottom:8px;text-align:center}
-#cityCard .r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0;padding:6px 10px;border-radius:10px}
-#cityCard .p{background:rgba(52,110,58,.55)} #cityCard .n{background:rgba(160,100,32,.55)}
-#cityCard i{font-style:normal;font-weight:bold;font-size:13px;min-width:86px}
-#cityCard .g{display:inline-flex;align-items:center;gap:5px;font-size:14px}
-#cityCard img{width:26px;height:26px}
-#cityCard small{display:inline-flex;align-items:center;gap:3px;font-size:12px;opacity:.85;margin-left:4px}
-#cityCard small img{width:18px;height:18px}
-#cityCard .p{flex-direction:column;align-items:flex-start}
+#cityCard .x{position:sticky;float:right;top:0;margin:-2px -6px 0 8px;width:42px;height:42px;border-radius:50%;font:bold 18px Georgia;color:#f6ecd4;background:rgba(123,45,142,.9);border:2px solid #f1e4c8;z-index:2}
+#cityCard .t{display:flex;align-items:center;justify-content:center;gap:8px;font:bold 21px Georgia,serif;margin:2px 0 8px}
+#cityCard .t .em{width:30px;height:30px}
+#cityCard .cols{display:flex;flex-wrap:wrap;gap:10px 18px}
+#cityCard .col{flex:1 1 220px;min-width:0}
+#cityCard .h{font-weight:bold;font-size:14px;padding:4px 10px;border-radius:8px;margin:6px 0 4px;background:rgba(246,236,212,.12)}
+#cityCard .h.p{background:rgba(52,110,58,.75)} #cityCard .h.n{background:rgba(160,100,32,.75)}
+#cityCard .it{display:flex;align-items:center;gap:7px;font-size:14px;padding:2px 6px}
+#cityCard .it img{width:24px;height:24px;flex:none}
+#cityCard .it small{display:inline-flex;align-items:center;gap:3px;font-size:12px;opacity:.85}
+#cityCard .it small img{width:17px;height:17px}
+#cityCard .it em{margin-left:auto;font-style:normal;font-weight:bold}
+#cityCard .kv{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:14px;padding:4px 6px 0}
+#cityCard .kv span{opacity:.75;min-width:96px}
+#cityCard .bar{display:inline-block;width:110px;height:8px;border-radius:4px;background:rgba(246,236,212,.2);overflow:hidden}
+#cityCard .bar i{display:block;height:100%;background:#c99be0}
+#cityCard .none{font-size:13px;opacity:.7;padding:2px 8px}
+#cityCard [data-act=almacen]{margin:4px 6px;font:bold 14px Georgia,serif;color:#f6ecd4;background:#a0641f;border:2px solid #f1e4c8;border-radius:10px;min-height:40px;padding:6px 14px}
+#cityCard .whpop{display:none;position:absolute;inset:8px;background:rgba(30,22,14,.98);border:2px solid #c99be0;border-radius:12px;padding:10px 14px;overflow-y:auto;z-index:3}
+#cityCard .whpop.on{display:block}
 #help{position:absolute;left:50%;bottom:10px;max-width:50%;transform:translateX(-50%);color:rgba(246,236,212,.85);font-size:12px;text-shadow:0 1px 2px #000;text-align:center;pointer-events:none}
 @media (max-width:640px),(max-height:500px){#help{display:none}}
 

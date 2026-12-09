@@ -1,24 +1,62 @@
-// Ficha de una ciudad: lo que produce (con su receta) y lo que necesita, con iconos.
+// Ficha de una ciudad (al tocar su nombre en el mar o en el mapa de la región), en dos columnas:
+//  - Mercancías: «▲ Produce» y debajo cada mercancía (con su receta), y «▼ Necesita» y las suyas.
+//  - La ciudad: tamaño (metrópoli, ciudad o puerto menor), tu influencia, tus edificios
+//    y, si tienes almacén allí, un botón que abre una ventana con lo que guardas.
 // Se cierra con su ✕ o tocando fuera (el mar o el mapa de fondo); tocar dentro no la cierra.
 import { Goods } from '../data/goods.js';
+import { Buildings } from '../data/buildings.js';
+import { Missions } from '../game/missions.js';
+import { Icons, FACTION_EMBLEM } from './icons.js';
+
+// tamaño de las ciudades fenicias: metrópolis (ciudades-estado como Tiro y Sidón), ciudades y
+// puertos menores
+const SIZES = { 3: 'Metrópoli', 2: 'Ciudad', 1: 'Puerto menor' };
 
 export class CityCard {
-  constructor(el) {
-    this.el = el;
+  constructor(el, state) {
+    this.el = el; this.state = state;
     el.addEventListener('pointerdown', e => {
       e.stopPropagation();                                   // tocar dentro no llega al mar ni al mapa
-      if (e.target.closest('.x')) this.close();
+      if (e.target.closest('.whpop .x')) { e.preventDefault(); return this.showWarehouse(false); }
+      if (e.target.closest('.x')) return this.close();
+      if (e.target.closest('[data-act=almacen]')) this.showWarehouse(true);
     });
   }
   get isOpen() { return this.el.classList.contains('on'); }
-  close() { this.el.classList.remove('on'); }
+  close() { this.el.classList.remove('on'); this.showWarehouse(false); }
+  showWarehouse(on) { const p = this.el.querySelector('.whpop'); if (p) p.classList.toggle('on', on); }
+
   open(c) {
-    const ic = id => `<img src="${Goods.dataURL(id)}" alt="">`;
-    const recipe = id => Goods.inputs(id).length ? ` <small>← ${Goods.inputs(id).map(s => ic(s) + Goods.name(s)).join(' + ')}</small>` : '';
-    const row = (ids, withRecipe) => ids.map(id => `<span class="g">${ic(id)}${Goods.name(id)}${withRecipe ? recipe(id) : ''}</span>`).join('');
-    this.el.innerHTML = `<button class="x" aria-label="Cerrar">✕</button><b>${c.name}</b>`
-      + `<div class="r p"><i>▲ Produce</i>${row(c.produce || [], true)}</div>`
-      + `<div class="r n"><i>▼ Necesita</i>${row(c.needs || [], false)}</div>`;
+    const s = this.state, ic = id => `<img src="${Goods.dataURL(id)}" alt="">`;
+    const recipe = id => Goods.inputs(id).length ? `<small>← ${Goods.inputs(id).map(x => ic(x)).join(' + ')}</small>` : '';
+    const goods = (ids, withRecipe) => ids.map(id => `<div class="it" data-good="${id}">${ic(id)}<span>${Goods.name(id)}</span>${withRecipe ? recipe(id) : ''}</div>`).join('');
+    const size = SIZES[c.size] || SIZES[1];
+    // tu presencia en la ciudad
+    const inf = s ? s.influenceAt(c.id) : 0;
+    const bs = s ? Object.entries(s.buildings[c.id] || {}).filter(([, n]) => n > 0) : [];
+    const builds = bs.length ? bs.map(([id, n]) => `<div class="it">${ic(id)}<span>${Buildings.forGood(id).name}${n > 1 ? ' ×' + n : ''}</span></div>`).join('')
+                             : '<div class="none">Ninguno</div>';
+    const has = s && s.hasWarehouse(c.id), cap = Buildings.WAREHOUSE.capacity;
+    const wh = has ? `<button data-act="almacen">Ver almacén (${s.storedUsed(c.id)}/${cap})</button>` : '<div class="none">No tienes almacén aquí</div>';
+    const stored = has ? Object.entries(s.warehouses[c.id]).map(([id, n]) => `<div class="it">${ic(id)}<span>${Goods.name(id)}</span><em>${n}</em></div>`).join('')
+                         || '<div class="none">Está vacío</div>' : '';
+    const em = FACTION_EMBLEM[c.faction];
+    this.el.innerHTML = `<button class="x" aria-label="Cerrar">✕</button>
+      <div class="t">${em ? `<img class="em" src="${Icons.dataURL(em)}" alt="">` : ''}${c.name}</div>
+      <div class="cols">
+        <div class="col">
+          <div class="h p">▲ Produce</div>${goods(c.produce || [], true)}
+          <div class="h n">▼ Necesita</div>${goods(c.needs || [], false)}
+        </div>
+        <div class="col city">
+          <div class="h">La ciudad</div>
+          <div class="kv"><span>Tamaño</span><strong>${size}</strong></div>
+          <div class="kv"><span>Tu influencia</span><strong>${Math.floor(inf)} · ${Missions.level(inf)}</strong><i class="bar"><i style="width:${inf}%"></i></i></div>
+          <div class="kv"><span>Tus edificios</span></div>${builds}
+          <div class="kv"><span>Almacén</span></div>${wh}
+        </div>
+      </div>
+      ${has ? `<div class="whpop"><button class="x" aria-label="Cerrar">✕</button><div class="h">Tu almacén en ${c.name} · ${s.storedUsed(c.id)}/${cap}</div>${stored}</div>` : ''}`;
     this.el.dataset.city = c.id;
     this.el.classList.add('on');
   }

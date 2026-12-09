@@ -1,4 +1,5 @@
-// Iconos de la interfaz que no son mercancías (moneda, marinero, armas), dibujados con canvas en
+// Iconos de la interfaz que no son mercancías (moneda, marinero, armas, símbolos de las facciones),
+// dibujados con canvas en
 // el mismo estilo que los de las mercancías (24×24 unidades a 3×, cacheados).
 const OUT = '#3a2410';
 const fs = (g, fill, lw = 1.2) => { g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = OUT; g.stroke(); };
@@ -28,6 +29,13 @@ const DRAW = {
     g.beginPath(); g.moveTo(3, 12); g.lineTo(19, 12); g.strokeStyle = OUT; g.lineWidth = 1.2; g.stroke();
     g.beginPath(); g.moveTo(21, 12); g.lineTo(18, 10); g.lineTo(18, 14); g.closePath(); fs(g, '#b8bcc0', 0.8);
   },
+  alef(g) {                                // letra fenicia alef (𐤀, «buey»): símbolo de los fenicios
+    g.beginPath(); g.arc(12, 12, 10.5, 0, Math.PI * 2); g.fillStyle = '#f3e6c4'; g.fill();
+    g.lineWidth = 1.6; g.strokeStyle = '#d9b870'; g.stroke();
+    g.beginPath(); g.arc(12, 12, 8.8, 0, Math.PI * 2); g.lineWidth = 0.7; g.strokeStyle = 'rgba(90,29,107,.45)'; g.stroke();
+    g.strokeStyle = '#5a1d6b'; g.lineWidth = 2.3; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(5.5, 9); g.lineTo(17.5, 6.8); g.lineTo(15.8, 17); g.closePath(); g.moveTo(9.2, 4.2); g.lineTo(12.6, 19.6); g.stroke();
+  },
   escudos(g) {                             // escudo redondo
     g.beginPath(); g.arc(12, 12, 9, 0, Math.PI * 2); fs(g, '#b5763a', 1.4);
     g.beginPath(); g.arc(12, 12, 6, 0, Math.PI * 2); g.strokeStyle = '#7b2d8e'; g.lineWidth = 2; g.stroke();
@@ -36,6 +44,9 @@ const DRAW = {
 };
 
 const SCALE = 3, cache = {};
+// símbolo de cada facción, delante del nombre de sus ciudades
+export const FACTION_EMBLEM = { fenicios: 'alef' };
+
 export const Icons = {
   icon(id) {
     if (cache[id]) return cache[id];

@@ -3,16 +3,38 @@
 import { MathX } from '../../core/math.js';
 export const CollisionMethods = {
 
-  // el barco no puede entrar en tierra: comprueba proa, centro y popa
+  // el barco no puede entrar en tierra ni atravesar un muelle: comprueba proa, centro y popa (y el
+  // casco contra los muelles). Si choca vuelve a la posición anterior y pierde velocidad. Pero si ya
+  // estaba tocando antes (al empezar, tras girar junto a un muelle…), se le deja moverse siempre que
+  // se aleje del obstáculo, para que pueda salir en vez de quedarse atrapado (y sin atravesarlo).
   collide(ship, px, py) {
-    const [fx, fy] = ship.fwd;
-    const hit = [0, 55, -55].some(k => this.inside(ship.x + fx * k, ship.y + fy * k)) || this.hitsPier(ship);
-    if (hit) { ship.x = px; ship.y = py; ship.v *= 0.25; ship.dvx = ship.dvy = 0; }
+    const hits = () => { const [fx, fy] = ship.fwd;
+      return [0, 55, -55].some(k => this.inside(ship.x + fx * k, ship.y + fy * k)) || this.hitsPier(ship); };
+    let hit = hits();
+    if (hit) {
+      const nx = ship.x, ny = ship.y; ship.x = px; ship.y = py;
+      const before = hits();
+      if (before && this.clearance(nx, ny) > this.clearance(px, py) + 0.01) { ship.x = nx; ship.y = ny; hit = false; }   // ya tocaba: que salga
+      else if (before) { ship.v *= 0.25; ship.dvx = ship.dvy = 0; }
+      else { ship.v *= 0.25; ship.dvx = ship.dvy = 0; }
+    }
     ship.x = MathX.clamp(ship.x, 60, this.map.w - 60);
     ship.y = MathX.clamp(ship.y, 60, this.map.h - 60);
     return hit;
   },
 
+
+  // distancia del punto al obstáculo más cercano (costa o eje de un muelle): para saber si el barco
+  // se aleja de lo que está tocando
+  clearance(x, y) {
+    let d = this.seaDist(x, y);
+    for (const c of this.ports) {
+      const p = c.pier; if (!p) continue;
+      const dx = p.x1 - p.x0, dy = p.y1 - p.y0, t = MathX.clamp(((x - p.x0) * dx + (y - p.y0) * dy) / (dx * dx + dy * dy), 0, 1);
+      d = Math.min(d, Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t));
+    }
+    return d;
+  },
 
   // ¿el casco toca algún muelle? El muelle es un segmento de 16 u de ancho; el casco se comprueba
   // en 5 puntos a lo largo de la quilla y en ambos costados (±15 u)

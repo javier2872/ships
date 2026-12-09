@@ -80,12 +80,12 @@ FACTIONS = {"fenicios": {"nombre": "Fenicios", "color": "#7b2d8e"}}
 # primas que le faltan para sus productos, más la comida
 # (ver docs/bitacora_juego.md, "Las ciudades y sus mercancías"). Catálogo e iconos en src/data/goods.js
 GOODS = {
-    "tiro":    {"produce": ["telas", "pescado"],                                         "needs": ["lana", "sal", "trigo", "plata", "frutas"]},
-    "sarepta": {"produce": ["ceramica", "aceite", "telas", "frutas"],                    "needs": ["lana", "trigo", "carne", "cuero"]},
-    "aczib":   {"produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"],     "needs": ["herramientas", "pescado"]},
-    "sidon":   {"produce": ["plata", "telas", "herramientas", "pescado"],                "needs": ["lana", "hierro", "madera", "sal", "trigo"]},
-    "aco":     {"produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"],       "needs": ["ceramica", "telas", "herramientas"]},
-    "berito":  {"produce": ["madera", "vino", "sal", "frutas"],                          "needs": ["ceramica", "herramientas", "trigo"]},
+    "tiro":    {"produce": ["telas", "purpura", "pescado"],                              "needs": ["lana", "sal", "trigo", "plata", "frutas"]},
+    "sarepta": {"produce": ["ceramica", "aceite", "telas", "purpura", "frutas"],         "needs": ["lana", "trigo", "carne", "cuero"]},
+    "aczib":   {"produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"],     "needs": ["herramientas", "pescado", "purpura"]},
+    "sidon":   {"produce": ["plata", "telas", "purpura", "herramientas", "pescado"],     "needs": ["lana", "hierro", "madera", "sal", "trigo"]},
+    "aco":     {"produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"],       "needs": ["ceramica", "telas", "herramientas", "purpura"]},
+    "berito":  {"produce": ["madera", "vino", "sal", "frutas"],                          "needs": ["ceramica", "herramientas", "trigo", "purpura"]},
 }
 
 

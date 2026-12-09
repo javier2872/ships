@@ -45,31 +45,23 @@ def test_ui(b):
         L = pg.evaluate("""() => { const L = window.__demo.regionMap.hits.filter(h => h.label); const ov = [];
           for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j];
             if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) ov.push(a.c.id + '/' + b.c.id); }
-          const m = window.__demo.regionMap, T = m.titleRect, G = m.legend;
+          const m = window.__demo.regionMap, T = m.titleRect, X = document.querySelector('#regionMap .close').getBoundingClientRect();
           const pisa = (h, r) => h.x0 < r.x1 && r.x0 < h.x1 && h.y0 < r.y1 && r.y0 < h.y1;
-          return { n: L.length, ov, fuera: L.filter(h => h.x0 < 0 || h.y0 < 4 || h.y1 > innerHeight || pisa(h, T)
-                     || pisa(h, { x0: G.x, y0: G.y, x1: G.x + G.w, y1: G.y + G.h })).map(h => h.c.id),
+          return { n: L.length, ov, fuera: L.filter(h => h.x0 < 0 || h.y0 < 4 || h.y1 > innerHeight || h.x1 > innerWidth || pisa(h, T)
+                     || pisa(h, { x0: X.left, y0: X.top, x1: X.right, y1: X.bottom })).map(h => h.c.id),
                    pos: L.map(h => ({ id: h.c.id, x: (h.x0 + h.x1) / 2, y: (h.y0 + h.y1) / 2 })) }; }""")
-        check(f'[{tag}] las 6 ciudades aparecen en el mapa sin pisarse, sin salirse y sin tapar el título ni la leyenda', L['n'] == 6 and not L['ov'] and not L['fuera'], L)
-        G = pg.evaluate("""() => { const m = window.__demo.regionMap, G = m.legend, T = m.titleRect, x = document.querySelector('#regionMap .close').getBoundingClientRect();
+        check(f'[{tag}] las 6 ciudades aparecen en el mapa (con su símbolo fenicio) sin pisarse, sin salirse y sin tapar el título ni la ✕', L['n'] == 6 and not L['ov'] and not L['fuera'], L)
+        G = pg.evaluate("""() => { const m = window.__demo.regionMap, T = m.titleRect, x = document.querySelector('#regionMap .close').getBoundingClientRect();
           return { titulo: T.x0 >= m.ox && T.y0 >= m.oy && T.x1 <= m.ox + m.mapW && T.y1 <= m.oy + m.mapH && T.y0 >= 4 && m.oy <= 12,
-                   leyenda: G.x >= m.ox + m.mapW && G.x + G.w <= innerWidth && G.y >= 0 && G.y + G.h <= innerHeight,
-                   aspa: x.left >= G.x && x.right <= G.x + G.w && x.bottom <= G.y + G.headH + 4,
-                   mercancias: G.goods.filter(g => g[0] === 'g').length, flechas: G.arrows.map(a => a[1]).join('/'),
+                   sinLeyenda: !m.legend, aspa: x.right <= innerWidth && x.top >= 0,
                    tapaPunto: m.hits.filter(h => h.label).flatMap(h => m.hits.filter(d => !d.label && d.c !== h.c)
                      .filter(d => { const x = (d.x0 + d.x1) / 2, y = (d.y0 + d.y1) / 2; return x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1; })
                      .map(d => h.c.id + '>' + d.c.id)),
-                   llena: { mapaIzq: Math.round(m.ox - 12 - m.insets.left), mapaDer: Math.round(G.x - 12 - (m.ox + m.mapW)), mapaAbajo: Math.round(innerHeight - 26 - (m.oy + m.mapH)),
-                            leyendaAlto: Math.round(innerHeight - 16 - G.h) },
-                   anchoMapa: m.mapW / innerWidth, anchoLeyenda: G.w / innerWidth }; }""")
-        check(f'[{tag}] el mapa empieza arriba del todo (sin margen para la barra del móvil), el título va dentro del mapa y la leyenda, con las 15 mercancías, '
-              f'al lado sin pisar el mapa', G['titulo'] and G['leyenda'] and G['aspa'] and G['mercancias'] == 15
-              and G['flechas'] == 'Produce/Necesita', G)
+                   llena: { izq: Math.round(m.ox - 12 - m.insets.left), der: Math.round(innerWidth - 12 - m.insets.right - (m.ox + m.mapW)),
+                            abajo: Math.round(innerHeight - 26 - (m.oy + m.mapH)) } }; }""")
+        check(f'[{tag}] el mapa no tiene leyenda, empieza arriba del todo y el título va dentro', G['titulo'] and G['sinLeyenda'] and G['aspa'], G)
         check(f'[{tag}] ninguna etiqueta tapa el punto de otra ciudad', not G['tapaPunto'], G['tapaPunto'])
-        check(f'[{tag}] el mapa ocupa al menos el 70 % del ancho y la leyenda como mucho el 30 %',
-              G['anchoMapa'] >= 0.70 and G['anchoLeyenda'] <= 0.30, [round(G['anchoMapa'], 3), round(G['anchoLeyenda'], 3)])
-        check(f'[{tag}] el mapa llena el espacio que deja la leyenda y la leyenda ocupa todo el alto',
-              all(abs(v) <= 2 for v in G['llena'].values()), G['llena'])
+        check(f'[{tag}] el mapa ocupa toda la pantalla', all(abs(v) <= 2 for v in G['llena'].values()), G['llena'])
         pg.mouse.click(8, H / 2); pg.wait_for_timeout(300)
         check(f'[{tag}] el mapa está bloqueado: tocar fuera no lo cierra', pg.evaluate("() => window.__demo.regionMap.isOpen"))
         ok, info = True, {}
@@ -79,7 +71,7 @@ def test_ui(b):
               return { on: k.classList.contains('on'), id: k.dataset.city, x: !!k.querySelector('.x'), go: !!k.querySelector('.go'),
                        cabe: r.top >= 0 && r.bottom <= innerHeight + 1 }; }""")
             if not (st['on'] and st['id'] == c['id'] and st['x'] and not st['go'] and st['cabe']): ok = False; info[c['id']] = st
-            hb = pg.evaluate("() => { const r = document.querySelector('#cityCard b').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }")
+            hb = pg.evaluate("() => { const r = document.querySelector('#cityCard .t').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }")
             pg.mouse.click(*hb); pg.wait_for_timeout(200)
             if not pg.evaluate("() => document.getElementById('cityCard').classList.contains('on')"): ok = False; info[c['id'] + ' dentro'] = 'se cerró'
             if i % 2 == 0: pg.click('#cityCard .x')
@@ -127,8 +119,31 @@ def test_ui(b):
     # móvil con la cámara frontal a la izquierda (se simula un margen de seguridad de 40 px): el
     # mapa de la región se aparta de ese borde
     r = pg.evaluate("""() => { const p = document.getElementById('safeProbe'); p.style.paddingLeft = '40px'; p.style.paddingRight = '30px';
-      const m = window.__demo.regionMap; m.open(); m.draw(); const G = m.legend;
-      const out = { mapa: Math.round(m.ox), leyenda: Math.round(innerWidth - (G.x + G.w)) }; m.close(); p.style.paddingLeft = p.style.paddingRight = ''; return out; }""")
-    check('con cámara frontal en un lado, el mapa de la región no se mete debajo', r['mapa'] >= 52 and r['leyenda'] >= 40, r)
+      const m = window.__demo.regionMap; m.open(); m.draw();
+      const out = { izq: Math.round(m.ox), der: Math.round(innerWidth - (m.ox + m.mapW)) }; m.close(); p.style.paddingLeft = p.style.paddingRight = ''; return out; }""")
+    check('con cámara frontal en un lado, el mapa de la región no se mete debajo', r['izq'] >= 52 and r['der'] >= 40, r)
+    # ficha de la ciudad en dos columnas: mercancías (▲ Produce / ▼ Necesita) y la ciudad (tamaño,
+    # influencia, edificios, almacén con su ventana)
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, s = d.state, sleep = {SLEEP}, C = id => d.land.cities.find(c => c.id === id);
+      s.money = 9000; s.influence.sidon = 34; s.buyWarehouse('sidon'); s.build(C('sidon'), 'plata'); s.build(C('sidon'), 'plata');
+      Object.assign(s.warehouses.sidon, {{ plata: 12, hierro: 4 }});
+      const leer = () => {{ const k = document.getElementById('cityCard'), cols = k.querySelectorAll('.col'), t = k.querySelector('.t');
+        const items = h => {{ const out = []; let e = k.querySelector('.h.' + h).nextElementSibling; while (e && e.classList.contains('it')) {{ out.push(e.dataset.good); e = e.nextElementSibling; }} return out; }};
+        return {{ cols: cols.length, alef: !!t.querySelector('img.em'), nombre: t.textContent.trim(), produce: items('p'), necesita: items('n'),
+                  ciudad: cols[1] ? cols[1].textContent.replace(/\\s+/g, ' ') : '', boton: !!k.querySelector('[data-act=almacen]') }}; }};
+      d.ui.openCard(C('sidon')); await sleep(200); const sidon = leer();
+      document.querySelector('#cityCard [data-act=almacen]').click(); document.querySelector('#cityCard [data-act=almacen]').dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true }})); await sleep(100);
+      const pop = document.querySelector('#cityCard .whpop'), popTxt = pop.textContent.replace(/\\s+/g, ' '), popOn = pop.classList.contains('on');
+      d.ui.closeCard(); d.ui.openCard(C('sarepta')); await sleep(200); const sarepta = leer(); d.ui.closeCard();
+      return {{ sidon, popOn, popTxt, sarepta, prodS: C('sidon').produce, necS: C('sidon').needs }}; }}""")
+    S = r['sidon']
+    check('ficha: dos columnas, letra alef delante del nombre, «▲ Produce» y «▼ Necesita» con una mercancía por línea',
+          S['cols'] == 2 and S['alef'] and S['nombre'] == 'Sidón' and S['produce'] == r['prodS'] and S['necesita'] == r['necS'], S)
+    check('ficha: solo el tamaño (Sidón metrópoli, Sarepta puerto menor, sin descripción), influencia y tus edificios',
+          'Metrópoli' in S['ciudad'] and '34 · Conocido' in S['ciudad'] and 'Mina de plata ×2' in S['ciudad']
+          and 'Puerto menor' in r['sarepta']['ciudad'] and 'depende' not in r['sarepta']['ciudad'] and 'rival' not in S['ciudad']
+          and 'Ninguno' in r['sarepta']['ciudad'], [S['ciudad'], r['sarepta']['ciudad']])
+    check('ficha: con almacén, «Ver almacén» abre una ventana con lo que hay dentro; sin almacén no hay botón',
+          S['boton'] and r['popOn'] and 'Plata12' in r['popTxt'].replace(' ', '') and 'Hierro4' in r['popTxt'].replace(' ', '') and not r['sarepta']['boton'], r['popTxt'])
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

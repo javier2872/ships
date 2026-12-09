@@ -4,6 +4,7 @@
 // Métodos de Land (se añaden a la clase en land.js).
 import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
+import { Icons, FACTION_EMBLEM } from '../../ui/icons.js';
 
 export const LabelMethods = {
 
@@ -22,7 +23,8 @@ export const LabelMethods = {
       // tamaño del bloque
       const fs = 12 + c.size * 2;
       ctx.font = `bold ${fs}px Georgia`;
-      const tw = ctx.measureText(c.name).width + 18, nameH = fs * 1.6;
+      const em = FACTION_EMBLEM[c.faction], ES = em ? Math.round(fs * 1.25) : 0;   // símbolo de la facción delante del nombre
+      const tw = ctx.measureText(c.name).width + 18 + (em ? ES + 5 : 0), nameH = fs * 1.6;
       const rows = [];                                   // los recursos van en el panel del aviso del puerto
       const rowW = n => 16 + n * (IS + GAP) + 3;
       const bw = Math.max(tw, ...rows.map(r => rowW(r[1].length))), bh = nameH + rows.length * (IS + 7) + (rows.length ? 4 : 0);
@@ -43,7 +45,8 @@ export const LabelMethods = {
       ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(cx - tw / 2 + 2, top + 2, tw, nameH, 8); ctx.fill();
       ctx.fillStyle = fac.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.roundRect(cx - tw / 2, top, tw, nameH, 8); ctx.fill();
       ctx.globalAlpha = 1; ctx.strokeStyle = '#f1e4c8'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = '#f6ecd4'; ctx.fillText(c.name, cx, y + 1);
+      if (em) ctx.drawImage(Icons.icon(em), cx - tw / 2 + 7, y - ES / 2, ES, ES);
+      ctx.fillStyle = '#f6ecd4'; ctx.fillText(c.name, cx + (em ? (ES + 5) / 2 : 0), y + 1);
       // filas de mercancías
       let ry = top + nameH + 4;
       for (const [mark, ids, bg] of rows) {
