@@ -1,6 +1,6 @@
 // Mercado de una ciudad: existencias y precios de lo que produce (se compra) y de lo que
 // necesita (se vende). Cada unidad que compras o vendes cambia las existencias y por tanto el
-// precio; cada día la ciudad produce lo suyo y consume lo que necesita.
+// precio; con el tiempo (real) la ciudad produce lo suyo y consume lo que necesita.
 import { Goods } from '../data/goods.js';
 import { Noise } from '../core/noise.js';
 import { MathX } from '../core/math.js';
@@ -10,6 +10,7 @@ export class Market {
   static NEED_TARGET = 30;      // existencias con las que la ciudad estaría bien servida
   static PRODUCE_K = 0.7;       // lo que produce sale barato: 0,7 × precio base con existencias normales
   static NEED_K = 1.4;          // lo que necesita se paga caro
+  static RECOVER_S = 900;       // en 15 min reales la ciudad produce (o consume) sus existencias normales
   static SPREAD = 0.05;         // diferencia entre comprar y vender (+5 % / −5 %)
 
   constructor(city, saved = null) {
@@ -41,11 +42,16 @@ export class Market {
   costToBuy(id, n, bonus = 0) { let c = 0, s = this.stock(id); for (let i = 0; i < n; i++) c += this.buyPrice(id, s--, bonus); return c; }
   valueToSell(id, n, bonus = 0) { let c = 0, s = this.stock(id); for (let i = 0; i < n; i++) c += this.sellPrice(id, s++, bonus); return c; }
 
-  // un día: produce lo suyo (hasta 1,5 × lo normal) y consume lo que necesita
-  tickDay() {
+  // pasa el tiempo (segundos reales): la ciudad produce lo suyo (hasta 1,5 × lo normal) y consume
+  // lo que necesita, a un ritmo de «lo normal» cada RECOVER_S (15 min). Las existencias son enteras;
+  // lo que falta para la siguiente unidad se acumula en g.f.
+  tick(sec) {
     for (const g of Object.values(this.goods)) {
-      if (g.kind === 'produce') g.stock = Math.min(Math.round(g.target * 1.5), g.stock + Math.round(g.target * 0.12));
-      else g.stock = MathX.clamp(g.stock - Math.round(g.target * 0.1), 0, g.target * 3);
+      g.f = (g.f || 0) + g.target * sec / Market.RECOVER_S;
+      const n = Math.floor(g.f); if (!n) continue;
+      g.f -= n;
+      if (g.kind === 'produce') g.stock = Math.min(Math.round(g.target * 1.5), Math.max(g.stock, g.stock + n));
+      else g.stock = MathX.clamp(g.stock - n, 0, g.target * 3);
     }
   }
 

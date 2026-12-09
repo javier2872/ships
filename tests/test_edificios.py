@@ -36,25 +36,25 @@ def test_edificios(b):
       return { plata: s.count('sidon', 'plata'), trigo: s.build(c, 'trigo') }; }""")
     check('como máximo 3 edificios iguales y solo de lo que produce la ciudad', r == {'plata': 3, 'trigo': False}, r)
 
-    # un día: las minas producen y se paga el mantenimiento
-    r = pg.evaluate("""() => { const s = window.__demo.state; const m = s.money, up = s.upkeep(), crew = s.crew;
-      s.newDay(); return { plata: s.stored('sidon', 'plata'), pagado: m - s.money, esperado: up + crew, up }; }""")
-    check('cada día las 3 minas dejan 9 de plata en tu almacén y se paga el mantenimiento',
-          r['plata'] == 9 and r['pagado'] == r['esperado'] and r['up'] == 4 + 3 * 22, r)
+    # una hora: las minas producen y se paga el mantenimiento (y los sueldos, jugando)
+    r = pg.evaluate("""() => { const s = window.__demo.state, B = window.__demo.Buildings; const m = s.money, up = s.upkeep(), crew = s.crew;
+      s.advance(3600); return { plata: s.stored('sidon', 'plata'), pagado: m - s.money, esperado: up + crew * 12, up, h: B.forGood('plata').perHour, coste: B.forGood('plata').cost }; }""")
+    check('en una hora las 3 minas de plata (5,9/hora cada una, se pagan en ~4 h) dejan ~17 de plata y se paga el mantenimiento y los sueldos',
+          17 <= r['plata'] <= 18 and abs(r['pagado'] - r['esperado']) <= 1 and r['up'] == 5 + 3 * 35 and r['h'] == 5.9 and r['coste'] == 950, r)
 
     # taller: gasta de tu almacén lo que necesita
     r = pg.evaluate("""() => { const s = window.__demo.state, c = window.__demo.land.cities.find(c => c.id === 'sidon'), W = s.warehouses.sidon;
-      s.build(c, 'herramientas'); W.hierro = 1; W.madera = 5; s.newDay();
+      s.build(c, 'herramientas'); W.hierro = 1; W.madera = 5; s.advance(1800);
       const a = { herr: s.stored('sidon', 'herramientas'), hierro: s.stored('sidon', 'hierro'), madera: s.stored('sidon', 'madera'), falta: s.lastReport.sidon.herramientas.short };
-      s.newDay(); return { a, b: { herr: s.stored('sidon', 'herramientas'), falta: s.lastReport.sidon.herramientas.short } }; }""")
+      s.advance(1800); return { a, b: { herr: s.stored('sidon', 'herramientas'), falta: s.lastReport.sidon.herramientas.short } }; }""")
     check('la herrería gasta hierro y madera de tu almacén: con 1 de hierro hace 1 herramienta',
           r['a']['herr'] == 1 and r['a']['hierro'] == 0 and r['a']['madera'] == 4, r)
     check('sin hierro la herrería no fabrica y se avisa de lo que falta', r['b']['herr'] == 1 and r['b']['falta'] == ['hierro'], r)
 
     # almacén lleno
     r = pg.evaluate("""() => { const s = window.__demo.state, W = s.warehouses.sidon; for (const k in W) delete W[k];
-      W.sal = 99; s.newDay(); return { plata: s.stored('sidon', 'plata'), total: s.storedUsed('sidon'), lleno: s.lastReport.sidon.plata.full }; }""")
-    check('el almacén guarda como mucho 100: lo que no cabe se pierde', r == {'plata': 1, 'total': 100, 'lleno': True}, r)
+      W.sal = 99; s.advance(3600); return { plata: s.stored('sidon', 'plata'), total: s.storedUsed('sidon'), lleno: s.lastReport.sidon.plata.full }; }""")
+    check('el almacén guarda como mucho 100: cuando se llena, los edificios se paran', r == {'plata': 1, 'total': 100, 'lleno': True}, r)
 
     # mover entre barco y almacén con los botones
     pg.evaluate("() => { const s = window.__demo.state, W = s.warehouses.sidon; for (const k in W) delete W[k]; W.plata = 50; s.cargo = { lana: 7 }; s.changed(); }")

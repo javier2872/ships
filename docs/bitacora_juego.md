@@ -131,7 +131,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 ![Mapa de la región](img/mapa_region.png)
 
 - Se abre **tocando el minimapa** (ya no hay botón «Mapa»).
-- Arriba a la izquierda, dentro del mapa y sobre el mar, la **fecha de la partida** en una losa de mármol (antes iba el título «Costa de Fenicia»). El mapa empieza arriba del todo.
+- El mapa está **limpio**: sin título ni leyenda. Empieza arriba del todo.
 - El mapa ocupa **toda la pantalla**, sin leyenda: todo lo de cada ciudad está en su ficha.
 - En pantallas anchas muestra algo más de tierra adentro y de mar; en las estrechas, más costa al sur. En una tableta u ordenador las etiquetas de las ciudades se ven más grandes.
 - Debajo del mapa: «Toca una ciudad para ver su ficha». Ninguna etiqueta tapa el punto de otra ciudad.
@@ -144,38 +144,41 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 ![Pestaña Puerto de la ventana de la ciudad](img/ciudad_puerto.png)
 ![Pestaña Mercado de Tiro](img/ciudad_mercado.png)
 
-- Con el barco **atracado** aparece, junto a «⛵ Zarpar», el botón **«Entrar en …»**. También se entra **tocando el nombre** de la ciudad. Se abre la **ventana de la ciudad**, con pestañas y una ✕ para volver al mar.
-- Arriba se ven el **día**, tus **monedas** y la **bodega** ocupada. La moneda se llama simplemente «monedas», porque habrá más facciones.
+- Con el barco **atracado** aparece, junto a «⛵ Zarpar», el botón **«Entrar en …»**. Es la única forma de entrar (el nombre de la ciudad no se toca). Se abre la **ventana de la ciudad**, con pestañas y una ✕ para volver al mar.
+- Arriba se ven tus **monedas** y la **bodega** ocupada. La moneda se llama simplemente «monedas», porque habrá más facciones.
 - **Puerto** ✅: tu barco dibujado y su **bodega** (40 huecos, uno por unidad de carga, con el icono de cada mercancía).
-  - **Marineros**: empiezas con 12; se pueden contratar (25 monedas) hasta un **máximo de 20** o despedir hasta un mínimo de 8. Cada marinero cobra 1 moneda al día.
+  - **Marineros**: empiezas con 12; se pueden contratar (25 monedas) hasta un **máximo de 20** o despedir hasta un mínimo de 8. Cada marinero cobra 1 moneda cada 5 minutos **mientras juegas** (con el juego cerrado no cobran).
   - **Armamento**: lanzas (15), arcos (22) y escudos (12), como mucho **uno de cada por marinero** (con 20 marineros, hasta 20 lanzas, 20 arcos y 20 escudos); se revenden a mitad de precio. Servirán para defenderse de los piratas.
 - **Mercado** ✅: se **compra lo que produce** la ciudad y se **vende lo que necesita**.
   - Lo que produce sale barato (unos 0,7 × su precio base) y lo que necesita se paga caro (1,4 ×). Con pocas existencias sube hasta ×1,5 y con muchas baja hasta ×0,5. Comprar cuesta un 5 % más y vender se paga un 5 % menos.
   - **Cada unidad cambia el precio**: si compras mucho de algo, se encarece; si vendes mucho, se abarata.
   - Botones +1 / +5 para comprar y −1 / Todo para vender; un aviso dice lo comprado o vendido y cuánto ha costado.
-  - Precios base: trigo 8, lana 10, madera 9, hierro 16, plata 40, carne 10, cuero 12, sal 6, frutas 7, cerámica 8, aceite 22, vino 24, telas 34, herramientas 36, pescado salado 16.
-- **Ciudad** ✅: comprar tu **almacén** en la ciudad y construir **edificios propios**, uno por cada mercancía que esa ciudad produce. Producen para ti cada día y lo dejan en tu almacén, como en *Patrician*.
-  - Sin almacén no se puede construir. El almacén cuesta 400 monedas, guarda hasta 100 mercancías y cuesta 4 monedas al día.
-  - **Materias primas** (granja de trigo, rebaño de ovejas, aserradero, minas de hierro y plata, granja de ganado, curtiduría, salinas, huerto, alfarería): 3 unidades al día. Cuestan 20 × precio base + 150 (p. ej. mina de plata 950) y su mantenimiento es la mitad del precio base + 2 al día.
-  - **Talleres** (almazara, lagar, taller de tintes, herrería, saladero): 2 unidades al día, gastando de tu almacén una unidad de cada materia de su receta por unidad (la herrería, hierro + madera). Si falta alguna, fabrican menos o nada y la ficha del edificio lo avisa («ayer: faltó hierro»). Cuestan 15 × precio base + 200 y su mantenimiento es un tercio del precio base + 3 al día.
-  - Como mucho **3 edificios iguales** por ciudad. Cada edificio muestra lo que produjo el día anterior. Si el almacén está lleno, lo que no cabe se pierde.
+  - Precios base: trigo 8, lana 10, madera 9, hierro 16, plata 40, carne 10, cuero 12, sal 6, frutas 7, cerámica 8, aceite 22, vino 24, púrpura 30, telas 60, herramientas 36, pescado salado 16.
+- **Ciudad** ✅: comprar tu **almacén** en la ciudad y construir **edificios propios**, uno por cada mercancía que esa ciudad produce. Producen para ti **en tiempo real, también con el juego cerrado**, y lo dejan en tu almacén, como en *Patrician*.
+  - Sin almacén no se puede construir. El almacén cuesta 400 monedas, guarda hasta 100 mercancías y su mantenimiento es de 5 monedas por hora.
+  - **Materias primas** (granja de trigo, rebaño de ovejas, aserradero, minas de hierro y plata, granja de ganado, curtiduría, salinas, huerto, alfarería, pesquería de múrice): cuestan 20 × precio base + 150 (p. ej. mina de plata 950).
+  - **Talleres** (almazara, lagar, taller de tintes, herrería, saladero): gastan de tu almacén una unidad de cada materia de su receta por unidad (la herrería, hierro + madera). Si falta alguna se paran y la ficha del edificio lo avisa («parado: falta hierro»). Cuestan 15 × precio base + 200.
+  - **Producción por hora acorde con el precio**: cada edificio produce en **unas 4 horas** lo que cuesta (a precio base): unidades por hora = coste ÷ (4 × precio base). Una granja de trigo (310) hace ~9,7 por hora y una mina de plata (950), ~5,9. El **mantenimiento** es el 15 % de lo que produce, cada hora (mina de plata, 35/hora).
+  - **Con el juego cerrado** siguen produciendo y cobrando el mantenimiento (como mucho se cuentan 3 días). Cuando el almacén (100) se llena, se paran: con un edificio tarda unas 10-16 h, con tres unas 4-5 h. Al volver sale un aviso: «Mientras no estabas: +24 Trigo en Tiro». Sin monedas también se paran.
+  - Como mucho **3 edificios iguales** por ciudad. Cada edificio dice si está produciendo o por qué está parado (falta una materia, almacén lleno o sin monedas).
 - **Misiones** ✅: encargos de cada ciudad que dan monedas e **influencia**.
 
 ![Misiones en Tiro](img/ciudad_misiones.png)
 
-  - Cada ciudad ofrece **3 encargos** que se renuevan cada día (un encargo sin aceptar dura 3 días). Puedes tener **3 misiones** a la vez.
+  - Cada ciudad ofrece **3 encargos** que se reponen **cada 15 minutos** (un encargo sin aceptar dura 45 min). Puedes tener **3 misiones** a la vez. Los plazos son en **tiempo real** y empiezan al aceptarla: **transportar**, 10-20 min según la distancia (el viaje dura 1-3 min); **llevar**, 20-40 min, porque antes hay que ir a comprarlo.
+  - **Premios** según el valor de la mercancía: llevar = N × precio base × 1,6 + 30; transportar = 40 + 2 × N + 15 por cada 10 km.
   - **Llevar**: la ciudad necesita algo (p. ej. «Llevar 15 de trigo a Tiro»); lo compras donde se produce y se lo entregas antes del plazo.
   - **Transportar**: la ciudad te da una carga de lo que produce para llevarla a otra ciudad que no la necesita (p. ej. «Transportar 15 de telas de Tiro a Berito»). Hace falta sitio en la bodega.
   - Se entregan en la pestaña Misiones de la ciudad de destino, con la mercancía en la bodega. Pagan monedas e influencia (en un transporte, también +2 en la ciudad de destino).
   - Si vence el plazo, la misión falla: pierdes 5 de influencia en la ciudad que te la encargó y, en los transportes, devuelves la carga y pagas lo que falte a su precio base.
-- **Panel de misiones** ✅: con alguna misión aceptada aparece a la derecha, bajo el zoom, «📜 Misiones» con cuántas tienes. Al tocarlo se despliega una línea por misión («6 Trigo → Sidón», «3 días · 130 monedas»); con 1 día o menos sale en naranja «¡1 día!» y el contador también se pone naranja. Se cierra al tocar la cabecera, al tocar fuera o solo a los 8 s; tocar una misión abre el mapa de la región. Se recuerda si lo dejaste abierto.
+- **Panel de misiones** ✅: con alguna misión aceptada aparece a la derecha, bajo el zoom, «📜 Misiones» con cuántas tienes. Al tocarlo se despliega una línea por misión («6 Trigo → Sidón», «13 min · 130 monedas»); con menos de 3 min sale en naranja («¡2 min!») y el contador también se pone naranja. Se cierra al tocar la cabecera, al tocar fuera o solo a los 8 s; tocar una misión abre el mapa de la región. Se recuerda si lo dejaste abierto.
 - **Influencia** ✅ (0-100 en cada ciudad): Desconocido (0), Conocido (20), Respetado (50) e Ilustre (80). Sube cumpliendo misiones y vendiendo a la ciudad lo que necesita (+1 por cada 10 unidades). **Mejora tus precios** en esa ciudad: con 100 compras un 10 % más barato y vendes un 10 % más caro. Se ve arriba en la ventana de la ciudad.
-- **Almacén** ✅: quinta pestaña que aparece al comprar el almacén de esa ciudad. Muestra lo guardado y lo que producen tus edificios cada día, y permite **cargar en el barco** y **dejar en el almacén** (+1, +5, Todo).
+- **Almacén** ✅: quinta pestaña que aparece al comprar el almacén de esa ciudad. Muestra lo guardado y lo que producen tus edificios cada hora, y permite **cargar en el barco** y **dejar en el almacén** (+1, +5, Todo).
 
 ![Edificios en Sidón](img/ciudad_edificios.png)
 ![Almacén de Sidón](img/ciudad_almacen.png)
-- **Fecha y días**: la partida empieza el **1 de enero del 900 a.C.** (época de Hiram I de Tiro) y la fecha se ve siempre arriba a la izquierda, en una **losa de mármol** («5 de enero de 900 a.C.»), en el mapa de la región y en la ventana de la ciudad. Como son años antes de Cristo, después del 31 de diciembre del 900 a.C. viene el 1 de enero del **899**. **Un día dura lo que tarda el barco en recorrer 100 km** (lo que hacía un barco de la época en un día) a su velocidad normal (5 nudos en el juego): 10 000 unidades / 55 por segundo ≈ **3 minutos**. Así, de Tiro a Sidón (35 km) hay un tercio de día y a Berito (75 km), tres cuartos. Cada día se pagan los sueldos y el mantenimiento de almacenes y edificios, tus edificios producen, cada ciudad **produce** lo suyo (hasta 1,5 veces sus existencias normales) y **consume** lo que necesita.
-- **Partida guardada**: todo (monedas, carga, marineros, armas, día, mercados, almacenes, edificios, influencia y misiones) se guarda en el móvil en cuanto cambia.
+- **Tiempo real, sin fecha**: el juego no tiene principio ni fin y dura tanto como quieras. No hay fecha: todo va con el reloj real. Los **mercados** se recuperan en unos **15 minutos** (la ciudad vuelve a producir lo suyo y a consumir lo que necesita), los edificios producen por hora y las misiones tienen plazos en minutos. En el registro de misiones sale la hora («19:32: Misión cumplida…»).
+- **Partida guardada**: todo (monedas, carga, marineros, armas, mercados, almacenes, edificios, influencia y misiones) se guarda en el móvil en cuanto cambia.
 
 ## 5. Navegación ✅
 
@@ -235,7 +238,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 |---|---|
 | Arriba centro | **Aviso de puerto** («⚓ Puerto de …», «Atracando en …», «Atracado en …», «Zarpando de …») |
 | Abajo centro | Botón grande **⚓ Atracar** (junto a un puerto) / **⛵ Zarpar** (atracado); atracado, también **«Entrar en …»** (ventana de la ciudad) |
-| Arriba izquierda | **Fecha** en una losa de mármol («5 de enero de 900 a.C.») y, debajo, la **brújula** (más pequeña): silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
+| Arriba izquierda | **Brújula** (más pequeña): silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
 | Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo se abre el **mapa de la región** |
 | Derecha, bajo el minimapa | **Zoom** (− / +) y, si tienes misiones, el **panel de misiones** desplegable |
 | Abajo izquierda | **Joystick** para el rumbo |
@@ -303,4 +306,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-09 | El nombre de la ciudad, solo y fijo junto al puerto; sus recursos, bajo el aviso del puerto mientras dura. El mapa de la región y la leyenda se adaptan a la pantalla |
 | 2026-12-09 | Sin botón «Mapa» (se abre tocando el minimapa). Mapa de la región al 70 % y leyenda al 30 % como mucho. El aviso del puerto pasa a ser un rótulo de pergamino con marco de trenza fenicia dorada sobre púrpura |
 | 2026-12-09 | Nueva mercancía **púrpura** (el tinte de múrice) y telas ← lana + púrpura. La partida empieza atracada en Tiro (antes el barco quedaba atrapado). Mapa a pantalla completa sin leyenda. Ficha de la ciudad en dos columnas con tamaño, influencia, edificios y almacén. Letra alef delante del nombre de las ciudades |
-| 2026-12-09 | **Fecha** en una losa de mármol arriba a la izquierda (empieza el 1 de enero del 900 a.C.), también en el mapa de la región y en la ventana de la ciudad; **un día = lo que se tarda en hacer 100 km** (≈ 3 min). **Panel desplegable de misiones** bajo el zoom. Brújula más pequeña. El nombre de la ciudad es solo un nombre: para entrar, el botón «Entrar en …» |
+| 2026-12-09 | **Tiempo real, sin fecha**: el juego no tiene fin. Mercados que se recuperan en 15 min, edificios que producen por hora (se pagan en ~4 h) también con el juego cerrado hasta llenar el almacén, sueldos solo jugando y misiones de 10-40 min; aviso «Mientras no estabas». **Panel desplegable de misiones** bajo el zoom. Brújula más pequeña. Mapa sin título. El nombre de la ciudad es solo un nombre: para entrar, el botón «Entrar en …» |

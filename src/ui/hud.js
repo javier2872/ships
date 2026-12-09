@@ -23,8 +23,7 @@ export class UI {
     this.regionMap.onClose = () => this.closeCard();
     this.cityWin = new CityWindow($('cityWin'), { state, getShip: () => ship });
     this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
-    this.regionMap.getDate = () => state.dateText;
-    this.dateEl = $('dateSlab'); this.dateTxt = '';
+    this.awayEl = $('away'); this.showAway();
     this.missions = new MissionsPanel($('missions'), state, () => this.openMap());
     this.initButtons($);
     this.portKey = '';
@@ -107,19 +106,21 @@ export class UI {
     return this._safe;
   }
 
-  // ---------------------------------------------------------------- fecha (losa de mármol)
-  updateDate() {
-    const t = this.state.dateText;
-    if (t === this.dateTxt) return;
-    const first = !this.dateTxt;
-    this.dateTxt = t; this.dateEl.textContent = t;
-    if (!first) { this.dateEl.classList.add('new'); clearTimeout(this.dateFx); this.dateFx = setTimeout(() => this.dateEl.classList.remove('new'), 1500); }
+  // ---------------------------------------------------------------- al volver al juego
+  // «Mientras no estabas: +24 Trigo en Tiro», unos segundos al abrir el juego
+  showAway() {
+    const a = this.state.away; if (!a) return;
+    const parts = Object.entries(a.made).flatMap(([cid, g]) => Object.entries(g).map(([id, n]) => `+${n} ${Goods.name(id)} en ${this.state.cityName(cid)}`));
+    if (!parts.length) return;
+    this.awayEl.innerHTML = `<b>Mientras no estabas</b>${parts.join(' · ')}`;
+    this.awayEl.classList.add('on');
+    const hide = () => this.awayEl.classList.remove('on');
+    this.awayEl.onclick = hide; setTimeout(hide, 7000);
   }
 
   // ---------------------------------------------------------------- cada fotograma
   update(dt, VW, VH) {
     this.updatePort();
-    this.updateDate();
     this.missions.update(dt);
     this.compass.draw(this.ship);
     this.minimap.draw(dt, VW, VH);

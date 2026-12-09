@@ -12,14 +12,12 @@
 #safeProbe{position:absolute;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Georgia,serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:absolute;inset:0;display:block}
-#compass{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 36px);pointer-events:none}
-/* fecha de la partida: losa de mármol arriba a la izquierda, siempre visible */
-#dateSlab{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));white-space:nowrap;padding:4px 10px 5px;
- font:bold 13px Georgia,serif;color:#3a2f25;letter-spacing:.4px;border-radius:5px;border:1px solid #b9b2a6;pointer-events:none;
- background:linear-gradient(135deg,rgba(255,255,255,.55),transparent 40%),repeating-linear-gradient(118deg,transparent 0 9px,rgba(120,110,100,.10) 9px 10px,transparent 10px 23px),
-  radial-gradient(ellipse at 30% 30%,#f4f1ea,#ddd7cc 70%,#cfc7ba);
- box-shadow:0 3px 0 #a9a196,0 5px 8px rgba(0,0,0,.45),inset 0 0 0 3px rgba(255,255,255,.35);transition:box-shadow .4s,transform .4s}
-#dateSlab.new{box-shadow:0 3px 0 #a9a196,0 0 14px 4px rgba(255,226,140,.9),inset 0 0 0 3px rgba(255,255,255,.35);transform:scale(1.06)}
+#compass{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));pointer-events:none}
+/* al abrir el juego: lo que produjeron tus edificios mientras estaba cerrado */
+#away{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 78px);transform:translateX(-50%);max-width:min(70%,520px);display:none;
+ padding:8px 14px;border-radius:10px;background:rgba(20,30,40,.85);border:2px solid rgba(246,236,212,.5);color:#f6ecd4;font:13px Georgia,serif;text-align:center;line-height:1.35}
+#away.on{display:block}
+#away b{display:block;font-size:14px;margin-bottom:2px}
 /* misiones aceptadas: panel desplegable bajo el zoom */
 #missions{display:none;width:136px;font:12px Georgia,serif;color:#f6ecd4}
 #missions.on{display:block}
@@ -148,7 +146,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="dateSlab"></div>
 <canvas id="compass" width="150" height="160"></canvas>
 <button id="sail">⛵ Arriar vela</button>
 <div id="btns">
@@ -157,6 +154,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 </div>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="minimap"></canvas>
+<div id="away"></div>
 <div id="toast"><b></b><div class="res"></div></div>
 <div id="portBar"><button id="enterCity"></button><button id="dock"></button></div>
 <div id="regionMap"><canvas></canvas><button class="close" aria-label="Cerrar">✕</button></div>
@@ -2590,25 +2588,29 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   var Buildings = {
     MAX_PER_TYPE: 3,
     // como mucho 3 edificios iguales por ciudad
-    RAW_PER_DAY: 3,
-    // una granja, mina… produce 3 unidades al día
-    WORKSHOP_PER_DAY: 2,
-    // un taller fabrica 2 al día (si tiene materias)
-    WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 4, capacity: 100 },
+    PAYBACK_H: 4,
+    // un edificio produce en 4 horas lo que cuesta (a precio base)
+    UPKEEP_K: 0.15,
+    // el mantenimiento es el 15 % de lo que produce
+    WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 5, capacity: 100 },
+    // mantenimiento 5 monedas/hora
     // edificio que produce la mercancía id
     forGood(id) {
       const base = Goods.price(id), raw = Goods.isRaw(id);
+      const cost = raw ? 20 * base + 150 : 15 * base + 200;
+      const perHour = Math.round(cost / (Buildings.PAYBACK_H * base) * 10) / 10;
       return {
         id,
         good: id,
         name: NAMES[id] || "Taller de " + Goods.name(id).toLowerCase(),
         raw,
         inputs: Goods.inputs(id),
-        perDay: raw ? Buildings.RAW_PER_DAY : Buildings.WORKSHOP_PER_DAY,
-        cost: raw ? 20 * base + 150 : 15 * base + 200,
+        cost,
         // lo que cuesta construirlo
-        upkeep: raw ? Math.round(base / 2) + 2 : Math.round(base / 3) + 3
-        // mantenimiento al día
+        perHour,
+        // unidades por hora (se paga en PAYBACK_H horas)
+        upkeep: Math.max(1, Math.round(Buildings.UPKEEP_K * perHour * base))
+        // mantenimiento, monedas por hora
       };
     },
     forCity(city) {
@@ -2617,34 +2619,39 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   };
 
   // src/game/missions.js
+  var MIN = 6e4;
   var Missions = {
     OFFERS_PER_CITY: 3,
     // encargos que ofrece cada ciudad a la vez
     MAX_ACTIVE: 3,
     // misiones que puedes tener aceptadas a la vez
-    OFFER_DAYS: 3,
-    // un encargo sin aceptar desaparece a los 3 días
+    SLOT_MIN: 15,
+    // cada 15 min reales cada ciudad repone sus encargos
+    OFFER_MIN: 45,
+    // un encargo sin aceptar desaparece a los 45 min
     FAIL_INFLUENCE: 5,
     // influencia que pierdes si no cumples a tiempo
-    SPEED: 55,
-    // velocidad para calcular plazos (u/s, viento de través)
     LEVELS: [[80, "Ilustre"], [50, "Respetado"], [20, "Conocido"], [0, "Desconocido"]],
     level: (inf) => Missions.LEVELS.find(([min]) => inf >= min)[1],
     bonus: (inf) => Math.floor(inf) / 1e3,
     // 100 de influencia = precios un 10 % mejores
-    // días de viaje entre dos ciudades (de puerto a puerto, en línea recta) + margen
-    days(a, b, dayS) {
-      const d = Math.hypot(a.port[0] - b.port[0], a.port[1] - b.port[1]);
-      return Math.ceil(d / Missions.SPEED / dayS) + 2;
+    // distancia entre dos ciudades en km (de puerto a puerto, en línea recta; 1 u = 10 m)
+    km(a, b) {
+      return Math.hypot(a.port[0] - b.port[0], a.port[1] - b.port[1]) / 100;
     },
-    // genera un encargo de la ciudad c (rng: generador con semilla)
-    make(c, cities, day, dayS, id, r) {
+    // plazos en minutos reales (el viaje dura 1-3 min): transportar 10-20 min; llevar 20-40 min,
+    // porque antes hay que ir a comprarlo
+    transportMin: (km) => Math.round(Math.min(20, 10 + km / 7.5)),
+    deliverMin: (km) => Math.round(Math.min(40, 20 + km / 3.75)),
+    // genera un encargo de la ciudad c (now: hora en ms; rng: generador con semilla)
+    make(c, cities, now, id, r) {
       const pick = (arr) => arr[Math.floor(r() * arr.length)];
       const others = cities.filter((o) => o !== c && o.port);
       if (r() < 0.5 && (c.needs || []).length) {
         const good2 = pick(c.needs), qty2 = 5 + Math.floor(r() * 4) * 5;
         const src = others.filter((o) => (o.produce || []).includes(good2));
-        const far = src.length ? Math.max(...src.map((o) => Missions.days(c, o, dayS))) : 4;
+        const far = src.length ? Math.max(...src.map((o) => Missions.km(c, o))) : 40;
+        const mins2 = Missions.deliverMin(far);
         return {
           id,
           type: "deliver",
@@ -2652,15 +2659,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
           to: c.id,
           good: good2,
           qty: qty2,
-          offered: day,
-          due: day + far * 2,
+          offered: now,
+          mins: mins2,
+          due: 0,
           reward: Math.round(qty2 * Goods.price(good2) * 1.6 + 30),
           infl: 6 + Math.round(qty2 / 5)
         };
       }
       const good = pick(c.produce), qty = 5 + Math.floor(r() * 3) * 5;
       const dest = others.filter((o) => !(o.needs || []).includes(good)), to = pick(dest.length ? dest : others);
-      const days = Missions.days(c, to, dayS);
+      const km = Missions.km(c, to), mins = Missions.transportMin(km);
       return {
         id,
         type: "transport",
@@ -2668,20 +2676,31 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         to: to.id,
         good,
         qty,
-        offered: day,
-        due: day + days,
-        reward: Math.round(40 + days * 25 + qty * 2),
+        offered: now,
+        mins,
+        due: 0,
+        reward: Math.round(40 + 2 * qty + 15 * km / 10),
         infl: 5 + Math.round(qty / 5)
       };
     },
-    // repone los encargos de cada ciudad (quita los caducados y completa hasta OFFERS_PER_CITY)
-    refresh(state2, cities, dayS) {
+    // repone los encargos de cada ciudad (quita los caducados y completa hasta OFFERS_PER_CITY); se
+    // llama al cambiar de «turno» de 15 min (state.offerSlot)
+    refresh(state2, cities, now) {
+      const slot = Math.floor(now / (Missions.SLOT_MIN * MIN));
       for (const c of cities) {
-        const list = (state2.offers[c.id] || []).filter((m) => state2.day - m.offered < Missions.OFFER_DAYS);
-        const r = Noise.rng(state2.day * 7919 + [...c.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 17));
-        while (list.length < Missions.OFFERS_PER_CITY) list.push(Missions.make(c, cities, state2.day, dayS, state2.nextMissionId++, r));
+        const list = (state2.offers[c.id] || []).filter((m) => now - m.offered < Missions.OFFER_MIN * MIN);
+        const r = Noise.rng(slot * 7919 + [...c.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 17));
+        while (list.length < Missions.OFFERS_PER_CITY) list.push(Missions.make(c, cities, now, state2.nextMissionId++, r));
         state2.offers[c.id] = list;
       }
+      state2.offerSlot = slot;
+    },
+    slot: (now) => Math.floor(now / (Missions.SLOT_MIN * MIN)),
+    // «12 min», «1 h 5 min», «menos de 1 min»
+    timeText(ms) {
+      const m = Math.ceil(ms / MIN);
+      if (m <= 1) return ms <= 0 ? "se acabó el plazo" : "menos de 1 min";
+      return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + m % 60 + " min" : ""}`;
     },
     // texto de una misión
     text(m, cityName) {
@@ -2906,46 +2925,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.ox = left + (right - left - this.mapW) / 2;
       this.oy = top;
     }
-    // fecha de la partida dentro del mapa, en la esquina de arriba a la izquierda (sobre el mar), en una
-    // losa de mármol como la de la pantalla del barco
-    drawTitle(g) {
-      const t = this.getDate ? this.getDate() : "", x = this.ox + 10, y = this.oy + 10, k = MathX.clamp(this.mapH / 430, 0.75, 1.8);
-      g.save();
-      g.translate(x, y);
-      g.scale(k, k);
-      g.translate(-x, -y);
-      g.textAlign = "left";
-      g.textBaseline = "middle";
-      g.font = "bold 14px Georgia";
-      const w = g.measureText(t).width + 22, h = 28;
-      g.fillStyle = "#a9a196";
-      g.beginPath();
-      g.roundRect(x, y + 3, w, h, 5);
-      g.fill();
-      const gr = g.createLinearGradient(x, y, x + w, y + h);
-      gr.addColorStop(0, "#f6f3ec");
-      gr.addColorStop(0.6, "#e2dcd1");
-      gr.addColorStop(1, "#cfc7ba");
-      g.fillStyle = gr;
-      g.strokeStyle = "#b9b2a6";
-      g.lineWidth = 1;
-      g.beginPath();
-      g.roundRect(x, y, w, h, 5);
-      g.fill();
-      g.stroke();
-      g.strokeStyle = "rgba(120,110,100,.18)";
-      for (let a = 8; a < w - 9; a += 17) {
-        g.beginPath();
-        g.moveTo(x + a, y + 2);
-        g.lineTo(x + a + 9, y + h - 2);
-        g.stroke();
-      }
-      g.fillStyle = "#3a2f25";
-      g.fillText(t, x + 11, y + h / 2 + 1);
-      g.restore();
-      this.titleRect = { x0: x, y0: y, x1: x + w * k, y1: y + (h + 3) * k };
-      this.title = t;
-    }
     toM(x, y) {
       return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s];
     }
@@ -3035,7 +3014,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       g.beginPath();
       g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10);
       g.stroke();
-      this.drawTitle(g);
       g.save();
       g.textAlign = "center";
       g.textBaseline = "middle";
@@ -3054,8 +3032,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const GAP = 4, maxY = this.oy + this.mapH - 4;
       for (const side of [-1, 1]) {
         const items = all.filter((it) => it.side === side);
-        const T = this.titleRect, first = items[0];
-        const minY = side < 0 && first && first.x < T.x1 + 4 && first.x + first.w > T.x0 - 4 ? T.y1 + 6 : side > 0 ? this.oy + 58 : this.oy + 6;
+        const minY = side > 0 ? this.oy + 58 : this.oy + 6;
         for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP);
         const last2 = items[items.length - 1];
         if (last2 && last2.y + last2.h > maxY) {
@@ -3152,6 +3129,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     // lo que produce sale barato: 0,7 × precio base con existencias normales
     static NEED_K = 1.4;
     // lo que necesita se paga caro
+    static RECOVER_S = 900;
+    // en 15 min reales la ciudad produce (o consume) sus existencias normales
     static SPREAD = 0.05;
     // diferencia entre comprar y vender (+5 % / −5 %)
     constructor(city, saved = null) {
@@ -3200,36 +3179,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       for (let i = 0; i < n; i++) c += this.sellPrice(id, s++, bonus);
       return c;
     }
-    // un día: produce lo suyo (hasta 1,5 × lo normal) y consume lo que necesita
-    tickDay() {
+    // pasa el tiempo (segundos reales): la ciudad produce lo suyo (hasta 1,5 × lo normal) y consume
+    // lo que necesita, a un ritmo de «lo normal» cada RECOVER_S (15 min). Las existencias son enteras;
+    // lo que falta para la siguiente unidad se acumula en g.f.
+    tick(sec) {
       for (const g of Object.values(this.goods)) {
-        if (g.kind === "produce") g.stock = Math.min(Math.round(g.target * 1.5), g.stock + Math.round(g.target * 0.12));
-        else g.stock = MathX.clamp(g.stock - Math.round(g.target * 0.1), 0, g.target * 3);
+        g.f = (g.f || 0) + g.target * sec / _Market.RECOVER_S;
+        const n = Math.floor(g.f);
+        if (!n) continue;
+        g.f -= n;
+        if (g.kind === "produce") g.stock = Math.min(Math.round(g.target * 1.5), Math.max(g.stock, g.stock + n));
+        else g.stock = MathX.clamp(g.stock - n, 0, g.target * 3);
       }
     }
     save() {
       return Object.fromEntries(Object.entries(this.goods).map(([id, g]) => [id, g.stock]));
-    }
-  };
-
-  // src/game/calendar.js
-  var Calendar = {
-    START_YEAR: 900,
-    MONTHS: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
-    LENGTH: [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31],
-    // día de la partida (1, 2, …) → { d, month, year }
-    parts(day) {
-      let n = Math.max(1, Math.floor(day)) - 1;
-      const year = Calendar.START_YEAR - Math.floor(n / 365);
-      n %= 365;
-      let m = 0;
-      while (n >= Calendar.LENGTH[m]) n -= Calendar.LENGTH[m++];
-      return { d: n + 1, month: Calendar.MONTHS[m], year };
-    },
-    // «5 de enero de 900 a.C.» (sin el año: «5 de enero»)
-    text(day, withYear = true) {
-      const p = Calendar.parts(day);
-      return `${p.d} de ${p.month}` + (withYear ? ` de ${p.year} a.C.` : "");
     }
   };
 
@@ -3242,10 +3206,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   };
   var GameState = class _GameState {
     static SAVE_KEY = "ships.partida.v1";
-    // un día de juego dura lo que tarda el barco en recorrer DAY_KM km a la velocidad base (55 u/s,
-    // viento de través; 1 u = 10 m): 100 km → 10 000 u / 55 u/s ≈ 182 s, unos 3 minutos.
-    static DAY_KM = 100;
-    static DAY_SECONDS = _GameState.DAY_KM * 100 / Missions.SPEED;
     static START_MONEY = 1e3;
     static CAPACITY = 40;
     // huecos de la bodega del barco mercante fenicio
@@ -3256,7 +3216,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     static HIRE_COST = 25;
     // lo que cuesta contratar a un marinero
     static WAGE = 1;
-    // sueldo de cada marinero, en monedas por día
+    // sueldo de cada marinero: 1 moneda…
+    static WAGE_S = 300;
+    // …cada 5 minutos jugando
+    static MAX_AWAY_H = 72;
+    // con el juego cerrado se cuentan como mucho 3 días
+    static now = () => Date.now();
     constructor(cities, storage = _GameState.storage()) {
       this.storage = storage;
       let saved = null;
@@ -3267,8 +3232,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       }
       const s = saved || {};
       this.money = s.money ?? _GameState.START_MONEY;
-      this.day = s.day ?? 1;
-      this.dayTime = s.dayTime ?? 0;
+      this.t = _GameState.now();
+      this.wageAcc = s.wageAcc || 0;
+      this.upkeepAcc = s.upkeepAcc || 0;
+      this.prog = Object.assign({}, s.prog);
       this.crew = s.crew ?? _GameState.CREW_START;
       this.weapons = Object.assign({ lanzas: 0, arcos: 0, escudos: 0 }, s.weapons);
       this.cargo = Object.assign({}, s.cargo);
@@ -3282,9 +3249,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.offers = Object.assign({}, s.offers);
       this.active = s.active || [];
       this.nextMissionId = s.nextMissionId || 1;
-      this.log = s.log || [];
-      Missions.refresh(this, cities, _GameState.DAY_SECONDS);
+      this.log = (s.log || []).filter((l) => l.t);
+      this.offerSlot = s.offerSlot ?? -1;
+      if (s.money != null && !s.last) this.migrate(s);
       this.listeners = [];
+      this.away = null;
+      const gone = s.last ? Math.min(_GameState.MAX_AWAY_H * 3600, Math.max(0, (this.t - s.last) / 1e3)) : 0;
+      if (gone > 1) {
+        const before = JSON.stringify(this.warehouses);
+        this.away = { sec: gone, made: this.simulate(gone, false) };
+        if (JSON.stringify(this.warehouses) === before) this.away.made = {};
+      }
+      this.expireMissions();
+      if (Missions.slot(this.t) !== this.offerSlot) Missions.refresh(this, cities, this.t);
     }
     static storage() {
       try {
@@ -3303,9 +3280,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     save() {
       if (!this.storage) return;
       const data = {
+        last: this.t,
+        wageAcc: this.wageAcc,
+        upkeepAcc: this.upkeepAcc,
+        prog: this.prog,
+        offerSlot: this.offerSlot,
         money: this.money,
-        day: this.day,
-        dayTime: this.dayTime,
         crew: this.crew,
         weapons: this.weapons,
         cargo: this.cargo,
@@ -3324,22 +3304,67 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       } catch (e) {
       }
     }
-    // ---------------------------------------------------------------- tiempo
+    // ---------------------------------------------------------------- tiempo (real)
+    // cada fotograma, con el juego abierto
     update(dt) {
-      this.dayTime += dt;
-      if (this.dayTime >= _GameState.DAY_SECONDS) {
-        this.dayTime -= _GameState.DAY_SECONDS;
-        this.newDay();
+      if (!(dt > 0)) return;
+      this.simulate(dt, true);
+      this.expireMissions();
+      if (Missions.slot(this.t) !== this.offerSlot) {
+        Missions.refresh(this, this.cities, this.t);
+        this.changed();
+      }
+      if ((this.saveT = (this.saveT || 0) + dt) > 5) {
+        this.saveT = 0;
+        this.save();
       }
     }
-    newDay() {
-      this.day++;
-      this.money = Math.max(0, this.money - this.crew * _GameState.WAGE - this.upkeep());
-      this.produce();
-      for (const m of Object.values(this.markets)) m.tickDay();
-      this.expireMissions();
-      Missions.refresh(this, this.cities, _GameState.DAY_SECONDS);
-      this.changed();
+    // pasan sec segundos: edificios, mantenimiento, mercados y (solo jugando) sueldos. Devuelve lo
+    // producido por ciudad. Los saltos grandes se hacen en pasos de 1 min.
+    simulate(sec, playing) {
+      const made = {};
+      for (let left = sec; left > 0; ) {
+        const d = Math.min(left, 60);
+        left -= d;
+        this.t += d * 1e3;
+        if (playing) {
+          this.wageAcc += this.crew * _GameState.WAGE * d / _GameState.WAGE_S;
+          const w = Math.floor(this.wageAcc);
+          if (w) {
+            this.wageAcc -= w;
+            this.money = Math.max(0, this.money - w);
+          }
+        }
+        this.upkeepAcc += this.upkeep() * d / 3600;
+        const u = Math.floor(this.upkeepAcc);
+        if (u) {
+          this.upkeepAcc -= u;
+          this.money = Math.max(0, this.money - u);
+        }
+        this.produce(d, made);
+        for (const m of Object.values(this.markets)) m.tick(d);
+      }
+      return made;
+    }
+    // para las pruebas: adelanta el reloj sec segundos como si estuvieras jugando
+    advance(sec) {
+      this.update(sec);
+    }
+    // partida guardada con la versión de días: se quedan monedas, carga, edificios, etc.; las
+    // misiones aceptadas tienen 20 min y los encargos se renuevan
+    migrate(s) {
+      for (const m of this.active) {
+        m.mins = 20;
+        m.due = this.t + 20 * 6e4;
+        m.offered = this.t;
+      }
+      this.offers = {};
+      this.log = [];
+    }
+    // hora real «19:32»
+    static clock(t) {
+      const d = new Date(t);
+      return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
     }
     // ---------------------------------------------------------------- almacenes y edificios
     hasWarehouse(cityId) {
@@ -3382,29 +3407,38 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.changed();
       return true;
     }
-    // producción del día: primero las materias primas y después los talleres, que gastan de tu
-    // almacén las materias de su receta. Lo que no cabe en el almacén se pierde.
-    produce() {
+    // producción de sec segundos: primero las materias primas y después los talleres, que gastan de tu
+    // almacén las materias de su receta. Cuando el almacén se llena, se para. Sin monedas para el
+    // mantenimiento, también. made: ciudad -> { mercancía: unidades } (se va sumando)
+    produce(sec, made = {}) {
       for (const [cityId, bs] of Object.entries(this.buildings)) {
         const W = this.warehouses[cityId];
         if (!W) continue;
-        const rep = {};
+        const P = this.prog[cityId] || (this.prog[cityId] = {}), rep = {};
         const order = Object.keys(bs).sort((a, b) => Buildings.forGood(b).raw - Buildings.forGood(a).raw);
         for (const id of order) {
-          const B = Buildings.forGood(id);
-          let n = bs[id] * B.perDay;
+          const B = Buildings.forGood(id), free = Buildings.WAREHOUSE.capacity - Object.values(W).reduce((a, b) => a + b, 0);
+          const short = B.inputs.filter((inp) => (W[inp] || 0) <= 0);
+          rep[id] = { short, full: free <= 0, broke: this.money <= 0 };
+          if (short.length || free <= 0 || this.money <= 0) continue;
+          P[id] = (P[id] || 0) + bs[id] * B.perHour * sec / 3600;
+          let n = Math.floor(P[id]);
+          if (!n) continue;
           for (const inp of B.inputs) n = Math.min(n, W[inp] || 0);
-          const free = Buildings.WAREHOUSE.capacity - Object.values(W).reduce((a, b) => a + b, 0);
-          const made = Math.max(0, Math.min(n, free));
+          n = Math.min(n, free);
+          P[id] -= Math.floor(P[id]);
+          if (n <= 0) continue;
           for (const inp of B.inputs) {
-            W[inp] -= made;
+            W[inp] -= n;
             if (!W[inp]) delete W[inp];
           }
-          if (made) W[id] = (W[id] || 0) + made;
-          rep[id] = { made, want: bs[id] * B.perDay, short: B.inputs.filter((inp) => (W[inp] || 0) <= 0 && made < bs[id] * B.perDay), full: made < n };
+          W[id] = (W[id] || 0) + n;
+          const M = made[cityId] || (made[cityId] = {});
+          M[id] = (M[id] || 0) + n;
         }
         this.lastReport[cityId] = rep;
       }
+      return made;
     }
     // mover mercancías entre la bodega del barco y el almacén de la ciudad
     maxToShip(cityId, id) {
@@ -3542,11 +3576,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const c = this.cities.find((c2) => c2.id === id);
       return c ? c.name : id;
     }
-    get dateText() {
-      return Calendar.text(this.day);
-    }
     note(text) {
-      this.log.unshift({ day: this.day, text });
+      this.log.unshift({ t: this.t, text });
       this.log.length = Math.min(this.log.length, 8);
     }
     canAccept(m) {
@@ -3556,6 +3587,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const list = this.offers[cityId] || [], m = list.find((o) => o.id === missionId);
       if (!m || !this.canAccept(m)) return false;
       list.splice(list.indexOf(m), 1);
+      m.due = this.t + m.mins * 6e4;
       if (m.type === "transport") this.cargo[m.good] = this.have(m.good) + m.qty;
       this.active.push(m);
       this.changed();
@@ -3578,10 +3610,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.changed();
       return true;
     }
-    // al empezar el día: las misiones con el plazo vencido fallan
+    // las misiones con el plazo vencido fallan
+    left(m) {
+      return m.due - this.t;
+    }
+    // ms que quedan
     expireMissions() {
       for (const m of [...this.active]) {
-        if (this.day <= m.due) continue;
+        if (this.t <= m.due) continue;
         this.active.splice(this.active.indexOf(m), 1);
         this.addInfluence(m.from, -Missions.FAIL_INFLUENCE);
         if (m.type === "transport") {
@@ -3593,6 +3629,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
           this.money = Math.max(0, this.money - (m.qty - k) * Goods.price(m.good));
         }
         this.note(`Misión fallida: ${Missions.text(m, (id) => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}.`);
+        this.changed();
       }
     }
   };
@@ -3613,7 +3650,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         <h3>Bodega ${s.cargoUsed}/${G.CAPACITY}</h3><div class="hold">${slots}</div><div class="load">${list}</div></section>
       <section class="crewArms">
         <h3>Marineros</h3>
-        <div class="row" data-crew>${ic("marinero")}<span class="nm">${s.crew} marineros<small>mín. ${G.CREW_MIN} · máx. ${G.CREW_MAX} · sueldos ${s.crew * G.WAGE} monedas/día</small></span>
+        <div class="row" data-crew>${ic("marinero")}<span class="nm">${s.crew} marineros<small>mín. ${G.CREW_MIN} · máx. ${G.CREW_MAX} · sueldos ${Math.round(s.crew * G.WAGE * 3600 / G.WAGE_S)} monedas/hora jugando</small></span>
           <button data-act="hire" ${s.crew < G.CREW_MAX && s.money >= G.HIRE_COST ? "" : "disabled"}>Contratar ${ic("moneda")}${G.HIRE_COST}</button>
           <button data-act="fire" ${s.crew > G.CREW_MIN ? "" : "disabled"}>Despedir</button></div>
         <h3>Armamento</h3>${Object.entries(WEAPONS).map(wrow).join("")}
@@ -3689,27 +3726,28 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 
   // src/ui/city_window/build_tab.js
   var coin2 = () => `<img src="${Icons.dataURL("moneda")}" alt="">`;
+  var fmt = (x) => String(x).replace(".", ",");
   var gi = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
   var BuildTab = {
     render(w) {
       const s = w.state, c = w.city, WH = Buildings.WAREHOUSE, has = s.hasWarehouse(c.id);
-      const wh = has ? `<div class="row" data-warehouse>${gi("ceramica")}<span class="nm">Tu almacén en ${c.name}<small>${s.storedUsed(c.id)}/${WH.capacity} ocupado · mantenimiento ${WH.upkeep} monedas/día</small></span>
-           <button data-tab="almacen">Abrir</button></div>` : `<div class="row" data-warehouse>${gi("ceramica")}<span class="nm">Almacén<small>Guarda hasta ${WH.capacity} mercancías en ${c.name}. Hace falta para tener edificios: lo que producen va aquí. Mantenimiento ${WH.upkeep} monedas/día.</small></span>
+      const wh = has ? `<div class="row" data-warehouse>${gi("ceramica")}<span class="nm">Tu almacén en ${c.name}<small>${s.storedUsed(c.id)}/${WH.capacity} ocupado · mantenimiento ${WH.upkeep} monedas/hora</small></span>
+           <button data-tab="almacen">Abrir</button></div>` : `<div class="row" data-warehouse>${gi("ceramica")}<span class="nm">Almacén<small>Guarda hasta ${WH.capacity} mercancías en ${c.name}. Hace falta para tener edificios: lo que producen va aquí. Mantenimiento ${WH.upkeep} monedas/hora.</small></span>
            <button data-act="warehouse" ${s.money >= WH.cost ? "" : "disabled"}>Comprar ${coin2()}${WH.cost}</button></div>`;
       const rep = s.lastReport[c.id] || {};
       const row3 = (B) => {
         const n = s.count(c.id, B.id), r = rep[B.id];
-        const recipe = B.inputs.length ? ` · gasta ${B.inputs.map((i) => B.perDay + " " + Goods.name(i).toLowerCase()).join(" + ")}` : "";
+        const recipe = B.inputs.length ? ` · gasta lo mismo de ${B.inputs.map((i) => Goods.name(i).toLowerCase()).join(" + ")}` : "";
         let status = "";
-        if (n && r) status = r.short.length ? ` · ayer: faltó ${r.short.map((i) => Goods.name(i).toLowerCase()).join(" y ")}` : r.full ? " · ayer: almacén lleno" : ` · ayer: +${r.made}`;
+        if (n && r) status = r.short.length ? ` · parado: falta ${r.short.map((i) => Goods.name(i).toLowerCase()).join(" y ")}` : r.full ? " · parado: almacén lleno" : r.broke ? " · parado: sin monedas" : " · produciendo";
         return `<div class="row" data-building="${B.id}">${gi(B.good)}<span class="nm">${B.name}${n ? ` ×${n}` : ""}
-          <small>${B.perDay} ${Goods.name(B.good).toLowerCase()}/día${recipe} · mantenimiento ${B.upkeep}/día${status}</small></span>
+          <small>${fmt(B.perHour)} ${Goods.name(B.good).toLowerCase()}/hora${recipe} · mantenimiento ${B.upkeep}/hora${status}</small></span>
           <button data-act="build" data-id="${B.id}" ${s.canBuild(c, B.id) ? "" : "disabled"}>Construir ${coin2()}${B.cost}</button></div>`;
       };
       const note = has ? "" : '<p class="hint">Primero compra un almacén: los edificios dejan ahí lo que producen.</p>';
       return `<div class="build">
       <section><h3>Almacén</h3>${wh}</section>
-      <section><h3>Edificios: producen para ti cada día (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${Buildings.forCity(c).map(row3).join("")}
+      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${Buildings.forCity(c).map(row3).join("")}
         <p class="hint">Los talleres gastan de tu almacén las materias que necesitan; tráelas en el barco y déjalas en el almacén.</p></section>
     </div>`;
     },
@@ -3738,9 +3776,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const inWh = Object.keys(s.warehouses[cid] || {}), inShip = Object.keys(s.cargo);
       const prod = Object.entries(s.buildings[cid] || {}).map(([id, n]) => {
         const B = Buildings.forGood(id);
-        return `+${n * B.perDay} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map((i) => n * B.perDay + " " + Goods.name(i).toLowerCase()).join(" + ")})` : ""}`;
+        const k = String(Math.round(n * B.perHour * 10) / 10).replace(".", ",");
+        return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map((i) => k + " " + Goods.name(i).toLowerCase()).join(" + ")})` : ""}`;
       }).join(" · ");
-      return `<p class="hint top">Almacén ${s.storedUsed(cid)}/${cap} · Bodega del barco ${s.cargoUsed}/${s.constructor.CAPACITY}${prod ? ` · Cada día: ${prod}` : ""}</p>
+      return `<p class="hint top">Almacén ${s.storedUsed(cid)}/${cap} · Bodega del barco ${s.cargoUsed}/${s.constructor.CAPACITY}${prod ? ` · Cada hora: ${prod}` : ""}</p>
     <div class="market">
       <section class="buy"><h3>Cargar en el barco</h3>${inWh.map((id) => row2(w, id, "toShip")).join("") || '<p class="hint">El almacén está vacío.</p>'}</section>
       <section class="sell"><h3>Dejar en el almacén</h3>${inShip.map((id) => row2(w, id, "toWarehouse")).join("") || '<p class="hint">La bodega del barco está vacía.</p>'}</section>
@@ -3765,12 +3804,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   var MissionsTab = {
     render(w) {
       const s = w.state, c = w.city, inf = s.influenceAt(c.id), name = (id) => s.cityName(id);
-      const left = (m) => {
-        const d = m.due - s.day;
-        return d <= 0 ? "último día" : `quedan ${d} día${d === 1 ? "" : "s"}`;
-      };
+      const left = (m) => `quedan ${Missions.timeText(s.left(m))}`;
       const offer = (m) => `<div class="row" data-offer="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
-        <span class="nm">${Missions.text(m, name)}<small>${m.type === "transport" ? "Te dan la carga · " : ""}plazo ${m.due - s.day} días · +${m.infl} de influencia</small></span>
+        <span class="nm">${Missions.text(m, name)}<small>${m.type === "transport" ? "Te dan la carga · " : ""}plazo ${m.mins} min · +${m.infl} de influencia</small></span>
         <span class="pr">${coin3()}${m.reward}</span>
         <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? "" : "disabled"}>Aceptar</button></div>`;
       const active = (m) => {
@@ -3783,7 +3819,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       };
       const offers = s.offers[c.id] || [];
       const full = s.active.length >= Missions.MAX_ACTIVE ? `<p class="hint">Ya tienes ${Missions.MAX_ACTIVE} misiones: cumple alguna para aceptar otra.</p>` : "";
-      const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map((l) => `${Calendar.text(l.day, false)}: ${l.text}`).join("<br>")}</p>` : "";
+      const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map((l) => `${s.constructor.clock(l.t)}: ${l.text}`).join("<br>")}</p>` : "";
       return `<div class="infl"><b>Tu influencia en ${c.name}: ${Math.floor(inf)}</b> · ${Missions.level(inf)}
         <span class="bar"><i style="width:${inf}%"></i></span>
         <small>Mejora tus precios aquí (hasta un 10 %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>
@@ -3868,7 +3904,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     renderHead() {
       const s = this.state;
       this.$(".title").textContent = this.city.name;
-      this.$(".info").innerHTML = `${s.dateText} · <span class="money"><img src="${Icons.dataURL("moneda")}" alt="">${s.money}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
+      this.$(".info").innerHTML = `<span class="money"><img src="${Icons.dataURL("moneda")}" alt="">${s.money}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
     }
     render() {
       if (!this.city) return;
@@ -3922,27 +3958,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       } catch (e) {
       }
     }
-    // días que quedan de una misión (0 = es el último día)
-    static left(m, day) {
-      return m.due - day;
-    }
-    static leftText(d) {
-      return d <= 0 ? "¡último día!" : d === 1 ? "¡1 día!" : `${d} días`;
-    }
+    static LATE_MS = 3 * 6e4;
+    // con menos de 3 min sale en naranja
     update(dt) {
       const s = this.state, act = s.active;
       if (this.isOpen && act.length && (this.openT += dt) > _MissionsPanel.AUTO_CLOSE) this.setOpen(false, false);
-      const key = act.map((m) => m.id + ":" + _MissionsPanel.left(m, s.day)).join(",");
+      const key = act.map((m) => m.id + ":" + Missions.timeText(s.left(m)) + (s.left(m) < _MissionsPanel.LATE_MS)).join(",");
       if (key === this.key) return;
       this.key = key;
       this.el.classList.toggle("on", act.length > 0);
-      const late = act.some((m) => _MissionsPanel.left(m, s.day) <= 1);
+      const late = act.some((m) => s.left(m) < _MissionsPanel.LATE_MS);
       const b = this.head.querySelector("b");
       b.textContent = act.length;
       b.classList.toggle("late", late);
       this.list.innerHTML = act.map((m) => {
-        const d = _MissionsPanel.left(m, s.day);
-        return `<div class="m" data-id="${m.id}">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b><small class="${d <= 1 ? "late" : ""}">${_MissionsPanel.leftText(d)} · ${m.reward} monedas</small></div>`;
+        const d = s.left(m), lt = d < _MissionsPanel.LATE_MS;
+        return `<div class="m" data-id="${m.id}">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b><small class="${lt ? "late" : ""}">${lt ? "¡" : ""}${Missions.timeText(d)}${lt ? "!" : ""} · ${m.reward} monedas</small></div>`;
       }).join("");
     }
   };
@@ -3961,9 +3992,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.regionMap.onClose = () => this.closeCard();
       this.cityWin = new CityWindow($("cityWin"), { state: state2, getShip: () => ship2 });
       this.minimap = new Minimap($("minimap"), { world, wind: wind2, land: land2, cam: cam2, ship: ship2, onTap: () => this.openMap() });
-      this.regionMap.getDate = () => state2.dateText;
-      this.dateEl = $("dateSlab");
-      this.dateTxt = "";
+      this.awayEl = $("away");
+      this.showAway();
       this.missions = new MissionsPanel($("missions"), state2, () => this.openMap());
       this.initButtons($);
       this.portKey = "";
@@ -4059,23 +4089,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this._safe = { VW: VW2, VH: VH2, x0: R("compass").right + 8, x1: right - 8, y0: top, y1: VH2 - 92 };
       return this._safe;
     }
-    // ---------------------------------------------------------------- fecha (losa de mármol)
-    updateDate() {
-      const t = this.state.dateText;
-      if (t === this.dateTxt) return;
-      const first = !this.dateTxt;
-      this.dateTxt = t;
-      this.dateEl.textContent = t;
-      if (!first) {
-        this.dateEl.classList.add("new");
-        clearTimeout(this.dateFx);
-        this.dateFx = setTimeout(() => this.dateEl.classList.remove("new"), 1500);
-      }
+    // ---------------------------------------------------------------- al volver al juego
+    // «Mientras no estabas: +24 Trigo en Tiro», unos segundos al abrir el juego
+    showAway() {
+      const a = this.state.away;
+      if (!a) return;
+      const parts = Object.entries(a.made).flatMap(([cid, g]) => Object.entries(g).map(([id, n]) => `+${n} ${Goods.name(id)} en ${this.state.cityName(cid)}`));
+      if (!parts.length) return;
+      this.awayEl.innerHTML = `<b>Mientras no estabas</b>${parts.join(" · ")}`;
+      this.awayEl.classList.add("on");
+      const hide = () => this.awayEl.classList.remove("on");
+      this.awayEl.onclick = hide;
+      setTimeout(hide, 7e3);
     }
     // ---------------------------------------------------------------- cada fotograma
     update(dt, VW2, VH2) {
       this.updatePort();
-      this.updateDate();
       this.missions.update(dt);
       this.compass.draw(this.ship);
       this.minimap.draw(dt, VW2, VH2);
@@ -4159,7 +4188,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.__demo = { wind, ship, cam, sea, land, ui, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, ShipModel, GameState };
+  window.__demo = { wind, ship, cam, sea, land, ui, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, Buildings, ShipModel, GameState };
 })();
 </script>
 </body>

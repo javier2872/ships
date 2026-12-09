@@ -12,6 +12,7 @@ import { Ship } from './ship/physics.js';
 import { ShipModel } from './ship/model3d.js';
 import { UI } from './ui/hud.js';
 import { GameState } from './game/state.js';
+import { Buildings } from './data/buildings.js';
 
 const SE = ShipModel.SE;
 const WORLD = { w: MAP.w, h: MAP.h };
@@ -75,4 +76,4 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 // acceso para las pruebas automáticas (tests/)
-window.__demo = { wind, ship, cam, sea, land, ui, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, ShipModel, GameState };
+window.__demo = { wind, ship, cam, sea, land, ui, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, Buildings, ShipModel, GameState };

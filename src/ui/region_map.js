@@ -73,24 +73,6 @@ export class RegionMap {
     this.ox = left + (right - left - this.mapW) / 2; this.oy = top;                  // pegado arriba: sin hueco
   }
 
-  // fecha de la partida dentro del mapa, en la esquina de arriba a la izquierda (sobre el mar), en una
-  // losa de mármol como la de la pantalla del barco
-  drawTitle(g) {
-    const t = this.getDate ? this.getDate() : '', x = this.ox + 10, y = this.oy + 10, k = MathX.clamp(this.mapH / 430, 0.75, 1.8);
-    g.save(); g.translate(x, y); g.scale(k, k); g.translate(-x, -y);       // a escala, como las etiquetas
-    g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = 'bold 14px Georgia';
-    const w = g.measureText(t).width + 22, h = 28;
-    g.fillStyle = '#a9a196'; g.beginPath(); g.roundRect(x, y + 3, w, h, 5); g.fill();          // canto de la losa
-    const gr = g.createLinearGradient(x, y, x + w, y + h);
-    gr.addColorStop(0, '#f6f3ec'); gr.addColorStop(0.6, '#e2dcd1'); gr.addColorStop(1, '#cfc7ba');
-    g.fillStyle = gr; g.strokeStyle = '#b9b2a6'; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, w, h, 5); g.fill(); g.stroke();
-    g.strokeStyle = 'rgba(120,110,100,.18)';                                // vetas del mármol
-    for (let a = 8; a < w - 9; a += 17) { g.beginPath(); g.moveTo(x + a, y + 2); g.lineTo(x + a + 9, y + h - 2); g.stroke(); }
-    g.fillStyle = '#3a2f25'; g.fillText(t, x + 11, y + h / 2 + 1);
-    g.restore();
-    this.titleRect = { x0: x, y0: y, x1: x + w * k, y1: y + (h + 3) * k };
-    this.title = t;
-  }
 
   toM(x, y) { return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s]; }
 
@@ -145,7 +127,6 @@ export class RegionMap {
 
     g.restore();
     g.strokeStyle = '#5a3518'; g.lineWidth = 2; g.beginPath(); g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10); g.stroke();
-    this.drawTitle(g);
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5a3d1e'; g.font = 'italic 12px Georgia';
     g.fillText('Toca una ciudad para ver su ficha', this.ox + this.mapW / 2, this.oy + this.mapH + 13);
     g.restore();
@@ -166,8 +147,7 @@ export class RegionMap {
     const GAP = 4, maxY = this.oy + this.mapH - 4;
     for (const side of [-1, 1]) {
       const items = all.filter(it => it.side === side);
-      const T = this.titleRect, first = items[0];                     // la primera de la izquierda no tapa el título
-      const minY = side < 0 && first && first.x < T.x1 + 4 && first.x + first.w > T.x0 - 4 ? T.y1 + 6 : side > 0 ? this.oy + 58 : this.oy + 6;     // a la derecha, por debajo de la ✕
+      const minY = side > 0 ? this.oy + 58 : this.oy + 6;           // a la derecha, por debajo de la ✕
       for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP);
       const last = items[items.length - 1];
       if (last && last.y + last.h > maxY) {

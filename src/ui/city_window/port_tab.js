@@ -22,7 +22,7 @@ export const PortTab = {
         <h3>Bodega ${s.cargoUsed}/${G.CAPACITY}</h3><div class="hold">${slots}</div><div class="load">${list}</div></section>
       <section class="crewArms">
         <h3>Marineros</h3>
-        <div class="row" data-crew>${ic('marinero')}<span class="nm">${s.crew} marineros<small>mín. ${G.CREW_MIN} · máx. ${G.CREW_MAX} · sueldos ${s.crew * G.WAGE} monedas/día</small></span>
+        <div class="row" data-crew>${ic('marinero')}<span class="nm">${s.crew} marineros<small>mín. ${G.CREW_MIN} · máx. ${G.CREW_MAX} · sueldos ${Math.round(s.crew * G.WAGE * 3600 / G.WAGE_S)} monedas/hora jugando</small></span>
           <button data-act="hire" ${s.crew < G.CREW_MAX && s.money >= G.HIRE_COST ? '' : 'disabled'}>Contratar ${ic('moneda')}${G.HIRE_COST}</button>
           <button data-act="fire" ${s.crew > G.CREW_MIN ? '' : 'disabled'}>Despedir</button></div>
         <h3>Armamento</h3>${Object.entries(WEAPONS).map(wrow).join('')}

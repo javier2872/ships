@@ -1,5 +1,5 @@
 """Interfaz en 5 tamaños de pantalla: botones, etiqueta del puerto al atracar, mapa de la región
-(título, leyenda, ciudades), fichas de ciudad."""
+(sin título ni leyenda, ciudades), fichas de ciudad."""
 from helpers import check, open_page, SLEEP, VIEWS
 
 
@@ -11,17 +11,16 @@ def test_ui(b):
           const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
           return { btnsVela: hit(R('btns'), R('sail')), btnsMini: hit(R('btns'), R('minimap')), go: !!document.querySelector('.go') }; }""")
         check(f'[{tag}] los botones de la derecha no pisan la vela ni el minimapa', not r['btnsVela'] and not r['btnsMini'], r)
-        # fecha arriba a la izquierda, en una línea, y la brújula (más pequeña) debajo; panel de
-        # misiones (cerrado) bajo el zoom, sin pisar la vela
+        # brújula (más pequeña) arriba a la izquierda; panel de misiones (cerrado) bajo el zoom, sin pisar la vela
         r = pg.evaluate("""async () => { const s = window.__demo.state, R = id => document.getElementById(id).getBoundingClientRect();
-          s.active.push({ id: 995, type: 'deliver', from: 'aco', to: 'aco', good: 'lana', qty: 5, offered: s.day, due: s.day + 3, reward: 90, infl: 6 });
+          s.active.push({ id: 995, type: 'deliver', from: 'aco', to: 'aco', good: 'lana', qty: 5, offered: s.t, mins: 30, due: s.t + 30 * 60000, reward: 90, infl: 6 });
           await new Promise(f => setTimeout(f, 200));
           const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
-          const D = R('dateSlab'), C = R('compass'), M = R('missions'), out = { linea: D.height < 34, arriba: D.top <= 12 && D.left <= 14,
-            brujula: C.top >= D.bottom && C.width <= 110, joystick: !hit(C, R('stick')) && !hit(D, R('stick')), panel: M.height > 0 && !hit(M, R('sail')) && !hit(M, R('minimap')),
+          const C = R('compass'), M = R('missions'), out = { sinFecha: !document.getElementById('dateSlab'),
+            brujula: C.top <= 12 && C.width <= 110, joystick: !hit(C, R('stick')), panel: M.height > 0 && !hit(M, R('sail')) && !hit(M, R('minimap')),
             estrecho: M.width <= 140 };
           s.active.length = 0; await new Promise(f => setTimeout(f, 200)); return out; }""")
-        check(f'[{tag}] fecha en una línea arriba a la izquierda, brújula pequeña debajo y panel de misiones estrecho sin pisar la vela',
+        check(f'[{tag}] sin fecha, brújula pequeña arriba a la izquierda y panel de misiones estrecho sin pisar la vela',
               all(r.values()), r)
         # atracado en cada amarradero: el nombre de la ciudad se ve entero junto al muelle (sin quedar
         # debajo de la brújula, el minimapa, el aviso ni los botones) y, bajo el aviso del puerto, el
@@ -57,21 +56,21 @@ def test_ui(b):
         L = pg.evaluate("""() => { const L = window.__demo.regionMap.hits.filter(h => h.label); const ov = [];
           for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j];
             if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) ov.push(a.c.id + '/' + b.c.id); }
-          const m = window.__demo.regionMap, T = m.titleRect, X = document.querySelector('#regionMap .close').getBoundingClientRect();
+          const m = window.__demo.regionMap, X = document.querySelector('#regionMap .close').getBoundingClientRect();
           const pisa = (h, r) => h.x0 < r.x1 && r.x0 < h.x1 && h.y0 < r.y1 && r.y0 < h.y1;
-          return { n: L.length, ov, fuera: L.filter(h => h.x0 < 0 || h.y0 < 4 || h.y1 > innerHeight || h.x1 > innerWidth || pisa(h, T)
+          return { n: L.length, ov, fuera: L.filter(h => h.x0 < 0 || h.y0 < 4 || h.y1 > innerHeight || h.x1 > innerWidth 
                      || pisa(h, { x0: X.left, y0: X.top, x1: X.right, y1: X.bottom })).map(h => h.c.id),
                    pos: L.map(h => ({ id: h.c.id, x: (h.x0 + h.x1) / 2, y: (h.y0 + h.y1) / 2 })) }; }""")
-        check(f'[{tag}] las 6 ciudades aparecen en el mapa (con su símbolo fenicio) sin pisarse, sin salirse y sin tapar el título ni la ✕', L['n'] == 6 and not L['ov'] and not L['fuera'], L)
-        G = pg.evaluate("""() => { const m = window.__demo.regionMap, T = m.titleRect, x = document.querySelector('#regionMap .close').getBoundingClientRect();
-          return { titulo: T.x0 >= m.ox && T.y0 >= m.oy && T.x1 <= m.ox + m.mapW && T.y1 <= m.oy + m.mapH && T.y0 >= 4 && m.oy <= 12,
+        check(f'[{tag}] las 6 ciudades aparecen en el mapa (con su símbolo fenicio) sin pisarse, sin salirse y sin tapar la ✕', L['n'] == 6 and not L['ov'] and not L['fuera'], L)
+        G = pg.evaluate("""() => { const m = window.__demo.regionMap, x = document.querySelector('#regionMap .close').getBoundingClientRect();
+          return { titulo: !m.titleRect && m.oy <= 12,
                    sinLeyenda: !m.legend, aspa: x.right <= innerWidth && x.top >= 0,
                    tapaPunto: m.hits.filter(h => h.label).flatMap(h => m.hits.filter(d => !d.label && d.c !== h.c)
                      .filter(d => { const x = (d.x0 + d.x1) / 2, y = (d.y0 + d.y1) / 2; return x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1; })
                      .map(d => h.c.id + '>' + d.c.id)),
                    llena: { izq: Math.round(m.ox - 12 - m.insets.left), der: Math.round(innerWidth - 12 - m.insets.right - (m.ox + m.mapW)),
                             abajo: Math.round(innerHeight - 26 - (m.oy + m.mapH)) } }; }""")
-        check(f'[{tag}] el mapa no tiene leyenda, empieza arriba del todo y el título va dentro', G['titulo'] and G['sinLeyenda'] and G['aspa'], G)
+        check(f'[{tag}] el mapa está limpio (sin leyenda ni título) y empieza arriba del todo', G['titulo'] and G['sinLeyenda'] and G['aspa'], G)
         check(f'[{tag}] ninguna etiqueta tapa el punto de otra ciudad', not G['tapaPunto'], G['tapaPunto'])
         check(f'[{tag}] el mapa ocupa toda la pantalla', all(abs(v) <= 2 for v in G['llena'].values()), G['llena'])
         pg.mouse.click(8, H / 2); pg.wait_for_timeout(300)

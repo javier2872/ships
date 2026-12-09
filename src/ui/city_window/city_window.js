@@ -53,7 +53,7 @@ export class CityWindow {
   renderHead() {
     const s = this.state;
     this.$('.title').textContent = this.city.name;
-    this.$('.info').innerHTML = `${s.dateText} · <span class="money"><img src="${Icons.dataURL('moneda')}" alt="">${s.money}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
+    this.$('.info').innerHTML = `<span class="money"><img src="${Icons.dataURL('moneda')}" alt="">${s.money}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
   }
   render() {
     if (!this.city) return;

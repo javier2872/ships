@@ -17,9 +17,10 @@ export const WarehouseTab = {
     const inWh = Object.keys(s.warehouses[cid] || {}), inShip = Object.keys(s.cargo);
     const prod = Object.entries(s.buildings[cid] || {}).map(([id, n]) => {
       const B = Buildings.forGood(id);
-      return `+${n * B.perDay} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map(i => n * B.perDay + ' ' + Goods.name(i).toLowerCase()).join(' + ')})` : ''}`;
+      const k = String(Math.round(n * B.perHour * 10) / 10).replace('.', ',');
+      return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map(i => k + ' ' + Goods.name(i).toLowerCase()).join(' + ')})` : ''}`;
     }).join(' · ');
-    return `<p class="hint top">Almacén ${s.storedUsed(cid)}/${cap} · Bodega del barco ${s.cargoUsed}/${s.constructor.CAPACITY}${prod ? ` · Cada día: ${prod}` : ''}</p>
+    return `<p class="hint top">Almacén ${s.storedUsed(cid)}/${cap} · Bodega del barco ${s.cargoUsed}/${s.constructor.CAPACITY}${prod ? ` · Cada hora: ${prod}` : ''}</p>
     <div class="market">
       <section class="buy"><h3>Cargar en el barco</h3>${inWh.map(id => row(w, id, 'toShip')).join('') || '<p class="hint">El almacén está vacío.</p>'}</section>
       <section class="sell"><h3>Dejar en el almacén</h3>${inShip.map(id => row(w, id, 'toWarehouse')).join('') || '<p class="hint">La bodega del barco está vacía.</p>'}</section>

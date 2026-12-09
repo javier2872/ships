@@ -11,15 +11,15 @@ DOCK = f"""async id => {{ const d = window.__demo, sleep = {SLEEP};
 WIN = """() => { const w = document.getElementById('cityWin'), s = window.__demo.state;
   return { on: w.classList.contains('on'), title: w.querySelector('.title').textContent,
            tabs: [...w.querySelectorAll('.tabs [data-tab]')].map(b => b.textContent), tab: window.__demo.cityWin.tabId,
-           money: s.money, cargo: { ...s.cargo }, crew: s.crew, weapons: { ...s.weapons }, day: s.day }; }"""
+           money: s.money, cargo: { ...s.cargo }, crew: s.crew, weapons: { ...s.weapons } }; }"""
 
 
 def test_ciudad(b):
-    print('\n[ciudad] ventana de la ciudad: mercado, puerto, días y partida guardada')
+    print('\n[ciudad] ventana de la ciudad: mercado, puerto, tiempo real y partida guardada')
     pg = open_page(b)
     st = pg.evaluate(WIN)
-    check('partida nueva: 1000 monedas, 12 marineros, bodega vacía, día 1',
-          st['money'] == 1000 and st['crew'] == 12 and not st['cargo'] and st['day'] == 1, st)
+    check('partida nueva: 1000 monedas, 12 marineros, bodega vacía',
+          st['money'] == 1000 and st['crew'] == 12 and not st['cargo'], st)
 
     # navegando junto a Tiro: no se puede entrar en la ciudad; el nombre es solo un nombre (tocarlo no abre nada)
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; const c = d.land.cities.find(c => c.id === 'tiro');
@@ -110,20 +110,19 @@ def test_ciudad(b):
       return { llenos: w.querySelectorAll('.hold .slot.full').length, huecos: w.querySelectorAll('.hold .slot').length, dibujo: w.querySelector('.shipPic').width > 0 }; }""")
     check('la bodega muestra 40 huecos con la carga y el dibujo del barco', r == {'llenos': 3, 'huecos': 40, 'dibujo': True}, r)
 
-    # paso de los días
-    r = pg.evaluate("""() => { const s = window.__demo.state, m = s.markets.tiro;
-      const a = { money: s.money, day: s.day, produce: m.stock('pescado'), need: m.stock('lana') };
-      s.newDay(); return { a, b: { money: s.money, day: s.day, produce: m.stock('pescado'), need: m.stock('lana') }, crew: s.crew }; }""")
-    check('cada día: se pagan los sueldos, la ciudad produce lo suyo y consume lo que necesita',
-          r['b']['day'] == r['a']['day'] + 1 and r['b']['money'] == r['a']['money'] - r['crew']
-          and r['b']['produce'] >= r['a']['produce'] and r['b']['need'] <= r['a']['need'], r)
+    # paso del tiempo (real): 10 min jugando
+    r = pg.evaluate("""() => { const s = window.__demo.state, m = s.markets.tiro; m.goods.pescado.stock = 20; m.goods.lana.stock = 25;
+      const a = { money: s.money, produce: m.stock('pescado'), need: m.stock('lana') };
+      s.advance(600); return { a, b: { money: s.money, produce: m.stock('pescado'), need: m.stock('lana') }, crew: s.crew }; }""")
+    check('10 min jugando: se pagan los sueldos (1 moneda por marinero cada 5 min), la ciudad produce lo suyo y consume lo que necesita',
+          r['b']['money'] == r['a']['money'] - 2 * r['crew'] and r['b']['produce'] == r['a']['produce'] + 40 and r['b']['need'] == r['a']['need'] - 20, r)
 
     # partida guardada
     before = pg.evaluate(WIN)
     pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
     after = pg.evaluate(WIN)
-    check('la partida se guarda: al volver a abrir el juego siguen las monedas, la carga, los marineros y el día',
-          all(before[k] == after[k] for k in ['money', 'cargo', 'crew', 'weapons', 'day']), [before, after])
+    check('la partida se guarda: al volver a abrir el juego siguen las monedas, la carga y los marineros',
+          all(before[k] == after[k] for k in ['money', 'cargo', 'crew', 'weapons']), [before, after])
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 

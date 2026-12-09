@@ -25,7 +25,7 @@ Todas las características del juego están descritas en la **[bitácora del jue
 - **Vela dinámica**: la verga se orienta al viento, la vela se hincha, cuelga en calma o flamea en contra; se puede arriar.
 - **Mar vivo**: olas y borreguitos que siguen al viento local, escora, cabeceo y estela según el viento y la velocidad.
 - **Brújula** arriba a la izquierda (tu barco, flecha del viento y nudos), minimapa arriba a la derecha con la costa, las ciudades y el viento, cámara siempre fija en el barco y zoom con dos dedos.
-- **Fecha y misiones**: la fecha (desde el 1 de enero del 900 a.C.) va arriba a la izquierda en una losa de mármol; un día dura lo que el barco tarda en recorrer 100 km (≈ 3 minutos). Bajo el zoom, un panel desplegable con tus misiones y los días que quedan.
+- **Tiempo real, sin fin**: no hay fecha; los mercados se recuperan en ~15 min, tus edificios producen por hora (también con el juego cerrado, hasta llenar el almacén) y las misiones tienen plazos de 10-40 min. Bajo el zoom, un panel desplegable con tus misiones y el tiempo que queda.
 - **Mapa de la región** (tocando el minimapa): a pantalla completa, toda la costa con las ciudades y lo que produce y necesita cada una.
 
 ![Puerto de Tiro](docs/img/demo_tiro.png)
@@ -59,7 +59,7 @@ src/                        código del juego (módulos ES: import / export)
     land/                   land.js (costa, geometría, dibujo, minimapa) + terrain.js (relieve, texturas, montañas,
                             bajíos), cities.js (edificios, muelles, amarraderos), labels.js (etiquetas), collision.js
   ship/                     physics.js (timón, velocidad, vela, remos, atraque), model3d.js (barco 3D en tiempo real)
-  game/                     state.js (partida: monedas, días, bodega, marineros, armas; guardado), market.js (precios),
+  game/                     state.js (partida: monedas, tiempo real, bodega, marineros, armas; guardado), market.js (precios),
                             missions.js (encargos e influencia)
   ui/                       hud.js (botones, aviso de puerto, Atracar/Zarpar), city_card.js (ficha de ciudad),
                             minimap.js, compass.js (brújula), region_map.js (mapa de la región), icons.js,

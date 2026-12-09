@@ -1,6 +1,5 @@
 // Pestaña Misiones: tu influencia en la ciudad, los encargos que ofrece (aceptar) y tus misiones
 // en curso (entregar cuando estás en la ciudad de destino con la mercancía en la bodega).
-import { Calendar } from '../../game/calendar.js';
 import { Goods } from '../../data/goods.js';
 import { Missions } from '../../game/missions.js';
 import { Icons } from '../icons.js';
@@ -10,9 +9,9 @@ const coin = () => `<img src="${Icons.dataURL('moneda')}" alt="">`;
 export const MissionsTab = {
   render(w) {
     const s = w.state, c = w.city, inf = s.influenceAt(c.id), name = id => s.cityName(id);
-    const left = m => { const d = m.due - s.day; return d <= 0 ? 'último día' : `quedan ${d} día${d === 1 ? '' : 's'}`; };
+    const left = m => `quedan ${Missions.timeText(s.left(m))}`;
     const offer = m => `<div class="row" data-offer="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
-        <span class="nm">${Missions.text(m, name)}<small>${m.type === 'transport' ? 'Te dan la carga · ' : ''}plazo ${m.due - s.day} días · +${m.infl} de influencia</small></span>
+        <span class="nm">${Missions.text(m, name)}<small>${m.type === 'transport' ? 'Te dan la carga · ' : ''}plazo ${m.mins} min · +${m.infl} de influencia</small></span>
         <span class="pr">${coin()}${m.reward}</span>
         <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? '' : 'disabled'}>Aceptar</button></div>`;
     const active = m => {
@@ -25,7 +24,7 @@ export const MissionsTab = {
     };
     const offers = s.offers[c.id] || [];
     const full = s.active.length >= Missions.MAX_ACTIVE ? `<p class="hint">Ya tienes ${Missions.MAX_ACTIVE} misiones: cumple alguna para aceptar otra.</p>` : '';
-    const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map(l => `${Calendar.text(l.day, false)}: ${l.text}`).join('<br>')}</p>` : '';
+    const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map(l => `${s.constructor.clock(l.t)}: ${l.text}`).join('<br>')}</p>` : '';
     return `<div class="infl"><b>Tu influencia en ${c.name}: ${Math.floor(inf)}</b> · ${Missions.level(inf)}
         <span class="bar"><i style="width:${inf}%"></i></span>
         <small>Mejora tus precios aquí (hasta un 10 %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>

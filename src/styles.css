@@ -3,14 +3,12 @@
 #safeProbe{position:absolute;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Georgia,serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:absolute;inset:0;display:block}
-#compass{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 36px);pointer-events:none}
-/* fecha de la partida: losa de mármol arriba a la izquierda, siempre visible */
-#dateSlab{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));white-space:nowrap;padding:4px 10px 5px;
- font:bold 13px Georgia,serif;color:#3a2f25;letter-spacing:.4px;border-radius:5px;border:1px solid #b9b2a6;pointer-events:none;
- background:linear-gradient(135deg,rgba(255,255,255,.55),transparent 40%),repeating-linear-gradient(118deg,transparent 0 9px,rgba(120,110,100,.10) 9px 10px,transparent 10px 23px),
-  radial-gradient(ellipse at 30% 30%,#f4f1ea,#ddd7cc 70%,#cfc7ba);
- box-shadow:0 3px 0 #a9a196,0 5px 8px rgba(0,0,0,.45),inset 0 0 0 3px rgba(255,255,255,.35);transition:box-shadow .4s,transform .4s}
-#dateSlab.new{box-shadow:0 3px 0 #a9a196,0 0 14px 4px rgba(255,226,140,.9),inset 0 0 0 3px rgba(255,255,255,.35);transform:scale(1.06)}
+#compass{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));pointer-events:none}
+/* al abrir el juego: lo que produjeron tus edificios mientras estaba cerrado */
+#away{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 78px);transform:translateX(-50%);max-width:min(70%,520px);display:none;
+ padding:8px 14px;border-radius:10px;background:rgba(20,30,40,.85);border:2px solid rgba(246,236,212,.5);color:#f6ecd4;font:13px Georgia,serif;text-align:center;line-height:1.35}
+#away.on{display:block}
+#away b{display:block;font-size:14px;margin-bottom:2px}
 /* misiones aceptadas: panel desplegable bajo el zoom */
 #missions{display:none;width:136px;font:12px Georgia,serif;color:#f6ecd4}
 #missions.on{display:block}
