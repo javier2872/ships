@@ -5,6 +5,7 @@ import { Market } from './market.js';
 import { Buildings } from '../data/buildings.js';
 import { Missions } from './missions.js';
 import { Goods } from '../data/goods.js';
+import { Calendar } from './calendar.js';
 
 export const WEAPONS = {               // armamento del barco: uno por marinero como máximo
   lanzas:  { name: 'Lanzas',  one: 'una lanza',  price: 15 },
@@ -14,7 +15,10 @@ export const WEAPONS = {               // armamento del barco: uno por marinero 
 
 export class GameState {
   static SAVE_KEY = 'ships.partida.v1';
-  static DAY_SECONDS = 60;      // un día de juego dura un minuto
+  // un día de juego dura lo que tarda el barco en recorrer DAY_KM km a la velocidad base (55 u/s,
+  // viento de través; 1 u = 10 m): 100 km → 10 000 u / 55 u/s ≈ 182 s, unos 3 minutos.
+  static DAY_KM = 100;
+  static DAY_SECONDS = GameState.DAY_KM * 100 / Missions.SPEED;
   static START_MONEY = 1000;
   static CAPACITY = 40;         // huecos de la bodega del barco mercante fenicio
   static CREW_START = 12;
@@ -214,6 +218,7 @@ export class GameState {
   influenceAt(cityId) { return this.influence[cityId] || 0; }
   addInfluence(cityId, d) { this.influence[cityId] = Math.max(0, Math.min(100, this.influenceAt(cityId) + d)); }
   cityName(id) { const c = this.cities.find(c => c.id === id); return c ? c.name : id; }
+  get dateText() { return Calendar.text(this.day); }
   note(text) { this.log.unshift({ day: this.day, text }); this.log.length = Math.min(this.log.length, 8); }
 
   canAccept(m) {

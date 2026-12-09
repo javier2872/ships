@@ -10,10 +10,12 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="dateSlab"></div>
 <canvas id="compass" width="150" height="160"></canvas>
 <button id="sail">⛵ Arriar vela</button>
 <div id="btns">
   <div id="zoom"><button id="zout">−</button><button id="zin">+</button></div>
+  <div id="missions"><button class="head"><span>📜 Misiones</span><b></b><i>▼</i></button><div class="list"></div></div>
 </div>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="minimap"></canvas>
@@ -23,7 +25,7 @@
 <div id="cityCard"></div>
 <div id="cityWin"></div>
 <div id="safeProbe"></div>
-<div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Pellizca o rueda: zoom · Espacio: vela · Toca el nombre de una ciudad: sus mercancías · Mapa o minimapa: todas las ciudades</div>
+<div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Pellizca o rueda: zoom · Espacio: vela · Minimapa: mapa de la región (toca una ciudad para ver su ficha)</div>
 <script type="module" src="main.js"></script>
 </body>
 </html>

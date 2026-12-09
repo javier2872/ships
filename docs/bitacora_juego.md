@@ -60,7 +60,7 @@ Al empezar se elige uno de tres caminos:
 - Cada ciudad tiene casas, un templo con estandarte púrpura y un **muelle**, con su nombre en una etiqueta del color de la facción y un **ancla** en el puerto.
 - En el mar, cada ciudad muestra **solo su nombre**, **fijo junto al muelle**: no se mueve con el barco ni con la cámara, y con el barco atracado se lee sin quedar debajo de ningún botón.
 - Delante del nombre de cada ciudad va el **símbolo fenicio**, la letra **alef** (la primera del alfabeto fenicio): en el mar, en el mapa y en la ficha. Cada facción tendrá el suyo.
-- **Ficha de la ciudad** (al tocar su nombre): dos columnas. A la izquierda, **▲ Produce** y debajo cada mercancía en su línea (con su receta), y **▼ Necesita** con las suyas. A la derecha, **la ciudad**: su **tamaño** (Metrópoli: Tiro y Sidón; Ciudad: Aco y Berito; Puerto menor: Sarepta y Aczib), **tu influencia** (número, nivel y barra), **tus edificios** allí y, si tienes almacén, **«Ver almacén»**, que abre una ventana con lo que guardas.
+- **Ficha de la ciudad** (tocando la ciudad en el mapa de la región o el panel de recursos bajo el aviso del puerto; el nombre de la ciudad en el mar es solo un nombre y no se toca): dos columnas. A la izquierda, **▲ Produce** y debajo cada mercancía en su línea (con su receta), y **▼ Necesita** con las suyas. A la derecha, **la ciudad**: su **tamaño** (Metrópoli: Tiro y Sidón; Ciudad: Aco y Berito; Puerto menor: Sarepta y Aczib), **tu influencia** (número, nivel y barra), **tus edificios** allí y, si tienes almacén, **«Ver almacén»**, que abre una ventana con lo que guardas.
 - **Recursos del puerto**: al acercarte sale arriba el aviso «⚓ Puerto de Sarepta», un **rótulo de pergamino con un marco de trenza dorada sobre púrpura de Tiro** (motivo típico fenicio; es solo texto, no un botón), y, justo debajo, lo que la ciudad **▲ produce** y **▼ necesita**. Se mantiene mientras atracas, mientras estás atracado y al zarpar; al alejarte desaparece. Tocarlo abre la ficha de la ciudad (o la ventana de la ciudad si estás atracado).
 - El **muelle es sólido**: el barco choca con él igual que con la costa y no lo puede atravesar.
 - Al acercarte a un puerto aparece el aviso **"⚓ Puerto de …"**.
@@ -120,7 +120,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 
 **En el juego**:
 - Debajo del nombre de cada ciudad hay dos filas de **iconos**: **▲ verde** con lo que produce y **▼ ocre** con lo que necesita. Al alejar mucho el zoom solo se ve el nombre.
-- **Tocando el nombre** de una ciudad se abre una **ficha** con los nombres de sus mercancías y **de qué se hace cada producto** (p. ej. «Herramientas ← Hierro + Madera»). Se cierra con su **✕** o **tocando fuera**; tocar dentro no la cierra.
+- En la **ficha** de cada ciudad se ven los nombres de sus mercancías y **de qué se hace cada producto**.
 - Las 16 mercancías tienen iconos dibujados en estilo antiguo (no emojis), para que se vean igual en todos los móviles.
 - Más adelante, con el mercado: si a una ciudad le falta una materia prima, dejará de fabricar ese producto y lo que le falta subirá de precio.
 
@@ -131,7 +131,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 ![Mapa de la región](img/mapa_region.png)
 
 - Se abre **tocando el minimapa** (ya no hay botón «Mapa»).
-- El título **«Costa de Fenicia · c. 800-600 a.C.»** va dentro del mapa, arriba a la izquierda, sobre el mar. El mapa empieza arriba del todo y en pantallas estrechas muestra más costa al sur para aprovechar el alto.
+- Arriba a la izquierda, dentro del mapa y sobre el mar, la **fecha de la partida** en una losa de mármol (antes iba el título «Costa de Fenicia»). El mapa empieza arriba del todo.
 - El mapa ocupa **toda la pantalla**, sin leyenda: todo lo de cada ciudad está en su ficha.
 - En pantallas anchas muestra algo más de tierra adentro y de mar; en las estrechas, más costa al sur. En una tableta u ordenador las etiquetas de las ciudades se ven más grandes.
 - Debajo del mapa: «Toca una ciudad para ver su ficha». Ninguna etiqueta tapa el punto de otra ciudad.
@@ -168,12 +168,13 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
   - **Transportar**: la ciudad te da una carga de lo que produce para llevarla a otra ciudad que no la necesita (p. ej. «Transportar 15 de telas de Tiro a Berito»). Hace falta sitio en la bodega.
   - Se entregan en la pestaña Misiones de la ciudad de destino, con la mercancía en la bodega. Pagan monedas e influencia (en un transporte, también +2 en la ciudad de destino).
   - Si vence el plazo, la misión falla: pierdes 5 de influencia en la ciudad que te la encargó y, en los transportes, devuelves la carga y pagas lo que falte a su precio base.
+- **Panel de misiones** ✅: con alguna misión aceptada aparece a la derecha, bajo el zoom, «📜 Misiones» con cuántas tienes. Al tocarlo se despliega una línea por misión («6 Trigo → Sidón», «3 días · 130 monedas»); con 1 día o menos sale en naranja «¡1 día!» y el contador también se pone naranja. Se cierra al tocar la cabecera, al tocar fuera o solo a los 8 s; tocar una misión abre el mapa de la región. Se recuerda si lo dejaste abierto.
 - **Influencia** ✅ (0-100 en cada ciudad): Desconocido (0), Conocido (20), Respetado (50) e Ilustre (80). Sube cumpliendo misiones y vendiendo a la ciudad lo que necesita (+1 por cada 10 unidades). **Mejora tus precios** en esa ciudad: con 100 compras un 10 % más barato y vendes un 10 % más caro. Se ve arriba en la ventana de la ciudad.
 - **Almacén** ✅: quinta pestaña que aparece al comprar el almacén de esa ciudad. Muestra lo guardado y lo que producen tus edificios cada día, y permite **cargar en el barco** y **dejar en el almacén** (+1, +5, Todo).
 
 ![Edificios en Sidón](img/ciudad_edificios.png)
 ![Almacén de Sidón](img/ciudad_almacen.png)
-- **Días**: un día de juego dura un minuto. Cada día se pagan los sueldos y el mantenimiento de almacenes y edificios, tus edificios producen, cada ciudad **produce** lo suyo (hasta 1,5 veces sus existencias normales) y **consume** lo que necesita.
+- **Fecha y días**: la partida empieza el **1 de enero del 900 a.C.** (época de Hiram I de Tiro) y la fecha se ve siempre arriba a la izquierda, en una **losa de mármol** («5 de enero de 900 a.C.»), en el mapa de la región y en la ventana de la ciudad. Como son años antes de Cristo, después del 31 de diciembre del 900 a.C. viene el 1 de enero del **899**. **Un día dura lo que tarda el barco en recorrer 100 km** (lo que hacía un barco de la época en un día) a su velocidad normal (5 nudos en el juego): 10 000 unidades / 55 por segundo ≈ **3 minutos**. Así, de Tiro a Sidón (35 km) hay un tercio de día y a Berito (75 km), tres cuartos. Cada día se pagan los sueldos y el mantenimiento de almacenes y edificios, tus edificios producen, cada ciudad **produce** lo suyo (hasta 1,5 veces sus existencias normales) y **consume** lo que necesita.
 - **Partida guardada**: todo (monedas, carga, marineros, armas, día, mercados, almacenes, edificios, influencia y misiones) se guarda en el móvil en cuanto cambia.
 
 ## 5. Navegación ✅
@@ -234,9 +235,9 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 |---|---|
 | Arriba centro | **Aviso de puerto** («⚓ Puerto de …», «Atracando en …», «Atracado en …», «Zarpando de …») |
 | Abajo centro | Botón grande **⚓ Atracar** (junto a un puerto) / **⛵ Zarpar** (atracado); atracado, también **«Entrar en …»** (ventana de la ciudad) |
-| Arriba izquierda | **Brújula**: silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
+| Arriba izquierda | **Fecha** en una losa de mármol («5 de enero de 900 a.C.») y, debajo, la **brújula** (más pequeña): silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
 | Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo se abre el **mapa de la región** |
-| Derecha, bajo el minimapa | **Zoom** (− / +) |
+| Derecha, bajo el minimapa | **Zoom** (− / +) y, si tienes misiones, el **panel de misiones** desplegable |
 | Abajo izquierda | **Joystick** para el rumbo |
 | Abajo derecha | Botón grande **Arriar / Izar vela** |
 
@@ -254,9 +255,10 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | Arriar / izar vela | Botón abajo a la derecha | Espacio |
 | Zoom | Pellizcar o botones − / + | Rueda o botones |
 | Atracar / zarpar | Botón abajo en el centro | Clic en el botón |
-| Ver las mercancías de una ciudad | Tocar su nombre (en el mar o en el mapa) | Clic en su nombre |
+| Ver la ficha de una ciudad | Tocar la ciudad en el mapa de la región o el panel de recursos bajo el aviso del puerto (el nombre de la ciudad en el mar es solo un nombre) | Clic |
 | Mapa de la región | Tocar el minimapa | Clic en el minimapa |
-| Entrar en la ciudad (atracado) | Botón «Entrar en …» o tocar el nombre de la ciudad | Clic |
+| Entrar en la ciudad (atracado) | Solo el botón «Entrar en …» | Clic |
+| Ver tus misiones | Tocar «📜 Misiones» (derecha, bajo el zoom) | Clic |
 
 ## 11. Probar en el móvil ✅
 
@@ -301,3 +303,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-09 | El nombre de la ciudad, solo y fijo junto al puerto; sus recursos, bajo el aviso del puerto mientras dura. El mapa de la región y la leyenda se adaptan a la pantalla |
 | 2026-12-09 | Sin botón «Mapa» (se abre tocando el minimapa). Mapa de la región al 70 % y leyenda al 30 % como mucho. El aviso del puerto pasa a ser un rótulo de pergamino con marco de trenza fenicia dorada sobre púrpura |
 | 2026-12-09 | Nueva mercancía **púrpura** (el tinte de múrice) y telas ← lana + púrpura. La partida empieza atracada en Tiro (antes el barco quedaba atrapado). Mapa a pantalla completa sin leyenda. Ficha de la ciudad en dos columnas con tamaño, influencia, edificios y almacén. Letra alef delante del nombre de las ciudades |
+| 2026-12-09 | **Fecha** en una losa de mármol arriba a la izquierda (empieza el 1 de enero del 900 a.C.), también en el mapa de la región y en la ventana de la ciudad; **un día = lo que se tarda en hacer 100 km** (≈ 3 min). **Panel desplegable de misiones** bajo el zoom. Brújula más pequeña. El nombre de la ciudad es solo un nombre: para entrar, el botón «Entrar en …» |

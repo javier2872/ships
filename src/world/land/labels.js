@@ -100,7 +100,9 @@ export const LabelMethods = {
         return o;
       }));
       let bs = Infinity;
-      for (const q of cands) { const sc = score(q); if (sc < bs - 0.5) { bs = sc; off = q; } if (bs <= 0) break; }
+      // alejarse del muelle también cuenta un poco: mejor tapar un pelín algo que irse lejos
+      const far = q => 0.3 * Math.max(0, Math.hypot(q[0], q[1]) - Math.hypot(cands[0][0], cands[0][1]) - 40);
+      for (const q of cands) { const sc = score(q) + far(q); if (sc < bs - 0.5) { bs = sc; off = q; } if (bs <= 0) break; }
     }
     cache[c.id] = { key, off };
     return off;

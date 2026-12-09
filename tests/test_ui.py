@@ -11,6 +11,18 @@ def test_ui(b):
           const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
           return { btnsVela: hit(R('btns'), R('sail')), btnsMini: hit(R('btns'), R('minimap')), go: !!document.querySelector('.go') }; }""")
         check(f'[{tag}] los botones de la derecha no pisan la vela ni el minimapa', not r['btnsVela'] and not r['btnsMini'], r)
+        # fecha arriba a la izquierda, en una línea, y la brújula (más pequeña) debajo; panel de
+        # misiones (cerrado) bajo el zoom, sin pisar la vela
+        r = pg.evaluate("""async () => { const s = window.__demo.state, R = id => document.getElementById(id).getBoundingClientRect();
+          s.active.push({ id: 995, type: 'deliver', from: 'aco', to: 'aco', good: 'lana', qty: 5, offered: s.day, due: s.day + 3, reward: 90, infl: 6 });
+          await new Promise(f => setTimeout(f, 200));
+          const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
+          const D = R('dateSlab'), C = R('compass'), M = R('missions'), out = { linea: D.height < 34, arriba: D.top <= 12 && D.left <= 14,
+            brujula: C.top >= D.bottom && C.width <= 110, joystick: !hit(C, R('stick')) && !hit(D, R('stick')), panel: M.height > 0 && !hit(M, R('sail')) && !hit(M, R('minimap')),
+            estrecho: M.width <= 140 };
+          s.active.length = 0; await new Promise(f => setTimeout(f, 200)); return out; }""")
+        check(f'[{tag}] fecha en una línea arriba a la izquierda, brújula pequeña debajo y panel de misiones estrecho sin pisar la vela',
+              all(r.values()), r)
         # atracado en cada amarradero: el nombre de la ciudad se ve entero junto al muelle (sin quedar
         # debajo de la brújula, el minimapa, el aviso ni los botones) y, bajo el aviso del puerto, el
         # panel con lo que produce y necesita
@@ -91,7 +103,7 @@ def test_ui(b):
         check(f'[{tag}] sin errores de JavaScript', not pg.errors, pg.errors)
         pg.close()
 
-    # ficha desde el mar: tocar el nombre de una ciudad
+    # en el mar, el nombre de la ciudad es solo un nombre: tocarlo no abre la ficha
     pg = open_page(b)
     pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; const c = d.land.cities.find(c => c.id === 'sidon');
       d.ship.x = c.port[0] - 150; d.ship.y = c.port[1]; d.ship.v = 0; d.ship.sailUp = false; d.cam.z = 0.6; await sleep(3000); }}""")
@@ -99,12 +111,8 @@ def test_ui(b):
     ok = bool(p)
     if p:
         pg.mouse.click(*p); pg.wait_for_timeout(300)
-        abierta = pg.evaluate("() => document.getElementById('cityCard').dataset.city === 'sidon' && document.getElementById('cityCard').classList.contains('on')")
-        rect = pg.evaluate("() => { const r = document.getElementById('cityCard').getBoundingClientRect(); return [r.left, r.top]; }")
-        pg.mouse.click(rect[0] - 25, 200); pg.wait_for_timeout(300)
-        cerrada = not pg.evaluate("() => document.getElementById('cityCard').classList.contains('on')")
-        ok = abierta and cerrada
-    check('en el mar, tocar el nombre de una ciudad abre su ficha y tocar el mar la cierra', ok)
+        ok = not pg.evaluate("() => document.getElementById('cityCard').classList.contains('on') || document.getElementById('cityWin').classList.contains('on')")
+    check('en el mar, tocar el nombre de una ciudad no abre nada (es solo un nombre)', ok)
     # el panel de recursos sale con el aviso del puerto y se va al alejarse; tocarlo abre la ficha
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; const c = d.land.cities.find(c => c.id === 'sarepta');
       const on = () => document.querySelector('#toast .res').classList.contains('on');

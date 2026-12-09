@@ -1,5 +1,6 @@
 // Pestaña Misiones: tu influencia en la ciudad, los encargos que ofrece (aceptar) y tus misiones
 // en curso (entregar cuando estás en la ciudad de destino con la mercancía en la bodega).
+import { Calendar } from '../../game/calendar.js';
 import { Goods } from '../../data/goods.js';
 import { Missions } from '../../game/missions.js';
 import { Icons } from '../icons.js';
@@ -24,7 +25,7 @@ export const MissionsTab = {
     };
     const offers = s.offers[c.id] || [];
     const full = s.active.length >= Missions.MAX_ACTIVE ? `<p class="hint">Ya tienes ${Missions.MAX_ACTIVE} misiones: cumple alguna para aceptar otra.</p>` : '';
-    const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map(l => `Día ${l.day}: ${l.text}`).join('<br>')}</p>` : '';
+    const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map(l => `${Calendar.text(l.day, false)}: ${l.text}`).join('<br>')}</p>` : '';
     return `<div class="infl"><b>Tu influencia en ${c.name}: ${Math.floor(inf)}</b> · ${Missions.level(inf)}
         <span class="bar"><i style="width:${inf}%"></i></span>
         <small>Mejora tus precios aquí (hasta un 10 %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>

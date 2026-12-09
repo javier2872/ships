@@ -21,15 +21,15 @@ def test_ciudad(b):
     check('partida nueva: 1000 monedas, 12 marineros, bodega vacía, día 1',
           st['money'] == 1000 and st['crew'] == 12 and not st['cargo'] and st['day'] == 1, st)
 
-    # navegando junto a Tiro: no se puede entrar en la ciudad; tocar el nombre abre la ficha
+    # navegando junto a Tiro: no se puede entrar en la ciudad; el nombre es solo un nombre (tocarlo no abre nada)
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; const c = d.land.cities.find(c => c.id === 'tiro');
       d.ship.mode = 'sail'; d.ship.x = c.port[0] - 150; d.ship.y = c.port[1]; d.ship.v = 0; d.ship.sailUp = false; d.cam.z = 0.8; await sleep(1500);
       const L = d.land.labelRects.find(r => r.c === c); d.ui.tapAt((L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2);
       const res = {{ enter: document.getElementById('enterCity').classList.contains('on'), card: document.getElementById('cityCard').classList.contains('on'),
                      win: document.getElementById('cityWin').classList.contains('on') }};
       d.ui.closeCard(); return res; }}""")
-    check('navegando no aparece «Entrar en …» y tocar el nombre abre la ficha, no la ventana',
-          not r['enter'] and r['card'] and not r['win'], r)
+    check('navegando no aparece «Entrar en …» y tocar el nombre de la ciudad no abre nada',
+          not r['enter'] and not r['card'] and not r['win'], r)
 
     # atracado: botón «Entrar en Tiro» y ventana con 4 pestañas
     pg.evaluate(f"({DOCK})('tiro')")
@@ -43,8 +43,13 @@ def test_ciudad(b):
     pg.click('#cityWin .x'); pg.wait_for_timeout(200)
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; await sleep(300);
       const L = d.land.labelRects.find(r => r.c.id === 'tiro'); d.ui.tapAt((L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2); await sleep(200);
-      return {{ win: document.getElementById('cityWin').classList.contains('on'), card: document.getElementById('cityCard').classList.contains('on') }}; }}""")
-    check('la ✕ cierra la ventana y, atracado, tocar el nombre de la ciudad la vuelve a abrir', r['win'] and not r['card'], r)
+      const nombre = {{ win: document.getElementById('cityWin').classList.contains('on'), card: document.getElementById('cityCard').classList.contains('on') }};
+      document.querySelector('#toast .res').click(); await sleep(200);
+      const panel = {{ win: document.getElementById('cityWin').classList.contains('on'), card: document.getElementById('cityCard').dataset.city }};
+      d.ui.closeCard(); document.getElementById('enterCity').click(); await sleep(200);
+      return {{ nombre, panel, entrar: document.getElementById('cityWin').classList.contains('on') }}; }}""")
+    check('atracado: tocar el nombre no hace nada, el panel de recursos abre la ficha y solo «Entrar en Tiro» abre la ciudad',
+          r == {'nombre': {'win': False, 'card': False}, 'panel': {'win': False, 'card': 'tiro'}, 'entrar': True}, r)
 
     # mercado de Tiro
     pg.click('#cityWin [data-tab=mercado]'); pg.wait_for_timeout(200)

@@ -25,6 +25,7 @@ Todas las características del juego están descritas en la **[bitácora del jue
 - **Vela dinámica**: la verga se orienta al viento, la vela se hincha, cuelga en calma o flamea en contra; se puede arriar.
 - **Mar vivo**: olas y borreguitos que siguen al viento local, escora, cabeceo y estela según el viento y la velocidad.
 - **Brújula** arriba a la izquierda (tu barco, flecha del viento y nudos), minimapa arriba a la derecha con la costa, las ciudades y el viento, cámara siempre fija en el barco y zoom con dos dedos.
+- **Fecha y misiones**: la fecha (desde el 1 de enero del 900 a.C.) va arriba a la izquierda en una losa de mármol; un día dura lo que el barco tarda en recorrer 100 km (≈ 3 minutos). Bajo el zoom, un panel desplegable con tus misiones y los días que quedan.
 - **Mapa de la región** (tocando el minimapa): a pantalla completa, toda la costa con las ciudades y lo que produce y necesita cada una.
 
 ![Puerto de Tiro](docs/img/demo_tiro.png)
@@ -85,7 +86,7 @@ mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar e
 - «Arriar/Izar vela» (abajo a la derecha) o Espacio.
 - «⚓ Atracar» / «⛵ Zarpar» (abajo en el centro, junto a un puerto).
 - Tocar el nombre de una ciudad: ficha con lo que produce y necesita (se cierra con su ✕ o tocando fuera).
-- Atracado: «Entrar en …» (o tocar el nombre de la ciudad) abre la ventana de la ciudad: Puerto (bodega, marineros, armamento), Ciudad (almacén y edificios propios), Mercado (comprar y vender), Misiones (encargos e influencia) y Almacén (cargar y descargar el barco).
+- Atracado: «Entrar en …» abre la ventana de la ciudad: Puerto (bodega, marineros, armamento), Ciudad (almacén y edificios propios), Mercado (comprar y vender), Misiones (encargos e influencia) y Almacén (cargar y descargar el barco).
 
 ## Pruebas automáticas
 

@@ -2,11 +2,12 @@
 // hacia dónde sopla el viento donde está el barco (su tamaño y color, la fuerza). Debajo, los nudos.
 
 export class Compass {
+  static SCALE = 0.72;              // se dibuja a 150×160 y se muestra al 72 % (108×115 px)
   constructor(canvas) { this.cv = canvas; this.ctx = canvas.getContext('2d'); }
 
   draw(ship) {
-    const cv = this.cv, ctx = this.ctx, d = Math.min(2, window.devicePixelRatio || 1), W = 150, H = 160;
-    if (cv.width !== W * d) { cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
+    const cv = this.cv, ctx = this.ctx, k = Compass.SCALE, d = Math.min(2, window.devicePixelRatio || 1) * k, W = 150, H = 160;
+    if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); cv.style.width = Math.round(W * k) + 'px'; cv.style.height = Math.round(H * k) + 'px'; }
     ctx.setTransform(d, 0, 0, d, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const w = ship.wind, cx = 75, cy = 70, R = 58;

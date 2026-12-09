@@ -3,7 +3,29 @@
 #safeProbe{position:absolute;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Georgia,serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:absolute;inset:0;display:block}
-#compass{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));pointer-events:none}
+#compass{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 36px);pointer-events:none}
+/* fecha de la partida: losa de mármol arriba a la izquierda, siempre visible */
+#dateSlab{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));white-space:nowrap;padding:4px 10px 5px;
+ font:bold 13px Georgia,serif;color:#3a2f25;letter-spacing:.4px;border-radius:5px;border:1px solid #b9b2a6;pointer-events:none;
+ background:linear-gradient(135deg,rgba(255,255,255,.55),transparent 40%),repeating-linear-gradient(118deg,transparent 0 9px,rgba(120,110,100,.10) 9px 10px,transparent 10px 23px),
+  radial-gradient(ellipse at 30% 30%,#f4f1ea,#ddd7cc 70%,#cfc7ba);
+ box-shadow:0 3px 0 #a9a196,0 5px 8px rgba(0,0,0,.45),inset 0 0 0 3px rgba(255,255,255,.35);transition:box-shadow .4s,transform .4s}
+#dateSlab.new{box-shadow:0 3px 0 #a9a196,0 0 14px 4px rgba(255,226,140,.9),inset 0 0 0 3px rgba(255,255,255,.35);transform:scale(1.06)}
+/* misiones aceptadas: panel desplegable bajo el zoom */
+#missions{display:none;width:136px;font:12px Georgia,serif;color:#f6ecd4}
+#missions.on{display:block}
+#btns #missions .head{display:flex;width:100%;justify-content:space-between;align-items:center;gap:4px;min-height:38px;padding:0 7px;box-sizing:border-box;
+ font:bold 13px Georgia,serif;background:rgba(20,30,40,.72);border-radius:10px}
+#missions.open .head{border-radius:10px 10px 0 0}
+#missions .head b{background:#7b2d8e;border-radius:10px;padding:1px 7px;font-size:12px}
+#missions .head b.late{background:#c8641e}
+#missions .head i{font-style:normal;font-size:11px}
+#missions .list{display:none;background:rgba(20,30,40,.82);border:2px solid rgba(246,236,212,.45);border-top:0;border-radius:0 0 10px 10px;padding:2px 8px}
+#missions.open .list{display:block}
+#missions .m{padding:4px 0;border-bottom:1px solid rgba(246,236,212,.18);line-height:1.3;cursor:pointer}
+#missions .m:last-child{border:0}
+#missions .m small{display:block;color:#d9cdb2;font-size:11px}
+#missions .m small.late{color:#ffb38a}
 #btns{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + var(--mmh,150px) + 12px);display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 #sail{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));font-size:17px !important;padding:16px 20px !important;min-height:60px !important}
 #btns button,#sail{font:bold 15px Georgia,serif;color:#f6ecd4;background:rgba(20,30,40,.6);border:2px solid rgba(246,236,212,.45);border-radius:12px;padding:10px 14px;min-width:52px;min-height:46px}

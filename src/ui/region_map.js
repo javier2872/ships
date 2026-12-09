@@ -73,19 +73,23 @@ export class RegionMap {
     this.ox = left + (right - left - this.mapW) / 2; this.oy = top;                  // pegado arriba: sin hueco
   }
 
-  // título dentro del mapa, en la esquina de arriba a la izquierda (sobre el mar)
+  // fecha de la partida dentro del mapa, en la esquina de arriba a la izquierda (sobre el mar), en una
+  // losa de mármol como la de la pantalla del barco
   drawTitle(g) {
-    const M = this.land.map, x = this.ox + 10, y = this.oy + 10, k = MathX.clamp(this.mapH / 430, 0.75, 1.8);
+    const t = this.getDate ? this.getDate() : '', x = this.ox + 10, y = this.oy + 10, k = MathX.clamp(this.mapH / 430, 0.75, 1.8);
     g.save(); g.translate(x, y); g.scale(k, k); g.translate(-x, -y);       // a escala, como las etiquetas
-    g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.font = 'bold 15px Georgia'; const w1 = g.measureText(M.name).width;
-    g.font = 'italic 11px Georgia'; const w = Math.max(w1, g.measureText(M.era).width) + 20, h = 40;
-    g.fillStyle = 'rgba(246,236,212,.93)'; g.strokeStyle = '#5a3518'; g.lineWidth = 1.5;
-    g.beginPath(); g.roundRect(x, y, w, h, 8); g.fill(); g.stroke();
-    g.fillStyle = '#3e2410'; g.font = 'bold 15px Georgia'; g.fillText(M.name, x + 10, y + 13);
-    g.fillStyle = '#5a3d1e'; g.font = 'italic 11px Georgia'; g.fillText(M.era, x + 10, y + 30);
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = 'bold 14px Georgia';
+    const w = g.measureText(t).width + 22, h = 28;
+    g.fillStyle = '#a9a196'; g.beginPath(); g.roundRect(x, y + 3, w, h, 5); g.fill();          // canto de la losa
+    const gr = g.createLinearGradient(x, y, x + w, y + h);
+    gr.addColorStop(0, '#f6f3ec'); gr.addColorStop(0.6, '#e2dcd1'); gr.addColorStop(1, '#cfc7ba');
+    g.fillStyle = gr; g.strokeStyle = '#b9b2a6'; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, w, h, 5); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(120,110,100,.18)';                                // vetas del mármol
+    for (let a = 8; a < w - 9; a += 17) { g.beginPath(); g.moveTo(x + a, y + 2); g.lineTo(x + a + 9, y + h - 2); g.stroke(); }
+    g.fillStyle = '#3a2f25'; g.fillText(t, x + 11, y + h / 2 + 1);
     g.restore();
-    this.titleRect = { x0: x, y0: y, x1: x + w * k, y1: y + h * k };
+    this.titleRect = { x0: x, y0: y, x1: x + w * k, y1: y + (h + 3) * k };
+    this.title = t;
   }
 
   toM(x, y) { return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s]; }

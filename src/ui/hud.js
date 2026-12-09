@@ -8,6 +8,7 @@ import { Minimap } from './minimap.js';
 import { RegionMap } from './region_map.js';
 import { CityWindow } from './city_window/city_window.js';
 import { Goods } from '../data/goods.js';
+import { MissionsPanel } from './missions_panel.js';
 
 export class UI {
   constructor({ ship, land, wind, cam, world, zoomBy, state }) {
@@ -22,6 +23,9 @@ export class UI {
     this.regionMap.onClose = () => this.closeCard();
     this.cityWin = new CityWindow($('cityWin'), { state, getShip: () => ship });
     this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
+    this.regionMap.getDate = () => state.dateText;
+    this.dateEl = $('dateSlab'); this.dateTxt = '';
+    this.missions = new MissionsPanel($('missions'), state, () => this.openMap());
     this.initButtons($);
     this.portKey = '';
   }
@@ -30,13 +34,10 @@ export class UI {
   get cardOpen() { return this.card.isOpen; }
   openCard(c) { this.card.open(c); }
   closeCard() { this.card.close(); }
-  // toque corto en el mar: sobre el nombre de una ciudad abre su ficha (o, si estás atracado en
-  // ella, la ventana de la ciudad); en otro sitio cierra la ficha
-  tapAt(x, y) {
-    const c = this.land.labelAt(x, y);
-    if (c && this.ship.mode === 'docked' && c === this.ship.port) { this.closeCard(); this.openCity(); }
-    else if (c) this.openCard(c); else this.closeCard();
-  }
+  // toque corto en el mar: el nombre de la ciudad es solo un nombre (no hace nada); cierra la ficha
+  // si estaba abierta. La ficha se abre desde el mapa de la región o el panel de recursos y la
+  // ciudad solo con el botón «Entrar en …».
+  tapAt() { this.closeCard(); }
   openCity(tab) { if (this.ship.mode === 'docked') this.cityWin.open(this.ship.port, tab); }
 
   // ---------------------------------------------------------------- botones
@@ -45,12 +46,11 @@ export class UI {
     $('zin').onclick = () => this.zoomBy(1.25);
     $('zout').onclick = () => this.zoomBy(1 / 1.25);
     this.el.enter.onclick = () => this.openCity();
-    // panel de recursos bajo el aviso del puerto: abre la ficha (o la ventana de la ciudad si estás atracado)
+    // panel de recursos bajo el aviso del puerto: abre la ficha de la ciudad (también atracado)
     this.el.res.addEventListener('pointerdown', e => e.stopPropagation());
     this.el.res.onclick = () => {
       const s = this.ship, c = s.mode === 'sail' ? this.land.portNear(s.x, s.y) : s.port;
-      if (!c) return;
-      if (s.mode === 'docked') this.openCity(); else this.openCard(c);
+      if (c) this.openCard(c);
     };
     this.el.dock.onclick = () => {
       const s = this.ship;
@@ -102,14 +102,25 @@ export class UI {
     const t = this.el.toast, top = t.classList.contains('on') ? t.offsetTop + t.offsetHeight + 8 : 64;   // debajo del aviso (y sus recursos)
     if (this._safe && this._safe.VW === VW && this._safe.VH === VH && this._safe.y0 === top) return this._safe;
     const R = id => document.getElementById(id).getBoundingClientRect();
-    const right = Math.min(R('minimap').left, R('btns').left);
+    const right = Math.min(R('minimap').left, R('zoom').left);   // el panel de misiones no cuenta: aparece y desaparece
     this._safe = { VW, VH, x0: R('compass').right + 8, x1: right - 8, y0: top, y1: VH - 92 };
     return this._safe;
+  }
+
+  // ---------------------------------------------------------------- fecha (losa de mármol)
+  updateDate() {
+    const t = this.state.dateText;
+    if (t === this.dateTxt) return;
+    const first = !this.dateTxt;
+    this.dateTxt = t; this.dateEl.textContent = t;
+    if (!first) { this.dateEl.classList.add('new'); clearTimeout(this.dateFx); this.dateFx = setTimeout(() => this.dateEl.classList.remove('new'), 1500); }
   }
 
   // ---------------------------------------------------------------- cada fotograma
   update(dt, VW, VH) {
     this.updatePort();
+    this.updateDate();
+    this.missions.update(dt);
     this.compass.draw(this.ship);
     this.minimap.draw(dt, VW, VH);
     this.regionMap.draw();

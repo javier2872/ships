@@ -1,5 +1,6 @@
 """Misiones e influencia (fase 3 de la ventana de la ciudad): encargos de cada ciudad, aceptar,
-entregar, plazos vencidos, influencia y su efecto en los precios, y partida guardada."""
+entregar, plazos vencidos, influencia y su efecto en los precios, partida guardada; fecha de la
+partida (losa de mármol, mapa y ventana de la ciudad) y panel desplegable de misiones."""
 from helpers import check, open_page
 from test_ciudad import DOCK
 
@@ -83,5 +84,69 @@ def test_misiones(b):
     pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(400)
     after = pg.evaluate("() => { const s = window.__demo.state; return JSON.stringify([s.influence, s.active, s.offers, s.log]); }")
     check('la influencia y las misiones se guardan con la partida', before == after)
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+    test_fecha_y_panel(b)
+
+
+def test_fecha_y_panel(b):
+    print('\n[misiones] fecha de la partida y panel de misiones')
+    pg = open_page(b)
+    r = pg.evaluate("""async () => { const d = window.__demo, s = d.state, G = d.GameState;
+      const txt = n => { const o = s.day; s.day = n; const t = s.dateText; s.day = o; return t; };
+      return { seg: G.DAY_SECONDS, d1: txt(1), d5: txt(5), d32: txt(32), d365: txt(365), d366: txt(366),
+               losa: document.getElementById('dateSlab').textContent }; }""")
+    check('un día dura lo que tarda el barco en hacer 100 km a 55 u/s (≈182 s)', abs(r['seg'] - 10000 / 55) < 0.01, r['seg'])
+    check('calendario: día 1 = 1 de enero de 900 a.C.; 32 = 1 de febrero; 366 = 1 de enero de 899 a.C.',
+          (r['d1'], r['d5'], r['d32'], r['d365'], r['d366']) == ('1 de enero de 900 a.C.', '5 de enero de 900 a.C.', '1 de febrero de 900 a.C.',
+                                                                '31 de diciembre de 900 a.C.', '1 de enero de 899 a.C.'), r)
+    check('la losa de mármol muestra la fecha al empezar', r['losa'] == '1 de enero de 900 a.C.', r['losa'])
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, s = d.state, sleep = ms => new Promise(f => setTimeout(f, ms));
+      s.dayTime = d.GameState.DAY_SECONDS - 0.05; await sleep(400);
+      const losa = document.getElementById('dateSlab'), out = {{ losa: losa.textContent, brilla: losa.classList.contains('new') }};
+      d.regionMap.open(); await sleep(150); out.mapa = d.regionMap.title; d.regionMap.close();
+      return out; }}""")
+    check('al pasar el día la losa cambia a «2 de enero de 900 a.C.» y brilla un momento', r['losa'] == '2 de enero de 900 a.C.' and r['brilla'], r)
+    check('el mapa de la región muestra la misma fecha (en lugar de «Costa de Fenicia»)', r['mapa'] == '2 de enero de 900 a.C.', r)
+    # panel de misiones: no aparece sin misiones; con misiones, cerrado muestra cuántas
+    P = """() => { const e = document.getElementById('missions'), b = e.querySelector('.head b');
+      return { on: e.classList.contains('on') && e.offsetHeight > 0, open: e.classList.contains('open'), n: b.textContent, late: b.classList.contains('late'),
+               lineas: [...e.querySelectorAll('.m')].map(m => m.textContent) }; }"""
+    st = pg.evaluate(P)
+    check('sin misiones aceptadas no aparece el panel de misiones', not st['on'], st)
+    pg.evaluate("""() => { const s = window.__demo.state;
+      s.active.push({ id: 991, type: 'deliver', from: 'sidon', to: 'sidon', good: 'trigo', qty: 6, offered: s.day, due: s.day + 3, reward: 130, infl: 7 }); }""")
+    pg.wait_for_timeout(200); st = pg.evaluate(P)
+    check('con una misión aparece «📜 Misiones 1», cerrado y sin aviso', st['on'] and not st['open'] and st['n'] == '1' and not st['late'], st)
+    pg.click('#missions .head'); pg.wait_for_timeout(200); st = pg.evaluate(P)
+    check('al tocarlo se despliega: «6 Trigo → Sidón · 3 días · 130 monedas»', st['open'] and st['lineas'] == ['6 Trigo → Sidón3 días · 130 monedas'], st)
+    pg.evaluate("""() => { const s = window.__demo.state;
+      s.active.push({ id: 992, type: 'transport', from: 'tiro', to: 'aco', good: 'purpura', qty: 8, offered: s.day, due: s.day + 1, reward: 92, infl: 6 }); s.save(); }""")
+    pg.wait_for_timeout(200); st = pg.evaluate(P)
+    late = pg.evaluate("() => [...document.querySelectorAll('#missions .m small')].map(e => e.classList.contains('late'))")
+    check('una misión que vence mañana sale «¡1 día!» en naranja y el contador también se pone naranja',
+          st['n'] == '2' and st['late'] and st['lineas'][1] == '8 Púrpura → Aco¡1 día! · 92 monedas' and late == [False, True], (st, late))
+    pg.mouse.click(420, 300); pg.wait_for_timeout(200)
+    check('tocar fuera del panel lo cierra', not pg.evaluate(P)['open'])
+    pg.click('#missions .head'); pg.wait_for_timeout(200)
+    pg.click('#missions .m'); pg.wait_for_timeout(300)
+    check('tocar una misión cierra el panel y abre el mapa de la región',
+          not pg.evaluate(P)['open'] and pg.evaluate("() => window.__demo.regionMap.isOpen"))
+    pg.click('#regionMap .close'); pg.wait_for_timeout(200)
+    pg.click('#missions .head'); pg.wait_for_timeout(8600)
+    check('abierto, se cierra solo a los 8 segundos', not pg.evaluate(P)['open'])
+    pg.click('#missions .head'); pg.wait_for_timeout(200)
+    pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
+    st = pg.evaluate(P)
+    check('las misiones y si el panel estaba abierto se recuerdan al volver a abrir el juego', st['on'] and st['open'] and st['n'] == '2', st)
+    # ventana de la ciudad: la fecha arriba y en el registro de misiones
+    pg.evaluate("""() => { const d = window.__demo, s = d.state; s.note('Prueba de registro.');
+      d.cityWin.open(d.land.cities.find(c => c.id === 'tiro'), 'misiones'); }""")
+    pg.wait_for_timeout(300)
+    r = pg.evaluate("""() => ({ info: document.querySelector('#cityWin .info').textContent, log: ([...document.querySelectorAll('#cityWin .hint')].pop() || {}).textContent || '',
+                                fecha: window.__demo.state.dateText, dia: window.__demo.state.day })""")
+    corta = r['fecha'].split(' de ')[0] + ' de ' + r['fecha'].split(' de ')[1]
+    check('la ventana de la ciudad muestra la fecha arriba y el registro empieza por «2 de enero:»',
+          r['info'].startswith(r['fecha'] + ' · ') and r['log'].startswith(corta + ': Prueba de registro.'), r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
