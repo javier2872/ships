@@ -2,6 +2,7 @@
   "name": "ships",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Juego de móvil de navegación y comercio en el Mediterráneo antiguo",
   "scripts": {
     "build": "node tools/build/build.mjs",
@@ -10,7 +11,7 @@
     "map": "python3 tools/map/build_map.py",
     "ships": "python3 tools/ship/ship3d.py",
     "lint": "eslint .",
-    "test:unit": "node --test tests/unit/",
+    "test:unit": "node --test tests/unit/*.test.mjs",
     "deps": "node tools/docs/deps.mjs"
   },
   "dependencies": {

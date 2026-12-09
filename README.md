@@ -7,7 +7,7 @@ El jugador elige entre tres caminos:
 - **Pirata**: asalta mercantes y ataca ciudades.
 - **Soldado**: defiende mercantes y ciudades, y destruye piratas.
 
-Todas las características del juego están descritas en la **[bitácora del juego](docs/bitacora_juego.md)**.
+Todas las características del juego están descritas en la **[bitácora del juego](docs/bitacora_juego.md)**. El mapa del código (dónde está cada cosa) está en **[docs/arquitectura.md](docs/arquitectura.md)**.
 
 ![Mapa de la costa de Fenicia](docs/mapa_fenicia.svg)
 
@@ -53,22 +53,26 @@ src/                        código del juego (módulos ES: import / export)
   index.html, styles.css    página y estilos
   main.js                   arranque y bucle principal
   core/                     noise.js (ruido con semilla), math.js (MathX), camera.js (cámara fija en el barco, zoom),
-                            input.js (joystick, teclado, pellizco, toques)
+                            input.js (joystick, teclado, pellizco, toques), view.js (perspectiva 48°), mixin.js
   data/                     goods.js (mercancías, recetas e iconos), buildings.js (edificios y almacén), maps/fenicia.js (generado por tools/map/build_map.py)
   world/                    wind.js (viento), sea.js (mar, olas, estela)
     land/                   land.js (costa, geometría, dibujo, minimapa) + terrain.js (relieve, texturas, montañas,
                             bajíos), cities.js (edificios, muelles, amarraderos), labels.js (etiquetas), collision.js
   ship/                     physics.js (timón, velocidad, vela, remos, atraque), model3d.js (barco 3D en tiempo real)
-  game/                     state.js (partida: monedas, tiempo real, bodega, marineros, armas; guardado), market.js (precios),
-                            missions.js (encargos e influencia)
+  game/                     balance.js (TODOS los números del juego), state.js (la partida) repartida en
+                            state_time.js, state_trade.js, state_production.js, state_crew.js, state_missions.js;
+                            save.js (leer, comprobar y guardar), market.js (precios), missions.js (encargos)
   ui/                       hud.js (botones, aviso de puerto, Atracar/Zarpar), city_card.js (ficha de ciudad),
-                            minimap.js, compass.js (brújula), region_map.js (mapa de la región), icons.js,
+                            minimap.js, compass.js (brújula), region_map.js (mapa de la región), profile_panel.js
+                            (Tu casa comercial), missions_panel.js, format.js (textos comunes), icons.js,
                             city_window/ (ventana de la ciudad: Puerto, Ciudad, Mercado, Misiones, Almacén)
 tools/
   build/build.mjs           monta el juego con esbuild en un solo HTML (demo/ y www/)
   map/build_map.py          generador del mapa (datos del juego + docs/mapa_fenicia.svg)
   ship/ship3d.py            generador de los sprites SVG del barco
-tests/                      pruebas automáticas (Playwright): run_all.py, helpers.py y test_<sección>.py
+  docs/deps.mjs             tabla «quién usa a quién» de docs/arquitectura.md
+tests/                      pruebas en el navegador (Playwright): run_all.py, helpers.py y test_<sección>.py
+  unit/                     pruebas unitarias de la lógica del juego (node:test, sin navegador)
 data/costa_fenicia_ne10m.json  costa real (Natural Earth 10m, dominio público)
 assets/ships/fenicio/       16 sprites SVG del barco fenicio (NN_AAAA = índice y ángulo x10; 0° = derecha, 90° = arriba)
 demo/demo_barco_fenicio.html   demo autocontenida (generada; abrir en el navegador o en el móvil)
@@ -85,19 +89,21 @@ mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar e
 - Pellizcar, rueda o botones −/+: zoom.
 - «Arriar/Izar vela» (abajo a la derecha) o Espacio.
 - «⚓ Atracar» / «⛵ Zarpar» (abajo en el centro, junto a un puerto).
-- Tocar el nombre de una ciudad: ficha con lo que produce y necesita (se cierra con su ✕ o tocando fuera).
+- Ficha de una ciudad (lo que produce y necesita, tu influencia, edificios y almacén): tocándola en el mapa de la región o el panel de recursos bajo el aviso del puerto.
 - Atracado: «Entrar en …» abre la ventana de la ciudad: Puerto (bodega, marineros, armamento), Ciudad (almacén y edificios propios), Mercado (comprar y vender), Misiones (encargos e influencia) y Almacén (cargar y descargar el barco).
 
 ## Pruebas automáticas
 
 ```bash
-npm install                            # esbuild (y Capacitor)
+npm install                            # esbuild, ESLint (y Capacitor)
+npm run lint                           # revisión automática del código (ESLint)
+npm run test:unit                      # lógica del juego, sin navegador (< 1 s)
 pip install playwright && python -m playwright install --with-deps chromium
 npm run build                          # src/ -> demo/demo_barco_fenicio.html
-python3 tests/run_all.py               # o solo una parte: datos | fisica | puertos | camara | ui
+python3 tests/run_all.py               # o solo una parte: datos | fisica | puertos | camara | ui | ciudad | edificios | misiones | robustez
 ```
 
-Comprueban los datos de las mercancías, la física del barco y el viento, el atraque en todos los puertos, la cámara y la interfaz en 5 tamaños de pantalla. En GitHub se ejecutan antes de compilar: si alguna falla, no se publica el APK.
+Comprueban los datos de las mercancías, la física del barco y el viento, el atraque en todos los puertos, la cámara y la interfaz en 5 tamaños de pantalla, la ciudad, los edificios, las misiones y la robustez (partida con datos raros, segundo plano…). En GitHub se ejecutan antes de compilar: si alguna falla, no se publica el APK.
 
 ## Regenerar
 

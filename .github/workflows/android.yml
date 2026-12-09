@@ -1,7 +1,8 @@
 name: Compilar APK
 
 # En cada subida a main (o a mano desde Actions -> Run workflow):
-#   1. «pruebas»: monta el juego (npm run build) y pasa las pruebas automáticas (tests/run_all.py).
+#   1. «pruebas»: revisa el código (ESLint), pasa las pruebas unitarias (sin navegador), monta el
+#      juego (npm run build) y pasa las pruebas en el navegador (tests/run_all.py).
 #   2. «apk»: solo si las pruebas pasan, compila el APK de Android y lo publica en
 #      Releases -> "Última versión": https://github.com/<usuario>/ships/releases/latest
 on:
@@ -30,8 +31,14 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Instalar dependencias (esbuild)
+      - name: Instalar dependencias (esbuild, ESLint)
         run: npm ci
+
+      - name: Revisar el código (ESLint)
+        run: npm run lint
+
+      - name: Pruebas unitarias (lógica del juego, sin navegador)
+        run: npm run test:unit
 
       - name: Instalar Playwright y Chromium
         run: |
