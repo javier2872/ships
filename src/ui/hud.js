@@ -59,7 +59,7 @@ export class UI {
     };
     this.el.dock.onclick = () => {
       const s = this.ship;
-      if (s.mode === 'sail') { const c = this.land.portNear(s.x, s.y); if (c) s.dock(c); }
+      if (s.mode === 'sail') { const c = this.land.portNear(s.x, s.y); if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B)); }   // bordeando la costa
       else if (s.mode === 'docked') s.undock();
     };
   }

@@ -1,6 +1,7 @@
 // Ciudades: edificios generados con semilla, murallas de Tiro, muelle y amarraderos de cada
 // puerto, y el puerto más cercano al barco.
 // Métodos de Land (se añaden a la clase en land.js).
+import { BALANCE } from '../../game/balance.js';
 import { Noise } from '../../core/noise.js';
 import { ShipModel } from '../../ship/model3d.js';
 export const CityMethods = {
@@ -101,7 +102,7 @@ export const CityMethods = {
 
 
   // puerto más cercano dentro del radio
-  portNear(x, y, radius = 520) {
+  portNear(x, y, radius = BALANCE.PORT_NOTICE_R) {
     let best = null, bd = radius;
     for (const c of this.ports) { const d = Math.hypot(c.port[0] - x, c.port[1] - y); if (d < bd) { bd = d; best = c; } }
     return best;

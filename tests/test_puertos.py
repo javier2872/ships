@@ -70,3 +70,57 @@ def test_puertos(b):
     pg.evaluate(f"() => ({FIX_WIND})(0.5, 0.5)")
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
+
+    # camino de atraque: desde muchas posiciones alrededor de cada puerto, la maniobra bordea la
+    # costa (proa, centro y popa nunca en tierra) y no cruza ningún muelle
+    pg = open_page(b)
+    r = pg.evaluate("""() => { const d = window.__demo, L = d.land, S = d.ship.constructor, out = {};
+      const nearPier = (x, y) => L.ports.some(c => { const p = c.pier; if (!p) return false;
+        const dx = p.x1 - p.x0, dy = p.y1 - p.y0, t = Math.max(0, Math.min(1, ((x - p.x0) * dx + (y - p.y0) * dy) / (dx * dx + dy * dy)));
+        return Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t) < 10; });
+      for (const c of L.ports) { let bad = 0, n = 0;
+        for (const R of [150, 230, 300]) for (let a = 0; a < 24; a++) for (const h of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+          const x = c.port[0] + Math.cos(a * Math.PI / 12) * R, y = c.port[1] + Math.sin(a * Math.PI / 12) * R;
+          const fx = Math.cos(h), fy = -Math.sin(h);
+          if (L.seaDist(x, y) < 60 || [0, 55, -55].some(k => L.inside(x + fx * k, y + fy * k)) || L.hitsPier({ x, y, fwd: [fx, fy] })) continue;   // varado o pegado a la orilla: no cuenta
+          const B = c.berths.reduce((p, q) => Math.hypot(q.ax - x, q.ay - y) < Math.hypot(p.ax - x, p.ay - y) ? q : p);
+          const P = S.measure(L.dockRoute(x, y, h, B)); n++;
+          for (let s = 0; s < P.total - 60; s += 10) {
+            const q = S.pathAt(P, s), gx = Math.cos(q.h), gy = -Math.sin(q.h);
+            if ([0, 50, -50].some(k => L.inside(q.x + gx * k, q.y + gy * k)) || nearPier(q.x, q.y)) { bad++; break; }
+          }
+        }
+        out[c.id] = bad + '/' + n; }
+      return out; }""")
+    check('el camino de atraque bordea la costa y no cruza muelles desde ~1.000 posiciones alrededor de los 6 puertos (a más de 600 m de la orilla)',
+          all(v.startswith('0/') for v in r.values()), r)
+    # atracar de verdad desde un punto en el que la curva directa rozaría la costa o cruzaría un muelle:
+    # bordea la costa y llega al muelle sin tocar tierra
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, L = d.land, S = d.ship.constructor, sleep = {SLEEP};
+      let best = null;
+      for (const c of L.ports) for (const R of [180, 240, 290]) for (let a = 0; a < 48; a++) for (const h of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {{
+        if (best) break;
+        const x = c.port[0] + Math.cos(a * Math.PI / 24) * R, y = c.port[1] + Math.sin(a * Math.PI / 24) * R, fx = Math.cos(h), fy = -Math.sin(h);
+        if (L.seaDist(x, y) < 70 || L.portNear(x, y) !== c || L.hitsPier({{ x, y, fwd: [fx, fy] }})) continue;
+        const B = c.berths.reduce((p, q) => Math.hypot(q.ax - x, q.ay - y) < Math.hypot(p.ax - x, p.ay - y) ? q : p);
+        const direct = S.directPts(x, y, h, B).slice(0, 41);
+        if (!L.pathFree(direct, [x, y])) best = {{ c: c.id, x, y, h }};   // la curva directa roza la costa o cruza un muelle
+      }}
+      if (!best) return {{ sinCaso: true }};
+      Object.assign(d.ship, {{ mode: 'sail', berth: null, x: best.x, y: best.y, h: best.h, desired: best.h, v: 0 }}); await sleep(300);
+      document.getElementById('dock').click();
+      let tierra = 0;
+      for (let i = 0; i < 200 && d.ship.mode !== 'docked'; i++) {{ await sleep(100); const [fx, fy] = d.ship.fwd;
+        if ([0, 45, -45].some(k => L.inside(d.ship.x + fx * k, d.ship.y + fy * k))) tierra++; }}
+      return {{ puerto: best.c, tierra, modo: d.ship.mode }}; }}""")
+    check('atracar desde un punto en el que la curva directa rozaría la costa o cruzaría un muelle: la bordea y llega al muelle sin tocar tierra',
+          not r.get('sinCaso') and r['tierra'] == 0 and r['modo'] == 'docked', r)
+    # el aviso de puerto sale a menos de 300 u (~3 km), no antes
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, c = d.land.cities.find(c => c.id === 'sidon');
+      const at = async R => {{ const B = c.berths[0], k = Math.hypot(B.ax - c.port[0], B.ay - c.port[1]);
+        Object.assign(d.ship, {{ mode: 'sail', berth: null, x: c.port[0] + (B.ax - c.port[0]) / k * R, y: c.port[1] + (B.ay - c.port[1]) / k * R, v: 0, sailUp: false }});
+        await sleep(300); return document.getElementById('dock').classList.contains('on'); }};
+      return {{ lejos: await at(340), cerca: await at(260) }}; }}""")
+    check('el aviso y el botón Atracar salen a menos de 300 u del puerto, no a 340', not r['lejos'] and r['cerca'], r)
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()

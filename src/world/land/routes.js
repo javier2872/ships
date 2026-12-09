@@ -1,0 +1,115 @@
+// Camino de atraque que no atraviesa la tierra ni los muelles (métodos de Land, se añaden en land.js).
+// Lo usa Ship.dock (ship/physics.js) a través de la interfaz (ui/hud.js).
+//
+// 1. Se prueba la curva directa (Bézier) desde el barco hasta la entrada del muelle (A).
+// 2. Si pasa a menos de DOCK_CLEARANCE de la costa o cruza un muelle, se busca un camino por el
+//    mar con A* (búsqueda del camino más corto) sobre la rejilla de distancia a la costa (100 u),
+//    se acorta quitando los rodeos innecesarios y se suaviza.
+// 3. Al final siempre va la recta de A al amarradero, pegada al muelle.
+import { MathX } from '../../core/math.js';
+import { BALANCE } from '../../game/balance.js';
+import { Ship } from '../../ship/physics.js';
+
+const STEP = 20;                 // se comprueba el camino cada 20 u
+
+export const RouteMethods = {
+  // ¿puede pasar el barco por (x, y)? Mar con margen a la costa y lejos de los muelles. Cerca del
+  // punto de salida (start) basta con que sea mar: el barco puede estar ya junto a la costa.
+  routeFree(x, y, start = null) {
+    if (this.inside(x, y)) return false;
+    const nearStart = start && Math.hypot(x - start[0], y - start[1]) < 120;
+    if (!nearStart && this.seaDist(x, y) < BALANCE.DOCK_CLEARANCE) return false;
+    for (const c of this.ports) {
+      const p = c.pier; if (!p) continue;
+      const dx = p.x1 - p.x0, dy = p.y1 - p.y0, t = MathX.clamp(((x - p.x0) * dx + (y - p.y0) * dy) / (dx * dx + dy * dy), 0, 1);
+      if (Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t) < 30) return false;     // eje del muelle ± 30 u
+    }
+    return true;
+  },
+  // ¿se puede ir en línea recta de a a b?
+  segmentFree(a, b, start = null) {
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP));
+    for (let i = 0; i <= n; i++) if (!this.routeFree(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, start)) return false;
+    return true;
+  },
+  pathFree(pts, start) {
+    for (let i = 1; i < pts.length; i++) if (!this.segmentFree(pts[i - 1], pts[i], start)) return false;
+    return true;
+  },
+
+  // puntos del camino de atraque desde (x, y) con rumbo h hasta el amarradero B
+  dockRoute(x, y, h, B) {
+    const start = [x, y], A = [B.ax, B.ay];
+    const direct = Ship.directPts(x, y, h, B), curve = direct.slice(0, 41), final = direct.slice(41);   // curva hasta A + recta al muelle
+    if (this.pathFree(curve, start)) return curve.concat(final);
+    const way = this.searchSea(start, A);
+    if (!way) return curve.concat(final);                    // sin camino por el mar (no debería pasar): curva directa
+    // entrada alineada con el muelle: un punto antes de A, en la misma línea, si se puede
+    const pre = [B.ax - B.ux * 120, B.ay - B.uy * 120];
+    if (this.routeFree(pre[0], pre[1]) && this.segmentFree(pre, A)) way.splice(way.length - 1, 0, pre);
+    const short = this.shortcut(way, start), soft = smooth(short);
+    return (this.pathFree(soft, start) ? soft : short).concat(final);   // si al suavizar roza la costa, sin suavizar
+  },
+
+  // A* sobre la rejilla de distancia a la costa (celdas de 100 u, 8 vecinos)
+  searchSea(start, goal) {
+    const C = this.DC, W = this.dw, H = this.dh;
+    const cell = ([x, y]) => [MathX.clamp(Math.round(x / C), 0, W - 1), MathX.clamp(Math.round(y / C), 0, H - 1)];
+    const ok = (i, j) => this.routeFree(i * C, j * C, start);
+    // la celda libre más cercana a la que se llega en línea recta desde p (sin cruzar tierra ni muelles)
+    const nearestFree = (p, [i0, j0]) => {
+      for (let r = 0; r < 6; r++) for (let j = j0 - r; j <= j0 + r; j++) for (let i = i0 - r; i <= i0 + r; i++)
+        if (i >= 0 && j >= 0 && i < W && j < H && Math.max(Math.abs(i - i0), Math.abs(j - j0)) === r && ok(i, j)
+            && this.segmentFree(p, [i * C, j * C], start)) return [i, j];
+      return null;
+    };
+    const s = nearestFree(start, cell(start)), g = nearestFree(goal, cell(goal));
+    if (!s || !g) return null;
+    const key = (i, j) => j * W + i, gk = key(g[0], g[1]);
+    const cost = new Map([[key(s[0], s[1]), 0]]), from = new Map(), open = [[0, s[0], s[1]]], done = new Set();
+    while (open.length) {
+      let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
+      const [, i, j] = open.splice(bi, 1)[0], k0 = key(i, j);
+      if (done.has(k0)) continue;
+      done.add(k0);
+      if (k0 === gk) break;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        const ni = i + di, nj = j + dj, nk = key(ni, nj);
+        if (ni < 0 || nj < 0 || ni >= W || nj >= H || done.has(nk) || !ok(ni, nj)) continue;
+        const c = cost.get(k0) + Math.hypot(di, dj);
+        if (c < (cost.get(nk) ?? Infinity)) { cost.set(nk, c); from.set(nk, k0); open.push([c + Math.hypot(g[0] - ni, g[1] - nj), ni, nj]); }
+      }
+    }
+    if (!done.has(gk)) return null;
+    const pts = [goal];
+    for (let k = from.get(gk); k !== undefined; k = from.get(k)) pts.push([(k % W) * C, Math.floor(k / W) * C]);
+    pts.push(start);
+    return pts.reverse();
+  },
+
+  // quita los rodeos: desde cada punto salta al más lejano que se ve en línea recta
+  shortcut(pts, start) {
+    const out = [pts[0]];
+    for (let i = 0; i < pts.length - 1;) {
+      let j = pts.length - 1;
+      while (j > i + 1 && !this.segmentFree(pts[i], pts[j], start)) j--;
+      out.push(pts[j]); i = j;
+    }
+    return out;
+  },
+};
+
+// suaviza las esquinas (Chaikin, 2 pasadas) sin mover el primer ni el último punto
+function smooth(pts) {
+  for (let it = 0; it < 2; it++) {
+    const out = [pts[0]];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [a, b] = [pts[i], pts[i + 1]];
+      out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+    }
+    out.push(pts[pts.length - 1]);
+    pts = out;
+  }
+  return pts;
+}

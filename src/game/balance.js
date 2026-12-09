@@ -20,6 +20,10 @@ export const BALANCE = {
     escudos: { name: 'Escudos', one: 'un escudo', price: 12 },
   },
 
+  // ---------------------------------------------------------------- puertos
+  PORT_NOTICE_R: 300,       // a menos de 300 u (~3 km) del puerto sale «⚓ Puerto de …» y el botón Atracar
+  DOCK_CLEARANCE: 60,       // al atracar, el camino se aparta al menos 60 u (~600 m) de la costa
+
   // ---------------------------------------------------------------- tiempo
   MAX_AWAY_H: 72,           // con el juego cerrado (o en segundo plano) se cuentan como mucho 3 días
   SIM_STEP_S: 60,           // los saltos grandes de tiempo se simulan en pasos de 1 min

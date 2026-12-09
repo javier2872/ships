@@ -70,8 +70,8 @@ Al empezar se elige uno de tres caminos:
 
 ![Barco atracado en Sidón](img/demo_atracado.png)
 
-- Junto a un puerto aparece el botón grande **"⚓ Atracar"** (abajo en el centro).
-- Al pulsarlo, el barco **atraca solo**: arría la vela y los remeros lo llevan a remo hasta el costado del muelle, girando poco a poco hasta quedar paralelo y con la proa hacia tierra. Tarda unos 7-12 segundos según el puerto.
+- Junto a un puerto (a menos de **~3 km**) aparece el aviso del puerto y el botón grande **"⚓ Atracar"** (abajo en el centro).
+- Al pulsarlo, el barco **atraca solo**: arría la vela y los remeros lo llevan a remo hasta el costado del muelle, girando poco a poco hasta quedar paralelo y con la proa hacia tierra. Si el camino directo pasa por tierra o por otro muelle, **bordea la costa** (va por mar abierto y entra alineado con el muelle). Tarda unos 7-12 segundos según el puerto.
 - Atracado: se tienden **dos amarras** al muelle, los remeros **recogen los remos** sobre la borda y la verga se gira a lo largo del barco. El aviso dice **"⚓ Atracado en …"**.
 - El botón cambia a **"⛵ Zarpar"**: el barco suelta amarras y sale **ciando** (remando hacia atrás) hasta agua libre, en unos 7,5 segundos; después vuelves a tener el control, con la vela arriada para izarla cuando quieras.
 - Durante las maniobras el joystick no mueve el barco y la cámara lo sigue.
@@ -317,3 +317,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-09 | **Tiempo real, sin fecha**: el juego no tiene fin. Mercados que se recuperan en 15 min, edificios que producen por hora (se pagan en ~4 h) también con el juego cerrado hasta llenar el almacén, sueldos solo jugando y misiones de 10-40 min; aviso «Mientras no estabas». **Panel desplegable de misiones** bajo el zoom. Brújula más pequeña. Mapa sin título. El nombre de la ciudad es solo un nombre: para entrar, el botón «Entrar en …» |
 | 2026-12-09 | **Tu casa comercial**: perfil del jugador a la izquierda del mapa de la región con monedas, producción y gastos por hora, tu barco, tus almacenes y edificios y tus misiones. Ánfora en las ciudades donde tienes almacén |
 | 2026-12-09 | Revisión del código (sin cambios visibles): arreglos de robustez (partida guardada comprobada, el tiempo cuenta también con la app en segundo plano, pellizco, minimapa al girar la pantalla), menos cálculo por fotograma (menos batería), números del juego en un solo fichero y mapa del código en `docs/arquitectura.md` |
+| 2026-12-10 | El aviso del puerto y el botón Atracar salen más cerca (~3 km en lugar de ~5 km). Al atracar, el barco bordea la costa en vez de atravesar la tierra |

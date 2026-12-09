@@ -2,13 +2,15 @@
 // distancia al mar, abrigo del viento), dibujo de la costa y las ciudades, y minimapa.
 // Los métodos están repartidos por temas en esta carpeta y se añaden a la clase al final:
 //   terrain.js (relieve, texturas, montañas, bajíos) · cities.js (edificios, muelles, amarraderos)
-//   labels.js (etiquetas y toques) · collision.js (choques con la costa y los muelles)
+//   labels.js (etiquetas) · collision.js (choques con la costa y los muelles)
+//   routes.js (camino de atraque que bordea la costa)
 import { MathX } from '../../core/math.js';
 import { ShipModel } from '../../ship/model3d.js';
 import { TerrainMethods } from './terrain.js';
 import { CityMethods } from './cities.js';
 import { LabelMethods } from './labels.js';
 import { CollisionMethods } from './collision.js';
+import { RouteMethods } from './routes.js';
 
 export class Land {
   static SHELTER_MIN = 0.6;     // fuerza del viento junto a la costa
@@ -146,4 +148,4 @@ export class Land {
   }
 }
 
-Object.assign(Land.prototype, TerrainMethods, CityMethods, LabelMethods, CollisionMethods);
+Object.assign(Land.prototype, TerrainMethods, CityMethods, LabelMethods, CollisionMethods, RouteMethods);

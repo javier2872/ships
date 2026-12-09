@@ -50,7 +50,7 @@ métodos (comprar, construir, aceptar…). Cada cambio guarda la partida y avisa
 Dos clases grandes están partidas por temas. Sus métodos se añaden a la clase al final de su
 fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 
-- **`Land`** (`world/land/land.js`): en `terrain.js`, `cities.js`, `labels.js` y `collision.js`.
+- **`Land`** (`world/land/land.js`): en `terrain.js`, `cities.js`, `labels.js`, `collision.js` y `routes.js`.
 - **`GameState`** (`game/state.js`): en `state_time.js`, `state_trade.js`,
   `state_production.js`, `state_crew.js` y `state_missions.js`. La lectura y la comprobación de la
   partida guardada están en `save.js`.
@@ -70,7 +70,7 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 | Aceptar, entregar y que venzan las misiones; influencia | `game/state_missions.js` |
 | Viento en un punto del mar | `world/wind.js` (`sample`) |
 | Velocidad, timón, vela, remos del barco | `ship/physics.js` (`update`) |
-| Atracar y zarpar | `ship/physics.js` (`dock`, `undock`, `maneuver`); muelles y amarraderos en `world/land/cities.js` |
+| Atracar y zarpar | `ship/physics.js` (`dock`, `undock`, `maneuver`); camino que bordea la costa en `world/land/routes.js` (`dockRoute`); muelles y amarraderos en `world/land/cities.js` |
 | Choques con la costa y los muelles | `world/land/collision.js` (`collide`) |
 | Dónde se coloca la etiqueta de una ciudad | `world/land/labels.js` (`labelSide`) |
 | Dibujo del barco | `ship/model3d.js` |
@@ -116,14 +116,14 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 |---|---|---|
 | `core/camera.js` | `core/math.js` | `main.js` |
 | `core/input.js` | `core/view.js` | `main.js` |
-| `core/math.js` | — | `core/camera.js`, `game/market.js`, `main.js`, `ship/physics.js`, `ui/region_map.js`, `world/land/collision.js`, `world/land/land.js`, `world/land/terrain.js`, `world/sea.js`, `world/wind.js` |
+| `core/math.js` | — | `core/camera.js`, `game/market.js`, `main.js`, `ship/physics.js`, `ui/region_map.js`, `world/land/collision.js`, `world/land/land.js`, `world/land/routes.js`, `world/land/terrain.js`, `world/sea.js`, `world/wind.js` |
 | `core/mixin.js` | — | `game/state.js` |
 | `core/noise.js` | — | `game/market.js`, `game/missions.js`, `world/land/cities.js`, `world/land/terrain.js`, `world/wind.js` |
 | `core/view.js` | — | `core/input.js`, `ship/model3d.js` |
 | `data/buildings.js` | `data/goods.js`, `game/balance.js` | `game/state_production.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/profile_panel.js` |
 | `data/goods.js` | — | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state_missions.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/format.js`, `ui/hud.js`, `ui/missions_panel.js`, `ui/profile_panel.js`, `ui/region_map.js` |
 | `data/maps/fenicia.js` | — | `main.js` |
-| `game/balance.js` | — | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state.js`, `game/state_crew.js`, `game/state_missions.js`, `game/state_time.js`, `game/state_trade.js`, `ui/format.js` |
+| `game/balance.js` | — | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state.js`, `game/state_crew.js`, `game/state_missions.js`, `game/state_time.js`, `game/state_trade.js`, `ui/format.js`, `world/land/cities.js`, `world/land/routes.js` |
 | `game/market.js` | `data/goods.js`, `core/noise.js`, `core/math.js`, `game/balance.js` | `game/state.js` |
 | `game/missions.js` | `data/goods.js`, `core/noise.js`, `game/balance.js` | `game/state.js`, `game/state_missions.js`, `game/state_time.js`, `game/state_trade.js`, `ui/city_card.js`, `ui/city_window/missions_tab.js`, `ui/format.js`, `ui/profile_panel.js` |
 | `game/save.js` | `data/goods.js`, `game/balance.js` | `game/state.js` |
@@ -135,7 +135,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `game/state_trade.js` | `game/balance.js`, `game/missions.js` | `game/state.js` |
 | `main.js` | `core/math.js`, `core/camera.js`, `core/input.js`, `data/goods.js`, `data/maps/fenicia.js`, `world/wind.js`, `world/sea.js`, `world/land/land.js`, `ship/physics.js`, `ship/model3d.js`, `ui/hud.js`, `game/state.js`, `data/buildings.js` | — |
 | `ship/model3d.js` | `core/view.js` | `main.js`, `ui/city_window/port_tab.js`, `ui/minimap.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/land.js`, `world/land/terrain.js`, `world/sea.js` |
-| `ship/physics.js` | `core/math.js` | `main.js`, `world/sea.js` |
+| `ship/physics.js` | `core/math.js` | `main.js`, `world/land/routes.js`, `world/sea.js` |
 | `ui/city_card.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `ui/icons.js` | `ui/hud.js` |
 | `ui/city_window/build_tab.js` | `data/goods.js`, `data/buildings.js`, `ui/format.js` | `ui/city_window/city_window.js` |
 | `ui/city_window/city_window.js` | `ui/icons.js`, `ui/city_window/port_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/build_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/city_window/missions_tab.js` | `ui/hud.js` |
@@ -151,10 +151,11 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `ui/missions_panel.js` | `data/goods.js`, `ui/format.js` | `ui/hud.js` |
 | `ui/profile_panel.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `game/state.js`, `ui/format.js` | `ui/hud.js` |
 | `ui/region_map.js` | `data/goods.js`, `core/math.js`, `ui/icons.js` | `ui/hud.js` |
-| `world/land/cities.js` | `core/noise.js`, `ship/model3d.js` | `world/land/land.js` |
+| `world/land/cities.js` | `game/balance.js`, `core/noise.js`, `ship/model3d.js` | `world/land/land.js` |
 | `world/land/collision.js` | `core/math.js` | `world/land/land.js` |
 | `world/land/labels.js` | `ship/model3d.js`, `ui/icons.js` | `world/land/land.js` |
-| `world/land/land.js` | `core/math.js`, `ship/model3d.js`, `world/land/terrain.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/collision.js` | `main.js` |
+| `world/land/land.js` | `core/math.js`, `ship/model3d.js`, `world/land/terrain.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/collision.js`, `world/land/routes.js` | `main.js` |
+| `world/land/routes.js` | `core/math.js`, `game/balance.js`, `ship/physics.js` | `world/land/land.js` |
 | `world/land/terrain.js` | `core/math.js`, `core/noise.js`, `ship/model3d.js` | `world/land/land.js` |
 | `world/sea.js` | `core/math.js`, `ship/physics.js`, `ship/model3d.js` | `main.js` |
 | `world/wind.js` | `core/noise.js`, `core/math.js` | `main.js` |

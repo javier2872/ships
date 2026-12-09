@@ -104,11 +104,13 @@ export class Ship {
 
   // ---------------------------------------------------------------- atracar / zarpar
   // Elige el amarradero libre más cercano del puerto y empieza la maniobra a remo.
-  dock(city) {
+  // route(x, y, h, B): puntos del camino hasta el amarradero B que bordea la tierra
+  // (Land.dockRoute, world/land/routes.js); sin él, curva directa.
+  dock(city, route = null) {
     if (this.mode !== 'sail' || !city.berths || !city.berths.length) return false;
     this.berth = city.berths.reduce((a, b) => Math.hypot(b.ax - this.x, b.ay - this.y) < Math.hypot(a.ax - this.x, a.ay - this.y) ? b : a);
     this.port = city; this.mode = 'docking'; this.sailUp = false;
-    this.path = Ship.makePath(this.x, this.y, this.h, this.berth);
+    this.path = Ship.measure(route ? route(this.x, this.y, this.h, this.berth) : Ship.directPts(this.x, this.y, this.h, this.berth));
     this.ps = 0;
     return true;
   }
@@ -120,8 +122,8 @@ export class Ship {
     return true;
   }
 
-  // trayectoria de atraque: curva suave hasta la entrada del muelle (A) y recta pegada al muelle
-  static makePath(x, y, h, B) {
+  // trayectoria directa (sin mirar la costa): curva suave hasta la entrada del muelle (A) y recta pegada al muelle
+  static directPts(x, y, h, B) {
     const pts = [], fx = Math.cos(h), fy = -Math.sin(h);
     const d = Math.hypot(B.ax - x, B.ay - y), k0 = Math.min(90, d * 0.35), k1 = Math.min(160, d * 0.45);
     const P0 = [x, y], P1 = [x + fx * k0, y + fy * k0], P2 = [B.ax - B.ux * k1, B.ay - B.uy * k1], P3 = [B.ax, B.ay];
@@ -130,7 +132,7 @@ export class Ship {
       pts.push([0, 1].map(j => u * u * u * P0[j] + 3 * u * u * t * P1[j] + 3 * u * t * t * P2[j] + t * t * t * P3[j]));
     }
     for (let i = 1; i <= 20; i++) pts.push([B.ax + (B.x - B.ax) * i / 20, B.ay + (B.y - B.ay) * i / 20]);
-    return Ship.measure(pts);
+    return pts;
   }
   static linePath(x0, y0, x1, y1) {
     const pts = [];
