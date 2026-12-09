@@ -63,9 +63,7 @@ function frame(t) {
   land.draw(ctx, cam, VW, VH, t);
   const z = cam.z, sx = (ship.x - cam.x) * z + VW / 2, sy = (ship.y - cam.y) * SE * z + VH / 2;
   ShipModel.render(ctx, sx, sy, z, ship.renderState());
-  const focus = ship.mode === 'sail' ? land.portNear(ship.x, ship.y) : ship.port;   // puerto cercano o de atraque
-  land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === 'sail' ? null : ship.port, focus, safe: ui.safeRect(VW, VH),
-                                      shipRect: { x0: sx - 75 * z, y0: sy - 105 * z, x1: sx + 75 * z, y1: sy + 45 * z } });
+  land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === 'sail' ? null : ship.port, safe: ui.safeRect(VW, VH) });
   ui.update(dt, VW, VH);
   requestAnimationFrame(frame);
 }

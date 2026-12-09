@@ -2,19 +2,17 @@
 // detección del toque sobre una etiqueta para abrir la ficha.
 // Métodos de Land (se añaden a la clase en land.js).
 import { Goods } from '../../data/goods.js';
-import { MathX } from '../../core/math.js';
 import { ShipModel } from '../../ship/model3d.js';
 export const GOODS_MIN_ZOOM = 0.45;   // por debajo de este zoom solo se ve el nombre de la ciudad
 
 export const LabelMethods = {
 
-  // nombres de ciudades, mercancías (produce / necesita) y anclas de puerto (encima de todo)
   // Etiquetas de las ciudades: nombre y, con zoom suficiente, filas ▲ produce / ▼ necesita.
-  // El bloque se coloca junto al extremo del muelle que toca la costa (no sobre el centro de la
-  // ciudad), así se lee bien al atracar. Para la ciudad del puerto cercano (focus) se prueban
-  // varias posiciones alrededor del muelle y se elige la que cabe en la zona libre de la pantalla
-  // (safe: sin brújula, minimapa, aviso ni botones) sin tapar el barco (shipRect).
-  drawLabels(ctx, cam, VW, VH, { hidePortOf = null, focus = null, safe = null, shipRect = null } = {}) {
+  // El bloque queda FIJO en el mapa, pegado al extremo del muelle que toca la costa: no se mueve
+  // con el barco ni con la cámara. El lado del muelle donde va se elige una vez por ciudad (y por
+  // tamaño de pantalla y zoom): el que, con el barco atracado y la cámara centrada en él, cabe en
+  // la zona libre de la pantalla (safe: sin brújula, minimapa, aviso ni botones) sin tapar el barco.
+  drawLabels(ctx, cam, VW, VH, { hidePortOf = null, safe = null } = {}) {
     const z = cam.z, SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
     const showGoods = z >= GOODS_MIN_ZOOM;
@@ -29,30 +27,11 @@ export const LabelMethods = {
       const rows = showGoods ? [['▲', c.produce || [], 'rgba(52,110,58,.9)'], ['▼', c.needs || [], 'rgba(160,100,32,.92)']].filter(r => r[1].length) : [];
       const rowW = n => 16 + n * (IS + GAP) + 3;
       const bw = Math.max(tw, ...rows.map(r => rowW(r[1].length))), bh = nameH + rows.length * (IS + 7) + (rows.length ? 4 : 0);
-      // punto de anclaje: extremo del muelle en la costa (o la ciudad si no hay muelle)
       let cx, cy;
       if (c.pier) {
-        const [ax, ay] = toS(c.pier.x1, c.pier.y1), [bx, by] = toS(c.pier.x0, c.pier.y0);
-        let dx = ax - bx, dy = ay - by; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;   // hacia tierra
-        const place = (ux, uy) => {                                    // bloque pegado al punto, en la dirección (ux, uy)
-          const k = 12 + Math.abs(ux) * bw / 2 + Math.abs(uy) * bh / 2;
-          return [ax + ux * k, ay + uy * k];
-        };
-        const cands = [place(dx, dy), place(-dy, dx), place(dy, -dx), place(0, -1), place(0, 1)];
-        [cx, cy] = cands[0];
-        if (c === focus && safe) {
-          const score = ([x, y]) => {
-            const r = { x0: x - bw / 2, y0: y - bh / 2, x1: x + bw / 2, y1: y + bh / 2 };
-            let o = Math.max(0, safe.x0 - r.x0) + Math.max(0, r.x1 - safe.x1) + Math.max(0, safe.y0 - r.y0) + Math.max(0, r.y1 - safe.y1);
-            if (shipRect) { const w = Math.min(r.x1, shipRect.x1) - Math.max(r.x0, shipRect.x0), h = Math.min(r.y1, shipRect.y1) - Math.max(r.y0, shipRect.y0); if (w > 0 && h > 0) o += Math.min(w, h); }
-            return o;
-          };
-          let best = cands[0], bs = Infinity;
-          for (const q of cands) { const sc = score(q); if (sc < bs - 0.5) { bs = sc; best = q; } }
-          // si aún no cabe del todo, se mete dentro de la zona libre
-          cx = MathX.clamp(best[0], safe.x0 + bw / 2, Math.max(safe.x0 + bw / 2, safe.x1 - bw / 2));
-          cy = MathX.clamp(best[1], safe.y0 + bh / 2, Math.max(safe.y0 + bh / 2, safe.y1 - bh / 2));
-        }
+        const side = this.labelSide(c, z, VW, VH, bw, bh, safe);
+        const [ax, ay] = toS(c.pier.x1, c.pier.y1);
+        [cx, cy] = [ax + side[0], ay + side[1]];
       } else {
         const [sx, sy] = toS(c.x, c.y - c.R * 0.7); cx = sx; cy = sy - 26 - bh / 2;
       }
@@ -86,6 +65,44 @@ export const LabelMethods = {
     ctx.restore();
   },
 
+
+  // desplazamiento en pantalla (px) del centro de la etiqueta respecto al extremo del muelle en la
+  // costa. Se prueban posiciones alrededor (hacia tierra, a los lados, arriba y abajo, y si no caben
+  // más lejos en 12 direcciones) suponiendo el barco
+  // atracado en cada amarradero con la cámara centrada en él, y se queda la que mejor cabe en la
+  // zona libre sin tapar el barco. Se guarda por ciudad mientras no cambien pantalla, zoom ni tamaño.
+  labelSide(c, z, VW, VH, bw, bh, safe) {
+    const key = [VW, VH, z.toFixed(3), bw, bh, safe ? 1 : 0].join('|');
+    const cache = this._labelSide || (this._labelSide = {});
+    if (cache[c.id] && cache[c.id].key === key) return cache[c.id].off;
+    const SE = ShipModel.SE, p = c.pier;
+    let dx = (p.x1 - p.x0) * z, dy = (p.y1 - p.y0) * SE * z; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;   // hacia tierra
+    const place = (ux, uy) => { const k = 12 + Math.abs(ux) * bw / 2 + Math.abs(uy) * bh / 2; return [ux * k, uy * k]; };
+    // primero las 5 posiciones pegadas al muelle; si ninguna cabe, se prueban más lejos y en más
+    // direcciones (cada 30°), siempre a la misma distancia fija del muelle
+    const cands = [place(dx, dy), place(-dy, dx), place(dy, -dx), place(0, -1), place(0, 1)];
+    for (const extra of [30, 70, 120, 180]) for (let a = 0; a < 12; a++) {
+      const [px, py] = place(Math.cos(a * Math.PI / 6), Math.sin(a * Math.PI / 6)), m = Math.hypot(px, py) || 1;
+      cands.push([px + px / m * extra, py + py / m * extra]);
+    }
+    let off = cands[0];
+    if (safe && c.berths && c.berths.length) {
+      const ship = { x0: VW / 2 - 75 * z, y0: VH / 2 - 105 * z, x1: VW / 2 + 75 * z, y1: VH / 2 + 45 * z };   // el barco, en el centro
+      const score = ([ox, oy]) => Math.max(...c.berths.map(B => {
+        const x = (p.x1 - B.x) * z + VW / 2 + ox, y = (p.y1 - B.y) * SE * z + VH / 2 + oy;
+        const r = { x0: x - bw / 2, y0: y - bh / 2, x1: x + bw / 2, y1: y + bh / 2 };
+        // salirse de la zona libre (quedar debajo de un botón) pesa mucho más que tapar un poco el barco
+        let o = 10 * (Math.max(0, safe.x0 - r.x0) + Math.max(0, r.x1 - safe.x1) + Math.max(0, safe.y0 - r.y0) + Math.max(0, r.y1 - safe.y1));
+        const w = Math.min(r.x1, ship.x1) - Math.max(r.x0, ship.x0), h = Math.min(r.y1, ship.y1) - Math.max(r.y0, ship.y0);
+        if (w > 0 && h > 0) o += Math.min(w, h);
+        return o;
+      }));
+      let bs = Infinity;
+      for (const q of cands) { const sc = score(q); if (sc < bs - 0.5) { bs = sc; off = q; } if (bs <= 0) break; }
+    }
+    cache[c.id] = { key, off };
+    return off;
+  },
 
   // ¿se ha tocado la etiqueta de una ciudad? (coordenadas de pantalla)
   labelAt(x, y) {

@@ -15,16 +15,23 @@ def test_puertos(b):
           await sleep(400);
           const btn = document.getElementById('dock'), boton = btn.classList.contains('on') ? btn.textContent : '';
           btn.click();
-          let t = 0, tierra = 0; while (d.ship.mode !== 'docked' && t < 30000) {{ await sleep(100); t += 100; if (d.land.inside(d.ship.x, d.ship.y)) tierra++; }}
+          // la etiqueta de la ciudad queda fija junto al muelle: su posición respecto al muelle no cambia
+          const rel = () => {{ const L = d.land.labelRects.find(r => r.c === c); if (!L) return null;
+            const qx = (c.pier.x1 - d.cam.x) * d.cam.z + innerWidth / 2, qy = (c.pier.y1 - d.cam.y) * d.ShipModel.SE * d.cam.z + innerHeight / 2;
+            return [(L.x0 + L.x1) / 2 - qx, (L.y0 + L.y1) / 2 - qy]; }};
+          let r0 = null, mueve = 0;
+          let t = 0, tierra = 0; while (d.ship.mode !== 'docked' && t < 30000) {{ await sleep(100); t += 100; if (d.land.inside(d.ship.x, d.ship.y)) tierra++;
+            const q = rel(); if (q) {{ if (!r0) r0 = q; mueve = Math.max(mueve, Math.hypot(q[0] - r0[0], q[1] - r0[1])); }} }}
           const atracado = d.ship.mode, err = Math.hypot(d.ship.x - d.ship.berth.x, d.ship.y - d.ship.berth.y);
           await sleep(1200);
           const aviso = document.querySelector('#toast b').textContent, boton2 = btn.textContent, remos = d.ship.stow;
           btn.click(); t = 0; let t2 = 0; while (d.ship.mode !== 'sail' && t2 < 20000) {{ await sleep(100); t2 += 100; if (d.land.inside(d.ship.x, d.ship.y)) tierra++; }}
-          return {{ boton, atracado, segAtraque: 0, err, aviso, boton2, remos, final: d.ship.mode, tierra, tAtraque: t / 1000 || null, tZarpe: t2 / 1000 }}; }}""")
+          return {{ boton, atracado, mueve: Math.round(mueve * 10) / 10, err, aviso, boton2, remos, final: d.ship.mode, tierra, tAtraque: t / 1000 || null, tZarpe: t2 / 1000 }}; }}""")
         name = cid.capitalize()
         check(f'{name}: aparece «⚓ Atracar», atraca junto al muelle y zarpa sin tocar tierra',
               r['boton'] == '⚓ Atracar' and r['atracado'] == 'docked' and r['err'] < 3 and r['aviso'].startswith('⚓ Atracado en')
               and r['boton2'] == '⛵ Zarpar' and r['remos'] > 0.8 and r['final'] == 'sail' and r['tierra'] == 0, r)
+        check(f'{name}: la etiqueta de la ciudad no se mueve mientras el barco atraca', r['mueve'] <= 1, r['mueve'])
     # el muelle es sólido: lanzado contra él a toda vela, el barco no lo atraviesa
     for cid in ['tiro', 'sidon', 'aco', 'berito', 'sarepta', 'aczib']:
         r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP};

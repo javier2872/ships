@@ -58,7 +58,7 @@ Al empezar se elige uno de tres caminos:
 | Berito | Fenicios | 75 km | Puerto del norte junto al cabo, entre Biblos y Sidón |
 
 - Cada ciudad tiene casas, un templo con estandarte púrpura y un **muelle**, con su nombre en una etiqueta del color de la facción y un **ancla** en el puerto.
-- La etiqueta (nombre y mercancías) va **junto al muelle, donde toca la costa**, así se lee bien al acercarse y al atracar. En el puerto cercano se coloca en la zona libre de la pantalla, sin quedar debajo de la brújula, el minimapa, el aviso ni los botones, y sin tapar el barco.
+- La etiqueta (nombre y mercancías) va **fija junto al muelle, donde toca la costa**: no se mueve con el barco ni con la cámara. El lado del muelle donde va se elige para que, con el barco atracado, se lea entera sin quedar debajo de la brújula, el minimapa, el aviso ni los botones.
 - El **muelle es sólido**: el barco choca con él igual que con la costa y no lo puede atravesar.
 - Al acercarte a un puerto aparece el aviso **"⚓ Puerto de …"**.
 - **El juego es de ciudades con puerto**: todas las ciudades del mapa tienen puerto y muelle.
@@ -292,3 +292,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-08 | Código reorganizado en carpetas (proyecto real). Ventana de la ciudad al atracar: pestañas Puerto (bodega, marineros y armamento) y Mercado (comprar lo que produce, vender lo que necesita, precios que cambian); Ciudad y Misiones, próximamente. Monedas, días y partida guardada. Máximo 20 marineros |
 | 2026-12-08 | Ventana de la ciudad, fase 2: almacén propio en cada ciudad y edificios que producen para ti (materias primas y talleres que gastan materias de tu almacén); pestaña Almacén para cargar y descargar el barco |
 | 2026-12-08 | Ventana de la ciudad, fase 3: misiones (llevar lo que la ciudad necesita o transportar su carga a otra ciudad) e influencia en cada ciudad, que mejora los precios |
+| 2026-12-09 | Arreglo: la etiqueta de la ciudad ya no sigue al barco al atracar; queda fija junto al muelle |
