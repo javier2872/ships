@@ -21,11 +21,11 @@ export class RegionMap {
       if (c) this.onCity(c);                                       // tocar fuera NO cierra el mapa
     });
     el.querySelector('.close').addEventListener('click', () => this.close());
-    addEventListener('resize', () => { if (this.isOpen) this.layout(); });
+    addEventListener('resize', () => { if (this.isOpen) { this.layout(); this.draw(0, true); } });
   }
 
   get isOpen() { return this.el.classList.contains('on'); }
-  open() { this.el.classList.add('on'); this.layout(); this.draw(); }
+  open() { this.el.classList.add('on'); this.layout(); this.draw(0, true); }
   close() { this.el.classList.remove('on'); if (this.onClose) this.onClose(); }
 
   // márgenes de seguridad de la pantalla (zona de la cámara frontal, barras) en px, leídos de
@@ -94,8 +94,12 @@ export class RegionMap {
     return { w: w * k, h: (18 + 2 * (IS + 6) + 4) * k, k };
   }
 
-  draw() {
+  // el mapa casi no cambia (solo se mueve el barco): se repinta como mucho 5 veces por segundo
+  // (o al momento con force: al abrir o cambiar de tamaño) para ahorrar batería
+  draw(dt = 0, force = false) {
     if (!this.isOpen) return;
+    if (!force && (this.drawT = (this.drawT || 0) + dt) < 0.2) return;
+    this.drawT = 0;
     const g = this.ctx, { VW, VH, DPR } = this;
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
     g.fillStyle = '#efe2c2'; g.fillRect(0, 0, VW, VH);

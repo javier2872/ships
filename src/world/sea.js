@@ -10,6 +10,8 @@ export class Sea {
     this.waves = []; this.streaks = []; this.trail = [];
     this.gust = document.createElement('canvas');
     this.gctx = this.gust.getContext('2d');
+    this.frame = 0;             // contador de fotogramas (para repartir el trabajo entre varios)
+    this.gustT = 0; this.gustAt = null;   // el color del mar se recalcula 5 veces por segundo
   }
 
   onLand(x, y) { return this.land ? this.land.onLand(x, y) : false; }
@@ -23,14 +25,17 @@ export class Sea {
     const want = MathX.clamp(Math.round(hw * hh / 1500), 80, 420);
     while (this.waves.length < want) this.waves.push(spawn({}));
     if (this.waves.length > want) this.waves.length = want;
-    for (const p of this.waves) {
+    // cada ola consulta el viento cada 4 fotogramas (el viento cambia despacio): ~4 veces menos cálculo
+    this.frame++;
+    this.waves.forEach((p, i) => {
       p.age += dt;
-      const w = this.wind.sample(p.x, p.y);
-      p.w = w;
+      if (!p.w || (i + this.frame) % 4 === 0) p.w = this.wind.sample(p.x, p.y);
+      const w = p.w;
       const sp = 12 + 55 * w.s;
       p.x += Math.cos(w.dir) * sp * dt; p.y -= Math.sin(w.dir) * sp * dt;
-      if (p.age > p.life || !inView(p) || this.onLand(p.x, p.y)) spawn(p);
-    }
+      if (p.age > p.life || !inView(p) || this.onLand(p.x, p.y)) { spawn(p); p.w = null; }
+    });
+    this.gustT -= dt;
     // líneas de viento (solo con viento apreciable)
     while (this.streaks.length < 28) this.streaks.push(spawn({}));
     for (const p of this.streaks) {
@@ -58,19 +63,27 @@ export class Sea {
     g.addColorStop(0, '#2b82aa'); g.addColorStop(1, '#1a6187');
     ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
 
-    // zonas de racha: el agua se oscurece donde sopla fuerte y se aclara en calma
-    const CELL = 36, gw = Math.ceil(VW / CELL) + 2, gh = Math.ceil(VH / CELL) + 2;
-    if (this.gust.width !== gw || this.gust.height !== gh) { this.gust.width = gw; this.gust.height = gh; }
-    const img = this.gctx.createImageData(gw, gh), d = img.data;
-    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
-      const wx = cam.x + (i * CELL - VW / 2) / z, wy = cam.y + (j * CELL - VH / 2) / (z * SE);
-      const s = this.wind.sample(wx, wy).s, o = (j * gw + i) * 4;
-      if (s > 0.35) { d[o] = 8; d[o + 1] = 38; d[o + 2] = 66; d[o + 3] = (s - 0.35) * 200; }
-      else { d[o] = 150; d[o + 1] = 210; d[o + 2] = 230; d[o + 3] = (0.35 - s) * 150; }
+    // zonas de racha: el agua se oscurece donde sopla fuerte y se aclara en calma. La rejilla (una
+    // muestra de viento cada 36 px) se recalcula 5 veces por segundo y, entre medias, se desplaza
+    // con la cámara
+    const CELL = 36, gw = Math.ceil(VW / CELL) + 4, gh = Math.ceil(VH / CELL) + 4;
+    const G = this.gustAt;
+    if (this.gustT <= 0 || !G || G.z !== z || G.gw !== gw || G.gh !== gh) {
+      this.gustT = 0.2;
+      if (this.gust.width !== gw || this.gust.height !== gh) { this.gust.width = gw; this.gust.height = gh; }
+      const img = this.gctx.createImageData(gw, gh), d = img.data;
+      for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+        const wx = cam.x + ((i - 2) * CELL - VW / 2) / z, wy = cam.y + ((j - 2) * CELL - VH / 2) / (z * SE);
+        const s = this.wind.sample(wx, wy).s, o = (j * gw + i) * 4;
+        if (s > 0.35) { d[o] = 8; d[o + 1] = 38; d[o + 2] = 66; d[o + 3] = (s - 0.35) * 200; }
+        else { d[o] = 150; d[o + 1] = 210; d[o + 2] = 230; d[o + 3] = (0.35 - s) * 150; }
+      }
+      this.gctx.putImageData(img, 0, 0);
+      this.gustAt = { x: cam.x, y: cam.y, z, gw, gh };
     }
-    this.gctx.putImageData(img, 0, 0);
+    const A = this.gustAt, offX = (A.x - cam.x) * z - 2 * CELL, offY = (A.y - cam.y) * SE * z - 2 * CELL;
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(this.gust, 0, 0, gw, gh, 0, 0, gw * CELL, gh * CELL);
+    ctx.drawImage(this.gust, 0, 0, gw, gh, offX, offY, gw * CELL, gh * CELL);
 
     // bajíos: agua clara junto a la costa y en los puertos (debajo de las olas)
     if (this.land) this.land.drawShallows(ctx, cam, VW, VH);

@@ -1450,6 +1450,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.trail = [];
       this.gust = document.createElement("canvas");
       this.gctx = this.gust.getContext("2d");
+      this.frame = 0;
+      this.gustT = 0;
+      this.gustAt = null;
     }
     onLand(x, y) {
       return this.land ? this.land.onLand(x, y) : false;
@@ -1470,15 +1473,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const want = MathX.clamp(Math.round(hw * hh / 1500), 80, 420);
       while (this.waves.length < want) this.waves.push(spawn({}));
       if (this.waves.length > want) this.waves.length = want;
-      for (const p of this.waves) {
+      this.frame++;
+      this.waves.forEach((p, i) => {
         p.age += dt;
-        const w = this.wind.sample(p.x, p.y);
-        p.w = w;
+        if (!p.w || (i + this.frame) % 4 === 0) p.w = this.wind.sample(p.x, p.y);
+        const w = p.w;
         const sp = 12 + 55 * w.s;
         p.x += Math.cos(w.dir) * sp * dt;
         p.y -= Math.sin(w.dir) * sp * dt;
-        if (p.age > p.life || !inView(p) || this.onLand(p.x, p.y)) spawn(p);
-      }
+        if (p.age > p.life || !inView(p) || this.onLand(p.x, p.y)) {
+          spawn(p);
+          p.w = null;
+        }
+      });
+      this.gustT -= dt;
       while (this.streaks.length < 28) this.streaks.push(spawn({}));
       for (const p of this.streaks) {
         p.age += dt;
@@ -1508,30 +1516,36 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       g.addColorStop(1, "#1a6187");
       ctx2.fillStyle = g;
       ctx2.fillRect(0, 0, VW2, VH2);
-      const CELL = 36, gw = Math.ceil(VW2 / CELL) + 2, gh = Math.ceil(VH2 / CELL) + 2;
-      if (this.gust.width !== gw || this.gust.height !== gh) {
-        this.gust.width = gw;
-        this.gust.height = gh;
-      }
-      const img = this.gctx.createImageData(gw, gh), d = img.data;
-      for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
-        const wx = cam2.x + (i * CELL - VW2 / 2) / z, wy = cam2.y + (j * CELL - VH2 / 2) / (z * SE2);
-        const s = this.wind.sample(wx, wy).s, o = (j * gw + i) * 4;
-        if (s > 0.35) {
-          d[o] = 8;
-          d[o + 1] = 38;
-          d[o + 2] = 66;
-          d[o + 3] = (s - 0.35) * 200;
-        } else {
-          d[o] = 150;
-          d[o + 1] = 210;
-          d[o + 2] = 230;
-          d[o + 3] = (0.35 - s) * 150;
+      const CELL = 36, gw = Math.ceil(VW2 / CELL) + 4, gh = Math.ceil(VH2 / CELL) + 4;
+      const G = this.gustAt;
+      if (this.gustT <= 0 || !G || G.z !== z || G.gw !== gw || G.gh !== gh) {
+        this.gustT = 0.2;
+        if (this.gust.width !== gw || this.gust.height !== gh) {
+          this.gust.width = gw;
+          this.gust.height = gh;
         }
+        const img = this.gctx.createImageData(gw, gh), d = img.data;
+        for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+          const wx = cam2.x + ((i - 2) * CELL - VW2 / 2) / z, wy = cam2.y + ((j - 2) * CELL - VH2 / 2) / (z * SE2);
+          const s = this.wind.sample(wx, wy).s, o = (j * gw + i) * 4;
+          if (s > 0.35) {
+            d[o] = 8;
+            d[o + 1] = 38;
+            d[o + 2] = 66;
+            d[o + 3] = (s - 0.35) * 200;
+          } else {
+            d[o] = 150;
+            d[o + 1] = 210;
+            d[o + 2] = 230;
+            d[o + 3] = (0.35 - s) * 150;
+          }
+        }
+        this.gctx.putImageData(img, 0, 0);
+        this.gustAt = { x: cam2.x, y: cam2.y, z, gw, gh };
       }
-      this.gctx.putImageData(img, 0, 0);
+      const A = this.gustAt, offX = (A.x - cam2.x) * z - 2 * CELL, offY = (A.y - cam2.y) * SE2 * z - 2 * CELL;
       ctx2.imageSmoothingEnabled = true;
-      ctx2.drawImage(this.gust, 0, 0, gw, gh, 0, 0, gw * CELL, gh * CELL);
+      ctx2.drawImage(this.gust, 0, 0, gw, gh, offX, offY, gw * CELL, gh * CELL);
       if (this.land) this.land.drawShallows(ctx2, cam2, VW2, VH2);
       ctx2.lineCap = "round";
       for (const p of this.streaks) {
@@ -2977,7 +2991,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       });
       el.querySelector(".close").addEventListener("click", () => this.close());
       addEventListener("resize", () => {
-        if (this.isOpen) this.layout();
+        if (this.isOpen) {
+          this.layout();
+          this.draw(0, true);
+        }
       });
     }
     get isOpen() {
@@ -2986,7 +3003,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     open() {
       this.el.classList.add("on");
       this.layout();
-      this.draw();
+      this.draw(0, true);
     }
     close() {
       this.el.classList.remove("on");
@@ -3052,8 +3069,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const w = Math.max(g.measureText(c.name).width + 16 + (FACTION_EMBLEM[c.faction] ? 19 : 0), rowW((c.produce || []).length), rowW((c.needs || []).length)) + 10;
       return { w: w * k, h: (18 + 2 * (IS + 6) + 4) * k, k };
     }
-    draw() {
+    // el mapa casi no cambia (solo se mueve el barco): se repinta como mucho 5 veces por segundo
+    // (o al momento con force: al abrir o cambiar de tamaño) para ahorrar batería
+    draw(dt = 0, force = false) {
       if (!this.isOpen) return;
+      if (!force && (this.drawT = (this.drawT || 0) + dt) < 0.2) return;
+      this.drawT = 0;
       const g = this.ctx, { VW: VW2, VH: VH2, DPR: DPR2 } = this;
       g.setTransform(DPR2, 0, 0, DPR2, 0, 0);
       g.fillStyle = "#efe2c2";
@@ -4387,6 +4408,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const key = msg + "|" + btn + "|" + enter + "|" + (msg && c ? c.id : "");
       if (key === this.portKey) return;
       this.portKey = key;
+      this._safe = null;
       this.el.toast.querySelector("b").textContent = msg;
       this.el.toast.classList.toggle("on", !!msg);
       const ic2 = (ids) => ids.map((id) => `<img src="${Goods.dataURL(id)}" alt="${Goods.name(id)}">`).join("");
@@ -4401,9 +4423,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
     // zona libre de la pantalla para la etiqueta del puerto: sin brújula, minimapa ni botones de la
     // derecha, por debajo del aviso de arriba y por encima de los botones de abajo
+    // Se calcula solo cuando cambian el aviso o la pantalla (leer posiciones del DOM en cada fotograma
+    // obliga al navegador a recalcular el diseño).
     safeRect(VW2, VH2) {
+      if (this._safe && this._safe.VW === VW2 && this._safe.VH === VH2) return this._safe;
       const t = this.el.toast, top = t.classList.contains("on") ? t.offsetTop + t.offsetHeight + 8 : 64;
-      if (this._safe && this._safe.VW === VW2 && this._safe.VH === VH2 && this._safe.y0 === top) return this._safe;
       const R = (id) => document.getElementById(id).getBoundingClientRect();
       const right = Math.min(R("minimap").left, R("zoom").left);
       this._safe = { VW: VW2, VH: VH2, x0: R("compass").right + 8, x1: right - 8, y0: top, y1: VH2 - 92 };
@@ -4431,7 +4455,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.missions.update(dt);
       this.compass.draw(this.ship);
       this.minimap.draw(dt, VW2, VH2);
-      this.regionMap.draw();
+      this.regionMap.draw(dt);
       if (this.regionMap.isOpen) this.profile.update(dt);
     }
   };

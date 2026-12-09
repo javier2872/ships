@@ -86,7 +86,7 @@ export class UI {
     if (s.mode !== 'docked' && this.cityWin.isOpen) this.cityWin.close();
     const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id : '');
     if (key === this.portKey) return;                       // solo se toca el DOM cuando cambia
-    this.portKey = key;
+    this.portKey = key; this._safe = null;                  // el aviso cambia de tamaño: la zona libre también
     this.el.toast.querySelector('b').textContent = msg;
     this.el.toast.classList.toggle('on', !!msg);
     // debajo del aviso: lo que la ciudad produce (▲) y necesita (▼), mientras dura el aviso
@@ -103,9 +103,11 @@ export class UI {
 
   // zona libre de la pantalla para la etiqueta del puerto: sin brújula, minimapa ni botones de la
   // derecha, por debajo del aviso de arriba y por encima de los botones de abajo
+  // Se calcula solo cuando cambian el aviso o la pantalla (leer posiciones del DOM en cada fotograma
+  // obliga al navegador a recalcular el diseño).
   safeRect(VW, VH) {
+    if (this._safe && this._safe.VW === VW && this._safe.VH === VH) return this._safe;
     const t = this.el.toast, top = t.classList.contains('on') ? t.offsetTop + t.offsetHeight + 8 : 64;   // debajo del aviso (y sus recursos)
-    if (this._safe && this._safe.VW === VW && this._safe.VH === VH && this._safe.y0 === top) return this._safe;
     const R = id => document.getElementById(id).getBoundingClientRect();
     const right = Math.min(R('minimap').left, R('zoom').left);   // el panel de misiones no cuenta: aparece y desaparece
     this._safe = { VW, VH, x0: R('compass').right + 8, x1: right - 8, y0: top, y1: VH - 92 };
@@ -132,7 +134,7 @@ export class UI {
     this.missions.update(dt);
     this.compass.draw(this.ship);
     this.minimap.draw(dt, VW, VH);
-    this.regionMap.draw();
+    this.regionMap.draw(dt);
     if (this.regionMap.isOpen) this.profile.update(dt);
   }
 }
