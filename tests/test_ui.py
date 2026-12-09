@@ -39,8 +39,9 @@ def test_ui(b):
           return mal; }}""")
         check(f'[{tag}] atracado: el nombre fijo junto al muelle y los recursos bajo el aviso del puerto, enteros y sin pisar nada', not P, P)
         # mapa de la región
-        pg.click('#mapBtn'); pg.wait_for_timeout(400)
-        check(f'[{tag}] «Mapa» abre el mapa de la región', pg.evaluate("() => window.__demo.regionMap.isOpen"))
+        check(f'[{tag}] ya no hay botón «Mapa»', pg.evaluate("() => !document.getElementById('mapBtn')"))
+        pg.click('#minimap'); pg.wait_for_timeout(400)
+        check(f'[{tag}] tocar el minimapa abre el mapa de la región', pg.evaluate("() => window.__demo.regionMap.isOpen"))
         L = pg.evaluate("""() => { const L = window.__demo.regionMap.hits.filter(h => h.label); const ov = [];
           for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j];
             if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) ov.push(a.c.id + '/' + b.c.id); }
@@ -59,11 +60,14 @@ def test_ui(b):
                      .filter(d => { const x = (d.x0 + d.x1) / 2, y = (d.y0 + d.y1) / 2; return x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1; })
                      .map(d => h.c.id + '>' + d.c.id)),
                    llena: { mapaIzq: Math.round(m.ox - 12 - m.insets.left), mapaDer: Math.round(G.x - 12 - (m.ox + m.mapW)), mapaAbajo: Math.round(innerHeight - 26 - (m.oy + m.mapH)),
-                            leyendaAlto: Math.round(innerHeight - 16 - G.h) } }; }""")
+                            leyendaAlto: Math.round(innerHeight - 16 - G.h) },
+                   anchoMapa: m.mapW / innerWidth, anchoLeyenda: G.w / innerWidth }; }""")
         check(f'[{tag}] el mapa empieza arriba del todo (sin margen para la barra del móvil), el título va dentro del mapa y la leyenda, con las 15 mercancías, '
               f'al lado sin pisar el mapa', G['titulo'] and G['leyenda'] and G['aspa'] and G['mercancias'] == 15
               and G['flechas'] == 'Produce/Necesita', G)
         check(f'[{tag}] ninguna etiqueta tapa el punto de otra ciudad', not G['tapaPunto'], G['tapaPunto'])
+        check(f'[{tag}] el mapa ocupa al menos el 70 % del ancho y la leyenda como mucho el 30 %',
+              G['anchoMapa'] >= 0.70 and G['anchoLeyenda'] <= 0.30, [round(G['anchoMapa'], 3), round(G['anchoLeyenda'], 3)])
         check(f'[{tag}] el mapa llena el espacio que deja la leyenda y la leyenda ocupa todo el alto',
               all(abs(v) <= 2 for v in G['llena'].values()), G['llena'])
         pg.mouse.click(8, H / 2); pg.wait_for_timeout(300)

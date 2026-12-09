@@ -24,7 +24,7 @@ Todas las características del juego están descritas en la **[bitácora del jue
 - **Vela dinámica**: la verga se orienta al viento, la vela se hincha, cuelga en calma o flamea en contra; se puede arriar.
 - **Mar vivo**: olas y borreguitos que siguen al viento local, escora, cabeceo y estela según el viento y la velocidad.
 - **Brújula** arriba a la izquierda (tu barco, flecha del viento y nudos), minimapa arriba a la derecha con la costa, las ciudades y el viento, cámara siempre fija en el barco y zoom con dos dedos.
-- **Mapa de la región** («Mapa» o tocando el minimapa): toda la costa con las ciudades y lo que produce y necesita cada una.
+- **Mapa de la región** (tocando el minimapa): toda la costa con las ciudades y lo que produce y necesita cada una.
 
 ![Puerto de Tiro](docs/img/demo_tiro.png)
 
@@ -79,7 +79,7 @@ mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar e
 ## Controles de la demo
 
 - Joystick o flechas/WASD: fijar el rumbo. Si sueltas el timón unos segundos, el barco se deja llevar por el viento.
-- «Mapa» o tocar el minimapa: mapa de la región (se sale con la ✕).
+- Tocar el minimapa: mapa de la región (se sale con la ✕).
 - Pellizcar, rueda o botones −/+: zoom.
 - «Arriar/Izar vela» (abajo a la derecha) o Espacio.
 - «⚓ Atracar» / «⛵ Zarpar» (abajo en el centro, junto a un puerto).

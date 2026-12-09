@@ -72,8 +72,8 @@ export class RegionMap {
 
   // leyenda (panel a la derecha, con la ✕ en la cabecera): qué significan ▲ y ▼ y el nombre de cada
   // mercancía con su icono. Ocupa todo el alto de la pantalla y se adapta a ella: se elige la letra
-  // más grande (con sus iconos y filas) con la que cabe en el alto, repartiendo la lista en columnas
-  // si hace falta, sin pasar del 42 % del ancho
+  // más grande (con sus iconos y filas) con la que cabe en el alto, en una o dos columnas, sin pasar
+  // del 30 % del ancho (el mapa se queda al menos con el 70 %)
   layoutLegend(g, VW, VH) {
     const pad = 8;
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
@@ -82,9 +82,9 @@ export class RegionMap {
     const goods = [['h', 'Materias primas'], ...Goods.ids.filter(Goods.isRaw).map(id => ['g', id]),
                    ['h', 'Elaborados'], ...Goods.ids.filter(id => !Goods.isRaw(id)).map(id => ['g', id])];
     const I = this.insets || { top: 0, right: 0, bottom: 0, left: 0 }, y = 8 + I.top, h = VH - 16 - I.top - I.bottom;
-    const maxW = VW * 0.42, headH = 52;
-    const fit = fs => {
-      const rowH = Math.round(fs * 1.55), IS = Math.round(fs * 1.25), font = `${fs}px Georgia`;
+    const maxW = VW * 0.30 - 10, headH = 52;             // la leyenda, como mucho el 30 % del ancho
+    const fit = (fs, rf = 1.55) => {
+      const rowH = Math.round(fs * rf), IS = Math.round(fs * 1.25), font = `${fs}px Georgia`;
       const arrowsH = arrows.length * rowH + 6;
       const rows = Math.max(4, Math.floor((h - headH - arrowsH - 2 * pad) / rowH));
       const cols = Math.ceil(goods.length / rows), perCol = Math.ceil(goods.length / cols);
@@ -93,10 +93,11 @@ export class RegionMap {
       const colW = Math.max(...goods.map(([k, v]) => k === 'h' ? tw(v, `bold ${fs - 0.5}px Georgia`) : IS + 6 + tw(Goods.name(v), font) + recipeW(v))) + 12;
       const w = Math.ceil(Math.max(cols * colW, ...arrows.map(a => 22 + tw(a[1], font)), 90) + 2 * pad);
       return { fs, rowH, IS, font, bold: `bold ${fs}px Georgia`, arrowsH, cols, perCol, colW, w,
-               ok: w <= maxW && cols <= 3 && headH + arrowsH + perCol * rowH + 2 * pad <= h };
+               ok: w <= maxW && cols <= 2 && headH + arrowsH + perCol * rowH + 2 * pad <= h };
     };
     let L = null;
     for (let fs = 26; fs >= 9.5 && !(L && L.ok); fs -= 0.5) L = fit(fs);
+    for (let fs = 11; fs >= 8.5 && !L.ok; fs -= 0.5) L = fit(fs, 1.3);       // móvil muy pequeño: filas más juntas
     g.restore();
     const x = VW - L.w - 10 - I.right;
     // lo que sobre de alto se reparte entre las filas de mercancías (hasta 1,5 veces más separadas)

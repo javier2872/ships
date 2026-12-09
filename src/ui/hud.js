@@ -1,5 +1,5 @@
-// Interfaz del juego (todo lo que va encima del mar): brújula, minimapa, botones (vela, mapa,
-// zoom), aviso de puerto con los botones Atracar / Zarpar y «Entrar en …», ficha de ciudad,
+// Interfaz del juego (todo lo que va encima del mar): brújula, minimapa (tocarlo abre el mapa de
+// la región), botones (vela, zoom), aviso de puerto con los botones Atracar / Zarpar y «Entrar en …», ficha de ciudad,
 // ventana de la ciudad (cuando estás atracado) y mapa de la región.
 // main.js la crea y la llama en cada fotograma con ui.update().
 import { Compass } from './compass.js';
@@ -42,7 +42,6 @@ export class UI {
   // ---------------------------------------------------------------- botones
   initButtons($) {
     this.el.sail.onclick = () => this.toggleSail();
-    $('mapBtn').onclick = () => this.openMap();
     $('zin').onclick = () => this.zoomBy(1.25);
     $('zout').onclick = () => this.zoomBy(1 / 1.25);
     this.el.enter.onclick = () => this.openCity();

@@ -59,7 +59,7 @@ Al empezar se elige uno de tres caminos:
 
 - Cada ciudad tiene casas, un templo con estandarte púrpura y un **muelle**, con su nombre en una etiqueta del color de la facción y un **ancla** en el puerto.
 - En el mar, cada ciudad muestra **solo su nombre**, **fijo junto al muelle**: no se mueve con el barco ni con la cámara, y con el barco atracado se lee sin quedar debajo de ningún botón.
-- **Recursos del puerto**: al acercarte sale arriba el aviso «⚓ Puerto de Sarepta» y, justo debajo, lo que la ciudad **▲ produce** y **▼ necesita**. Se mantiene mientras atracas, mientras estás atracado y al zarpar; al alejarte desaparece. Tocarlo abre la ficha de la ciudad (o la ventana de la ciudad si estás atracado).
+- **Recursos del puerto**: al acercarte sale arriba el aviso «⚓ Puerto de Sarepta», un **rótulo de pergamino con un marco de trenza dorada sobre púrpura de Tiro** (motivo típico fenicio; es solo texto, no un botón), y, justo debajo, lo que la ciudad **▲ produce** y **▼ necesita**. Se mantiene mientras atracas, mientras estás atracado y al zarpar; al alejarte desaparece. Tocarlo abre la ficha de la ciudad (o la ventana de la ciudad si estás atracado).
 - El **muelle es sólido**: el barco choca con él igual que con la costa y no lo puede atravesar.
 - Al acercarte a un puerto aparece el aviso **"⚓ Puerto de …"**.
 - **El juego es de ciudades con puerto**: todas las ciudades del mapa tienen puerto y muelle.
@@ -128,10 +128,10 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 
 ![Mapa de la región](img/mapa_region.png)
 
-- Se abre con el botón **«Mapa»** o **tocando el minimapa**.
+- Se abre **tocando el minimapa** (ya no hay botón «Mapa»).
 - El título **«Costa de Fenicia · c. 800-600 a.C.»** va dentro del mapa, arriba a la izquierda, sobre el mar. El mapa empieza arriba del todo y en pantallas estrechas muestra más costa al sur para aprovechar el alto.
 - A la derecha hay una **leyenda**: qué significan las flechas (▲ Produce, ▼ Necesita) y el icono y nombre de las 15 mercancías; en los **elaborados** se ve además de qué se hacen (p. ej. «Herramientas ← hierro + madera», con iconos). En pantallas pequeñas la lista va en dos columnas.
-- El mapa y la leyenda **se adaptan a la pantalla**: la leyenda ocupa todo el alto con la letra más grande que cabe y el mapa llena el resto, mostrando más mar o más costa según la forma de la pantalla. En una tableta u ordenador las etiquetas de las ciudades se ven más grandes.
+- El mapa y la leyenda **se adaptan a la pantalla**: el mapa ocupa **al menos el 70 %** del ancho y la leyenda **como mucho el 30 %**, de arriba abajo, con la letra más grande que cabe (en móviles muy pequeños, algo más pequeña y con las filas más juntas). El mapa muestra más mar o más costa según la forma de la pantalla y, en una tableta u ordenador, las etiquetas de las ciudades se ven más grandes.
 - Debajo del mapa: «Toca una ciudad para ver su ficha». Ninguna etiqueta tapa el punto de otra ciudad.
 - Muestra toda la costa con las ciudades **dibujadas encima**: cada una con su punto y, al lado, su nombre y los iconos de ▲ produce y ▼ necesita. Las etiquetas se alternan a izquierda (mar) y derecha (tierra) para que no se pisen, unidas con una línea a su ciudad. La flecha amarilla es tu barco.
 - **Tocando una ciudad** (o su etiqueta) se abre su ficha; la ficha se cierra con su ✕ o tocando el mapa de fondo, y vuelves al mapa.
@@ -234,7 +234,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | Abajo centro | Botón grande **⚓ Atracar** (junto a un puerto) / **⛵ Zarpar** (atracado); atracado, también **«Entrar en …»** (ventana de la ciudad) |
 | Arriba izquierda | **Brújula**: silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
 | Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo se abre el **mapa de la región** |
-| Derecha, bajo el minimapa | Botón **«Mapa»** y **zoom** (− / +) |
+| Derecha, bajo el minimapa | **Zoom** (− / +) |
 | Abajo izquierda | **Joystick** para el rumbo |
 | Abajo derecha | Botón grande **Arriar / Izar vela** |
 
@@ -253,7 +253,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | Zoom | Pellizcar o botones − / + | Rueda o botones |
 | Atracar / zarpar | Botón abajo en el centro | Clic en el botón |
 | Ver las mercancías de una ciudad | Tocar su nombre (en el mar o en el mapa) | Clic en su nombre |
-| Mapa de la región | Botón «Mapa» o tocar el minimapa | Clic en el botón o en el minimapa |
+| Mapa de la región | Tocar el minimapa | Clic en el minimapa |
 | Entrar en la ciudad (atracado) | Botón «Entrar en …» o tocar el nombre de la ciudad | Clic |
 
 ## 11. Probar en el móvil ✅
@@ -297,3 +297,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-09 | Arreglo: la etiqueta de la ciudad ya no sigue al barco al atracar; queda fija junto al muelle |
 | 2026-12-09 | Pantalla completa en el móvil: se ocultan la hora, la cobertura, la batería y la barra de navegación (aparecen un momento deslizando desde un borde); el juego ocupa también la zona de la cámara frontal. El mapa de la región y la ventana de la ciudad aprovechan la parte de arriba |
 | 2026-12-09 | El nombre de la ciudad, solo y fijo junto al puerto; sus recursos, bajo el aviso del puerto mientras dura. El mapa de la región y la leyenda se adaptan a la pantalla |
+| 2026-12-09 | Sin botón «Mapa» (se abre tocando el minimapa). Mapa de la región al 70 % y leyenda al 30 % como mucho. El aviso del puerto pasa a ser un rótulo de pergamino con marco de trenza fenicia dorada sobre púrpura |
