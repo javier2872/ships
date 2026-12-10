@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GameState } from '../../src/game/state.js';
-import { SAVE_KEY, sanitize } from '../../src/game/save.js';
+import { SAVE_KEY, BACKUP_KEY, sanitize } from '../../src/game/save.js';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { Buildings } from '../../src/data/buildings.js';
 import { Missions } from '../../src/game/missions.js';
@@ -147,4 +147,96 @@ test('remar: velocidad según los remos (raíz cúbica) y el viento, solo con la
   assert.ok(s.rowSpeed(1, Math.PI) < s.rowSpeed(0, 0) && s.rowSpeed(1, 0) > s.rowSpeed(0, 0), 'proa frena, popa ayuda');
   s.sailUp = true; assert.equal(s.stroke(), false, 'con la vela izada no se rema');
   s.sailUp = false; assert.equal(s.stroke(), true); assert.equal(s.stroke(), false, 'en mitad de la palada no cuenta');
+});
+
+// ---------------------------------------------------------------- transportes: carga bloqueada y deuda
+const transport = (s, qty = 5, good = 'purpura') => {
+  const m = { id: 9001, type: 'transport', from: 'tiro', to: 'sidon', good, qty, mins: 15, offered: s.t, due: 0, reward: 100, infl: 6 };
+  s.offers.tiro = [m]; assert.ok(s.accept('tiro', m.id)); return m;
+};
+
+test('transporte: la carga va bloqueada (no se vende, no se descarga, no sirve para otras misiones)', () => {
+  const s = fresh(), m = transport(s);
+  s.addCargo('purpura', 2);
+  assert.equal(s.locked('purpura'), 5);
+  assert.equal(s.free('purpura'), 2);
+  assert.equal(s.maxSell('aczib', 'purpura'), 2);                 // Aczib necesita púrpura
+  s.warehouses.aczib = {};
+  assert.equal(s.maxToWarehouse('aczib', 'purpura'), 2);
+  const d = { id: 9002, type: 'deliver', from: 'aczib', to: 'aczib', good: 'purpura', qty: 5, mins: 30, offered: s.t, due: s.t + 1e6, reward: 270, infl: 7 };
+  s.active.push(d);
+  assert.equal(s.canDeliver(d, 'aczib'), false);                  // la carga del transporte no cuenta
+  assert.equal(s.missing(d), 3);
+  assert.ok(s.canDeliver(m, 'sidon'));                            // el transporte sí se entrega con ella
+  assert.ok(s.deliver(m.id, 'sidon'));
+  assert.equal(s.have('purpura'), 2);
+  assert.equal(s.locked('purpura'), 0);
+});
+
+test('transporte fallido: deuda de 2 × precio base, la carga queda libre y baja la influencia', () => {
+  const s = fresh(); s.influence.tiro = 20;
+  const m = transport(s), money = s.money;
+  s.advance(m.mins * 60 + 1);
+  const debt = m.qty * Goods.price('purpura') * B.TRANSPORT_DEBT_K;
+  assert.equal(Missions.debt(m), debt);
+  assert.equal(s.influenceAt('tiro'), 20 - B.FAIL_INFLUENCE);
+  assert.equal(s.free('purpura'), 5);                             // ya es tuya
+  const wages = s.crew * B.WAGE * (m.mins * 60 + 1) / B.WAGE_S;   // los sueldos de ese rato
+  assert.ok(money - s.money >= debt && money - s.money <= debt + wages + 1, `${money - s.money}`);
+  assert.match(s.log[0].text, new RegExp(`debes ${debt} monedas`));
+  // robar no compensa: vender la carga da menos que la deuda
+  assert.ok(s.valueToSell('aczib', 'purpura', 5) < debt);
+});
+
+test('deuda: las monedas quedan en negativo, los sueldos no la perdonan y se guarda', () => {
+  const st = fresh(); st.money = 0; transport(st);
+  st.advance(20 * 60);
+  assert.ok(st.money < 0);
+  const before = st.money;
+  st.simulate(3600, true);                                         // sueldos: no se perdona ni se suma
+  assert.equal(st.money, before);
+  assert.equal(st.buy('tiro', 'purpura', 1), 0);                  // con deuda no se compra
+  const saved = JSON.parse(st.storage.getItem(SAVE_KEY));
+  assert.equal(saved.money, before);
+  assert.equal(sanitize(saved, CITIES, clock).money, before);
+});
+
+// ---------------------------------------------------------------- marineros y armas
+test('marineros: contratar y despedir con límites; las armas que sobran se revenden a mitad', () => {
+  const s = fresh(); s.money = 10000;
+  while (s.hire());
+  assert.equal(s.crew, B.CREW_MAX);
+  assert.equal(s.money, 10000 - (B.CREW_MAX - B.CREW_START) * B.HIRE_COST);
+  while (s.buyWeapon('lanzas'));
+  assert.equal(s.weapons.lanzas, B.CREW_MAX);
+  const m = s.money;
+  assert.ok(s.fire());
+  assert.equal(s.weapons.lanzas, B.CREW_MAX - 1);
+  assert.equal(s.money, m + Math.floor(B.WEAPONS.lanzas.price / 2));
+  while (s.fire());
+  assert.equal(s.crew, B.CREW_MIN);
+  assert.equal(s.sellWeapon('nada'), false);
+  s.money = 0;
+  assert.equal(s.hire(), false);
+});
+
+// ---------------------------------------------------------------- partida guardada: copia de seguridad
+test('guardado: si la partida está dañada se recupera la anterior; si no se puede guardar, se avisa', () => {
+  const s = fresh(); s.money = 777; s.changed(); s.money = 778; s.changed();
+  const store = s.storage;
+  assert.equal(JSON.parse(store.getItem(BACKUP_KEY)).money, 777);
+  store.setItem(SAVE_KEY, '{roto');                                // escritura a medias
+  const r = new GameState(CITIES, store);
+  assert.equal(r.money, 777);                                     // la copia: el guardado bueno anterior
+  const full = { getItem: () => null, setItem() { throw new Error('QuotaExceededError'); } };
+  const f = new GameState(CITIES, full); f.changed();
+  assert.ok(f.saveError > 0);
+});
+
+test('producción: lo que no se puede hacer por falta de sitio no se pierde (máx. 1 a medio hacer)', () => {
+  const s = fresh(), c = CITIES.find(c => c.produce.some(id => Goods.isRaw(id))), id = c.produce.find(g => Goods.isRaw(g));
+  s.warehouses[c.id] = { [id]: Buildings.WAREHOUSE.capacity - 1 }; s.buildings[c.id] = { [id]: 3 };
+  s.produce(3600);
+  assert.equal(s.stored(c.id, id), Buildings.WAREHOUSE.capacity);
+  assert.ok(s.prog[c.id][id] <= 1);
 });

@@ -11,7 +11,10 @@ export const CrewMethods = {
   fire() {
     if (this.crew <= B.CREW_MIN) return false;
     this.crew--;
-    for (const w of Object.keys(this.weapons)) this.weapons[w] = Math.min(this.weapons[w], this.crew);   // sobran armas: se quedan en el puerto
+    for (const w of Object.keys(this.weapons)) {           // sobran armas: se revenden a mitad de precio
+      const extra = Math.max(0, this.weapons[w] - this.crew);
+      this.weapons[w] -= extra; this.money += extra * Math.floor(B.WEAPONS[w].price / 2);
+    }
     this.changed(); return true;
   },
   buyWeapon(w) {

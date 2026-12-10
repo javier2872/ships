@@ -17,6 +17,8 @@ export const Missions = {
   LEVELS: B.LEVELS,
   level: inf => B.LEVELS.find(([min]) => inf >= min)[1],
   bonus: inf => Math.floor(inf) * B.INFLUENCE_BONUS,        // 100 de influencia = precios un 10 % mejores
+  // deuda si falla un transporte: la carga a TRANSPORT_DEBT_K × precio base (0 en los encargos de llevar)
+  debt: m => (m.type === 'transport' ? Math.round(m.qty * Goods.price(m.good) * B.TRANSPORT_DEBT_K) : 0),
 
   // distancia entre dos ciudades en km (de puerto a puerto, en línea recta; 1 u = 10 m)
   km(a, b) { return Math.hypot(a.port[0] - b.port[0], a.port[1] - b.port[1]) / 100; },

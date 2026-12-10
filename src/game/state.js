@@ -58,7 +58,7 @@ export class GameState {
     for (const c of cities) this.markets[c.id] = new Market(c, s.markets[c.id]);
     // lo que pasó con el juego cerrado
     this.away = null;
-    if (s.last != null && this.t - s.last > 1000) {
+    if (s.last !== null && s.last !== undefined && this.t - s.last > 1000) {
       this.t = s.last;
       const a = this.simulateAway((this.now() - s.last) / 1000);
       if (Object.keys(a.made).length) this.away = a;
@@ -67,12 +67,13 @@ export class GameState {
     if (Missions.slot(this.t) !== this.offerSlot) Missions.refresh(this, cities, this.t);
   }
 
-  static storage() { try { return window.localStorage; } catch (e) { return null; } }
+  static storage() { try { return window.localStorage; } catch { return null; } }
 
   // ---------------------------------------------------------------- avisos y guardado
   onChange(fn) { this.listeners.push(fn); }
   changed() { this.save(); for (const fn of this.listeners) fn(); }
-  save() { writeSave(this.storage, serialize(this)); }
+  // si no se puede guardar, saveError cuenta los fallos (la interfaz avisa una vez)
+  save() { if (!writeSave(this.storage, serialize(this))) this.saveError = (this.saveError || 0) + 1; }
 }
 
 mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods);

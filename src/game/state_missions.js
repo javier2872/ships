@@ -3,7 +3,6 @@
 // los números, en game/balance.js.
 import { BALANCE as B } from './balance.js';
 import { Missions } from './missions.js';
-import { Goods } from '../data/goods.js';
 
 export const MissionMethods = {
   // ---------------------------------------------------------------- influencia (0-100 por ciudad)
@@ -25,7 +24,9 @@ export const MissionMethods = {
     this.changed(); return true;
   },
   // ¿se puede entregar ya? (en la ciudad de destino y con la mercancía en la bodega)
-  canDeliver(m, cityId) { return m.to === cityId && this.have(m.good) >= m.qty; },
+  // un transporte se entrega con su propia carga; un encargo de llevar, solo con mercancía libre
+  canDeliver(m, cityId) { return m.to === cityId && this.missing(m) === 0; },
+  missing(m) { return Math.max(0, m.qty - (m.type === 'transport' ? this.have(m.good) : this.free(m.good))); },
   deliver(missionId, cityId) {
     const m = this.active.find(a => a.id === missionId);
     if (!m || !this.canDeliver(m, cityId)) return false;
@@ -37,20 +38,19 @@ export const MissionMethods = {
     this.note(`Misión cumplida: ${Missions.text(m, id => this.cityName(id))}. +${m.reward} monedas.`);
     this.changed(); return true;
   },
-  // las misiones con el plazo vencido fallan: pierdes influencia y, en los transportes, la ciudad
-  // recupera su cargamento y te cobra lo que falte a precio base
+  // las misiones con el plazo vencido fallan: pierdes influencia y, en los transportes, la carga
+  // se desbloquea (ya es tuya) y te queda una deuda por su valor a precio base: las monedas
+  // pueden quedar en negativo (TRANSPORT_DEBT_K × precio base) hasta que la pagues vendiendo o cumpliendo misiones
   expireMissions() {
     const late = this.active.filter(m => this.t > m.due);
     if (!late.length) return;
     for (const m of late) {
       this.active.splice(this.active.indexOf(m), 1);
       this.addInfluence(m.from, -B.FAIL_INFLUENCE);
-      if (m.type === 'transport') {
-        const k = Math.min(m.qty, this.have(m.good));
-        this.addCargo(m.good, -k);
-        this.money = Math.max(0, this.money - (m.qty - k) * Goods.price(m.good));
-      }
-      this.note(`Misión fallida: ${Missions.text(m, id => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}.`);
+      const debt = Missions.debt(m);
+      this.money -= debt;
+      this.note(`Misión fallida: ${Missions.text(m, id => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}`
+        + (debt ? ` y debes ${debt} monedas por la carga (ya es tuya).` : '.'));
     }
     this.changed();
   },

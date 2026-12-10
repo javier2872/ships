@@ -124,7 +124,7 @@ export class Land {
     const mx = VW / 2 / z + 500, my = VH / 2 / (z * SE) + 500;
     for (const c of this.cities) {
       if (Math.abs(c.x - cam.x) > mx || Math.abs(c.y - cam.y) > my) continue;
-      if (c.id === 'tiro') this.drawWalls(ctx, toS, z, SE);
+      if (c.id === 'tiro') this.drawWalls(ctx, toS, z);
       if (c.pier) this.drawPier(ctx, c.pier, toS, z, SE);
       for (const q of c.buildings) this.drawBuilding(ctx, q, toS, z, SE);
     }

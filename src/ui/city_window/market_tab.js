@@ -1,7 +1,7 @@
 // Pestaña Mercado: comprar lo que produce la ciudad (barato) y vender lo que necesita (caro).
 // Cada unidad cambia las existencias de la ciudad y por tanto el precio de la siguiente.
 import { Goods } from '../../data/goods.js';
-import { coin as coinImg } from '../format.js';
+import { coin as coinImg, held } from '../format.js';
 
 const coin = () => coinImg('c');
 
@@ -12,7 +12,7 @@ function row(w, id, mode) {
   const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? '' : 'disabled'}>${label}</button>`;
   const btns = mode === 'buy' ? btn(1, '+1') + btn(5, '+5') : btn(1, '−1') + btn(999, 'Todo');
   return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · Tienes ${s.have(id)}</small></span>
+    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · ${held(s, id)}</small></span>
     <span class="pr">${coin()}${price}</span>${btns}</div>`;
 }
 
@@ -34,7 +34,7 @@ export const MarketTab = {
     }
     if (act === 'sell') {
       const k = s.sell(cid, id, n);
-      if (!k) return 'No llevas ' + Goods.name(id) + ' en la bodega.';
+      if (!k) return s.locked(id) ? `La ${Goods.name(id).toLowerCase()} de tu misión no se puede vender: entrégala en su destino.` : 'No llevas ' + Goods.name(id) + ' en la bodega.';
       return `Has vendido ${k} de ${Goods.name(id)} por ${s.money - before} monedas.`;
     }
     return '';

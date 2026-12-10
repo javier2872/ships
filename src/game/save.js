@@ -7,6 +7,7 @@ import { Goods } from '../data/goods.js';
 import { BALANCE as B } from './balance.js';
 
 export const SAVE_KEY = 'ships.partida.v1';
+export const BACKUP_KEY = 'ships.partida.v1.copia';   // la partida anterior, por si la última se guarda mal
 
 // ---------------------------------------------------------------- utilidades de validación
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -35,9 +36,16 @@ function validMission(m, cityIds) {
 }
 
 // ---------------------------------------------------------------- leer
+// Si la partida está dañada (JSON roto), se usa la copia anterior; si tampoco sirve, partida nueva.
+function parse(storage, key) {
+  try { const raw = storage.getItem(key); return raw ? JSON.parse(raw) : null; } catch { return undefined; }
+}
 export function readSave(storage) {
-  try { const raw = storage && storage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; }
-  catch (e) { return null; }                      // JSON roto: se empieza una partida nueva
+  if (!storage) return null;
+  const main = parse(storage, SAVE_KEY);
+  if (main !== undefined && (main === null || typeof main === 'object')) return main;
+  const copy = parse(storage, BACKUP_KEY);                // la última estaba dañada: la copia
+  return copy && typeof copy === 'object' ? copy : null;
 }
 
 // datos guardados (o null) → partida comprobada, con todos los campos y valores por defecto
@@ -55,7 +63,7 @@ export function sanitize(s, cities, now) {
   return {
     isNew, oldVersion,
     last: Number.isFinite(s.last) ? s.last : null,
-    money: int(s.money, B.START_MONEY, 0),
+    money: int(s.money, B.START_MONEY, -1e6),   // negativo = deuda
     crew, weapons,
     cargo: counts(s.cargo, good),
     wageAcc: num(s.wageAcc, 0, 0, 1), upkeepAcc: num(s.upkeepAcc, 0, 0, 1),
@@ -87,7 +95,16 @@ export function serialize(st) {
     markets: Object.fromEntries(Object.entries(st.markets).map(([id, m]) => [id, m.save()])),
   };
 }
+// Antes de escribir, la partida que había (si se lee bien) pasa a ser la copia. Devuelve false si
+// no se pudo guardar (sin espacio o sin permiso), para avisar al jugador.
 export function writeSave(storage, data) {
-  if (!storage) return;
-  try { storage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* sin espacio o sin permiso: se sigue sin guardar */ }
+  if (!storage) return true;
+  try {
+    const prev = storage.getItem(SAVE_KEY);
+    if (prev && parse(storage, SAVE_KEY)) storage.setItem(BACKUP_KEY, prev);
+    storage.setItem(SAVE_KEY, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
 }

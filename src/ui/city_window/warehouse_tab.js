@@ -2,14 +2,14 @@
 // edificios. Se carga en el barco o se descarga del barco al almacén.
 import { Goods } from '../../data/goods.js';
 import { Buildings } from '../../data/buildings.js';
-import { decimal } from '../format.js';
+import { decimal, held } from '../format.js';
 
 function row(w, id, mode) {
   const s = w.state, cid = w.city.id;
   const can = mode === 'toShip' ? s.maxToShip(cid, id) : s.maxToWarehouse(cid, id);
   const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? '' : 'disabled'}>${label}</button>`;
   return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)} · Barco ${s.have(id)}</small></span>${btn(1, '+1')}${btn(5, '+5')}${btn(999, 'Todo')}</div>`;
+    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)} · ${held(s, id, 'Barco')}</small></span>${btn(1, '+1')}${btn(5, '+5')}${btn(999, 'Todo')}</div>`;
 }
 
 export const WarehouseTab = {

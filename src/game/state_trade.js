@@ -10,6 +10,10 @@ export const TradeMethods = {
   get cargoUsed() { return Object.values(this.cargo).reduce((a, b) => a + b, 0); },
   get cargoFree() { return B.CAPACITY - this.cargoUsed; },
   have(id) { return this.cargo[id] || 0; },
+  // carga de misiones de transporte en curso: está bloqueada (no se vende, no se descarga ni
+  // sirve para otras misiones) hasta entregarla o hasta que la misión falla
+  locked(id) { return this.active.reduce((n, m) => n + (m.type === 'transport' && m.good === id ? m.qty : 0), 0); },
+  free(id) { return Math.max(0, this.have(id) - this.locked(id)); },
   addCargo(id, n) { this.cargo[id] = this.have(id) + n; if (this.cargo[id] <= 0) delete this.cargo[id]; },
 
   // ---------------------------------------------------------------- precios con tu influencia
@@ -42,7 +46,7 @@ export const TradeMethods = {
   // solo se vende lo que la ciudad necesita
   maxSell(cityId, id) {
     const m = this.market(cityId); if (!m || !m.goods[id] || m.goods[id].kind !== 'need') return 0;
-    return this.have(id);
+    return this.free(id);
   },
   sell(cityId, id, n) {
     n = Math.min(Math.floor(n) || 0, this.maxSell(cityId, id)); if (n <= 0) return 0;

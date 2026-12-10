@@ -54,7 +54,7 @@ export class Sea {
     while (this.trail.length && this.trail[0].age > 7) this.trail.shift();
   }
 
-  draw(ctx, cam, VW, VH, t) {
+  draw(ctx, cam, VW, VH) {
     const z = cam.z, SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
 

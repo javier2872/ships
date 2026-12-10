@@ -5,7 +5,7 @@ import { Goods } from '../data/goods.js';
 import { Buildings } from '../data/buildings.js';
 import { Missions } from '../game/missions.js';
 import { GameState, WEAPONS } from '../game/state.js';
-import { goodImg, timeLeft, stopReason } from './format.js';
+import { goodImg, timeLeft, stopReason, money } from './format.js';
 
 export class ProfilePanel {
   constructor(el, { state, land, getShip, onCity, onBlank }) {
@@ -51,7 +51,7 @@ export class ProfilePanel {
         `<small class="${T.late ? 'late' : ''}">${T.text} · ${m.reward} monedas</small></div>`;
     }).join('') || '<p class="none">Ninguna: acéptalas en la pestaña Misiones de cada puerto.</p>';
     return `<h2>Tu casa comercial</h2>
-      <div class="kv">Monedas <b>${s.money}</b></div>
+      <div class="kv">Monedas <b>${money(s.money)}</b></div>
       <div class="kv">Producción <span>+${Math.round(prod)} /hora</span></div>
       <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
       <div class="kv">Sueldos <span>−${wages} /hora</span></div>

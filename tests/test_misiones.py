@@ -65,8 +65,20 @@ def test_misiones(b):
       s.active.push({ id: 950, type: 'transport', from: 'sidon', to: 'berito', good: 'plata', qty: 5, offered: s.t, mins: 10, due: s.t - 1, reward: 200, infl: 6 });
       s.cargo.plata = 2; const m = s.money; s.expireMissions();
       return { activas: s.active.map(m => m.id), sidon: s.influenceAt('sidon'), plata: s.have('plata'), multa: m - s.money, log: s.log[0].text }; }""")
-    check('si vence el plazo la misión falla: pierdes influencia (sin bajar de 0), devuelves la carga y pagas lo que falta',
-          950 not in r['activas'] and r['sidon'] == 0 and r['plata'] == 0 and r['multa'] == 3 * 40 and 'fallida' in r['log'], r)
+    check('si vence un transporte falla: pierdes influencia (sin bajar de 0), la carga queda libre y debes 2 × su precio base',
+          950 not in r['activas'] and r['sidon'] == 0 and r['plata'] == 2 and r['multa'] == 5 * 40 * 2 and 'debes 400 monedas' in r['log'], r)
+
+    # carga bloqueada durante un transporte: se ve con candado y no se puede vender ni descargar
+    r = pg.evaluate("""() => { const d = window.__demo, s = d.state; s.cargo = {}; s.active = []; s.money = 500;
+      s.active.push({ id: 960, type: 'transport', from: 'tiro', to: 'sidon', good: 'purpura', qty: 5, offered: s.t, mins: 15, due: s.t + 9e5, reward: 100, infl: 6 });
+      s.cargo.purpura = 7; d.cityWin.open(d.land.cities.find(c => c.id === 'aczib'), 'mercado');
+      const row = document.querySelector('#cityWin [data-good=purpura]');
+      const out = { maxSell: s.maxSell('aczib', 'purpura'), txt: row.textContent, lock: !!row.querySelector('.lock') };
+      d.cityWin.open(d.land.cities.find(c => c.id === 'tiro'), 'puerto');
+      out.slots = document.querySelectorAll('#cityWin .slot.locked').length; return out; }""")
+    check('la carga de un transporte va bloqueada: solo se venden las 2 libres, con candado en el mercado y 5 huecos con candado en la bodega',
+          r['maxSell'] == 2 and '5 de misión' in r['txt'] and r['lock'] and r['slots'] == 5, r)
+    pg.evaluate("() => { const d = window.__demo, s = d.state; s.active = []; s.cargo = {}; s.money = 1000; d.cityWin.open(d.land.cities.find(c => c.id === 'aco'), 'misiones'); }")
 
     # influencia y precios
     r = pg.evaluate("""() => { const s = window.__demo.state; s.influence.tiro = 0;

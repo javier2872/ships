@@ -18,7 +18,7 @@ export class Input {
     const cam = this.cam, ptrs = new Map();
     let pinch0 = null, tap = null;
     cv.addEventListener('pointerdown', e => {
-      try { cv.setPointerCapture(e.pointerId); } catch (err) { /* puntero ya liberado */ }
+      try { cv.setPointerCapture(e.pointerId); } catch { /* puntero ya liberado */ }
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
       if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); pinch0 = d > 10 ? { d, z: cam.z } : null; }   // dedos casi juntos: sin pellizco (evita dividir por 0)
@@ -47,7 +47,7 @@ export class Input {
       knob.style.transform = `translate(${dx}px,${dy}px)`;
       if (m > R * 0.25) this.ship.steer(Math.atan2(-dy / SE, dx));   // dirección en pantalla -> rumbo en el mar
     };
-    stick.addEventListener('pointerdown', e => { e.stopPropagation(); this.joy = true; try { stick.setPointerCapture(e.pointerId); } catch (err) { /* puntero ya liberado */ } move(e); });
+    stick.addEventListener('pointerdown', e => { e.stopPropagation(); this.joy = true; try { stick.setPointerCapture(e.pointerId); } catch { /* puntero ya liberado */ } move(e); });
     stick.addEventListener('pointermove', e => { if (this.joy) move(e); });
     const end = () => { this.joy = false; knob.style.transform = ''; };
     stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);

@@ -2,19 +2,19 @@
 // en curso (entregar cuando estás en la ciudad de destino con la mercancía en la bodega).
 import { Goods } from '../../data/goods.js';
 import { Missions } from '../../game/missions.js';
-import { coin, clock, timeLeft } from '../format.js';
+import { coin, clock, timeLeft, escapeHTML } from '../format.js';
 
 export const MissionsTab = {
   render(w) {
     const s = w.state, c = w.city, inf = s.influenceAt(c.id), name = id => s.cityName(id);
     const left = m => `quedan ${timeLeft(s.left(m)).text}`;
     const offer = m => `<div class="row" data-offer="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
-        <span class="nm">${Missions.text(m, name)}<small>${m.type === 'transport' ? 'Te dan la carga · ' : ''}plazo ${m.mins} min · +${m.infl} de influencia</small></span>
+        <span class="nm">${Missions.text(m, name)}<small>${m.type === 'transport' ? `Te dan la carga (bloqueada; si fallas, debes ${Missions.debt(m)} monedas) · ` : ''}plazo ${m.mins} min · +${m.infl} de influencia</small></span>
         <span class="pr">${coin()}${m.reward}</span>
         <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? '' : 'disabled'}>Aceptar</button></div>`;
     const active = m => {
       const here = s.canDeliver(m, c.id);
-      const why = m.to !== c.id ? `entrégalo en ${name(m.to)}` : s.have(m.good) < m.qty ? `te faltan ${m.qty - s.have(m.good)} de ${Goods.name(m.good).toLowerCase()}` : '';
+      const why = m.to !== c.id ? `entrégalo en ${name(m.to)}` : s.missing(m) ? `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${s.locked(m.good) && m.type === 'deliver' ? ' (la de otras misiones no cuenta)' : ''}` : '';
       return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${Missions.text(m, name)}<small>${left(m)}${why ? ' · ' + why : ''}</small></span>
         <span class="pr">${coin()}${m.reward}</span>
@@ -22,7 +22,7 @@ export const MissionsTab = {
     };
     const offers = s.offers[c.id] || [];
     const full = s.active.length >= Missions.MAX_ACTIVE ? `<p class="hint">Ya tienes ${Missions.MAX_ACTIVE} misiones: cumple alguna para aceptar otra.</p>` : '';
-    const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map(l => `${clock(l.t)}: ${l.text}`).join('<br>')}</p>` : '';
+    const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map(l => `${clock(l.t)}: ${escapeHTML(l.text)}`).join('<br>')}</p>` : '';
     return `<div class="infl"><b>Tu influencia en ${c.name}: ${Math.floor(inf)}</b> · ${Missions.level(inf)}
         <span class="bar"><i style="width:${inf}%"></i></span>
         <small>Mejora tus precios aquí (hasta un 10 %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>

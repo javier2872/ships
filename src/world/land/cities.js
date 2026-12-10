@@ -56,7 +56,7 @@ export const CityMethods = {
   },
 
 
-  drawWalls(ctx, toS, z, SE) {               // murallas de la isla de Tiro
+  drawWalls(ctx, toS, z) {               // murallas de la isla de Tiro
     const isl = this.map.islands[0], H = 16 * ShipModel.CE * z;
     const ring = (dy) => { ctx.beginPath(); isl.forEach(([x, y], k) => { const s = toS(x, y); k ? ctx.lineTo(s[0], s[1] - dy) : ctx.moveTo(s[0], s[1] - dy); }); ctx.closePath(); };
     ctx.save(); ctx.lineJoin = 'round';

@@ -159,3 +159,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 #cityWin .soon{max-width:560px;margin:20px auto;text-align:center;font-size:15px}
 #cityWin .soon .tag{display:inline-block;padding:4px 12px;border-radius:10px;background:#a0641f;color:#f6ecd4;font-weight:bold}
 @media (max-height:400px){#cityWin .title{font-size:19px}#cityWin .tabs button{padding:6px 12px;min-height:38px}#cityWin .shipPic{height:105px}}
+
+/* carga bloqueada por una misión y deuda */
+.lock{width:11px;height:13px;vertical-align:-2px;margin-right:1px}
+#cityWin .slot.locked{position:relative;border-color:#b8862b;background:rgba(184,134,43,.18)}
+#cityWin .slot.locked .lock{position:absolute;right:1px;bottom:1px;width:9px;height:10px}
+.debt{color:#b3261e}

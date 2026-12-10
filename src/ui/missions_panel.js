@@ -14,7 +14,7 @@ export class MissionsPanel {
     Object.assign(this, { el, state, openMap });
     this.head = el.querySelector('.head'); this.list = el.querySelector('.list');
     this.key = ''; this.openT = 0;
-    let open = false; try { open = localStorage.getItem(MissionsPanel.KEY) === '1'; } catch (e) { /* sin almacenamiento */ }
+    let open = false; try { open = localStorage.getItem(MissionsPanel.KEY) === '1'; } catch { /* sin almacenamiento */ }
     this.setOpen(open, false);
     this.head.onclick = () => this.setOpen(!this.isOpen);
     this.list.onclick = e => { if (e.target.closest('.m')) { this.setOpen(false); this.openMap(); } };
@@ -27,7 +27,7 @@ export class MissionsPanel {
     this.el.classList.toggle('open', open);
     this.head.querySelector('i').textContent = open ? '▲' : '▼';
     this.openT = 0;
-    if (remember) try { localStorage.setItem(MissionsPanel.KEY, open ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+    if (remember) try { localStorage.setItem(MissionsPanel.KEY, open ? '1' : '0'); } catch { /* sin almacenamiento */ }
   }
 
   update(dt) {

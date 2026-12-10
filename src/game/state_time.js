@@ -51,8 +51,8 @@ export const TimeMethods = {
     }
     return made;
   },
-  // cobra las monedas enteras de una deuda acumulada (nunca por debajo de 0); devuelve lo que queda
-  pay(acc) { const n = Math.floor(acc); if (n) this.money = Math.max(0, this.money - n); return acc - n; },
+  // cobra las monedas enteras de sueldos o mantenimiento (nunca por debajo de 0, y con deuda no se cobra más); devuelve lo que queda
+  pay(acc) { const n = Math.floor(acc); if (n && this.money > 0) this.money = Math.max(0, this.money - n); return acc - n; },
 
   // para las pruebas: adelanta el reloj sec segundos como si estuvieras jugando
   advance(sec) { this.skew += sec * 1000; this.simulate(sec, true); this.housekeeping(); this.save(); },

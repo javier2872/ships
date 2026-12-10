@@ -11,6 +11,7 @@ import { Goods } from '../data/goods.js';
 import { MissionsPanel } from './missions_panel.js';
 import { ProfilePanel } from './profile_panel.js';
 import { iconLabel } from './button_icons.js';
+import { escapeHTML } from './format.js';
 
 export class UI {
   constructor({ ship, land, wind, cam, world, zoomBy, state }) {
@@ -139,7 +140,17 @@ export class UI {
     this.awaySeq = a.seq;
     const parts = Object.entries(a.made).flatMap(([cid, g]) => Object.entries(g).map(([id, n]) => `+${n} ${Goods.name(id)} en ${this.state.cityName(cid)}`));
     if (!parts.length) return;
-    this.awayEl.innerHTML = `<b>Mientras no estabas</b>${parts.join(' · ')}`;
+    this.notice('Mientras no estabas', parts.join(' · '));
+  }
+  // si la partida no se puede guardar (móvil sin espacio), se avisa una vez
+  showSaveError() {
+    if (!this.state.saveError || this.saveWarned) return;
+    this.saveWarned = true;
+    this.notice('No se puede guardar la partida', 'El móvil no deja guardar (¿sin espacio?). Libera espacio para no perder lo último.');
+  }
+  // aviso de arriba (#away) con un título y un texto; se cierra al tocarlo o a los 7 s
+  notice(title, text) {
+    this.awayEl.innerHTML = `<b>${escapeHTML(title)}</b>${escapeHTML(text)}`;
     this.awayEl.classList.add('on');
     const hide = () => this.awayEl.classList.remove('on');
     this.awayEl.onclick = hide; clearTimeout(this.awayT); this.awayT = setTimeout(hide, 7000);
@@ -148,6 +159,7 @@ export class UI {
   // ---------------------------------------------------------------- cada fotograma
   update(dt, VW, VH) {
     this.showAway();                                         // también al volver de segundo plano
+    this.showSaveError();
     this.syncSailBtn(); this.syncRowBtn();
     this.updatePort();
     this.missions.update(dt);

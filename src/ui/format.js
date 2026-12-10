@@ -9,6 +9,15 @@ import { BALANCE } from '../game/balance.js';
 export const goodImg = (id, alt = '') => `<img src="${Goods.dataURL(id)}" alt="${alt}">`;     // icono de mercancía
 export const iconImg = id => `<img src="${Icons.dataURL(id)}" alt="">`;                      // moneda, marinero, armas…
 export const coin = (cls = '') => `<img${cls ? ` class="${cls}"` : ''} src="${Icons.dataURL('moneda')}" alt="">`;
+// candado pequeño (carga bloqueada de una misión), en SVG para que se vea igual en todos los móviles
+export const lock = `<svg class="lock" viewBox="0 0 12 14" aria-label="bloqueado"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="#5a3518" stroke-width="1.6"/><rect x="1" y="6" width="10" height="7.5" rx="1.5" fill="#b8862b" stroke="#5a3518" stroke-width="1"/></svg>`;
+// lo que tienes de una mercancía, con lo bloqueado por misiones: «Tienes 5 · 5 🔒 de misión»
+export const held = (s, id, label = 'Tienes') => { const k = s.locked(id); return `${label} ${s.have(id)}${k ? ` · ${lock}${Math.min(k, s.have(id))} de misión` : ''}`; };
+// monedas, en rojo si hay deuda
+export const money = m => `<span class="${m < 0 ? 'debt' : ''}">${m < 0 ? '−' + -m : m}</span>`;
+// texto seguro dentro de HTML (para todo lo que venga de la partida guardada o de los datos)
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const escapeHTML = v => String(v).replace(/[&<>"']/g, ch => ESC[ch]);
 export const decimal = x => String(x).replace('.', ',');                                    // 5.9 → «5,9»
 
 // tiempo que le queda a una misión: { text: «13 min» o «¡2 min!», late: queda poco }

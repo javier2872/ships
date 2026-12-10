@@ -69,6 +69,8 @@ export const BALANCE = {
   DELIVER_REWARD: [1.6, 30],      // premio de llevar: N × precio base × 1,6 + 30
   TRANSPORT_REWARD: [40, 2, 15],  // premio de transportar: 40 + 2 × N + 15 por cada 10 km
   FAIL_INFLUENCE: 5,        // influencia que pierdes si no cumples a tiempo
+  TRANSPORT_DEBT_K: 2,      // si falla un transporte, debes la carga a 2 × precio base (más de lo que
+                            // sacarías vendiéndola: así nunca compensa quedársela)
   LATE_MS: 3 * 60000,       // con menos de 3 min la misión sale en naranja
   SELL_INFLUENCE: 0.1,      // venderle a una ciudad lo que necesita: +1 de influencia por cada 10
   INFLUENCE_BONUS: 0.001,   // cada punto de influencia mejora tus precios un 0,1 % (100 = 10 %)

@@ -3,15 +3,17 @@
 import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
 import { GameState, WEAPONS } from '../../game/state.js';
-import { iconImg as ic } from '../format.js';
+import { iconImg as ic, lock } from '../format.js';
 
 export const PortTab = {
   render(w) {
     const s = w.state, G = GameState;
-    const units = Object.entries(s.cargo).flatMap(([id, n]) => Array(n).fill(id));
+    // cada hueco, una unidad; los de la carga de una misión llevan candado
+    const units = Object.entries(s.cargo).flatMap(([id, n]) => { const k = Math.min(n, s.locked(id)); return [...Array(n - k).fill([id, false]), ...Array(k).fill([id, true])]; });
     const slots = Array.from({ length: G.CAPACITY }, (_, i) => units[i]
-      ? `<span class="slot full"><img src="${Goods.dataURL(units[i])}" alt="${Goods.name(units[i])}"></span>` : '<span class="slot"></span>').join('');
-    const list = Object.entries(s.cargo).map(([id, n]) => `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n}</span>`).join('') || '<span class="ld empty">La bodega está vacía</span>';
+      ? `<span class="slot full${units[i][1] ? ' locked' : ''}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ''}</span>` : '<span class="slot"></span>').join('');
+    const list = Object.entries(s.cargo).map(([id, n]) => { const k = Math.min(n, s.locked(id));
+      return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n}${k ? ` (${lock}${k} de misión)` : ''}</span>`; }).join('') || '<span class="ld empty">La bodega está vacía</span>';
     const wrow = ([k, W]) => `<div class="row" data-weapon="${k}">${ic(k)}<span class="nm">${W.name}<small>${s.weapons[k]} de ${s.crew} marineros</small></span>
       <button data-act="buyWeapon" data-id="${k}" ${s.weapons[k] < s.crew && s.money >= W.price ? '' : 'disabled'}>Comprar ${ic('moneda')}${W.price}</button>
       <button data-act="sellWeapon" data-id="${k}" ${s.weapons[k] > 0 ? '' : 'disabled'}>Vender</button></div>`;
