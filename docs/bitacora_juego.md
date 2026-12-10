@@ -70,10 +70,10 @@ Al empezar se elige uno de tres caminos:
 
 ![Barco atracado en Sidón](img/demo_atracado.png)
 
-- Junto a un puerto (a menos de **~3 km**) aparece el aviso del puerto y el botón grande **"⚓ Atracar"** (abajo en el centro).
+- Junto a un puerto (a menos de **~3 km**) aparece el aviso del puerto y el botón grande **"Atracar"** (abajo en el centro), con el icono de un **ancla de piedra fenicia** (una piedra con un agujero para el cabo, la que usaban de verdad).
 - Al pulsarlo, el barco **atraca solo**: arría la vela y los remeros lo llevan a remo hasta el costado del muelle, girando poco a poco hasta quedar paralelo y con la proa hacia tierra. Si el camino directo pasa por tierra o por otro muelle, **bordea la costa** (va por mar abierto y entra alineado con el muelle). Tarda unos 7-12 segundos según el puerto.
 - Atracado: se tienden **dos amarras** al muelle, los remeros **recogen los remos** sobre la borda y la verga se gira a lo largo del barco. El aviso dice **"⚓ Atracado en …"**.
-- El botón cambia a **"⛵ Zarpar"**: el barco suelta amarras y sale **ciando** (remando hacia atrás) hasta agua libre, en unos 7,5 segundos; después vuelves a tener el control, con la vela arriada para izarla cuando quieras.
+- El botón cambia a **"Zarpar"** (icono del casco con una flecha): el barco suelta amarras y sale **ciando** (remando hacia atrás) hasta agua libre, en unos 7,5 segundos; después vuelves a tener el control, con la vela arriada para izarla cuando quieras.
 - Durante las maniobras el joystick no mueve el barco y la cámara lo sigue.
 - Cada puerto tiene dos amarraderos, uno a cada lado del muelle; se usa el más cercano.
 
@@ -152,7 +152,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 ![Pestaña Puerto de la ventana de la ciudad](img/ciudad_puerto.png)
 ![Pestaña Mercado de Tiro](img/ciudad_mercado.png)
 
-- Con el barco **atracado** aparece, junto a «⛵ Zarpar», el botón **«Entrar en …»**. Es la única forma de entrar (el nombre de la ciudad no se toca). Se abre la **ventana de la ciudad**, con pestañas y una ✕ para volver al mar.
+- Con el barco **atracado** aparece, junto a «Zarpar», el botón **«Entrar en …»**. Es la única forma de entrar (el nombre de la ciudad no se toca). Se abre la **ventana de la ciudad**, con pestañas y una ✕ para volver al mar.
 - Arriba se ven tus **monedas** y la **bodega** ocupada. La moneda se llama simplemente «monedas», porque habrá más facciones.
 - **Puerto** ✅: tu barco dibujado y su **bodega** (40 huecos, uno por unidad de carga, con el icono de cada mercancía).
   - **Marineros**: empiezas con 12; se pueden contratar (25 monedas) hasta un **máximo de 20** o despedir hasta un mínimo de 8. Cada marinero cobra 1 moneda cada 5 minutos **mientras juegas** (con el juego cerrado no cobran).
@@ -204,7 +204,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - Con viento de costado el barco **deriva** un poco de lado.
 
 ### 5.3 Vela
-- **Izar o arriar** con el botón grande de abajo a la derecha (o con Espacio). La vela se recoge y se despliega poco a poco.
+- **Izar o arriar** con el botón grande de abajo a la derecha (o con Espacio). El icono es una **vela cuadra fenicia** y muestra cómo quedará al pulsar: desplegada en «Izar vela», recogida en la verga en «Arriar vela». La vela se recoge y se despliega poco a poco.
 - **Con la vela izada**, la verga gira sobre el mástil para recibir el viento lo mejor posible (hasta ±60°, el límite de una vela cuadrada) y la vela:
   - se **hincha** hacia donde sopla el viento, más cuanto más fuerte sopla;
   - **cuelga** con calma;
@@ -212,6 +212,12 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - **Con la vela arriada**, el barco **se queda quieto**. Solo con viento fuerte o temporal deriva muy despacio en la dirección del viento, hasta **0,1 nudos** como máximo.
 
 ### 5.4 Remos ✅
+- **Remar** ✅: con la vela arriada se puede avanzar a remo con el botón **«Remar»** (a la izquierda de la vela; icono del casco de un *hippos* con los remos en el agua). Es un pulsador: **cada toque es una palada** de todos los remeros a la vez, para que el jugador sienta que rema él también (en el ordenador, tecla **R**).
+  - Una palada dura **1,2 s**; tocando a ese ritmo el barco llega en unas 5 paladas a su velocidad a remo. Un toque en mitad de una palada no cuenta (machacar el botón no da ventaja) y tocar más despacio da menos velocidad. Al dejar de remar, el barco sigue por inercia y se frena en unos segundos.
+  - Con la vela izada el botón está apagado; si izas la vela, se deja de remar. Atracado no se ve. En móviles estrechos solo se ve el icono.
+  - **Un remo por marinero, siempre par** (la mitad en cada banda): 8 marineros = 8 remos, 9 = 8, 12 = 12, 20 = 20. El barco **dibuja todos sus remos**.
+  - **Velocidad a remo** según los remos: ~2,6 nudos con 8, ~3,0 con 12 (al empezar) y ~3,5 con 20. Crece con la raíz cúbica de los remeros, porque la resistencia del agua crece mucho más deprisa que la velocidad. Es más lento que la vela (5 nudos de través, hasta 10 a favor) pero **no depende del viento**: sirve para avanzar con viento en contra y maniobrar junto a la costa. El viento de proa frena hasta un 25 % y el de popa ayuda hasta un 25 %.
+  - **Historia**: los fenicios llamaban *hippoi* («caballos») a sus barcos por la cabeza de caballo de la roda. Eran barcos de costa, a vela y remo; en el relieve de Khorsabad (Sargón II, finales del s. VIII a.C.) se ven pocos remeros por banda transportando madera. Como referencia, una trirreme con 170 remeros iba de crucero a 5-7 nudos.
 - Con la vela arriada el barco **vira a remo**, en el sitio y sin avanzar.
 - Al girar, los remeros se ponen a remar: la banda exterior del giro **rema** hacia delante y la interior **cía** (rema hacia atrás), como se hacía para virar.
 - Cada remo hace su palada completa: entra en el agua, empuja, sale y vuelve por el aire. Las palas **salpican** al entrar.
@@ -245,12 +251,12 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | Zona de la pantalla | Elemento |
 |---|---|
 | Arriba centro | **Aviso de puerto** («⚓ Puerto de …», «Atracando en …», «Atracado en …», «Zarpando de …») |
-| Abajo centro | Botón grande **⚓ Atracar** (junto a un puerto) / **⛵ Zarpar** (atracado); atracado, también **«Entrar en …»** (ventana de la ciudad) |
+| Abajo centro | Botón grande **Atracar** (ancla de piedra, junto a un puerto) / **Zarpar** (atracado); atracado, también **«Entrar en …»** (ventana de la ciudad) |
 | Arriba izquierda | **Brújula** (más pequeña): silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
 | Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo se abre el **mapa de la región** |
 | Derecha, bajo el minimapa | **Zoom** (− / +) y, si tienes misiones, el **panel de misiones** desplegable |
 | Abajo izquierda | **Joystick** para el rumbo |
-| Abajo derecha | Botón grande **Arriar / Izar vela** |
+| Abajo derecha | Botones grandes **Remar** (una palada por toque, con la vela arriada) y **Arriar / Izar vela** |
 
 ## 9. Cámara ✅
 
@@ -264,6 +270,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 |---|---|---|
 | Rumbo | Joystick | Flechas / WASD |
 | Arriar / izar vela | Botón abajo a la derecha | Espacio |
+| Remar (una palada) | Tocar «Remar», una vez por palada | R |
 | Zoom | Pellizcar o botones − / + | Rueda o botones |
 | Atracar / zarpar | Botón abajo en el centro | Clic en el botón |
 | Ver la ficha de una ciudad | Tocar la ciudad en el mapa de la región o el panel de recursos bajo el aviso del puerto (el nombre de la ciudad en el mar es solo un nombre) | Clic |
@@ -318,3 +325,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-09 | **Tu casa comercial**: perfil del jugador a la izquierda del mapa de la región con monedas, producción y gastos por hora, tu barco, tus almacenes y edificios y tus misiones. Ánfora en las ciudades donde tienes almacén |
 | 2026-12-09 | Revisión del código (sin cambios visibles): arreglos de robustez (partida guardada comprobada, el tiempo cuenta también con la app en segundo plano, pellizco, minimapa al girar la pantalla), menos cálculo por fotograma (menos batería), números del juego en un solo fichero y mapa del código en `docs/arquitectura.md` |
 | 2026-12-10 | El aviso del puerto y el botón Atracar salen más cerca (~3 km en lugar de ~5 km). Al atracar, el barco bordea la costa en vez de atravesar la tierra |
+| 2026-12-10 | **Remar**: botón pulsador (una palada por toque) con la vela arriada; un remo por marinero (siempre par) y velocidad a remo de ~2,6 a ~3,5 nudos según los remeros, inspirada en los *hippoi* fenicios. Iconos dibujados nuevos: remar (casco de *hippos*), vela cuadra izada / recogida, ancla de piedra fenicia para atracar y casco con flecha para zarpar |

@@ -9,15 +9,26 @@ def test_ui(b):
         pg = open_page(b, W, H)
         r = pg.evaluate("""() => { const R = id => document.getElementById(id).getBoundingClientRect();
           const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
-          return { btnsVela: hit(R('btns'), R('sail')), btnsMini: hit(R('btns'), R('minimap')), go: !!document.querySelector('.go') }; }""")
+          return { btnsVela: hit(R('btns'), R('sailBar')), btnsMini: hit(R('btns'), R('minimap')), go: !!document.querySelector('.go') }; }""")
         check(f'[{tag}] los botones de la derecha no pisan la vela ni el minimapa', not r['btnsVela'] and not r['btnsMini'], r)
+        # botón Remar junto a la vela: no pisa «Atracar», el joystick ni el panel de misiones; en
+        # pantallas estrechas solo el icono
+        r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, R = id => document.getElementById(id).getBoundingClientRect();
+          const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
+          const c = d.land.cities.find(c => c.id === 'sidon');
+          Object.assign(d.ship, {{ mode: 'sail', berth: null, x: c.port[0] - 150, y: c.port[1], v: 0, sailUp: false }}); await sleep(600);
+          const row = R('row'), dock = R('dock'), txt = document.querySelector('#row span');
+          return {{ visible: row.width > 40, dock: dock.width > 0, pisaAtracar: hit(row, dock), pisaJoystick: hit(row, R('stick')),
+                   soloIcono: getComputedStyle(txt).display === 'none', icono: !!document.querySelector('#row svg.bi') }}; }}""")
+        check(f'[{tag}] botón Remar visible junto a la vela, sin pisar «Atracar» ni el joystick' + (' (solo el icono)' if W <= 760 else ''),
+              r['visible'] and r['dock'] and not r['pisaAtracar'] and not r['pisaJoystick'] and r['icono'] and r['soloIcono'] == (W <= 760), r)
         # brújula (más pequeña) arriba a la izquierda; panel de misiones (cerrado) bajo el zoom, sin pisar la vela
         r = pg.evaluate("""async () => { const s = window.__demo.state, R = id => document.getElementById(id).getBoundingClientRect();
           s.active.push({ id: 995, type: 'deliver', from: 'aco', to: 'aco', good: 'lana', qty: 5, offered: s.t, mins: 30, due: s.t + 30 * 60000, reward: 90, infl: 6 });
           await new Promise(f => setTimeout(f, 200));
           const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
           const C = R('compass'), M = R('missions'), out = { sinFecha: !document.getElementById('dateSlab'),
-            brujula: C.top <= 12 && C.width <= 110, joystick: !hit(C, R('stick')), panel: M.height > 0 && !hit(M, R('sail')) && !hit(M, R('minimap')),
+            brujula: C.top <= 12 && C.width <= 110, joystick: !hit(C, R('stick')), panel: M.height > 0 && !hit(M, R('sailBar')) && !hit(M, R('minimap')),
             estrecho: M.width <= 140 };
           s.active.length = 0; await new Promise(f => setTimeout(f, 200)); return out; }""")
         check(f'[{tag}] sin fecha, brújula pequeña arriba a la izquierda y panel de misiones estrecho sin pisar la vela',
@@ -35,7 +46,7 @@ def test_ui(b):
             if (!L) {{ mal.push(c.id + ': sin etiqueta'); continue; }}
             const r = {{ x0: L.x0 + 6, y0: L.y0 + 6, x1: L.x1 - 6, y1: L.y1 - 6 }};
             if (r.x0 < 0 || r.y0 < 0 || r.x1 > innerWidth || r.y1 > innerHeight) mal.push(c.id + ': fuera de la pantalla');
-            for (const id of ['compass', 'minimap', 'btns', 'sail', 'dock', 'toast']) if (hit(r, R(id))) mal.push(c.id + ': pisa #' + id);
+            for (const id of ['compass', 'minimap', 'btns', 'sailBar', 'dock', 'toast']) if (hit(r, R(id))) mal.push(c.id + ': pisa #' + id);
             const res = document.querySelector('#toast .res');
             const prod = [...res.querySelectorAll('.p img')].map(i => i.alt).join(), need = [...res.querySelectorAll('.n img')].map(i => i.alt).join();
             if (!res.classList.contains('on') || prod !== c.produce.map(d.Goods.name).join() || need !== c.needs.map(d.Goods.name).join()) mal.push(c.id + ': sin recursos bajo el aviso');

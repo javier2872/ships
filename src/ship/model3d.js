@@ -21,7 +21,7 @@ export const ShipModel = (() => {
   const MX = 4;                                   // posición del mástil
 
   // ---------------------------------------------------------------- geometría estática
-  const P = [], SUB = [], OARS = [];
+  const P = [], SUB = [];
   const poly = (p, c, o = {}) => P.push(Object.assign({ k: 'poly', p, c }, o));
   const line = (a, b, col, w, o = {}) => P.push(Object.assign({ k: 'line', a, b, col, w }, o));
   const polyline = (pts, col, w, o) => { for (let i = 0; i < pts.length - 1; i++) line(pts[i], pts[i + 1], col, w, o); };
@@ -65,8 +65,19 @@ export const ShipModel = (() => {
     disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, i % 2 === 0 ? [217, 180, 74] : [47, 95, 138], { bias: -0.6 });
   // ojos de proa
   for (const s of [1, -1]) disc([49, s * (halfW(49) * 0.9 + 0.3), 4.8], [0.25, s, 0.1], 3.2, 1.5, CREAM, { bias: -0.6, dotR: 0.8, dotCol: '#1a0f06' });
-  // remos (se cortan con el agua al dibujar)
-  for (let x = -36; x < 40; x += 12) for (const s of [1, -1]) { const w = halfW(x); OARS.push({ s, a: [x, s * w * 0.97, zg(x) - 2.2], b: [x - 9, s * (w + 25), -3.5] }); }
+  // remos (se cortan con el agua al dibujar): tantos como remeros, la mitad en cada banda,
+  // repartidos a lo largo del casco (oarsFor(n), se calcula una vez por número de remos)
+  const OAR_SETS = {};
+  const oarsFor = n => {
+    const k = Math.max(1, Math.floor(n / 2));
+    if (OAR_SETS[k]) return OAR_SETS[k];
+    const out = [];
+    for (let i = 0; i < k; i++) {
+      const x = k === 1 ? 0 : -36 + 72 * i / (k - 1), w = halfW(x);
+      for (const s of [1, -1]) out.push({ s, a: [x, s * w * 0.97, zg(x) - 2.2], b: [x - 9, s * (w + 25), -3.5] });
+    }
+    return (OAR_SETS[k] = out);
+  };
   // dos timones
   for (const s of [1, -1]) {
     const a = [-48, s * (halfW(-48) + 0.8), zg(-48) + 3], b = [-63, s * (halfW(-48) + 5), -1];
@@ -164,7 +175,7 @@ export const ShipModel = (() => {
     const drive = ph < 0.5;
     const sweepF = drive ? 1 - 4 * ph : -1 + 4 * (ph - 0.5);          // +1 adelante .. -1 atrás
     const lift = drive ? 0 : Math.sin(Math.PI * (ph - 0.5) * 2) * 6;
-    for (const o of OARS) {
+    for (const o of oarsFor(st.oars || 14)) {
       const sideDir = st.rowMode ? st.rowMode : -o.s * (st.rowDir || 1);   // +1 rema, -1 cía
       const sweep = sideDir * sweepF * rk;
       let tip = [o.b[0] + 11 * sweep, o.b[1] - o.s * 3 * Math.abs(sweep), o.b[2] + lift * rk];
@@ -247,5 +258,8 @@ export const ShipModel = (() => {
     ctx.restore();
   }
 
-  return { render, SE, CE, L };
+  // nº de remos que se dibujan para n remeros (siempre par; para las pruebas)
+  const oarCount = n => oarsFor(n).length;
+
+  return { render, oarCount, SE, CE, L };
 })();

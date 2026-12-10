@@ -56,5 +56,38 @@ def test_fisica(b):
       let dentro = false; const iv = setInterval(() => {{ d.ship.idle = 0; d.ship.desired = 0; if (d.land.inside(d.ship.x, d.ship.y)) dentro = true; }}, 50);
       await sleep(10000); clearInterval(iv); return dentro; }}""")
     check('el barco no entra en tierra', not r)
+    # remar: una palada por toque, solo con la vela arriada; velocidad según los remos (marineros
+    # redondeados a par) y el viento; los toques en mitad de una palada no cuentan
+    row = lambda crew, wdir, ws, taps=10, gap=1230: pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, s = d.ship;
+      fix({wdir}, {ws}); d.state.crew = {crew};
+      Object.assign(s, {{ mode: 'sail', berth: null, x: 1500, y: 6000, h: Math.PI / 2, desired: Math.PI / 2, v: 0, sailUp: false, reef: 0.12, strokeT: Infinity }});
+      await sleep(400);
+      const btn = document.getElementById('row'), tap = () => btn.dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true }}));
+      for (let i = 0; i < {taps}; i++) {{ tap(); await sleep({gap}); }}
+      const kn = s.v / 11; await sleep(4500);
+      return {{ remos: s.oars, dibujados: d.ShipModel.oarCount(s.oars), kn, glide: s.v / 11 }}; }}""")
+    r8, r9, r12, r20 = row(8, 0, 0), row(9, 0, 0), row(12, 0, 0), row(20, 0, 0)
+    check('remos = marineros redondeado a par: 8→8, 9→8, 12→12, 20→20 (y se dibujan todos)',
+          [x['remos'] for x in (r8, r9, r12, r20)] == [8, 8, 12, 20] and all(x['dibujados'] == x['remos'] for x in (r8, r9, r12, r20)), (r8, r9, r12, r20))
+    check('remando a buen ritmo, sin viento: ~2,6 nudos con 8 remos, ~3,0 con 12 y ~3,5 con 20',
+          2.3 < r8['kn'] < 2.7 and 2.7 < r12['kn'] < 3.05 and 3.15 < r20['kn'] < 3.55 and r8['kn'] < r12['kn'] < r20['kn'], (r8['kn'], r12['kn'], r20['kn']))
+    check('sin remar, el barco se va frenando (inercia)', r12['glide'] < r12['kn'] * 0.4, r12)
+    rp, rc = row(12, -3.1416 / 2, 1), row(12, 3.1416 / 2, 1)   # el barco va al norte: viento hacia el sur = de proa
+    check('con viento de proa se rema más despacio y con viento de popa algo más deprisa', rp['kn'] < r12['kn'] < rc['kn'], (rp['kn'], r12['kn'], rc['kn']))
+    fast = row(12, 0, 0, taps=30, gap=400)
+    check('tocar más deprisa que la palada no da más velocidad', fast['kn'] < r12['kn'] + 0.15, (fast['kn'], r12['kn']))
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, s = d.ship, btn = document.getElementById('row');
+      Object.assign(s, {{ mode: 'sail', v: 0, sailUp: true, reef: 1, strokeT: Infinity }}); await sleep(300);
+      const off = btn.classList.contains('off'), conVela = s.stroke();
+      s.sailUp = false; await sleep(300); const ok = s.stroke(), enMitad = s.stroke(); await sleep(200);
+      const ilumina = btn.classList.contains('stroke');
+      s.sailUp = true; await sleep(200); const paraAlIzar = !s.stroking;
+      const c = d.land.cities.find(c => c.id === 'tiro'), B = c.berths[0];
+      Object.assign(s, {{ mode: 'docked', port: c, berth: B, x: B.x, y: B.y, h: B.h }}); await sleep(300); const oculto = btn.classList.contains('hide');
+      Object.assign(s, {{ mode: 'sail', berth: null, x: 1500, y: 6000 }});
+      return {{ off, conVela, ok, enMitad, ilumina, paraAlIzar, oculto }}; }}""")
+    check('con la vela izada el botón Remar está apagado y no rema; al arriarla sí; un toque en mitad de la palada no cuenta',
+          r['off'] and not r['conVela'] and r['ok'] and not r['enMitad'] and r['ilumina'], r)
+    check('al izar la vela se deja de remar; atracado, el botón Remar no se ve', r['paraAlIzar'] and r['oculto'], r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

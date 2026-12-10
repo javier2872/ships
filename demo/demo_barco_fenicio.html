@@ -34,9 +34,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 #missions .m small{display:block;color:#d9cdb2;font-size:11px}
 #missions .m small.late{color:#ffb38a}
 #btns{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + var(--mmh,150px) + 12px);display:flex;flex-direction:column;gap:8px;align-items:flex-end}
-#sail{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));font-size:17px !important;padding:16px 20px !important;min-height:60px !important}
-#btns button,#sail{font:bold 15px Georgia,serif;color:#f6ecd4;background:rgba(20,30,40,.6);border:2px solid rgba(246,236,212,.45);border-radius:12px;padding:10px 14px;min-width:52px;min-height:46px}
-#btns button:active,#sail:active{background:rgba(246,236,212,.35)}
+/* abajo a la derecha: Remar (una palada por toque) e Izar / Arriar vela */
+#sailBar{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:stretch}
+#sail,#row{display:flex;align-items:center;font-size:17px !important;padding:15px 18px !important;min-height:60px !important;white-space:nowrap}
+#row{padding:15px 16px !important;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .15s,box-shadow .15s,opacity .2s}
+#row.off{opacity:.4}
+#row.hide{display:none}
+#row.stroke{background:rgba(123,45,142,.85);border-color:#e9c46a;box-shadow:0 0 10px rgba(233,196,106,.6)}
+.bi{width:30px;height:30px;flex:none;margin-right:8px}
+#dock .bi{width:28px;height:28px;margin-right:9px}
+#dock{display:flex;align-items:center}
+@media (max-width:760px){#row span{display:none}#row .bi{margin:0}}
+#btns button,#sail,#row{font:bold 15px Georgia,serif;color:#f6ecd4;background:rgba(20,30,40,.6);border:2px solid rgba(246,236,212,.45);border-radius:12px;padding:10px 14px;min-width:52px;min-height:46px}
+#btns button:active,#sail:active,#row:not(.off):active{background:rgba(246,236,212,.35)}
 #zoom{display:flex;gap:8px}
 #stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;
        background:radial-gradient(circle,rgba(246,236,212,.12),rgba(246,236,212,.25));border:2px solid rgba(246,236,212,.5);touch-action:none}
@@ -163,7 +173,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 <body>
 <canvas id="c"></canvas>
 <canvas id="compass" width="150" height="160"></canvas>
-<button id="sail">⛵ Arriar vela</button>
+<div id="sailBar"><button id="row"></button><button id="sail"></button></div>
 <div id="btns">
   <div id="zoom"><button id="zout">−</button><button id="zin">+</button></div>
   <div id="missions"><button class="head"><span>📜 Misiones</span><b></b><i>▼</i></button><div class="list"></div></div>
@@ -229,13 +239,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   // src/core/input.js
   var Input = class {
     // canvas: el lienzo del mar; cam: la cámara (zoom); ship: rumbo; onTap(x, y) y onToggleSail()
-    constructor({ canvas, stick, knob, cam: cam2, ship: ship2, onTap, onToggleSail }) {
+    constructor({ canvas, stick, knob, cam: cam2, ship: ship2, onTap, onToggleSail, onStroke }) {
       Object.assign(this, { cam: cam2, ship: ship2 });
       this.keys = {};
       this.joy = false;
       this.initPointer(canvas, onTap);
       this.initJoystick(stick, knob);
-      this.initKeyboard(onToggleSail);
+      this.initKeyboard(onToggleSail, onStroke);
     }
     // pellizco = zoom; toque corto (< 10 px, < 450 ms) = onTap; rueda = zoom
     initPointer(cv2, onTap) {
@@ -308,10 +318,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       stick.addEventListener("pointerup", end);
       stick.addEventListener("pointercancel", end);
     }
-    initKeyboard(onToggleSail) {
+    // flechas = rumbo; Espacio = izar / arriar vela; R = una palada (sin repetir al mantenerla)
+    initKeyboard(onToggleSail, onStroke) {
       addEventListener("keydown", (e) => {
         this.keys[e.code] = true;
         if (e.code === "Space") onToggleSail();
+        if (e.code === "KeyR" && !e.repeat && onStroke) onStroke();
         if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
       });
       addEventListener("keyup", (e) => {
@@ -881,6 +893,114 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/game/balance.js
+  var BALANCE = {
+    // ---------------------------------------------------------------- partida y barco
+    START_MONEY: 1e3,
+    // monedas al empezar
+    CAPACITY: 40,
+    // huecos de la bodega del barco (una unidad de carga cada uno)
+    CREW_START: 12,
+    // marineros al empezar
+    CREW_MIN: 8,
+    // mínimo para gobernar el barco
+    CREW_MAX: 20,
+    HIRE_COST: 25,
+    // contratar a un marinero
+    WAGE: 1,
+    // sueldo de cada marinero: WAGE monedas…
+    WAGE_S: 300,
+    // …cada 5 minutos, solo mientras juegas
+    WEAPONS: {
+      // armamento: uno de cada por marinero como máximo; se revende a la mitad
+      lanzas: { name: "Lanzas", one: "una lanza", price: 15 },
+      arcos: { name: "Arcos", one: "un arco", price: 22 },
+      escudos: { name: "Escudos", one: "un escudo", price: 12 }
+    },
+    // ---------------------------------------------------------------- remar (hippos fenicio)
+    // Solo con la vela arriada; el jugador toca «Remar» una vez por palada.
+    // Remos = marineros redondeado a par (un remero por remo, la mitad en cada banda).
+    // Velocidad a remo = ROW_MAX_KN × (remos / ROW_REF_OARS)^(1/3): la fuerza crece con los remeros,
+    // pero la resistencia del agua crece mucho más deprisa con la velocidad (8 remos ≈ 2,6 nudos,
+    // 12 ≈ 3,0, 20 ≈ 3,5). Referencia: una trirreme con 170 remeros iba de crucero a 5-7 nudos.
+    ROW_MAX_KN: 3.5,
+    ROW_REF_OARS: 20,
+    STROKE_S: 1.2,
+    // una palada dura 1,2 s; un toque en mitad de una palada no cuenta
+    ROW_ACCEL_TAU: 2,
+    // remando a buen ritmo se llega a la velocidad en ~5 paladas
+    ROW_GLIDE_TAU: 3,
+    // sin remar, el barco se frena en unos segundos (inercia)
+    ROW_WIND_K: 0.25,
+    // viento de proa: hasta −25 %; de popa: hasta +25 %
+    // ---------------------------------------------------------------- puertos
+    PORT_NOTICE_R: 300,
+    // a menos de 300 u (~3 km) del puerto sale «⚓ Puerto de …» y el botón Atracar
+    DOCK_CLEARANCE: 60,
+    // al atracar, el camino se aparta al menos 60 u (~600 m) de la costa
+    // ---------------------------------------------------------------- tiempo
+    MAX_AWAY_H: 72,
+    // con el juego cerrado (o en segundo plano) se cuentan como mucho 3 días
+    SIM_STEP_S: 60,
+    // los saltos grandes de tiempo se simulan en pasos de 1 min
+    SAVE_EVERY_S: 5,
+    // además de en cada cambio, se guarda cada 5 s (la hora)
+    // ---------------------------------------------------------------- mercado de cada ciudad
+    PRODUCE_TARGET: 60,
+    // existencias normales de lo que la ciudad produce
+    NEED_TARGET: 30,
+    // existencias con las que estaría bien servida de lo que necesita
+    PRODUCE_K: 0.7,
+    // lo que produce sale barato: 0,7 × precio base con existencias normales
+    NEED_K: 1.4,
+    // lo que necesita se paga caro: 1,4 × precio base
+    RECOVER_S: 900,
+    // en 15 min la ciudad produce (o consume) sus existencias normales
+    PRODUCE_CAP: 1.5,
+    // lo producido se acumula hasta 1,5 × lo normal
+    SPREAD: 0.05,
+    // diferencia entre comprar y vender (+5 % / −5 %)
+    // ---------------------------------------------------------------- almacenes y edificios
+    WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 5, capacity: 100 },
+    // mantenimiento en monedas/hora
+    MAX_PER_TYPE: 3,
+    // como mucho 3 edificios iguales por ciudad
+    RAW_COST: [20, 150],
+    // coste de una granja, mina…: 20 × precio base + 150
+    WORKSHOP_COST: [15, 200],
+    // coste de un taller: 15 × precio base + 200
+    PAYBACK_H: 4,
+    // un edificio produce en 4 horas lo que cuesta (a precio base)
+    UPKEEP_K: 0.15,
+    // el mantenimiento es el 15 % de lo que produce
+    // ---------------------------------------------------------------- misiones e influencia
+    OFFERS_PER_CITY: 3,
+    // encargos que ofrece cada ciudad a la vez
+    MAX_ACTIVE: 3,
+    // misiones aceptadas a la vez
+    SLOT_MIN: 15,
+    // cada 15 min cada ciudad repone sus encargos
+    OFFER_MIN: 45,
+    // un encargo sin aceptar desaparece a los 45 min
+    TRANSPORT_MIN: [10, 7.5, 20],
+    // plazo de transportar: 10 + km / 7,5 min, hasta 20
+    DELIVER_MIN: [20, 3.75, 40],
+    // plazo de llevar: 20 + km / 3,75 min, hasta 40 (hay que ir a comprarlo)
+    DELIVER_REWARD: [1.6, 30],
+    // premio de llevar: N × precio base × 1,6 + 30
+    TRANSPORT_REWARD: [40, 2, 15],
+    // premio de transportar: 40 + 2 × N + 15 por cada 10 km
+    FAIL_INFLUENCE: 5,
+    // influencia que pierdes si no cumples a tiempo
+    LATE_MS: 3 * 6e4,
+    // con menos de 3 min la misión sale en naranja
+    SELL_INFLUENCE: 0.1,
+    // venderle a una ciudad lo que necesita: +1 de influencia por cada 10
+    INFLUENCE_BONUS: 1e-3,
+    // cada punto de influencia mejora tus precios un 0,1 % (100 = 10 %)
+    LEVELS: [[80, "Ilustre"], [50, "Respetado"], [20, "Conocido"], [0, "Desconocido"]]
+  };
+
   // src/ship/physics.js
   var Ship = class _Ship {
     static BASE = 55;
@@ -923,6 +1043,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         rowDir: 1,
         rowPhase: 0,
         rowMode: 0,
+        oars: 12,
+        strokeT: Infinity,
+        // remos (los pone main.js según los marineros) y tiempo desde la última palada
         mode: "sail",
         berth: null,
         port: null,
@@ -950,9 +1073,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const dh = wrap(this.desired - this.h);
       const furled = this.reef < 0.55;
       const turning = Math.abs(dh) > 0.03;
-      this.rowK = approach(this.rowK, furled && turning ? 1 : 0, dt, 0.35);
+      this.strokeT += dt;
+      if (this.sailUp) this.strokeT = Infinity;
+      if (this.stroking) {
+        this.rowK = approach(this.rowK, 1, dt, 0.15);
+        this.rowPhase = this.strokeT / BALANCE.STROKE_S;
+      } else {
+        this.rowK = approach(this.rowK, furled && turning ? 1 : 0, dt, 0.35);
+        this.rowPhase = (this.rowPhase + dt * 0.85) % 1;
+      }
       if (turning) this.rowDir = Math.sign(dh);
-      this.rowPhase = (this.rowPhase + dt * 0.85) % 1;
       const turnRate = furled ? 0.32 * this.rowK : 0.3 + 0.8 * clamp(this.v / _Ship.BASE, 0, 1);
       this.h = wrap(this.h + clamp(dh, -turnRate * dt, turnRate * dt));
       const rel = wrap(w.dir - this.h), c = Math.cos(rel);
@@ -971,8 +1101,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       if (Math.abs(into) > 0.08) this.bsign = Math.sign(into);
       this.flap += dt * (5 + 12 * w.s);
       this.factor = Math.max(_Ship.MIN_FACTOR, 1 + w.s * c);
-      const target = _Ship.BASE * this.factor * sailEff;
-      this.v = approach(this.v, target, dt, target > this.v ? 4 : 2.5);
+      const sailTarget = _Ship.BASE * this.factor * sailEff;
+      const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) : 0;
+      const target = Math.max(sailTarget, rowTarget);
+      const glide = furled && this.strokeT < BALANCE.STROKE_S + 8;
+      const tau = target > this.v ? rowTarget > sailTarget ? BALANCE.ROW_ACCEL_TAU : 4 : glide ? BALANCE.ROW_GLIDE_TAU : 2.5;
+      this.v = approach(this.v, target, dt, tau);
       if (target === 0 && this.v < 0.5) this.v = 0;
       const [fx, fy] = this.fwd;
       const along = w.vx * fx + w.vy * fy;
@@ -998,6 +1132,25 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.desired = heading;
       this.idle = 0;
     }
+    // ---------------------------------------------------------------- remar (una palada por toque)
+    // Solo navegando y con la vela arriada; un toque en mitad de una palada no cuenta.
+    get canRow() {
+      return this.mode === "sail" && !this.sailUp;
+    }
+    get stroking() {
+      return this.strokeT < BALANCE.STROKE_S;
+    }
+    stroke() {
+      if (!this.canRow || this.stroking) return false;
+      this.strokeT = 0;
+      this.idle = 0;
+      return true;
+    }
+    // velocidad a remo (u/s) con los remos que lleva y el viento: de proa frena, de popa ayuda
+    rowSpeed(windS = this.wind.s, rel = this.rel || 0) {
+      const kn = BALANCE.ROW_MAX_KN * Math.cbrt(Math.max(0, this.oars) / BALANCE.ROW_REF_OARS);
+      return kn * 11 * (1 + BALANCE.ROW_WIND_K * windS * Math.cos(rel));
+    }
     // ---------------------------------------------------------------- atracar / zarpar
     // Elige el amarradero libre más cercano del puerto y empieza la maniobra a remo.
     // route(x, y, h, B): puntos del camino hasta el amarradero B que bordea la tierra
@@ -1008,6 +1161,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.port = city;
       this.mode = "docking";
       this.sailUp = false;
+      this.strokeT = Infinity;
       this.path = _Ship.measure(route ? route(this.x, this.y, this.h, this.berth) : _Ship.directPts(this.x, this.y, this.h, this.berth));
       this.ps = 0;
       return true;
@@ -1128,9 +1282,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         rowK: this.rowK,
         rowDir: this.rowDir,
         rowPhase: this.rowPhase,
-        rowMode: this.mode === "sail" ? 0 : this.rowMode,
+        rowMode: this.mode === "sail" ? this.stroking ? 1 : 0 : this.rowMode,
         moor: this.moorLines(),
-        stow: this.stow
+        stow: this.stow,
+        oars: this.oars
       };
     }
   };
@@ -1156,7 +1311,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     };
     const zg = (x) => 12 + 7 * Math.pow(Math.abs(x) / L, 3);
     const MX = 4;
-    const P = [], SUB = [], OARS = [];
+    const P = [], SUB = [];
     const poly = (p, c, o = {}) => P.push(Object.assign({ k: "poly", p, c }, o));
     const line = (a, b, col, w, o = {}) => P.push(Object.assign({ k: "line", a, b, col, w }, o));
     const polyline = (pts, col, w, o) => {
@@ -1205,10 +1360,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     for (let x = -40; x < 46; x += 9, i++) for (const s of [1, -1])
       disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, i % 2 === 0 ? [217, 180, 74] : [47, 95, 138], { bias: -0.6 });
     for (const s of [1, -1]) disc([49, s * (halfW(49) * 0.9 + 0.3), 4.8], [0.25, s, 0.1], 3.2, 1.5, CREAM, { bias: -0.6, dotR: 0.8, dotCol: "#1a0f06" });
-    for (let x = -36; x < 40; x += 12) for (const s of [1, -1]) {
-      const w = halfW(x);
-      OARS.push({ s, a: [x, s * w * 0.97, zg(x) - 2.2], b: [x - 9, s * (w + 25), -3.5] });
-    }
+    const OAR_SETS = {};
+    const oarsFor = (n) => {
+      const k = Math.max(1, Math.floor(n / 2));
+      if (OAR_SETS[k]) return OAR_SETS[k];
+      const out = [];
+      for (let i2 = 0; i2 < k; i2++) {
+        const x = k === 1 ? 0 : -36 + 72 * i2 / (k - 1), w = halfW(x);
+        for (const s of [1, -1]) out.push({ s, a: [x, s * w * 0.97, zg(x) - 2.2], b: [x - 9, s * (w + 25), -3.5] });
+      }
+      return OAR_SETS[k] = out;
+    };
     for (const s of [1, -1]) {
       const a = [-48, s * (halfW(-48) + 0.8), zg(-48) + 3], b = [-63, s * (halfW(-48) + 5), -1];
       line(a, b, "#5a3518", 2.3, { bias: -0.4 });
@@ -1320,7 +1482,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const drive = ph < 0.5;
       const sweepF = drive ? 1 - 4 * ph : -1 + 4 * (ph - 0.5);
       const lift = drive ? 0 : Math.sin(Math.PI * (ph - 0.5) * 2) * 6;
-      for (const o of OARS) {
+      for (const o of oarsFor(st.oars || 14)) {
         const sideDir = st.rowMode ? st.rowMode : -o.s * (st.rowDir || 1);
         const sweep = sideDir * sweepF * rk;
         let tip = [o.b[0] + 11 * sweep, o.b[1] - o.s * 3 * Math.abs(sweep), o.b[2] + lift * rk];
@@ -1442,7 +1604,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       }
       ctx2.restore();
     }
-    return { render, SE, CE, L };
+    const oarCount = (n) => oarsFor(n).length;
+    return { render, oarCount, SE, CE, L };
   })();
 
   // src/world/sea.js
@@ -1730,9 +1893,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     },
     // picos en perspectiva sobre las zonas altas
     buildPeaks() {
-      const r = Noise.rng(4242), C = 300, out = [];
-      for (let y = C / 2; y < this.map.h; y += C) for (let x = C / 2; x < this.map.w + 600; x += C) {
-        const px = x + (r() - 0.5) * C * 0.8, py = y + (r() - 0.5) * C * 0.8;
+      const r = Noise.rng(4242), C2 = 300, out = [];
+      for (let y = C2 / 2; y < this.map.h; y += C2) for (let x = C2 / 2; x < this.map.w + 600; x += C2) {
+        const px = x + (r() - 0.5) * C2 * 0.8, py = y + (r() - 0.5) * C2 * 0.8;
         if (!this.inside(px, py)) continue;
         const d = this.coastDist(px, py), e = this.elevAt(px, py, d);
         if (e < 0.5 || r() > 0.35 + 0.6 * (e - 0.5)) continue;
@@ -1826,98 +1989,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       }
       ctx2.restore();
     }
-  };
-
-  // src/game/balance.js
-  var BALANCE = {
-    // ---------------------------------------------------------------- partida y barco
-    START_MONEY: 1e3,
-    // monedas al empezar
-    CAPACITY: 40,
-    // huecos de la bodega del barco (una unidad de carga cada uno)
-    CREW_START: 12,
-    // marineros al empezar
-    CREW_MIN: 8,
-    // mínimo para gobernar el barco
-    CREW_MAX: 20,
-    HIRE_COST: 25,
-    // contratar a un marinero
-    WAGE: 1,
-    // sueldo de cada marinero: WAGE monedas…
-    WAGE_S: 300,
-    // …cada 5 minutos, solo mientras juegas
-    WEAPONS: {
-      // armamento: uno de cada por marinero como máximo; se revende a la mitad
-      lanzas: { name: "Lanzas", one: "una lanza", price: 15 },
-      arcos: { name: "Arcos", one: "un arco", price: 22 },
-      escudos: { name: "Escudos", one: "un escudo", price: 12 }
-    },
-    // ---------------------------------------------------------------- puertos
-    PORT_NOTICE_R: 300,
-    // a menos de 300 u (~3 km) del puerto sale «⚓ Puerto de …» y el botón Atracar
-    DOCK_CLEARANCE: 60,
-    // al atracar, el camino se aparta al menos 60 u (~600 m) de la costa
-    // ---------------------------------------------------------------- tiempo
-    MAX_AWAY_H: 72,
-    // con el juego cerrado (o en segundo plano) se cuentan como mucho 3 días
-    SIM_STEP_S: 60,
-    // los saltos grandes de tiempo se simulan en pasos de 1 min
-    SAVE_EVERY_S: 5,
-    // además de en cada cambio, se guarda cada 5 s (la hora)
-    // ---------------------------------------------------------------- mercado de cada ciudad
-    PRODUCE_TARGET: 60,
-    // existencias normales de lo que la ciudad produce
-    NEED_TARGET: 30,
-    // existencias con las que estaría bien servida de lo que necesita
-    PRODUCE_K: 0.7,
-    // lo que produce sale barato: 0,7 × precio base con existencias normales
-    NEED_K: 1.4,
-    // lo que necesita se paga caro: 1,4 × precio base
-    RECOVER_S: 900,
-    // en 15 min la ciudad produce (o consume) sus existencias normales
-    PRODUCE_CAP: 1.5,
-    // lo producido se acumula hasta 1,5 × lo normal
-    SPREAD: 0.05,
-    // diferencia entre comprar y vender (+5 % / −5 %)
-    // ---------------------------------------------------------------- almacenes y edificios
-    WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 5, capacity: 100 },
-    // mantenimiento en monedas/hora
-    MAX_PER_TYPE: 3,
-    // como mucho 3 edificios iguales por ciudad
-    RAW_COST: [20, 150],
-    // coste de una granja, mina…: 20 × precio base + 150
-    WORKSHOP_COST: [15, 200],
-    // coste de un taller: 15 × precio base + 200
-    PAYBACK_H: 4,
-    // un edificio produce en 4 horas lo que cuesta (a precio base)
-    UPKEEP_K: 0.15,
-    // el mantenimiento es el 15 % de lo que produce
-    // ---------------------------------------------------------------- misiones e influencia
-    OFFERS_PER_CITY: 3,
-    // encargos que ofrece cada ciudad a la vez
-    MAX_ACTIVE: 3,
-    // misiones aceptadas a la vez
-    SLOT_MIN: 15,
-    // cada 15 min cada ciudad repone sus encargos
-    OFFER_MIN: 45,
-    // un encargo sin aceptar desaparece a los 45 min
-    TRANSPORT_MIN: [10, 7.5, 20],
-    // plazo de transportar: 10 + km / 7,5 min, hasta 20
-    DELIVER_MIN: [20, 3.75, 40],
-    // plazo de llevar: 20 + km / 3,75 min, hasta 40 (hay que ir a comprarlo)
-    DELIVER_REWARD: [1.6, 30],
-    // premio de llevar: N × precio base × 1,6 + 30
-    TRANSPORT_REWARD: [40, 2, 15],
-    // premio de transportar: 40 + 2 × N + 15 por cada 10 km
-    FAIL_INFLUENCE: 5,
-    // influencia que pierdes si no cumples a tiempo
-    LATE_MS: 3 * 6e4,
-    // con menos de 3 min la misión sale en naranja
-    SELL_INFLUENCE: 0.1,
-    // venderle a una ciudad lo que necesita: +1 de influencia por cada 10
-    INFLUENCE_BONUS: 1e-3,
-    // cada punto de influencia mejora tus precios un 0,1 % (100 = 10 %)
-    LEVELS: [[80, "Ilustre"], [50, "Respetado"], [20, "Conocido"], [0, "Desconocido"]]
   };
 
   // src/world/land/cities.js
@@ -2456,12 +2527,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     },
     // A* sobre la rejilla de distancia a la costa (celdas de 100 u, 8 vecinos)
     searchSea(start, goal) {
-      const C = this.DC, W = this.dw, H = this.dh;
-      const cell = ([x, y]) => [MathX.clamp(Math.round(x / C), 0, W - 1), MathX.clamp(Math.round(y / C), 0, H - 1)];
-      const ok = (i, j) => this.routeFree(i * C, j * C, start);
+      const C2 = this.DC, W = this.dw, H = this.dh;
+      const cell = ([x, y]) => [MathX.clamp(Math.round(x / C2), 0, W - 1), MathX.clamp(Math.round(y / C2), 0, H - 1)];
+      const ok = (i, j) => this.routeFree(i * C2, j * C2, start);
       const nearestFree = (p, [i0, j0]) => {
         for (let r = 0; r < 6; r++) for (let j = j0 - r; j <= j0 + r; j++) for (let i = i0 - r; i <= i0 + r; i++)
-          if (i >= 0 && j >= 0 && i < W && j < H && Math.max(Math.abs(i - i0), Math.abs(j - j0)) === r && ok(i, j) && this.segmentFree(p, [i * C, j * C], start)) return [i, j];
+          if (i >= 0 && j >= 0 && i < W && j < H && Math.max(Math.abs(i - i0), Math.abs(j - j0)) === r && ok(i, j) && this.segmentFree(p, [i * C2, j * C2], start)) return [i, j];
         return null;
       };
       const s = nearestFree(start, cell(start)), g = nearestFree(goal, cell(goal));
@@ -2489,7 +2560,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       }
       if (!done.has(gk)) return null;
       const pts = [goal];
-      for (let k = from.get(gk); k !== void 0; k = from.get(k)) pts.push([k % W * C, Math.floor(k / W) * C]);
+      for (let k = from.get(gk); k !== void 0; k = from.get(k)) pts.push([k % W * C2, Math.floor(k / W) * C2]);
       pts.push(start);
       return pts.reverse();
     },
@@ -2562,11 +2633,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       return false;
     }
     buildMask() {
-      const C = this.MC = 50;
-      this.mw = Math.ceil(this.map.w / C);
-      this.mh = Math.ceil(this.map.h / C);
+      const C2 = this.MC = 50;
+      this.mw = Math.ceil(this.map.w / C2);
+      this.mh = Math.ceil(this.map.h / C2);
       this.mask = new Uint8Array(this.mw * this.mh);
-      for (let j = 0; j < this.mh; j++) for (let i = 0; i < this.mw; i++) this.mask[j * this.mw + i] = this.inside((i + 0.5) * C, (j + 0.5) * C) ? 1 : 0;
+      for (let j = 0; j < this.mh; j++) for (let i = 0; i < this.mw; i++) this.mask[j * this.mw + i] = this.inside((i + 0.5) * C2, (j + 0.5) * C2) ? 1 : 0;
     }
     onLand(x, y) {
       const i = Math.floor(x / this.MC), j = Math.floor(y / this.MC);
@@ -2575,12 +2646,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
     // distancia a la costa en el mar (rejilla de 100 u, interpolada): para el abrigo del viento
     buildSeaDist() {
-      const C = this.DC = 100;
-      this.dw = Math.ceil(this.map.w / C) + 1;
-      this.dh = Math.ceil(this.map.h / C) + 1;
+      const C2 = this.DC = 100;
+      this.dw = Math.ceil(this.map.w / C2) + 1;
+      this.dh = Math.ceil(this.map.h / C2) + 1;
       this.sdist = new Float32Array(this.dw * this.dh);
       for (let j = 0; j < this.dh; j++) for (let i = 0; i < this.dw; i++) {
-        const x = i * C, y = j * C;
+        const x = i * C2, y = j * C2;
         this.sdist[j * this.dw + i] = this.inside(x, y) ? 0 : this.coastDist(x, y);
       }
     }
@@ -4404,12 +4475,31 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/ui/button_icons.js
+  var C = "currentColor";
+  var D = "#2a3a48";
+  var svg = (body) => `<svg class="bi" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
+  var HULL = `<path d="M4 15 Q16 21 28 15 L26.5 19 Q16 23.5 5.5 19 Z" fill="${C}"/><path d="M4 15 q-1.2 -4 1 -6" fill="none" stroke="${C}" stroke-width="1.8" stroke-linecap="round"/><circle cx="5.2" cy="8.4" r="1.6" fill="${C}"/>`;
+  var BUTTON_ICONS = {
+    // R3: casco de hippos con los remos en el agua
+    remar: svg(`<g fill="${C}" stroke="${C}" stroke-linecap="round"><path d="M3 13 Q16 19 29 13 L27 17 Q16 22 5 17 Z" stroke-width="1"/><path d="M3 13 q-1 -4 1 -6" fill="none" stroke-width="1.8"/><circle cx="4.6" cy="6.4" r="1.6"/><line x1="9" y1="18" x2="6" y2="27" stroke-width="1.6"/><line x1="14" y1="19" x2="11" y2="28" stroke-width="1.6"/><line x1="19" y1="19" x2="16" y2="28" stroke-width="1.6"/><line x1="24" y1="18" x2="21" y2="27" stroke-width="1.6"/><path d="M2 30 q3 -1.6 6 0 t6 0 t6 0 t6 0 t6 0" fill="none" stroke-width="1.3"/></g>`),
+    // V1: vela cuadra fenicia izada (botón «Izar vela»)
+    velaIzada: svg(`<g fill="${C}" stroke="${C}" stroke-linecap="round"><line x1="16" y1="2" x2="16" y2="27" stroke-width="2"/><line x1="4" y1="6" x2="28" y2="6" stroke-width="2.2"/><path d="M5.5 7 L26.5 7 Q28 15 25 21 L7 21 Q4 15 5.5 7 Z" stroke-width="0.8"/><path d="M9 8 V20 M13 8 V21 M19 8 V21 M23 8 V20" stroke="${D}" stroke-width="0.7" opacity=".5"/><path d="M5 27 Q16 31 27 27 L25 29.5 Q16 32 7 29.5 Z" stroke-width="0.8"/></g>`),
+    // V2: vela recogida en la verga (botón «Arriar vela»)
+    velaArriada: svg(`<g fill="${C}" stroke="${C}" stroke-linecap="round"><line x1="16" y1="2" x2="16" y2="27" stroke-width="2"/><rect x="4" y="5" width="24" height="4.5" rx="2.2" stroke-width="0.8"/><path d="M8 7.2 h0.01 M12 7.2 h0.01 M20 7.2 h0.01 M24 7.2 h0.01" stroke="${D}" stroke-width="1.6"/><path d="M5 27 Q16 31 27 27 L25 29.5 Q16 32 7 29.5 Z" stroke-width="0.8"/></g>`),
+    // A2: ancla de piedra fenicia (piedra con agujero para el cabo)
+    atracar: svg(`<g stroke-linecap="round"><path d="M16 1 C17 4 15 6 16 9" fill="none" stroke="${C}" stroke-width="1.8"/><path d="M11 9 L21 9 L26 29 L6 29 Z" fill="${C}" stroke="${C}" stroke-width="1.2" stroke-linejoin="round"/><circle cx="16" cy="13" r="2.4" fill="${D}"/><circle cx="12" cy="24.5" r="1.7" fill="${D}"/><circle cx="20" cy="24.5" r="1.7" fill="${D}"/></g>`),
+    // Z1: el casco con una flecha de salida
+    zarpar: svg(`<g stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-2,4)">${HULL}</g><path d="M17 7 H29 M24.5 2.5 L29 7 L24.5 11.5" fill="none" stroke="${C}" stroke-width="2.2"/><path d="M2 29 q3 -1.6 6 0 t6 0 t6 0 t6 0" fill="none" stroke="${C}" stroke-width="1.3"/></g>`)
+  };
+  var iconLabel = (icon, text) => `${BUTTON_ICONS[icon]}<span>${text}</span>`;
+
   // src/ui/hud.js
   var UI = class {
     constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2 }) {
       Object.assign(this, { ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2 });
       const $ = (id) => document.getElementById(id);
-      this.el = { toast: $("toast"), res: $("toast").querySelector(".res"), dock: $("dock"), enter: $("enterCity"), sail: $("sail") };
+      this.el = { toast: $("toast"), res: $("toast").querySelector(".res"), dock: $("dock"), enter: $("enterCity"), sail: $("sail"), row: $("row") };
       this.compass = new Compass($("compass"));
       this.card = new CityCard($("cityCard"), state2);
       this.regionMap = new RegionMap($("regionMap"), land2, () => ship2, (c) => this.openCard(c));
@@ -4451,6 +4541,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     // ---------------------------------------------------------------- botones
     initButtons($) {
       this.el.sail.onclick = () => this.toggleSail();
+      this.el.row.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.stroke();
+      });
       $("zin").onclick = () => this.zoomBy(1.25);
       $("zout").onclick = () => this.zoomBy(1 / 1.25);
       this.el.enter.onclick = () => this.openCity();
@@ -4478,9 +4573,28 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.ship.sailUp = !this.ship.sailUp;
       this.syncSailBtn();
     }
+    // el icono muestra cómo quedará la vela al pulsar
     syncSailBtn() {
-      this.el.sail.textContent = this.ship.sailUp ? "⛵ Arriar vela" : "⛵ Izar vela";
+      const up = this.ship.sailUp, key = up + "|" + this.ship.mode;
+      if (key === this.sailKey) return;
+      this.sailKey = key;
+      this.el.sail.innerHTML = up ? iconLabel("velaArriada", "Arriar vela") : iconLabel("velaIzada", "Izar vela");
       this.el.sail.style.opacity = this.ship.mode === "sail" ? 1 : 0.4;
+    }
+    // una palada (solo navegando con la vela arriada)
+    stroke() {
+      if (this.ship.stroke()) this.syncRowBtn();
+    }
+    // botón Remar: oculto si no navegas, apagado con la vela izada, iluminado durante la palada
+    syncRowBtn() {
+      const s = this.ship, st = s.mode !== "sail" ? "hide" : s.sailUp ? "off" : s.stroking ? "stroke" : "ready";
+      if (st === this.rowSt) return;
+      this.rowSt = st;
+      const b = this.el.row;
+      if (!b.innerHTML) b.innerHTML = iconLabel("remar", "Remar");
+      b.classList.toggle("hide", st === "hide");
+      b.classList.toggle("off", st === "off");
+      b.classList.toggle("stroke", st === "stroke");
     }
     // ---------------------------------------------------------------- aviso de puerto + Atracar / Zarpar
     updatePort() {
@@ -4489,11 +4603,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       let msg = "", btn = "", enter = "";
       if (s.mode === "sail" && c) {
         msg = "⚓ Puerto de " + c.name;
-        btn = c.berths && c.berths.length ? "⚓ Atracar" : "";
+        btn = c.berths && c.berths.length ? "atracar" : "";
       } else if (s.mode === "docking") msg = "⚓ Atracando en " + c.name + "…";
       else if (s.mode === "docked") {
         msg = "⚓ Atracado en " + c.name;
-        btn = "⛵ Zarpar";
+        btn = "zarpar";
         enter = "Entrar en " + c.name;
       } else if (s.mode === "undocking") msg = "⛵ Zarpando de " + c.name + "…";
       if (s.mode !== "docked" && this.cityWin.isOpen) this.cityWin.close();
@@ -4507,7 +4621,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.el.res.innerHTML = msg && c ? `<span class="p"><i>▲</i>${ic(c.produce || [])}</span><span class="n"><i>▼</i>${ic(c.needs || [])}</span>` : "";
       this.el.res.dataset.city = msg && c ? c.id : "";
       this.el.res.classList.toggle("on", !!(msg && c));
-      this.el.dock.textContent = btn;
+      this.el.dock.innerHTML = btn === "atracar" ? iconLabel("atracar", "Atracar") : btn === "zarpar" ? iconLabel("zarpar", "Zarpar") : "";
       this.el.dock.classList.toggle("on", !!btn);
       this.el.enter.textContent = enter;
       this.el.enter.classList.toggle("on", !!enter);
@@ -4543,6 +4657,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     // ---------------------------------------------------------------- cada fotograma
     update(dt, VW2, VH2) {
       this.showAway();
+      this.syncSailBtn();
+      this.syncRowBtn();
       this.updatePort();
       this.missions.update(dt);
       this.compass.draw(this.ship);
@@ -4604,7 +4720,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     cam,
     ship,
     onTap: (x, y) => ui.tapAt(x, y),
-    onToggleSail: () => ui.toggleSail()
+    onToggleSail: () => ui.toggleSail(),
+    onStroke: () => ui.stroke()
   });
   var last = performance.now();
   function frame(t) {
@@ -4614,6 +4731,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     state.update();
     wind.update(dt);
     const px = ship.x, py = ship.y;
+    ship.oars = 2 * Math.floor(state.crew / 2);
     ship.update(dt, wind);
     if (ship.mode === "sail") land.collide(ship, px, py);
     sea.update(dt, cam, VW, VH, ship);

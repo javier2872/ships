@@ -4,13 +4,13 @@ import { SE } from './view.js';
 
 export class Input {
   // canvas: el lienzo del mar; cam: la cámara (zoom); ship: rumbo; onTap(x, y) y onToggleSail()
-  constructor({ canvas, stick, knob, cam, ship, onTap, onToggleSail }) {
+  constructor({ canvas, stick, knob, cam, ship, onTap, onToggleSail, onStroke }) {
     Object.assign(this, { cam, ship });
     this.keys = {};
     this.joy = false;
     this.initPointer(canvas, onTap);
     this.initJoystick(stick, knob);
-    this.initKeyboard(onToggleSail);
+    this.initKeyboard(onToggleSail, onStroke);
   }
 
   // pellizco = zoom; toque corto (< 10 px, < 450 ms) = onTap; rueda = zoom
@@ -53,10 +53,12 @@ export class Input {
     stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
   }
 
-  initKeyboard(onToggleSail) {
+  // flechas = rumbo; Espacio = izar / arriar vela; R = una palada (sin repetir al mantenerla)
+  initKeyboard(onToggleSail, onStroke) {
     addEventListener('keydown', e => {
       this.keys[e.code] = true;
       if (e.code === 'Space') onToggleSail();
+      if (e.code === 'KeyR' && !e.repeat && onStroke) onStroke();
       if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     });
     addEventListener('keyup', e => { this.keys[e.code] = false; });

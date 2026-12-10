@@ -8,15 +8,15 @@ def test_puertos(b):
     pg = open_page(b, sail=False)
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP};
       const ini = {{ modo: d.ship.mode, puerto: d.ship.port && d.ship.port.id, entrar: document.getElementById('enterCity').textContent,
-                     zarpar: document.getElementById('dock').textContent }};
+                     zarpar: document.getElementById('dock').textContent, icono: !!document.querySelector('#dock svg.bi') }};
       document.getElementById('dock').click();
       let t = 0; while (d.ship.mode !== 'sail' && t < 20000) {{ await sleep(100); t += 100; }}
       const h = d.ship.h; ({FIX_WIND})(h, 0.8);                      // viento a favor, mar adentro
       const x0 = d.ship.x, y0 = d.ship.y; document.getElementById('sail').click();
       for (let i = 0; i < 60; i++) {{ d.ship.steer(h); await sleep(100); }}
       return {{ ...ini, final: d.ship.mode, recorrido: Math.round(Math.hypot(d.ship.x - x0, d.ship.y - y0)) }}; }}""")
-    check('la partida empieza atracada en Tiro («Entrar en Tiro» y «⛵ Zarpar») y al zarpar el barco navega sin quedarse atrapado',
-          r['modo'] == 'docked' and r['puerto'] == 'tiro' and r['entrar'] == 'Entrar en Tiro' and r['zarpar'] == '⛵ Zarpar'
+    check('la partida empieza atracada en Tiro («Entrar en Tiro» y «Zarpar» con su icono) y al zarpar el barco navega sin quedarse atrapado',
+          r['modo'] == 'docked' and r['puerto'] == 'tiro' and r['entrar'] == 'Entrar en Tiro' and r['zarpar'] == 'Zarpar' and r['icono']
           and r['final'] == 'sail' and r['recorrido'] > 150, r)
     r = pg.evaluate("""() => { const d = window.__demo, c = d.land.cities.find(c => c.id === 'tiro'), p = c.pier;
       Object.assign(d.ship, { mode: 'sail', x: p.x0 + 5, y: p.y0 + 5, h: 0, v: 0 });   // casco encima de la punta del muelle
@@ -47,9 +47,9 @@ def test_puertos(b):
           btn.click(); t = 0; let t2 = 0; while (d.ship.mode !== 'sail' && t2 < 20000) {{ await sleep(100); t2 += 100; if (d.land.inside(d.ship.x, d.ship.y)) tierra++; }}
           return {{ boton, atracado, mueve: Math.round(mueve * 10) / 10, err, aviso, boton2, remos, final: d.ship.mode, tierra, tAtraque: t / 1000 || null, tZarpe: t2 / 1000 }}; }}""")
         name = cid.capitalize()
-        check(f'{name}: aparece «⚓ Atracar», atraca junto al muelle y zarpa sin tocar tierra',
-              r['boton'] == '⚓ Atracar' and r['atracado'] == 'docked' and r['err'] < 3 and r['aviso'].startswith('⚓ Atracado en')
-              and r['boton2'] == '⛵ Zarpar' and r['remos'] > 0.8 and r['final'] == 'sail' and r['tierra'] == 0, r)
+        check(f'{name}: aparece «Atracar» (ancla de piedra), atraca junto al muelle y zarpa sin tocar tierra',
+              r['boton'] == 'Atracar' and r['atracado'] == 'docked' and r['err'] < 3 and r['aviso'].startswith('⚓ Atracado en')
+              and r['boton2'] == 'Zarpar' and r['remos'] > 0.8 and r['final'] == 'sail' and r['tierra'] == 0, r)
         check(f'{name}: la etiqueta de la ciudad no se mueve mientras el barco atraca', r['mueve'] <= 1, r['mueve'])
     # el muelle es sólido: lanzado contra él a toda vela, el barco no lo atraviesa
     for cid in ['tiro', 'sidon', 'aco', 'berito', 'sarepta', 'aczib']:

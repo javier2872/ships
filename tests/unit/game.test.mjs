@@ -136,3 +136,15 @@ test('el reloj hacia atrás no hace retroceder la partida', () => {
   assert.ok(s.t >= t0);
   clock += 3600e3;
 });
+
+test('remar: velocidad según los remos (raíz cúbica) y el viento, solo con la vela arriada', async () => {
+  const { Ship } = await import('../../src/ship/physics.js');
+  const s = new Ship(0, 0);
+  const kn = n => { s.oars = n; return s.rowSpeed(0, 0) / 11; };
+  assert.ok(Math.abs(kn(20) - B.ROW_MAX_KN) < 1e-9);
+  assert.ok(Math.abs(kn(8) - 2.58) < 0.01 && Math.abs(kn(12) - 2.95) < 0.01);
+  s.oars = 12;
+  assert.ok(s.rowSpeed(1, Math.PI) < s.rowSpeed(0, 0) && s.rowSpeed(1, 0) > s.rowSpeed(0, 0), 'proa frena, popa ayuda');
+  s.sailUp = true; assert.equal(s.stroke(), false, 'con la vela izada no se rema');
+  s.sailUp = false; assert.equal(s.stroke(), true); assert.equal(s.stroke(), false, 'en mitad de la palada no cuenta');
+});

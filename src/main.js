@@ -47,7 +47,7 @@ const cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6)
 const ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: f => cam.zoomBy(f), state });
 const input = new Input({
   canvas: cv, stick: document.getElementById('stick'), knob: document.getElementById('knob'), cam, ship,
-  onTap: (x, y) => ui.tapAt(x, y), onToggleSail: () => ui.toggleSail(),
+  onTap: (x, y) => ui.tapAt(x, y), onToggleSail: () => ui.toggleSail(), onStroke: () => ui.stroke(),
 });
 
 // ---- bucle principal
@@ -59,6 +59,7 @@ function frame(t) {
   state.update();                                          // tiempo real: usa el reloj, no dt
   wind.update(dt);
   const px = ship.x, py = ship.y;
+  ship.oars = 2 * Math.floor(state.crew / 2);                // un remo por marinero, siempre par
   ship.update(dt, wind);
   if (ship.mode === 'sail') land.collide(ship, px, py);
   sea.update(dt, cam, VW, VH, ship);

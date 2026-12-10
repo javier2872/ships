@@ -20,6 +20,19 @@ export const BALANCE = {
     escudos: { name: 'Escudos', one: 'un escudo', price: 12 },
   },
 
+  // ---------------------------------------------------------------- remar (hippos fenicio)
+  // Solo con la vela arriada; el jugador toca «Remar» una vez por palada.
+  // Remos = marineros redondeado a par (un remero por remo, la mitad en cada banda).
+  // Velocidad a remo = ROW_MAX_KN × (remos / ROW_REF_OARS)^(1/3): la fuerza crece con los remeros,
+  // pero la resistencia del agua crece mucho más deprisa con la velocidad (8 remos ≈ 2,6 nudos,
+  // 12 ≈ 3,0, 20 ≈ 3,5). Referencia: una trirreme con 170 remeros iba de crucero a 5-7 nudos.
+  ROW_MAX_KN: 3.5,
+  ROW_REF_OARS: 20,
+  STROKE_S: 1.2,            // una palada dura 1,2 s; un toque en mitad de una palada no cuenta
+  ROW_ACCEL_TAU: 2,         // remando a buen ritmo se llega a la velocidad en ~5 paladas
+  ROW_GLIDE_TAU: 3,         // sin remar, el barco se frena en unos segundos (inercia)
+  ROW_WIND_K: 0.25,         // viento de proa: hasta −25 %; de popa: hasta +25 %
+
   // ---------------------------------------------------------------- puertos
   PORT_NOTICE_R: 300,       // a menos de 300 u (~3 km) del puerto sale «⚓ Puerto de …» y el botón Atracar
   DOCK_CLEARANCE: 60,       // al atracar, el camino se aparta al menos 60 u (~600 m) de la costa

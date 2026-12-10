@@ -10,12 +10,13 @@ import { CityWindow } from './city_window/city_window.js';
 import { Goods } from '../data/goods.js';
 import { MissionsPanel } from './missions_panel.js';
 import { ProfilePanel } from './profile_panel.js';
+import { iconLabel } from './button_icons.js';
 
 export class UI {
   constructor({ ship, land, wind, cam, world, zoomBy, state }) {
     Object.assign(this, { ship, land, wind, cam, world, zoomBy, state });
     const $ = id => document.getElementById(id);
-    this.el = { toast: $('toast'), res: $('toast').querySelector('.res'), dock: $('dock'), enter: $('enterCity'), sail: $('sail') };
+    this.el = { toast: $('toast'), res: $('toast').querySelector('.res'), dock: $('dock'), enter: $('enterCity'), sail: $('sail'), row: $('row') };
     this.compass = new Compass($('compass'));
     this.card = new CityCard($('cityCard'), state);
     this.regionMap = new RegionMap($('regionMap'), land, () => ship, c => this.openCard(c));
@@ -48,6 +49,8 @@ export class UI {
   // ---------------------------------------------------------------- botones
   initButtons($) {
     this.el.sail.onclick = () => this.toggleSail();
+    // Remar: una palada por toque (al apretar, sin esperar a soltar, para que siga el ritmo del dedo)
+    this.el.row.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); this.stroke(); });
     $('zin').onclick = () => this.zoomBy(1.25);
     $('zout').onclick = () => this.zoomBy(1 / 1.25);
     this.el.enter.onclick = () => this.openCity();
@@ -69,9 +72,24 @@ export class UI {
     this.ship.sailUp = !this.ship.sailUp;
     this.syncSailBtn();
   }
+  // el icono muestra cómo quedará la vela al pulsar
   syncSailBtn() {
-    this.el.sail.textContent = this.ship.sailUp ? '⛵ Arriar vela' : '⛵ Izar vela';
+    const up = this.ship.sailUp, key = up + '|' + this.ship.mode;
+    if (key === this.sailKey) return;
+    this.sailKey = key;
+    this.el.sail.innerHTML = up ? iconLabel('velaArriada', 'Arriar vela') : iconLabel('velaIzada', 'Izar vela');
     this.el.sail.style.opacity = this.ship.mode === 'sail' ? 1 : 0.4;
+  }
+  // una palada (solo navegando con la vela arriada)
+  stroke() { if (this.ship.stroke()) this.syncRowBtn(); }
+  // botón Remar: oculto si no navegas, apagado con la vela izada, iluminado durante la palada
+  syncRowBtn() {
+    const s = this.ship, st = s.mode !== 'sail' ? 'hide' : s.sailUp ? 'off' : s.stroking ? 'stroke' : 'ready';
+    if (st === this.rowSt) return;
+    this.rowSt = st;
+    const b = this.el.row;
+    if (!b.innerHTML) b.innerHTML = iconLabel('remar', 'Remar');
+    b.classList.toggle('hide', st === 'hide'); b.classList.toggle('off', st === 'off'); b.classList.toggle('stroke', st === 'stroke');
   }
 
   // ---------------------------------------------------------------- aviso de puerto + Atracar / Zarpar
@@ -79,9 +97,9 @@ export class UI {
     const s = this.ship, near = this.land.portNear(s.x, s.y);
     const c = s.mode === 'sail' ? near : s.port;
     let msg = '', btn = '', enter = '';
-    if (s.mode === 'sail' && c) { msg = '⚓ Puerto de ' + c.name; btn = c.berths && c.berths.length ? '⚓ Atracar' : ''; }
+    if (s.mode === 'sail' && c) { msg = '⚓ Puerto de ' + c.name; btn = c.berths && c.berths.length ? 'atracar' : ''; }
     else if (s.mode === 'docking') msg = '⚓ Atracando en ' + c.name + '…';
-    else if (s.mode === 'docked') { msg = '⚓ Atracado en ' + c.name; btn = '⛵ Zarpar'; enter = 'Entrar en ' + c.name; }
+    else if (s.mode === 'docked') { msg = '⚓ Atracado en ' + c.name; btn = 'zarpar'; enter = 'Entrar en ' + c.name; }
     else if (s.mode === 'undocking') msg = '⛵ Zarpando de ' + c.name + '…';
     if (s.mode !== 'docked' && this.cityWin.isOpen) this.cityWin.close();
     const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id : '');
@@ -94,7 +112,7 @@ export class UI {
     this.el.res.innerHTML = msg && c ? `<span class="p"><i>▲</i>${ic(c.produce || [])}</span><span class="n"><i>▼</i>${ic(c.needs || [])}</span>` : '';
     this.el.res.dataset.city = msg && c ? c.id : '';
     this.el.res.classList.toggle('on', !!(msg && c));
-    this.el.dock.textContent = btn;
+    this.el.dock.innerHTML = btn === 'atracar' ? iconLabel('atracar', 'Atracar') : btn === 'zarpar' ? iconLabel('zarpar', 'Zarpar') : '';
     this.el.dock.classList.toggle('on', !!btn);
     this.el.enter.textContent = enter;
     this.el.enter.classList.toggle('on', !!enter);
@@ -130,6 +148,7 @@ export class UI {
   // ---------------------------------------------------------------- cada fotograma
   update(dt, VW, VH) {
     this.showAway();                                         // también al volver de segundo plano
+    this.syncSailBtn(); this.syncRowBtn();
     this.updatePort();
     this.missions.update(dt);
     this.compass.draw(this.ship);

@@ -69,7 +69,8 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 | Generar encargos, plazos y premios | `game/missions.js` (`make`, `refresh`) |
 | Aceptar, entregar y que venzan las misiones; influencia | `game/state_missions.js` |
 | Viento en un punto del mar | `world/wind.js` (`sample`) |
-| Velocidad, timón, vela, remos del barco | `ship/physics.js` (`update`) |
+| Velocidad, timón, vela, remos del barco | `ship/physics.js` (`update`; remar: `stroke`, `rowSpeed`) |
+| Iconos de los botones grandes | `ui/button_icons.js` |
 | Atracar y zarpar | `ship/physics.js` (`dock`, `undock`, `maneuver`); camino que bordea la costa en `world/land/routes.js` (`dockRoute`); muelles y amarraderos en `world/land/cities.js` |
 | Choques con la costa y los muelles | `world/land/collision.js` (`collide`) |
 | Dónde se coloca la etiqueta de una ciudad | `world/land/labels.js` (`labelSide`) |
@@ -123,7 +124,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `data/buildings.js` | `data/goods.js`, `game/balance.js` | `game/state_production.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/profile_panel.js` |
 | `data/goods.js` | — | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state_missions.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/format.js`, `ui/hud.js`, `ui/missions_panel.js`, `ui/profile_panel.js`, `ui/region_map.js` |
 | `data/maps/fenicia.js` | — | `main.js` |
-| `game/balance.js` | — | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state.js`, `game/state_crew.js`, `game/state_missions.js`, `game/state_time.js`, `game/state_trade.js`, `ui/format.js`, `world/land/cities.js`, `world/land/routes.js` |
+| `game/balance.js` | — | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state.js`, `game/state_crew.js`, `game/state_missions.js`, `game/state_time.js`, `game/state_trade.js`, `ship/physics.js`, `ui/format.js`, `world/land/cities.js`, `world/land/routes.js` |
 | `game/market.js` | `data/goods.js`, `core/noise.js`, `core/math.js`, `game/balance.js` | `game/state.js` |
 | `game/missions.js` | `data/goods.js`, `core/noise.js`, `game/balance.js` | `game/state.js`, `game/state_missions.js`, `game/state_time.js`, `game/state_trade.js`, `ui/city_card.js`, `ui/city_window/missions_tab.js`, `ui/format.js`, `ui/profile_panel.js` |
 | `game/save.js` | `data/goods.js`, `game/balance.js` | `game/state.js` |
@@ -135,7 +136,8 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `game/state_trade.js` | `game/balance.js`, `game/missions.js` | `game/state.js` |
 | `main.js` | `core/math.js`, `core/camera.js`, `core/input.js`, `data/goods.js`, `data/maps/fenicia.js`, `world/wind.js`, `world/sea.js`, `world/land/land.js`, `ship/physics.js`, `ship/model3d.js`, `ui/hud.js`, `game/state.js`, `data/buildings.js` | — |
 | `ship/model3d.js` | `core/view.js` | `main.js`, `ui/city_window/port_tab.js`, `ui/minimap.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/land.js`, `world/land/terrain.js`, `world/sea.js` |
-| `ship/physics.js` | `core/math.js` | `main.js`, `world/land/routes.js`, `world/sea.js` |
+| `ship/physics.js` | `game/balance.js`, `core/math.js` | `main.js`, `world/land/routes.js`, `world/sea.js` |
+| `ui/button_icons.js` | — | `ui/hud.js` |
 | `ui/city_card.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `ui/icons.js` | `ui/hud.js` |
 | `ui/city_window/build_tab.js` | `data/goods.js`, `data/buildings.js`, `ui/format.js` | `ui/city_window/city_window.js` |
 | `ui/city_window/city_window.js` | `ui/icons.js`, `ui/city_window/port_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/build_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/city_window/missions_tab.js` | `ui/hud.js` |
@@ -145,7 +147,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `ui/city_window/warehouse_tab.js` | `data/goods.js`, `data/buildings.js`, `ui/format.js` | `ui/city_window/city_window.js` |
 | `ui/compass.js` | — | `ui/hud.js` |
 | `ui/format.js` | `data/goods.js`, `ui/icons.js`, `game/missions.js`, `game/balance.js` | `ui/city_window/build_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/missions_panel.js`, `ui/profile_panel.js` |
-| `ui/hud.js` | `ui/compass.js`, `ui/city_card.js`, `ui/minimap.js`, `ui/region_map.js`, `ui/city_window/city_window.js`, `data/goods.js`, `ui/missions_panel.js`, `ui/profile_panel.js` | `main.js` |
+| `ui/hud.js` | `ui/compass.js`, `ui/city_card.js`, `ui/minimap.js`, `ui/region_map.js`, `ui/city_window/city_window.js`, `data/goods.js`, `ui/missions_panel.js`, `ui/profile_panel.js`, `ui/button_icons.js` | `main.js` |
 | `ui/icons.js` | — | `ui/city_card.js`, `ui/city_window/city_window.js`, `ui/format.js`, `ui/region_map.js`, `world/land/labels.js` |
 | `ui/minimap.js` | `ship/model3d.js` | `ui/hud.js` |
 | `ui/missions_panel.js` | `data/goods.js`, `ui/format.js` | `ui/hud.js` |

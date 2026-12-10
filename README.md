@@ -17,7 +17,7 @@ Todas las características del juego están descritas en la **[bitácora del jue
 - **Relieve y profundidad**: montañas del Líbano en perspectiva (con nieve) y monte Carmelo; agua clara junto a la costa y bahías poco profundas en los puertos.
 - **Mercancías y cadenas de producción**: 11 materias primas (entre ellas la **púrpura** de Tiro) y 5 productos elaborados (p. ej. telas ← lana + púrpura, herramientas ← hierro + madera). Tocando el nombre de una ciudad se abre su ficha: lo que produce y necesita, su tamaño, tu influencia, tus edificios y tu almacén.
 - **Ciudad, mercado, edificios y misiones**: atracado, «Entrar en …» abre la ventana de la ciudad (puerto, mercado, construir, misiones y almacén).
-- **Atracar y zarpar**: junto a un puerto aparece el botón «⚓ Atracar» y el barco atraca solo a remo junto al muelle; después, «⛵ Zarpar».
+- **Atracar y zarpar**: junto a un puerto aparece el botón «Atracar» y el barco atraca solo a remo junto al muelle; después, «Zarpar».
 
 - Barco fenicio en vectorial (SVG) con cámara alta oblicua estilo *Patrician*, 16 direcciones (cada 22,5°).
 - **Viento**: cambia muy despacio con el tiempo y depende de la zona del mar, así que al alejarte cambia poco a poco; con rachas pequeñas encima. Junto a la costa sopla más flojo (abrigo de la tierra).
@@ -88,7 +88,8 @@ mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar e
 - Tocar el minimapa: mapa de la región (se sale con la ✕).
 - Pellizcar, rueda o botones −/+: zoom.
 - «Arriar/Izar vela» (abajo a la derecha) o Espacio.
-- «⚓ Atracar» / «⛵ Zarpar» (abajo en el centro, junto a un puerto).
+- «Atracar» / «Zarpar» (abajo en el centro, junto a un puerto).
+- «Remar» (junto a la vela, con la vela arriada): una palada por toque, o tecla R.
 - Ficha de una ciudad (lo que produce y necesita, tu influencia, edificios y almacén): tocándola en el mapa de la región o el panel de recursos bajo el aviso del puerto.
 - Atracado: «Entrar en …» abre la ventana de la ciudad: Puerto (bodega, marineros, armamento), Ciudad (almacén y edificios propios), Mercado (comprar y vender), Misiones (encargos e influencia) y Almacén (cargar y descargar el barco).
 
