@@ -8,6 +8,9 @@ import { Goods } from '../data/goods.js';
 import { MathX } from '../core/math.js';
 import { Icons, FACTION_EMBLEM } from './icons.js';
 
+// ¿se solapan dos rectángulos { x, y, w, h }? (con un margen vertical m)
+const overlap = (a, b, m) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h + m && b.y < a.y + a.h + m;
+
 export class RegionMap {
   constructor(el, land, getShip, onCity) {
     this.el = el; this.land = land; this.getShip = getShip; this.onCity = onCity;
@@ -104,8 +107,16 @@ export class RegionMap {
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
     g.fillStyle = '#efe2c2'; g.fillRect(0, 0, VW, VH);
     g.textAlign = 'left'; g.textBaseline = 'middle';
+    this.drawMap(g);
+    // las etiquetas (y el título) se escalan con el tamaño del mapa: pequeñas en un móvil pequeño y
+    // grandes en una tableta u ordenador
+    const IS = 16, K = MathX.clamp(this.mapH / 430, 0.75, 1.8);
+    const all = this.layoutLabels(g, IS, K);
+    this.drawCities(g, all, IS);
+  }
 
-    // mar y tierra
+  // ---------------------------------------------------------------- mar, tierra, montañas y barco
+  drawMap(g) {
     g.save();
     g.beginPath(); g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10); g.clip();
     g.fillStyle = '#2f86ad'; g.fillRect(this.ox, this.oy, this.mapW, this.mapH);
@@ -124,90 +135,95 @@ export class RegionMap {
     }
     g.font = 'italic 11px Georgia'; g.textAlign = 'center'; g.fillStyle = 'rgba(60,45,20,.7)';
     for (const L of this.land.map.labels || []) { const [x, y] = this.toM(L.x, L.y); g.fillText(L.text, x, y); }
-    const sh = this.getShip();                                             // barco
-    if (sh) {
-      const [x, y] = this.toM(sh.x, sh.y);
-      g.save(); g.translate(x, y); g.rotate(-sh.h);
-      g.fillStyle = '#ffd34d'; g.strokeStyle = '#3e2410'; g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(10, 0); g.lineTo(-7, -5.5); g.lineTo(-4, 0); g.lineTo(-7, 5.5); g.closePath(); g.fill(); g.stroke();
-      g.restore();
-    }
-
+    this.drawShip(g);
     g.restore();
     g.strokeStyle = '#5a3518'; g.lineWidth = 2; g.beginPath(); g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10); g.stroke();
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5a3d1e'; g.font = 'italic 12px Georgia';
     g.fillText('Toca una ciudad para ver su ficha', this.ox + this.mapW / 2, this.oy + this.mapH + 13);
     g.restore();
+  }
+  drawShip(g) {
+    const sh = this.getShip(); if (!sh) return;
+    const [x, y] = this.toM(sh.x, sh.y);
+    g.save(); g.translate(x, y); g.rotate(-sh.h);
+    g.fillStyle = '#ffd34d'; g.strokeStyle = '#3e2410'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(10, 0); g.lineTo(-7, -5.5); g.lineTo(-4, 0); g.lineTo(-7, 5.5); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  }
 
-    // ciudades: punto en su sitio y etiqueta al lado. De norte a sur se alternan a la izquierda
-    // (en el mar) y a la derecha (sobre tierra) para que quepan; si dos de un mismo lado están
-    // muy cerca, la etiqueta se desplaza y una línea la une a su ciudad
-    this.hits = [];
-    // las etiquetas (y el título) se escalan con el tamaño del mapa: pequeñas en un móvil pequeño y
-    // grandes en una tableta u ordenador
-    const IS = 16, K = MathX.clamp(this.mapH / 430, 0.75, 1.8);
+  // ---------------------------------------------------------------- dónde va cada etiqueta
+  // ciudades: punto en su sitio y etiqueta al lado. De norte a sur se alternan a la izquierda
+  // (en el mar) y a la derecha (sobre tierra) para que quepan; si dos de un mismo lado están
+  // muy cerca, la etiqueta se desplaza y una línea la une a su ciudad
+  layoutLabels(g, IS, K) {
     const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
       const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS, K);
       const side = i % 2 === 0 ? -1 : 1;
       const x = side < 0 ? Math.max(this.ox + 4, cx - 16 - sz.w) : Math.min(this.ox + this.mapW - 6 - sz.w, cx + 16);
       return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
     });
-    const GAP = 4, maxY = this.oy + this.mapH - 4;
-    for (const side of [-1, 1]) {
-      const items = all.filter(it => it.side === side);
-      const minY = side > 0 ? this.oy + 58 : this.oy + 6;           // a la derecha, por debajo de la ✕
-      for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP);
-      const last = items[items.length - 1];
-      if (last && last.y + last.h > maxY) {
-        last.y = maxY - last.h;
-        for (let i = items.length - 2; i >= 0; i--) items[i].y = Math.min(items[i].y, items[i + 1].y - items[i].h - GAP);
-      }
-      if (items.length && items[0].y < minY) {
-        items[0].y = minY;
-        for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP);
-      }
-    }
+    for (const side of [-1, 1]) this.stackLabels(all.filter(it => it.side === side), side);
     // una etiqueta de la izquierda que choca con una de la derecha (p. ej. Tiro, que está en una isla
     // al oeste de la costa) se aparta más hacia el mar
     for (const a of all.filter(it => it.side < 0)) for (const b of all.filter(it => it.side > 0))
-      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) a.x = Math.max(this.ox + 4, b.x - a.w - 4);
-    // ninguna etiqueta tapa el punto de otra ciudad: la de la izquierda se aparta hacia el mar y la
-    // de la derecha hacia tierra (sin salirse del mapa)
-    for (let pass = 0; pass < 2; pass++) for (const a of all) for (const o of all) {
-      if (o === a || o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) continue;
-      if (a.side < 0) a.x = Math.max(this.ox + 4, o.cx - 10 - a.w);
-      else a.x = Math.min(this.ox + this.mapW - 6 - a.w, o.cx + 10);
-      // si pegada al borde todavía lo tapa, se sube (o se baja) para dejar el punto a la vista
-      if (o.cx > a.x - 6 && o.cx < a.x + a.w + 6) {
-        const free = y => y >= this.oy + 4 && y + a.h <= this.oy + this.mapH - 4
-          && !all.some(q => q !== a && a.x < q.x + q.w && q.x < a.x + a.w && y < q.y + q.h + 4 && q.y < y + a.h + 4);
-        const up = o.cy - 12 - a.h, down = o.cy + 12;
-        if (free(up)) a.y = up; else if (free(down)) a.y = down;
-      }
+      if (overlap(a, b, 0)) a.x = Math.max(this.ox + 4, b.x - a.w - 4);
+    // ninguna etiqueta tapa el punto de otra ciudad
+    for (let pass = 0; pass < 2; pass++) for (const a of all) for (const o of all) if (o !== a) this.uncoverDot(a, o, all);
+    return all;
+  }
+  // las etiquetas de un lado, una debajo de otra sin solaparse y dentro del mapa
+  stackLabels(items, side) {
+    const GAP = 4, maxY = this.oy + this.mapH - 4;
+    const minY = side > 0 ? this.oy + 58 : this.oy + 6;           // a la derecha, por debajo de la ✕
+    const down = () => { for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP); };
+    down();
+    const last = items[items.length - 1];
+    if (last && last.y + last.h > maxY) {
+      last.y = maxY - last.h;
+      for (let i = items.length - 2; i >= 0; i--) items[i].y = Math.min(items[i].y, items[i + 1].y - items[i].h - GAP);
     }
+    if (items.length && items[0].y < minY) { items[0].y = minY; down(); }
+  }
+  // si la etiqueta a tapa el punto de la ciudad o: la de la izquierda se aparta hacia el mar y la de
+  // la derecha hacia tierra (sin salirse del mapa); si pegada al borde todavía lo tapa, se sube (o
+  // se baja) a un hueco libre para dejar el punto a la vista
+  uncoverDot(a, o, all) {
+    if (o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) return;
+    a.x = a.side < 0 ? Math.max(this.ox + 4, o.cx - 10 - a.w) : Math.min(this.ox + this.mapW - 6 - a.w, o.cx + 10);
+    if (o.cx <= a.x - 6 || o.cx >= a.x + a.w + 6) return;
+    const free = y => y >= this.oy + 4 && y + a.h <= this.oy + this.mapH - 4
+      && !all.some(q => q !== a && overlap({ x: a.x, y, w: a.w, h: a.h }, q, 4));
+    const up = o.cy - 12 - a.h, below = o.cy + 12;
+    if (free(up)) a.y = up; else if (free(below)) a.y = below;
+  }
+
+  // ---------------------------------------------------------------- ciudades y etiquetas
+  drawCities(g, all, IS) {
+    this.hits = [];
     this.ownedMarks = [];
+    const faction = c => this.land.map.factions[c.faction] || { color: '#555' };
     for (const it of all) {                                                // líneas y puntos primero
-      const fac = this.land.map.factions[it.c.faction] || { color: '#555' };
       g.strokeStyle = 'rgba(62,36,16,.8)'; g.lineWidth = 1.4;
       g.beginPath(); g.moveTo(it.side < 0 ? it.x + it.w : it.x, it.y + it.h / 2); g.lineTo(it.cx, it.cy); g.stroke();
-      g.fillStyle = fac.color; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+      g.fillStyle = faction(it.c).color; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
       g.beginPath(); g.arc(it.cx, it.cy, 3.5 + it.c.size * 1.3, 0, Math.PI * 2); g.fill(); g.stroke();
     }
+    const owned = this.owned ? this.owned() : [];
     for (const { c, cx, cy, w, h, x, y, k } of all) {
-      const fac = this.land.map.factions[c.faction] || { color: '#555' };
       this.hits.push({ c, x0: x, y0: y, x1: x + w, y1: y + h, label: true });
       this.hits.push({ c, x0: cx - 14, y0: cy - 14, x1: cx + 14, y1: cy + 14 });
       g.save(); g.translate(x, y); g.scale(k, k);                        // la etiqueta se dibuja a escala k
-      this.drawCityLabel(g, c, fac, w / k, h / k, IS);
+      this.drawCityLabel(g, c, faction(c), w / k, h / k, IS);
       g.restore();
-      if (this.owned && this.owned().includes(c.id)) {                   // tienes almacén aquí: ánfora en la esquina de la etiqueta
-        const ax = x + w - 3, ay = y + 3, R = 9 * Math.min(k, 1.3);
-        g.fillStyle = '#f6ecd4'; g.strokeStyle = '#5a3518'; g.lineWidth = 1.2;
-        g.beginPath(); g.arc(ax, ay, R, 0, Math.PI * 2); g.fill(); g.stroke();
-        g.drawImage(Goods.icon('ceramica'), ax - R * 0.8, ay - R * 0.8, R * 1.6, R * 1.6);
-        this.ownedMarks.push({ id: c.id, x: ax, y: ay });
-      }
+      if (owned.includes(c.id)) this.drawOwned(g, c, x + w - 3, y + 3, 9 * Math.min(k, 1.3));
     }
+  }
+  // tienes almacén aquí: ánfora en la esquina de la etiqueta
+  drawOwned(g, c, ax, ay, R) {
+    g.fillStyle = '#f6ecd4'; g.strokeStyle = '#5a3518'; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(ax, ay, R, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.drawImage(Goods.icon('ceramica'), ax - R * 0.8, ay - R * 0.8, R * 1.6, R * 1.6);
+    this.ownedMarks.push({ id: c.id, x: ax, y: ay });
   }
 
   // etiqueta de una ciudad a tamaño base (quien la llama aplica la escala)

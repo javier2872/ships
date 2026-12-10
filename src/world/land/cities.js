@@ -89,14 +89,7 @@ export const CityMethods = {
     ctx.fillRect(x0, yTop, w, d);
     ctx.strokeStyle = 'rgba(70,50,30,.45)'; ctx.lineWidth = Math.max(0.5, 0.8 * z);
     ctx.strokeRect(x0, yTop, w, d + h);
-    if (z > 0.6) {                                               // ventanas / columnas
-      ctx.fillStyle = q.temple ? '#a8946d' : 'rgba(60,40,25,.55)';
-      const n = q.temple ? 5 : 1 + Math.floor(q.win * 3);
-      for (let k = 0; k < n; k++) {
-        const wx = x0 + w * (k + 0.5) / n - (q.temple ? 1.5 : 2) * z;
-        ctx.fillRect(wx, yFront + h * (q.temple ? 0.1 : 0.35), (q.temple ? 3 : 4) * z, h * (q.temple ? 0.85 : 0.3));
-      }
-    }
+    if (z > 0.6) drawWindows(ctx, q, x0, yFront, w, h, z);
     if (q.temple) { ctx.fillStyle = '#7b2d8e'; ctx.fillRect(x0 + w * 0.42, yTop - 8 * z, w * 0.16, 8 * z); }  // estandarte púrpura
   },
 
@@ -108,3 +101,12 @@ export const CityMethods = {
     return best;
   },
 };
+
+// ventanas de una casa o columnas de un templo en la fachada sur (con zoom suficiente)
+function drawWindows(ctx, q, x0, yFront, w, h, z) {
+  const t = q.temple;
+  ctx.fillStyle = t ? '#a8946d' : 'rgba(60,40,25,.55)';
+  const n = t ? 5 : 1 + Math.floor(q.win * 3);
+  const half = t ? 1.5 : 2, width = t ? 3 : 4, top = t ? 0.1 : 0.35, tall = t ? 0.85 : 0.3;
+  for (let k = 0; k < n; k++) ctx.fillRect(x0 + w * (k + 0.5) / n - half * z, yFront + h * top, width * z, h * tall);
+}

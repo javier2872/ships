@@ -53,39 +53,27 @@ export const RouteMethods = {
 
   // A* sobre la rejilla de distancia a la costa (celdas de 100 u, 8 vecinos)
   searchSea(start, goal) {
-    const C = this.DC, W = this.dw, H = this.dh;
-    const cell = ([x, y]) => [MathX.clamp(Math.round(x / C), 0, W - 1), MathX.clamp(Math.round(y / C), 0, H - 1)];
+    const C = this.DC, W = this.dw;
     const ok = (i, j) => this.routeFree(i * C, j * C, start);
-    // la celda libre más cercana a la que se llega en línea recta desde p (sin cruzar tierra ni muelles)
-    const nearestFree = (p, [i0, j0]) => {
-      for (let r = 0; r < 6; r++) for (let j = j0 - r; j <= j0 + r; j++) for (let i = i0 - r; i <= i0 + r; i++)
-        if (i >= 0 && j >= 0 && i < W && j < H && Math.max(Math.abs(i - i0), Math.abs(j - j0)) === r && ok(i, j)
-            && this.segmentFree(p, [i * C, j * C], start)) return [i, j];
-      return null;
-    };
-    const s = nearestFree(start, cell(start)), g = nearestFree(goal, cell(goal));
+    const s = this.nearestFree(start, start, ok), g = this.nearestFree(goal, start, ok);
     if (!s || !g) return null;
-    const key = (i, j) => j * W + i, gk = key(g[0], g[1]);
-    const cost = new Map([[key(s[0], s[1]), 0]]), from = new Map(), open = [[0, s[0], s[1]]], done = new Set();
-    while (open.length) {
-      let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
-      const [, i, j] = open.splice(bi, 1)[0], k0 = key(i, j);
-      if (done.has(k0)) continue;
-      done.add(k0);
-      if (k0 === gk) break;
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        if (!di && !dj) continue;
-        const ni = i + di, nj = j + dj, nk = key(ni, nj);
-        if (ni < 0 || nj < 0 || ni >= W || nj >= H || done.has(nk) || !ok(ni, nj)) continue;
-        const c = cost.get(k0) + Math.hypot(di, dj);
-        if (c < (cost.get(nk) ?? Infinity)) { cost.set(nk, c); from.set(nk, k0); open.push([c + Math.hypot(g[0] - ni, g[1] - nj), ni, nj]); }
-      }
-    }
-    if (!done.has(gk)) return null;
+    const from = astar(s, g, W, this.dh, ok);
+    if (!from) return null;
     const pts = [goal];
-    for (let k = from.get(gk); k !== undefined; k = from.get(k)) pts.push([(k % W) * C, Math.floor(k / W) * C]);
+    for (let k = from.get(g[1] * W + g[0]); k !== undefined; k = from.get(k)) pts.push([(k % W) * C, Math.floor(k / W) * C]);
     pts.push(start);
     return pts.reverse();
+  },
+  // la celda libre más cercana a p a la que se llega en línea recta (sin cruzar tierra ni muelles),
+  // buscando en anillos de hasta 5 celdas
+  nearestFree(p, start, ok) {
+    const C = this.DC, W = this.dw, H = this.dh;
+    const i0 = MathX.clamp(Math.round(p[0] / C), 0, W - 1), j0 = MathX.clamp(Math.round(p[1] / C), 0, H - 1);
+    for (let r = 0; r < 6; r++) for (let j = j0 - r; j <= j0 + r; j++) for (let i = i0 - r; i <= i0 + r; i++) {
+      const onRing = Math.max(Math.abs(i - i0), Math.abs(j - j0)) === r;
+      if (onRing && i >= 0 && j >= 0 && i < W && j < H && ok(i, j) && this.segmentFree(p, [i * C, j * C], start)) return [i, j];
+    }
+    return null;
   },
 
   // quita los rodeos: desde cada punto salta al más lejano que se ve en línea recta
@@ -99,6 +87,28 @@ export const RouteMethods = {
     return out;
   },
 };
+
+// A* en una rejilla W×H de celdas (8 vecinos; ok(i, j) dice si se puede pasar). Devuelve el mapa
+// celda -> celda anterior para rehacer el camino, o null si no se llega a la meta
+function astar(s, g, W, H, ok) {
+  const key = (i, j) => j * W + i, gk = key(g[0], g[1]);
+  const cost = new Map([[key(s[0], s[1]), 0]]), from = new Map(), open = [[0, s[0], s[1]]], done = new Set();
+  while (open.length) {
+    let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
+    const [, i, j] = open.splice(bi, 1)[0], k0 = key(i, j);
+    if (done.has(k0)) continue;
+    done.add(k0);
+    if (k0 === gk) return from;
+    for (const [di, dj] of NEIGHBOURS) {
+      const ni = i + di, nj = j + dj, nk = key(ni, nj);
+      if (ni < 0 || nj < 0 || ni >= W || nj >= H || done.has(nk) || !ok(ni, nj)) continue;
+      const c = cost.get(k0) + Math.hypot(di, dj);
+      if (c < (cost.get(nk) ?? Infinity)) { cost.set(nk, c); from.set(nk, k0); open.push([c + Math.hypot(g[0] - ni, g[1] - nj), ni, nj]); }
+    }
+  }
+  return null;
+}
+const NEIGHBOURS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 
 // suaviza las esquinas (Chaikin, 2 pasadas) sin mover el primer ni el último punto
 function smooth(pts) {

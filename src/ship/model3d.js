@@ -112,50 +112,71 @@ export const ShipModel = (() => {
   line([MX, 0, 70], [-L - 3, 0, 22], '#2e1f12', 0.6, { bias: -0.1 });
 
   // ---------------------------------------------------------------- render por fotograma
-  // st: { h, heel, pitch, bob, yard, fill, bsign, luff, flap, reef, speed01 }
+  // st: { h, heel, pitch, bob, yard, fill, bsign, luff, flap, reef, speed01, oars, rowPhase, rowK,
+  //       rowMode, rowDir, stow, moor }
+  // Cada fotograma se arma una «escena» F con las transformaciones y la lista de piezas (items) que
+  // se ordenan por profundidad y se pintan al final (algoritmo del pintor).
   function render(ctx, cx, cy, zoom, st) {
+    const F = scene(ctx, cx, cy, zoom, st);
+    for (const q of P) {
+      if (q.k === 'poly') F.addPoly(q, q.p.map(F.Tw));
+      else F.addLine(F.Tw(q.a), F.Tw(q.b), q.col, q.w, q.bias || 0, q.op || 1);
+    }
+    ctx.save();                 // capa del agua: siempre debajo del barco
+    drawWaterline(F);
+    drawUnderwater(F);
+    drawOars(F);
+    drawBowWave(F);
+    ctx.restore();
+    addSail(F);
+    addMoorings(F);
+    paint(ctx, F.items);
+  }
+
+  // transformaciones del fotograma (escora -> cabeceo -> rumbo, oleaje y proyección) y piezas
+  function scene(ctx, cx, cy, zoom, st) {
     const ch = Math.cos(st.h), sh = Math.sin(st.h), cr = Math.cos(st.heel), sr = Math.sin(st.heel);
     const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
-    const R = p => {                                    // escora -> cabeceo -> rumbo
+    const R = p => {
       const y1 = p[1] * cr - p[2] * sr, z1 = p[1] * sr + p[2] * cr;
       const x2 = p[0] * cp + z1 * sp, z2 = -p[0] * sp + z1 * cp;
       return [x2 * ch - y1 * sh, x2 * sh + y1 * ch, z2];
     };
     const Tw = p => { const r = R(p); r[2] += st.bob; return r; };
     const proj = w => [cx + w[0] * zoom, cy - (w[1] * SE + w[2] * CE) * zoom, w[1] * CE - w[2] * SE];
+    const G = p => { const w = Tw(p); w[2] = 0; return proj(w); };     // proyectado sobre el agua
     const items = [];
     const shade = (n, two) => { let d = dot(n, LIGHT); if (two) d = Math.abs(d); return 0.62 + 0.45 * Math.max(0, d); };
-
-    function addPoly(q, wpts) {
+    const addPoly = (q, wpts) => {
       let n = q.n ? R(q.n) : norm(cross(sub(wpts[1], wpts[0]), sub(wpts[2], wpts[0])));
       const f = dot(n, CAM);
       if (q.cull && f <= (q.n ? 0.05 : 0)) return;
       if (q.two && f < 0) n = n.map(v => -v);
       const s = wpts.map(proj);
-      let d = 0; for (const p of s) d += p[2]; d = d / s.length + (q.bias || 0);
+      const d = s.reduce((a, p) => a + p[2], 0) / s.length + (q.bias || 0);
       const fill = rgb(q.c, shade(n, q.two));
       items.push({ d, t: 0, s, fill, stroke: q.stroke || fill, sw: (q.sw || 0.5) * zoom });
       if (q.dot) { const c = proj(Tw(q.dot.p)); items.push({ d: d - 0.01, t: 2, x: c[0], y: c[1], r: q.dot.r * zoom, col: q.dot.col }); }
-    }
-    function addLine(a, b, col, w, bias = 0, op = 1) {
+    };
+    // opciones de una línea: bias (profundidad) y op (opacidad)
+    const addLine = (a, b, col, w, bias = 0, op = 1) => {
       const A = proj(a), B = proj(b);
       items.push({ d: (A[2] + B[2]) / 2 + bias, t: 1, a: A, b: B, col, w: w * zoom, op });
-    }
+    };
+    return { ctx, zoom, st, R, Tw, proj, G, items, addPoly, addLine };
+  }
 
-    for (const q of P) {
-      if (q.k === 'poly') addPoly(q, q.p.map(Tw));
-      else addLine(Tw(q.a), Tw(q.b), q.col, q.w, q.bias || 0, q.op || 1);
-    }
-
-    // ---- capa del agua (siempre debajo del barco)
-    const under = [];
-    const G = p => { const w = Tw(p); w[2] = 0; return proj(w); };     // proyectado sobre el agua
+  // línea de flotación: sombra del casco en el agua con un borde claro
+  function drawWaterline({ ctx, zoom, G }) {
     const wl = xs.map(x => [x, 0.78 * halfW(x) + 1.8, 0]).concat(xs.slice().reverse().map(x => [x, -(0.78 * halfW(x) + 1.8), 0])).map(G);
-    ctx.save();
     ctx.beginPath(); wl.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
     ctx.fillStyle = 'rgba(11,42,68,.28)'; ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2.6 * zoom; ctx.stroke();
-    // casco sumergido (tintado de agua)
+  }
+
+  // casco sumergido (tintado de agua), con espuma y madera mojada en la línea de flotación
+  function drawUnderwater({ ctx, Tw, proj, addLine }) {
+    const under = [];
     for (const q of SUB) {
       const w = q.p.map(Tw);
       const n = norm(cross(sub(w[1], w[0]), sub(w[2], w[0])));
@@ -168,44 +189,54 @@ export const ShipModel = (() => {
     under.sort((a, b) => b.d - a.d);
     ctx.fillStyle = 'rgba(47,93,110,.55)';
     for (const u of under) { ctx.beginPath(); u.s.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); }
-    // remos: parte seca en la escena, parte mojada en el agua, salpicadura
-    // ciclo de palada: la pala empuja dentro del agua (proa -> popa) y vuelve por el aire.
-    // Al virar, la banda exterior rema hacia delante y la interior cía (al revés).
-    const ph = st.rowPhase || 0, rk = st.rowK || 0;
-    const drive = ph < 0.5;
-    const sweepF = drive ? 1 - 4 * ph : -1 + 4 * (ph - 0.5);          // +1 adelante .. -1 atrás
-    const lift = drive ? 0 : Math.sin(Math.PI * (ph - 0.5) * 2) * 6;
-    for (const o of oarsFor(st.oars || 14)) {
-      const sideDir = st.rowMode ? st.rowMode : -o.s * (st.rowDir || 1);   // +1 rema, -1 cía
-      const sweep = sideDir * sweepF * rk;
-      let tip = [o.b[0] + 11 * sweep, o.b[1] - o.s * 3 * Math.abs(sweep), o.b[2] + lift * rk];
-      const so = st.stow || 0;                                       // remos recogidos sobre la borda
-      if (so > 0) { const inb = [o.a[0] - 26, o.a[1] + o.s * 3, o.a[2] + 2.5]; tip = tip.map((v, k) => v + (inb[k] - v) * so); }
-      const a = Tw(o.a), b0 = Tw(tip);
-      if (b0[2] >= 0) { addLine(a, b0, '#4a2c12', 1.5, -0.2); continue; }   // pala fuera del agua
-      const t = a[2] / (a[2] - b0[2]);
-      const b = [0, 1, 2].map(k => a[k] + (b0[k] - a[k]) * t);
-      addLine(a, b, '#4a2c12', 1.5, -0.2);
-      const P0 = proj(b), P1 = proj(b0);
-      ctx.strokeStyle = 'rgba(47,93,110,.6)'; ctx.lineWidth = 1.5 * zoom;
-      ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); ctx.lineTo(P1[0], P1[1]); ctx.stroke();
-      const splash = rk > 0.05 && drive ? 1 + 1.4 * rk * (1 - ph * 2) : 1;  // salpica al entrar
-      ctx.strokeStyle = `rgba(255,255,255,${0.5 + 0.35 * rk * (drive ? 1 - ph * 2 : 0)})`; ctx.lineWidth = 0.7 * zoom * splash;
-      ctx.beginPath(); ctx.ellipse(P0[0], P0[1], 2.3 * splash * zoom, 2.3 * splash * SE * zoom, 0, 0, Math.PI * 2); ctx.stroke();
-    }
-    // ola de proa, según la velocidad
-    const v = st.speed01;
-    if (v > 0.02) {
-      ctx.strokeStyle = `rgba(255,255,255,${0.25 + 0.55 * v})`; ctx.lineWidth = (1.2 + 1.2 * v) * zoom; ctx.lineCap = 'round';
-      const len = 0.35 + 0.65 * v;
-      for (const s of [1, -1]) {
-        const p0 = G([L + 2, 0, 0]), p1 = G([L - 14 * len, s * (halfW(L - 14) + 6 * len), 0]), p2 = G([L - 34 * len, s * (halfW(L - 34) + 12 * len), 0]);
-        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); ctx.stroke();
-      }
-    }
-    ctx.restore();
+  }
 
-    // ---- vela, verga y escotas (dinámicas)
+  // remos: parte seca en la escena, parte mojada en el agua, salpicadura.
+  // Ciclo de palada: la pala empuja dentro del agua (proa -> popa) y vuelve por el aire.
+  // Al virar, la banda exterior rema hacia delante y la interior cía (al revés).
+  function drawOars(F) {
+    const { st } = F, ph = st.rowPhase || 0, rk = st.rowK || 0, drive = ph < 0.5;
+    const stroke = {
+      ph, rk, drive,
+      sweepF: drive ? 1 - 4 * ph : -1 + 4 * (ph - 0.5),               // +1 adelante .. -1 atrás
+      lift: drive ? 0 : Math.sin(Math.PI * (ph - 0.5) * 2) * 6,
+    };
+    for (const o of oarsFor(st.oars || 14)) drawOar(F, o, stroke);
+  }
+  function drawOar({ ctx, zoom, st, Tw, proj, addLine }, o, { ph, rk, drive, sweepF, lift }) {
+    const sideDir = st.rowMode ? st.rowMode : -o.s * (st.rowDir || 1);   // +1 rema, -1 cía
+    const sweep = sideDir * sweepF * rk;
+    let tip = [o.b[0] + 11 * sweep, o.b[1] - o.s * 3 * Math.abs(sweep), o.b[2] + lift * rk];
+    const so = st.stow || 0;                                       // remos recogidos sobre la borda
+    if (so > 0) { const inb = [o.a[0] - 26, o.a[1] + o.s * 3, o.a[2] + 2.5]; tip = tip.map((v, k) => v + (inb[k] - v) * so); }
+    const a = Tw(o.a), b0 = Tw(tip);
+    if (b0[2] >= 0) { addLine(a, b0, '#4a2c12', 1.5, -0.2); return; }   // pala fuera del agua
+    const t = a[2] / (a[2] - b0[2]);
+    const b = [0, 1, 2].map(k => a[k] + (b0[k] - a[k]) * t);
+    addLine(a, b, '#4a2c12', 1.5, -0.2);
+    const P0 = proj(b), P1 = proj(b0);
+    ctx.strokeStyle = 'rgba(47,93,110,.6)'; ctx.lineWidth = 1.5 * zoom;
+    ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); ctx.lineTo(P1[0], P1[1]); ctx.stroke();
+    const entering = drive ? 1 - ph * 2 : 0;
+    const splash = rk > 0.05 && drive ? 1 + 1.4 * rk * entering : 1;  // salpica al entrar
+    ctx.strokeStyle = `rgba(255,255,255,${0.5 + 0.35 * rk * entering})`; ctx.lineWidth = 0.7 * zoom * splash;
+    ctx.beginPath(); ctx.ellipse(P0[0], P0[1], 2.3 * splash * zoom, 2.3 * splash * SE * zoom, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // ola de proa, según la velocidad
+  function drawBowWave({ ctx, zoom, st, G }) {
+    const v = st.speed01;
+    if (v <= 0.02) return;
+    ctx.strokeStyle = `rgba(255,255,255,${0.25 + 0.55 * v})`; ctx.lineWidth = (1.2 + 1.2 * v) * zoom; ctx.lineCap = 'round';
+    const len = 0.35 + 0.65 * v;
+    for (const s of [1, -1]) {
+      const p0 = G([L + 2, 0, 0]), p1 = G([L - 14 * len, s * (halfW(L - 14) + 6 * len), 0]), p2 = G([L - 34 * len, s * (halfW(L - 34) + 12 * len), 0]);
+      ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); ctx.stroke();
+    }
+  }
+
+  // vela (malla que se hincha y flamea), verga y escotas
+  function addSail({ st, Tw, addPoly, addLine }) {
     const be = st.yard, fwd = [Math.cos(be), Math.sin(be), 0], acr = [-Math.sin(be), Math.cos(be), 0];
     const yc = [MX + fwd[0] * 2.2, fwd[1] * 2.2];
     const NC = 14, NR = 5, TOP = 62.5, BOT = 24, HALF = 31, B = 12;
@@ -231,15 +262,18 @@ export const ShipModel = (() => {
       addLine(grid[s < 0 ? 0 : NC][NR], Tw([-14, s * halfW(-14), zg(-14)]), '#2e1f12', 0.6, -0.1);
       addLine(yp(s < 0 ? 0 : 10), Tw([MX + 1, s * halfW(MX) * 0.95, zg(MX)]), '#2e1f12', 0.5, -0.1);
     }
+  }
 
-    // ---- amarras al muelle (atracado)
-    if (st.moor) {
-      const s = st.moor.side;
-      const ends = [[45, s * halfW(45) * 0.95, zg(45)], [-45, s * halfW(-45) * 0.95, zg(-45)]];
-      st.moor.pts.forEach(([dx, dy], k) => { addLine(Tw(ends[k]), [dx, -dy, 4], '#5a3d1e', 2.4, -0.8); addLine(Tw(ends[k]), [dx, -dy, 4], '#d8c091', 1.3, -0.81); });
-    }
+  // amarras al muelle (atracado)
+  function addMoorings({ st, Tw, addLine }) {
+    if (!st.moor) return;
+    const s = st.moor.side;
+    const ends = [[45, s * halfW(45) * 0.95, zg(45)], [-45, s * halfW(-45) * 0.95, zg(-45)]];
+    st.moor.pts.forEach(([dx, dy], k) => { addLine(Tw(ends[k]), [dx, -dy, 4], '#5a3d1e', 2.4, -0.8); addLine(Tw(ends[k]), [dx, -dy, 4], '#d8c091', 1.3, -0.81); });
+  }
 
-    // ---- pintar de atrás hacia delante
+  // pintar de atrás hacia delante: polígonos (t 0), líneas (t 1) y puntos (t 2)
+  function paint(ctx, items) {
     items.sort((a, b) => b.d - a.d);
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const it of items) {

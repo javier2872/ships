@@ -94,30 +94,41 @@ export class UI {
   }
 
   // ---------------------------------------------------------------- aviso de puerto + Atracar / Zarpar
+  // qué se ve según el modo del barco: aviso (msg), botón grande (btn) y «Entrar en …» (enter)
+  static portState(mode, c) {
+    if (!c) return { msg: '', btn: '', enter: '' };
+    switch (mode) {
+      case 'sail': return { msg: '⚓ Puerto de ' + c.name, btn: c.berths && c.berths.length ? 'atracar' : '', enter: '' };
+      case 'docking': return { msg: '⚓ Atracando en ' + c.name + '…', btn: '', enter: '' };
+      case 'docked': return { msg: '⚓ Atracado en ' + c.name, btn: 'zarpar', enter: 'Entrar en ' + c.name };
+      case 'undocking': return { msg: '⛵ Zarpando de ' + c.name + '…', btn: '', enter: '' };
+      default: return { msg: '', btn: '', enter: '' };
+    }
+  }
   updatePort() {
-    const s = this.ship, near = this.land.portNear(s.x, s.y);
-    const c = s.mode === 'sail' ? near : s.port;
-    let msg = '', btn = '', enter = '';
-    if (s.mode === 'sail' && c) { msg = '⚓ Puerto de ' + c.name; btn = c.berths && c.berths.length ? 'atracar' : ''; }
-    else if (s.mode === 'docking') msg = '⚓ Atracando en ' + c.name + '…';
-    else if (s.mode === 'docked') { msg = '⚓ Atracado en ' + c.name; btn = 'zarpar'; enter = 'Entrar en ' + c.name; }
-    else if (s.mode === 'undocking') msg = '⛵ Zarpando de ' + c.name + '…';
+    const s = this.ship;
+    const c = s.mode === 'sail' ? this.land.portNear(s.x, s.y) : s.port;
+    const { msg, btn, enter } = UI.portState(s.mode, c);
     if (s.mode !== 'docked' && this.cityWin.isOpen) this.cityWin.close();
     const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id : '');
     if (key === this.portKey) return;                       // solo se toca el DOM cuando cambia
     this.portKey = key; this._safe = null;                  // el aviso cambia de tamaño: la zona libre también
     this.el.toast.querySelector('b').textContent = msg;
     this.el.toast.classList.toggle('on', !!msg);
-    // debajo del aviso: lo que la ciudad produce (▲) y necesita (▼), mientras dura el aviso
-    const ic = ids => ids.map(id => `<img src="${Goods.dataURL(id)}" alt="${Goods.name(id)}">`).join('');
-    this.el.res.innerHTML = msg && c ? `<span class="p"><i>▲</i>${ic(c.produce || [])}</span><span class="n"><i>▼</i>${ic(c.needs || [])}</span>` : '';
-    this.el.res.dataset.city = msg && c ? c.id : '';
-    this.el.res.classList.toggle('on', !!(msg && c));
-    this.el.dock.innerHTML = btn === 'atracar' ? iconLabel('atracar', 'Atracar') : btn === 'zarpar' ? iconLabel('zarpar', 'Zarpar') : '';
+    this.showResources(msg ? c : null);
+    const label = { atracar: 'Atracar', zarpar: 'Zarpar' }[btn];
+    this.el.dock.innerHTML = label ? iconLabel(btn, label) : '';
     this.el.dock.classList.toggle('on', !!btn);
     this.el.enter.textContent = enter;
     this.el.enter.classList.toggle('on', !!enter);
     this.syncSailBtn();
+  }
+  // debajo del aviso: lo que la ciudad produce (▲) y necesita (▼), mientras dura el aviso
+  showResources(c) {
+    const ic = ids => ids.map(id => `<img src="${Goods.dataURL(id)}" alt="${Goods.name(id)}">`).join('');
+    this.el.res.innerHTML = c ? `<span class="p"><i>▲</i>${ic(c.produce || [])}</span><span class="n"><i>▼</i>${ic(c.needs || [])}</span>` : '';
+    this.el.res.dataset.city = c ? c.id : '';
+    this.el.res.classList.toggle('on', !!c);
   }
 
   // zona libre de la pantalla para la etiqueta del puerto: sin brújula, minimapa ni botones de la

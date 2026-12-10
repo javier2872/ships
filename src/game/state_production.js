@@ -40,29 +40,37 @@ export const ProductionMethods = {
   // made: ciudad -> { mercancía: unidades } (se va sumando y se devuelve)
   produce(sec, made = {}) {
     for (const [cityId, bs] of Object.entries(this.buildings)) {
-      const W = this.warehouses[cityId]; if (!W) continue;
-      const P = this.prog[cityId] || (this.prog[cityId] = {}), rep = {};
+      if (!this.warehouses[cityId]) continue;
+      const rep = {};
       let free = this.storedFree(cityId);
       const order = Object.keys(bs).sort((a, b) => Buildings.forGood(b).raw - Buildings.forGood(a).raw);   // primero las materias primas
       for (const id of order) {
-        const bld = Buildings.forGood(id);
-        const short = bld.inputs.filter(inp => (W[inp] || 0) <= 0);
-        rep[id] = { short, full: free <= 0, broke: this.money <= 0 };
-        if (short.length || free <= 0 || this.money <= 0) continue;
-        P[id] = (P[id] || 0) + bs[id] * bld.perHour * sec / 3600;
-        let n = Math.floor(P[id]); if (!n) continue;
-        for (const inp of bld.inputs) n = Math.min(n, W[inp] || 0);         // materias que hay
-        n = Math.min(n, free);
-        P[id] = Math.min(P[id] - Math.max(n, 0), 1);         // lo que no se pudo hacer queda a medio hacer (máx. 1)
+        const n = this.produceOne(cityId, id, bs[id], sec, free, rep);
         if (n <= 0) continue;
-        for (const inp of bld.inputs) { W[inp] -= n; if (!W[inp]) delete W[inp]; }
-        W[id] = (W[id] || 0) + n;
-        free += bld.inputs.length * n - n;
+        free += Buildings.forGood(id).inputs.length * n - n;
         const M = made[cityId] || (made[cityId] = {}); M[id] = (M[id] || 0) + n;
       }
       this.lastReport[cityId] = rep;
     }
     return made;
+  },
+  // count edificios de una mercancía durante sec segundos, con free huecos en el almacén.
+  // Apunta en rep si está parado y por qué; devuelve las unidades hechas
+  produceOne(cityId, id, count, sec, free, rep) {
+    const W = this.warehouses[cityId], bld = Buildings.forGood(id);
+    const P = this.prog[cityId] || (this.prog[cityId] = {});
+    const short = bld.inputs.filter(inp => (W[inp] || 0) <= 0);
+    rep[id] = { short, full: free <= 0, broke: this.money <= 0 };
+    if (short.length || free <= 0 || this.money <= 0) return 0;
+    P[id] = (P[id] || 0) + count * bld.perHour * sec / 3600;
+    let n = Math.floor(P[id]); if (!n) return 0;
+    for (const inp of bld.inputs) n = Math.min(n, W[inp] || 0);         // materias que hay
+    n = Math.min(n, free);
+    P[id] = Math.min(P[id] - Math.max(n, 0), 1);         // lo que no se pudo hacer queda a medio hacer (máx. 1)
+    if (n <= 0) return 0;
+    for (const inp of bld.inputs) { W[inp] -= n; if (!W[inp]) delete W[inp]; }
+    W[id] = (W[id] || 0) + n;
+    return n;
   },
 
   // ---------------------------------------------------------------- barco <-> almacén

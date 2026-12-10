@@ -18,39 +18,44 @@ export const LabelMethods = {
     this.labelRects = [];
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const c of this.cities) {
-      // tamaño del bloque
-      const fs = 12 + c.size * 2;
-      ctx.font = `bold ${fs}px Georgia`;
-      const em = FACTION_EMBLEM[c.faction], ES = em ? Math.round(fs * 1.25) : 0;   // símbolo de la facción delante del nombre
-      const tw = ctx.measureText(c.name).width + 18 + (em ? ES + 5 : 0), nameH = fs * 1.6;
-      const bw = tw, bh = nameH;
-      let cx, cy;
-      if (c.pier) {
-        const side = this.labelSide(c, z, VW, VH, bw, bh, safe);
-        const [ax, ay] = toS(c.pier.x1, c.pier.y1);
-        [cx, cy] = [ax + side[0], ay + side[1]];
-      } else {
-        const [sx, sy] = toS(c.x, c.y - c.R * 0.7); cx = sx; cy = sy - 26 - bh / 2;
-      }
-      const top = cy - bh / 2, left = cx - bw / 2;
-      if (left > VW + 20 || left + bw < -20 || top > VH + 20 || top + bh < -20) continue;
-      // nombre
-      const fac = this.map.factions[c.faction] || { color: '#555' };
-      const y = top + nameH / 2;
-      ctx.font = `bold ${fs}px Georgia`;
-      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(cx - tw / 2 + 2, top + 2, tw, nameH, 8); ctx.fill();
-      ctx.fillStyle = fac.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.roundRect(cx - tw / 2, top, tw, nameH, 8); ctx.fill();
-      ctx.globalAlpha = 1; ctx.strokeStyle = '#f1e4c8'; ctx.lineWidth = 1.5; ctx.stroke();
-      if (em) ctx.drawImage(Icons.icon(em), cx - tw / 2 + 7, y - ES / 2, ES, ES);
-      ctx.fillStyle = '#f6ecd4'; ctx.fillText(c.name, cx + (em ? (ES + 5) / 2 : 0), y + 1);
-      this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: left + bw + 6, y1: top + bh + 6 });   // dónde quedó cada etiqueta (para las pruebas)
-      if (c.port && c !== hidePortOf) {
-        const [px, py] = toS(c.port[0], c.port[1]);
-        ctx.fillStyle = 'rgba(20,30,40,.55)'; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 13px Georgia'; ctx.fillText('⚓', px, py + 1);
-      }
+      const L = this.labelBox(ctx, c);
+      const [cx, cy] = this.labelCenter(c, L, toS, z, VW, VH, safe);
+      const top = cy - L.bh / 2, left = cx - L.bw / 2;
+      if (left > VW + 20 || left + L.bw < -20 || top > VH + 20 || top + L.bh < -20) continue;
+      this.drawLabel(ctx, c, L, cx, top);
+      this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: left + L.bw + 6, y1: top + L.bh + 6 });   // dónde quedó cada etiqueta (para las pruebas)
+      if (c.port && c !== hidePortOf) drawAnchor(ctx, ...toS(c.port[0], c.port[1]));
     }
     ctx.restore();
+  },
+  // tamaño del bloque: símbolo de la facción delante del nombre
+  labelBox(ctx, c) {
+    const fs = 12 + c.size * 2;
+    ctx.font = `bold ${fs}px Georgia`;
+    const em = FACTION_EMBLEM[c.faction], ES = em ? Math.round(fs * 1.25) : 0;
+    const bw = ctx.measureText(c.name).width + 18 + (em ? ES + 5 : 0), bh = fs * 1.6;
+    return { fs, em, ES, bw, bh };
+  },
+  // centro de la etiqueta en pantalla: junto al muelle (lado elegido por labelSide) o, sin muelle,
+  // encima de la ciudad
+  labelCenter(c, L, toS, z, VW, VH, safe) {
+    if (c.pier) {
+      const side = this.labelSide(c, z, VW, VH, L.bw, L.bh, safe);
+      const [ax, ay] = toS(c.pier.x1, c.pier.y1);
+      return [ax + side[0], ay + side[1]];
+    }
+    const [sx, sy] = toS(c.x, c.y - c.R * 0.7);
+    return [sx, sy - 26 - L.bh / 2];
+  },
+  drawLabel(ctx, c, { fs, em, ES, bw, bh }, cx, top) {
+    const fac = this.map.factions[c.faction] || { color: '#555' };
+    const y = top + bh / 2;
+    ctx.font = `bold ${fs}px Georgia`;
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(cx - bw / 2 + 2, top + 2, bw, bh, 8); ctx.fill();
+    ctx.fillStyle = fac.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.roundRect(cx - bw / 2, top, bw, bh, 8); ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#f1e4c8'; ctx.lineWidth = 1.5; ctx.stroke();
+    if (em) ctx.drawImage(Icons.icon(em), cx - bw / 2 + 7, y - ES / 2, ES, ES);
+    ctx.fillStyle = '#f6ecd4'; ctx.fillText(c.name, cx + (em ? (ES + 5) / 2 : 0), y + 1);
   },
 
 
@@ -94,3 +99,9 @@ export const LabelMethods = {
     return off;
   },
 };
+
+// ancla en el puerto
+function drawAnchor(ctx, px, py) {
+  ctx.fillStyle = 'rgba(20,30,40,.55)'; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 13px Georgia'; ctx.fillText('⚓', px, py + 1);
+}

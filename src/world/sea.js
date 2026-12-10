@@ -57,15 +57,24 @@ export class Sea {
   draw(ctx, cam, VW, VH) {
     const z = cam.z, SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
-
     // fondo
     const g = ctx.createLinearGradient(0, 0, 0, VH);
     g.addColorStop(0, '#2b82aa'); g.addColorStop(1, '#1a6187');
     ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+    this.drawGusts(ctx, cam, VW, VH);
+    // bajíos: agua clara junto a la costa y en los puertos (debajo de las olas)
+    if (this.land) this.land.drawShallows(ctx, cam, VW, VH);
+    this.drawStreaks(ctx, toS, z);
+    ctx.lineCap = 'round';
+    for (const p of this.waves) if (p.w) this.drawWave(ctx, toS, z, p);
+    this.drawTrail(ctx, toS, z);
+  }
 
-    // zonas de racha: el agua se oscurece donde sopla fuerte y se aclara en calma. La rejilla (una
-    // muestra de viento cada 36 px) se recalcula 5 veces por segundo y, entre medias, se desplaza
-    // con la cámara
+  // zonas de racha: el agua se oscurece donde sopla fuerte y se aclara en calma. La rejilla (una
+  // muestra de viento cada 36 px) se recalcula 5 veces por segundo y, entre medias, se desplaza
+  // con la cámara
+  drawGusts(ctx, cam, VW, VH) {
+    const z = cam.z, SE = ShipModel.SE;
     const CELL = 36, gw = Math.ceil(VW / CELL) + 4, gh = Math.ceil(VH / CELL) + 4;
     const G = this.gustAt;
     if (this.gustT <= 0 || !G || G.z !== z || G.gw !== gw || G.gh !== gh) {
@@ -74,9 +83,7 @@ export class Sea {
       const img = this.gctx.createImageData(gw, gh), d = img.data;
       for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
         const wx = cam.x + ((i - 2) * CELL - VW / 2) / z, wy = cam.y + ((j - 2) * CELL - VH / 2) / (z * SE);
-        const s = this.wind.sample(wx, wy).s, o = (j * gw + i) * 4;
-        if (s > 0.35) { d[o] = 8; d[o + 1] = 38; d[o + 2] = 66; d[o + 3] = (s - 0.35) * 200; }
-        else { d[o] = 150; d[o + 1] = 210; d[o + 2] = 230; d[o + 3] = (0.35 - s) * 150; }
+        gustPixel(d, (j * gw + i) * 4, this.wind.sample(wx, wy).s);
       }
       this.gctx.putImageData(img, 0, 0);
       this.gustAt = { x: cam.x, y: cam.y, z, gw, gh };
@@ -84,11 +91,10 @@ export class Sea {
     const A = this.gustAt, offX = (A.x - cam.x) * z - 2 * CELL, offY = (A.y - cam.y) * SE * z - 2 * CELL;
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.gust, 0, 0, gw, gh, offX, offY, gw * CELL, gh * CELL);
+  }
 
-    // bajíos: agua clara junto a la costa y en los puertos (debajo de las olas)
-    if (this.land) this.land.drawShallows(ctx, cam, VW, VH);
-
-    // líneas de viento
+  // líneas de viento
+  drawStreaks(ctx, toS, z) {
     ctx.lineCap = 'round';
     for (const p of this.streaks) {
       const w = p.w; if (!w || w.s < 0.25) continue;
@@ -97,28 +103,30 @@ export class Sea {
       ctx.strokeStyle = `rgba(255,255,255,${(0.05 + 0.13 * w.s) * a})`; ctx.lineWidth = 1.2 * z;
       ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.lineTo(s1[0], s1[1]); ctx.stroke();
     }
+  }
 
-    // olas: crestas perpendiculares al viento, más grandes y con espuma cuanto más sopla
-    for (const p of this.waves) {
-      const w = p.w; if (!w) continue;
-      const a = Math.sin(Math.PI * Math.min(1, p.age / p.life));
-      const len = (10 + 38 * w.s) * p.k;
-      const ux = Math.cos(w.dir), uy = -Math.sin(w.dir), vx = -uy, vy = ux;     // u: viento, v: cresta
-      const s0 = toS(p.x - vx * len / 2, p.y - vy * len / 2), s1 = toS(p.x + vx * len / 2, p.y + vy * len / 2);
-      const sc = toS(p.x + ux * len * 0.22, p.y + uy * len * 0.22);
-      ctx.strokeStyle = `rgba(255,255,255,${(0.1 + 0.4 * w.s) * a})`;
-      ctx.lineWidth = (0.9 + 1.6 * w.s) * z;
-      ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.quadraticCurveTo(sc[0], sc[1], s1[0], s1[1]); ctx.stroke();
-      ctx.strokeStyle = `rgba(10,50,80,${0.12 * a * (0.3 + w.s)})`;
-      const b0 = toS(p.x - vx * len / 2 - ux * 3, p.y - vy * len / 2 - uy * 3), b1 = toS(p.x + vx * len / 2 - ux * 3, p.y + vy * len / 2 - uy * 3), bc = toS(p.x + ux * len * 0.22 - ux * 3, p.y + uy * len * 0.22 - uy * 3);
-      ctx.beginPath(); ctx.moveTo(b0[0], b0[1]); ctx.quadraticCurveTo(bc[0], bc[1], b1[0], b1[1]); ctx.stroke();
-      if (p.white && w.s > 0.55) {                                   // borreguitos
-        ctx.fillStyle = `rgba(255,255,255,${(w.s - 0.55) * 1.6 * a})`;
-        ctx.beginPath(); ctx.ellipse(sc[0], sc[1], len * 0.18 * z, len * 0.08 * z * SE + 0.5, 0, 0, Math.PI * 2); ctx.fill();
-      }
+  // una ola: cresta perpendicular al viento, más grande y con espuma cuanto más sopla
+  drawWave(ctx, toS, z, p) {
+    const SE = ShipModel.SE, w = p.w;
+    const a = Math.sin(Math.PI * Math.min(1, p.age / p.life));
+    const len = (10 + 38 * w.s) * p.k;
+    const ux = Math.cos(w.dir), uy = -Math.sin(w.dir), vx = -uy, vy = ux;     // u: viento, v: cresta
+    const s0 = toS(p.x - vx * len / 2, p.y - vy * len / 2), s1 = toS(p.x + vx * len / 2, p.y + vy * len / 2);
+    const sc = toS(p.x + ux * len * 0.22, p.y + uy * len * 0.22);
+    ctx.strokeStyle = `rgba(255,255,255,${(0.1 + 0.4 * w.s) * a})`;
+    ctx.lineWidth = (0.9 + 1.6 * w.s) * z;
+    ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.quadraticCurveTo(sc[0], sc[1], s1[0], s1[1]); ctx.stroke();
+    ctx.strokeStyle = `rgba(10,50,80,${0.12 * a * (0.3 + w.s)})`;
+    const b0 = toS(p.x - vx * len / 2 - ux * 3, p.y - vy * len / 2 - uy * 3), b1 = toS(p.x + vx * len / 2 - ux * 3, p.y + vy * len / 2 - uy * 3), bc = toS(p.x + ux * len * 0.22 - ux * 3, p.y + uy * len * 0.22 - uy * 3);
+    ctx.beginPath(); ctx.moveTo(b0[0], b0[1]); ctx.quadraticCurveTo(bc[0], bc[1], b1[0], b1[1]); ctx.stroke();
+    if (p.white && w.s > 0.55) {                                   // borreguitos
+      ctx.fillStyle = `rgba(255,255,255,${(w.s - 0.55) * 1.6 * a})`;
+      ctx.beginPath(); ctx.ellipse(sc[0], sc[1], len * 0.18 * z, len * 0.08 * z * SE + 0.5, 0, 0, Math.PI * 2); ctx.fill();
     }
+  }
 
-    // estela
+  // estela
+  drawTrail(ctx, toS, z) {
     const tr = this.trail;
     for (let k = 1; k < tr.length; k++) {
       const p = tr[k - 1], q = tr[k];
@@ -137,4 +145,10 @@ export class Sea {
       }
     }
   }
+}
+
+// color de un píxel de la capa de rachas: azul oscuro con viento fuerte, claro en calma
+function gustPixel(d, o, s) {
+  if (s > 0.35) { d[o] = 8; d[o + 1] = 38; d[o + 2] = 66; d[o + 3] = (s - 0.35) * 200; }
+  else { d[o] = 150; d[o + 1] = 210; d[o + 2] = 230; d[o + 3] = (0.35 - s) * 150; }
 }
