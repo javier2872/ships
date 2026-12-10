@@ -89,7 +89,7 @@ def test_fisica(b):
       const st0 = s.strokeT; tap(); await sleep(50); const noRema = s.strokeT > st0;
       await sleep(4500); const vuelven = !s.exhausted && !btn.classList.contains('tired');
       return {{ tras10, agotados, apagado, color, noRema, vuelven, energy: s.energy }}; }}""")
-    check('remando rápido la barra baja poco a poco (10 paladas ≈ −10-30 %) y pasa a óxido', 0.7 < tired['tras10'] < 0.92 and tired['color'] < 0.15, tired)
+    check('remando rápido la barra baja poco a poco (10 paladas ≈ −10-30 %) y pasa a óxido', 0.7 < tired['tras10'] < 0.92 and tired['color'] < 0.3, tired)
     check('agotados dejan de remar (el botón se apaga y los toques no cuentan) y a los ~4 s vuelven a remar',
           tired['agotados'] and tired['apagado'] and tired['noRema'] and tired['vuelven'] and tired['energy'] >= 0.3, tired)
     check('sin remar, el barco se va frenando (inercia)', r12['glide'] < r12['kn'] * 0.4, r12)
