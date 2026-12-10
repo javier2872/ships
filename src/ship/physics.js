@@ -45,6 +45,7 @@ export class Ship {
       strokeLen: B.STROKE_S, // lo que dura la palada actual (según el ritmo)
       pace: 1, // velocidad a remo según el ritmo (×0,6..×1,4)
       taps: [], // hora de los últimos toques de «Remar»
+      energy: 1, // fuerza de los remeros: 1 descansados .. 0 agotados
       mode: 'sail',
       berth: null,
       port: null,
@@ -61,6 +62,7 @@ export class Ship {
     this.t += dt;
     const w = wind.sample(this.x, this.y);
     this.wind = w;
+    this.rest(dt);
     if (this.mode !== 'sail') return this.maneuver(dt, w);
     this.stow = 0;
     this.driftWithWind(dt, w);
@@ -106,7 +108,7 @@ export class Ship {
       this.rowPhase = (this.rowPhase + dt * 0.85) % 1; // virando a remo: una palada cada ~1,2 s
     }
     if (turning) this.rowDir = Math.sign(dh);
-    let turnRate = furled ? 0.32 * this.rowK : 0.3 + 0.8 * clamp(this.v / Ship.BASE, 0, 1);
+    let turnRate = furled ? 0.32 * this.rowK : B.SAIL_TURN_MIN + (B.SAIL_TURN_MAX - B.SAIL_TURN_MIN) * clamp(this.v / Ship.BASE, 0, 1);
     if (this.rowing) turnRate = Math.max(turnRate, B.ROW_TURN); // remando se gobierna mejor
     this.h = wrap(this.h + clamp(dh, -turnRate * dt, turnRate * dt));
     return furled;
@@ -138,7 +140,7 @@ export class Ship {
   updateSpeed(dt, w, rel, c, sailEff, furled) {
     this.factor = Math.max(Ship.MIN_FACTOR, 1 + w.s * c);
     const sailTarget = Ship.BASE * this.factor * sailEff;
-    const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) * this.pace : 0; // remando: según los remos y el ritmo
+    const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) * this.pace * this.strength : 0; // remos, ritmo y cansancio
     const target = Math.max(sailTarget, rowTarget);
     const glide = furled && this.strokeT < this.strokeLen + 8; // acaba de remar: se desliza por inercia
     let tau = 2.5;
@@ -198,6 +200,14 @@ export class Ship {
   get stroking() {
     return this.strokeT < this.strokeLen;
   }
+  // lo que rinden los remeros según su cansancio (agotados, la mitad)
+  get strength() {
+    return B.ROW_TIRED_MIN + (1 - B.ROW_TIRED_MIN) * this.energy;
+  }
+  // sin tocar «Remar» durante ROW_REST_DELAY s, los remeros recuperan fuerzas
+  rest(dt) {
+    if (this.strokeT > B.ROW_REST_DELAY) this.energy = Math.min(1, this.energy + B.ROW_RECOVER * dt);
+  }
   // remando hace poco: el barco es más manejable
   get rowing() {
     return this.strokeT < B.ROW_TURN_S;
@@ -211,6 +221,7 @@ export class Ship {
     const n = this.taps.length;
     const gap = n > 1 ? (this.taps[n - 1] - this.taps[0]) / (n - 1) : B.STROKE_S; // tiempo medio entre toques
     this.pace = Ship.paceFor(gap);
+    this.energy = Math.max(0, this.energy - B.ROW_TIRE * this.pace); // cada palada cansa, más si es rápida
     this.strokeLen = MathX.clamp(gap, B.STROKE_FAST_S, B.STROKE_S);
     this.strokeT = 0;
     this.idle = 0;
@@ -227,7 +238,7 @@ export class Ship {
   }
   // velocidad a remo (u/s) con los remos que lleva y el viento: de proa frena, de popa ayuda
   rowSpeed(windS = this.wind.s, rel = this.rel || 0) {
-    const kn = B.ROW_MAX_KN * Math.cbrt(Math.max(0, this.oars) / B.ROW_REF_OARS);
+    const kn = B.ROW_MAX_KN * Math.pow(Math.max(0, this.oars) / B.ROW_REF_OARS, B.ROW_CREW_EXP);
     return kn * 11 * (1 + B.ROW_WIND_K * windS * Math.cos(rel)); // 1 nudo = 11 u/s
   }
 

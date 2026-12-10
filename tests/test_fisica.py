@@ -58,23 +58,31 @@ def test_fisica(b):
     check('el barco no entra en tierra', not r)
     # remar: una palada por toque, solo con la vela arriada; velocidad según los remos (marineros
     # redondeados a par), el ritmo de los toques y el viento
-    row = lambda crew, wdir, ws, taps=10, gap=1230: pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, s = d.ship;
+    # rested=True: los remeros no se cansan (para medir solo la velocidad según los remos y el ritmo)
+    row = lambda crew, wdir, ws, taps=10, gap=1230, rested=True: pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, s = d.ship;
       fix({wdir}, {ws}); d.state.crew = {crew};
       Object.assign(s, {{ mode: 'sail', berth: null, x: 1500, y: 6000, h: Math.PI / 2, desired: Math.PI / 2, v: 0, sailUp: false, reef: 0.12, strokeT: Infinity }});
       await sleep(400);
       const btn = document.getElementById('row'), tap = () => btn.dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true }}));
-      for (let i = 0; i < {taps}; i++) {{ tap(); await sleep({gap}); }}
-      const kn = s.v / 11; await sleep(4500);
-      return {{ remos: s.oars, dibujados: d.ShipModel.oarCount(s.oars), kn, glide: s.v / 11 }}; }}""")
+      for (let i = 0; i < {taps}; i++) {{ if ({'true' if rested else 'false'}) s.energy = 1; tap(); await sleep({gap}); }}
+      const kn = s.v / 11, energy = s.energy, color = getComputedStyle(btn).getPropertyValue('--e').trim(); await sleep(4500);
+      return {{ remos: s.oars, dibujados: d.ShipModel.oarCount(s.oars), kn, glide: s.v / 11, energy, color, rested: s.energy }}; }}""")
     r8, r9, r12, r20 = row(8, 0, 0), row(9, 0, 0), row(12, 0, 0), row(20, 0, 0)
     check('remos = marineros redondeado a par: 8→8, 9→8, 12→12, 20→20 (y se dibujan todos)',
           [x['remos'] for x in (r8, r9, r12, r20)] == [8, 8, 12, 20] and all(x['dibujados'] == x['remos'] for x in (r8, r9, r12, r20)), (r8, r9, r12, r20))
-    check('remando a buen ritmo, sin viento: ~2,6 nudos con 8 remos, ~3,0 con 12 y ~3,5 con 20',
-          2.3 < r8['kn'] < 2.7 and 2.7 < r12['kn'] < 3.05 and 3.15 < r20['kn'] < 3.55 and r8['kn'] < r12['kn'] < r20['kn'], (r8['kn'], r12['kn'], r20['kn']))
+    check('remando a ritmo normal, sin viento: ~2,2 nudos con 8 remos, ~2,7 con 12 y ~3,5 con 20',
+          1.95 < r8['kn'] < 2.3 and 2.45 < r12['kn'] < 2.8 and 3.15 < r20['kn'] < 3.55 and r8['kn'] < r12['kn'] < r20['kn'], (r8['kn'], r12['kn'], r20['kn']))
+    f8 = row(8, 0, 0, taps=24, gap=450)
+    check('8 marineros remando rápido no llegan a la velocidad de 20 remando a ritmo normal', f8['kn'] < r20['kn'], (f8['kn'], r20['kn']))
+    tired = row(12, 0, 0, taps=20, gap=450, rested=False)
+    check('remando rápido los remeros se cansan: menos fuerza, menos velocidad y la barra del botón baja (oliva -> óxido)',
+          tired['energy'] < 0.3 and float(tired['color']) < 0.3, tired)
+    check('sin remar, los remeros se recuperan', tired['rested'] > tired['energy'] + 0.3, tired)
     check('sin remar, el barco se va frenando (inercia)', r12['glide'] < r12['kn'] * 0.4, r12)
     rp, rc = row(12, -3.1416 / 2, 1), row(12, 3.1416 / 2, 1)   # el barco va al norte: viento hacia el sur = de proa
     check('con viento de proa se rema más despacio y con viento de popa algo más deprisa', rp['kn'] < r12['kn'] < rc['kn'], (rp['kn'], r12['kn'], rc['kn']))
     fast, slow = row(12, 0, 0, taps=24, gap=450), row(12, 0, 0, taps=7, gap=2100)
+    check('agotados reman más despacio que descansados', tired['kn'] < fast['kn'] * 0.8, (tired['kn'], fast['kn']))
     check('cuanto más deprisa se toca Remar, más rápido: ~×1,4 tocando cada 0,45 s y más lento tocando cada 2 s',
           fast['kn'] > r12['kn'] * 1.3 and slow['kn'] < r12['kn'] * 0.8, (fast['kn'], r12['kn'], slow['kn']))
     turn = lambda tapping: pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, s = d.ship;
@@ -86,6 +94,12 @@ def test_fisica(b):
       return Math.abs(s.h - h0) * 180 / Math.PI; }}""")
     giroRemando, giroSin = turn(True), turn(False)
     check('remando el barco gira más rápido (~32°/s) que virando a remo sin remar', giroRemando > 50 and giroRemando > giroSin * 1.4, (giroRemando, giroSin))
+    vela = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, s = d.ship;
+      fix(Math.PI / 2, 0.8);
+      Object.assign(s, {{ mode: 'sail', berth: null, x: 1500, y: 6000, h: Math.PI / 2, desired: Math.PI / 2, v: 110, sailUp: true, reef: 1, strokeT: Infinity }});
+      await sleep(300); const h0 = s.h; for (let i = 0; i < 4; i++) {{ s.desired = s.h + 2; s.idle = 0; await sleep(500); }}
+      return Math.abs(s.h - h0) * 180 / Math.PI; }}""")
+    check('con la vela izada gira peor que remando (máx. ~23°/s)', 25 < vela < 50 and vela < giroRemando, (vela, giroRemando))
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, s = d.ship, btn = document.getElementById('row');
       Object.assign(s, {{ mode: 'sail', v: 0, sailUp: true, reef: 1, strokeT: Infinity }}); await sleep(300);
       const off = btn.classList.contains('off'), conVela = s.stroke();

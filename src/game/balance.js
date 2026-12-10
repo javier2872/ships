@@ -24,11 +24,13 @@ export const BALANCE = {
   // ---------------------------------------------------------------- remar (hippos fenicio)
   // Solo con la vela arriada; el jugador toca «Remar» una vez por palada.
   // Remos = marineros redondeado a par (un remero por remo, la mitad en cada banda).
-  // Velocidad a remo = ROW_MAX_KN × (remos / ROW_REF_OARS)^(1/3): la fuerza crece con los remeros,
-  // pero la resistencia del agua crece mucho más deprisa con la velocidad (8 remos ≈ 2,6 nudos,
-  // 12 ≈ 3,0, 20 ≈ 3,5). Referencia: una trirreme con 170 remeros iba de crucero a 5-7 nudos.
+  // Velocidad a remo = ROW_MAX_KN × (remos / ROW_REF_OARS)^ROW_CREW_EXP: con más remeros se va más
+  // rápido (8 remos ≈ 2,2 nudos, 12 ≈ 2,7, 20 ≈ 3,5 a ritmo normal; ×1,4 a ritmo rápido), y 8
+  // remando rápido no llegan a 20 remando normal. Referencia: una trirreme con 170 remeros iba de
+  // crucero a 5-7 nudos.
   ROW_MAX_KN: 3.5,
   ROW_REF_OARS: 20,
+  ROW_CREW_EXP: 0.5,
   STROKE_S: 1.2, // ritmo normal: un toque cada 1,2 s (velocidad ×1); es también lo que dura una palada suelta
   // Ritmo: cuanto más deprisa tocas «Remar», más rápido va (se mide con los últimos 4 toques).
   // Un toque cada STROKE_FAST_S o menos = ×ROW_PACE_MAX; cada STROKE_SLOW_S o más = ×ROW_PACE_MIN.
@@ -40,6 +42,18 @@ export const BALANCE = {
   ROW_RESET_S: 3, // tras 3 s sin tocar, el ritmo vuelve a empezar
   ROW_TURN: 0.55, // remando (palada en los últimos ROW_TURN_S), el timón gira hasta 0,55 rad/s (~32°/s)
   ROW_TURN_S: 2,
+  // Cansancio de los remeros (energía 1 = descansados, 0 = agotados): cada palada gasta
+  // ROW_TIRE × ritmo; sin tocar «Remar» durante ROW_REST_DELAY s se recuperan ROW_RECOVER por
+  // segundo. Agotados reman a la mitad (velocidad × (ROW_TIRED_MIN + (1 − ROW_TIRED_MIN) × energía)).
+  // Tocando muy deprisa se agotan en ~6 s; a ritmo normal en ~30 s; despacio (cada 2 s) no se cansan.
+  ROW_TIRE: 0.06,
+  ROW_RECOVER: 0.12,
+  ROW_REST_DELAY: 1,
+  ROW_TIRED_MIN: 0.5,
+  // Gobierno con la vela izada: gira peor que a remo, de SAIL_TURN_MIN (casi parado, ~9°/s) a
+  // SAIL_TURN_MAX (a velocidad normal o más, ~23°/s) rad/s
+  SAIL_TURN_MIN: 0.15,
+  SAIL_TURN_MAX: 0.4,
   ROW_ACCEL_TAU: 2, // remando a buen ritmo se llega a la velocidad en ~5 paladas
   ROW_GLIDE_TAU: 3, // sin remar, el barco se frena en unos segundos (inercia)
   ROW_WIND_K: 0.25, // viento de proa: hasta −25 %; de popa: hasta +25 %

@@ -167,7 +167,7 @@ test('el reloj hacia atrás no hace retroceder la partida', () => {
   clock += 3600e3;
 });
 
-test('remar: velocidad según los remos (raíz cúbica) y el viento, solo con la vela arriada', async () => {
+test('remar: velocidad según los remos (raíz cuadrada) y el viento, solo con la vela arriada', async () => {
   const { Ship } = await import('../../src/ship/physics.js');
   const s = new Ship(0, 0);
   const kn = n => {
@@ -175,7 +175,7 @@ test('remar: velocidad según los remos (raíz cúbica) y el viento, solo con la
     return s.rowSpeed(0, 0) / 11;
   };
   assert.ok(Math.abs(kn(20) - B.ROW_MAX_KN) < 1e-9);
-  assert.ok(Math.abs(kn(8) - 2.58) < 0.01 && Math.abs(kn(12) - 2.95) < 0.01);
+  assert.ok(Math.abs(kn(8) - 2.21) < 0.01 && Math.abs(kn(12) - 2.71) < 0.01);
   s.oars = 12;
   assert.ok(s.rowSpeed(1, Math.PI) < s.rowSpeed(0, 0) && s.rowSpeed(1, 0) > s.rowSpeed(0, 0), 'proa frena, popa ayuda');
   s.sailUp = true;
@@ -338,4 +338,40 @@ test('producción: lo que no se puede hacer por falta de sitio no se pierde (má
   s.produce(3600);
   assert.equal(s.stored(c.id, id), Buildings.WAREHOUSE.capacity);
   assert.ok(s.prog[c.id][id] <= 1);
+});
+
+test('remar cansa: cada palada gasta fuerza (más si es rápida) y sin remar se recupera', async () => {
+  const { Ship } = await import('../../src/ship/physics.js');
+  const s = new Ship(0, 0);
+  s.sailUp = false;
+  for (let i = 0; i < 12; i++) {
+    s.t += 0.5;
+    s.strokeT += 0.5;
+    s.rest(0.5);
+    s.stroke();
+  }
+  assert.ok(s.energy < 0.1, `agotados tras 12 paladas rápidas: ${s.energy}`);
+  assert.ok(Math.abs(s.strength - B.ROW_TIRED_MIN) < 0.05, 'agotados reman a la mitad');
+  s.strokeT = 2;
+  s.rest(4);
+  assert.ok(s.energy > 0.45, 'se recuperan sin remar');
+  const slow = new Ship(0, 0);
+  slow.sailUp = false;
+  for (let i = 0; i < 20; i++) {
+    for (let k = 0; k < 20; k++) {
+      slow.t += 0.1;
+      slow.strokeT += 0.1;
+      slow.rest(0.1);
+    }
+    slow.stroke();
+  }
+  assert.ok(slow.energy > 0.9, 'remando despacio (cada 2 s) no se cansan');
+});
+
+test('timón: con la vela izada gira menos que remando', async () => {
+  const { Ship } = await import('../../src/ship/physics.js');
+  const s = new Ship(0, 0);
+  Object.assign(s, { sailUp: true, reef: 1, v: Ship.BASE * 2, desired: 1.5, h: 0, strokeT: Infinity });
+  s.helm(0.1);
+  assert.ok(Math.abs(s.h / 0.1 - B.SAIL_TURN_MAX) < 1e-6 && B.SAIL_TURN_MAX < B.ROW_TURN);
 });

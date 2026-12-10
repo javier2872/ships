@@ -47,7 +47,7 @@ def test_puertos(b):
           btn.click(); t = 0; let t2 = 0; while (d.ship.mode !== 'sail' && t2 < 20000) {{ await sleep(100); t2 += 100; if (d.land.inside(d.ship.x, d.ship.y)) tierra++; }}
           return {{ boton, atracado, mueve: Math.round(mueve * 10) / 10, err, aviso, boton2, remos, final: d.ship.mode, tierra, tAtraque: t / 1000 || null, tZarpe: t2 / 1000 }}; }}""")
         name = cid.capitalize()
-        check(f'{name}: aparece «Atracar» (ancla de piedra), atraca junto al muelle y zarpa sin tocar tierra',
+        check(f'{name}: aparece «Atracar» (noray), atraca junto al muelle y zarpa sin tocar tierra',
               r['boton'] == 'Atracar' and r['atracado'] == 'docked' and r['err'] < 3 and r['aviso'].startswith('Atracado en')
               and r['boton2'] == 'Zarpar' and r['remos'] > 0.8 and r['final'] == 'sail' and r['tierra'] == 0, r)
         check(f'{name}: la etiqueta de la ciudad no se mueve mientras el barco atraca', r['mueve'] <= 1, r['mueve'])

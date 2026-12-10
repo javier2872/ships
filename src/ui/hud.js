@@ -13,6 +13,36 @@ import { ProfilePanel } from './profile_panel.js';
 import { iconLabel, BUTTON_ICONS } from './button_icons.js';
 import { escapeHTML } from './format.js';
 
+// color de la barra de fuerza de los remeros: oliva (descansados) -> bronce -> óxido rojizo (agotados)
+const STRENGTH = [
+  [154, 51, 36], // óxido rojizo
+  [154, 122, 62], // bronce
+  [95, 112, 52], // oliva
+];
+function strengthColor(e) {
+  const t = Math.min(1, Math.max(0, e)) * 2,
+    i = Math.min(1, Math.floor(t)),
+    k = t - i;
+  const [a, b] = [STRENGTH[i], STRENGTH[i + 1]];
+  return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(',')})`;
+}
+
+// botón que responde al apretar (pointerdown), no al soltar: así funciona aunque otro dedo esté en
+// el joystick (con dos dedos en la pantalla, Android no genera «click»). Un click sin pointerdown
+// (teclado, pruebas) también vale; el click que sigue a un pointerdown se ignora.
+function press(el, fn) {
+  let downT = -1e9;
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    downT = performance.now();
+    fn();
+  });
+  el.addEventListener('click', () => {
+    if (performance.now() - downT > 700) fn();
+  });
+}
+
 export class UI {
   constructor({ ship, land, wind, cam, world, zoomBy, state }) {
     Object.assign(this, { ship, land, wind, cam, world, zoomBy, state });
@@ -79,31 +109,30 @@ export class UI {
 
   // ---------------------------------------------------------------- botones
   initButtons($) {
-    this.el.sail.onclick = () => this.toggleSail();
+    press(this.el.sail, () => this.toggleSail());
     // Remar: una palada por toque (al apretar, sin esperar a soltar, para que siga el ritmo del dedo)
     this.el.row.addEventListener('pointerdown', e => {
       e.preventDefault();
       e.stopPropagation();
       this.stroke();
     });
-    $('zin').onclick = () => this.zoomBy(1.25);
-    $('zout').onclick = () => this.zoomBy(1 / 1.25);
-    this.el.enter.onclick = () => this.openCity();
+    press($('zin'), () => this.zoomBy(1.25));
+    press($('zout'), () => this.zoomBy(1 / 1.25));
+    press(this.el.enter, () => this.openCity());
     // panel de recursos bajo el aviso del puerto: abre la ficha de la ciudad (también atracado)
-    this.el.res.addEventListener('pointerdown', e => e.stopPropagation());
-    this.el.res.onclick = () => {
+    press(this.el.res, () => {
       const s = this.ship,
         c = s.mode === 'sail' ? this.land.portNear(s.x, s.y) : s.port;
       if (c) this.openCard(c);
-    };
-    this.el.dock.onclick = () => {
+    });
+    press(this.el.dock, () => {
       const s = this.ship;
       if (s.mode === 'sail') {
         const c = this.land.portNear(s.x, s.y);
         if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B));
       } // bordeando la costa
       else if (s.mode === 'docked') s.undock();
-    };
+    });
   }
   openMap() {
     this.closeCard();
@@ -133,9 +162,15 @@ export class UI {
   syncRowBtn() {
     const s = this.ship,
       st = s.mode !== 'sail' ? 'hide' : s.sailUp ? 'off' : s.stroking ? 'stroke' : 'ready';
+    const b = this.el.row,
+      e = Math.round(s.energy * 50) / 50; // fuerza de los remeros: barra verde (descansados) -> roja (agotados)
+    if (e !== this.rowE) {
+      this.rowE = e;
+      b.style.setProperty('--e', e);
+      b.style.setProperty('--c', strengthColor(e));
+    }
     if (st === this.rowSt) return;
     this.rowSt = st;
-    const b = this.el.row;
     if (!b.innerHTML) b.innerHTML = iconLabel('remar', 'Remar');
     b.classList.toggle('hide', st === 'hide');
     b.classList.toggle('off', st === 'off');

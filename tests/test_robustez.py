@@ -67,4 +67,16 @@ def test_robustez(b):
       return { h: R('minimap').height, pisa: b.bottom > s.top && b.left < s.right && s.left < b.right }; }""")
     check('al cambiar el tamaño de la pantalla el minimapa se adapta y los botones no pisan la vela',
           r['h'] < h0 - 15 and not r['pisa'], (h0, r))
+    # 7. con un dedo en el joystick, el otro puede usar la vela (sin «click»: solo pointerdown)
+    pg.set_viewport_size({'width': 844, 'height': 390}); pg.wait_for_timeout(300)
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, s = d.ship;
+      Object.assign(s, {{ mode: 'sail', berth: null, x: 1500, y: 6000, sailUp: true }}); await sleep(200);
+      const ev = (el, type, id) => {{ const b = el.getBoundingClientRect();
+        el.dispatchEvent(new PointerEvent(type, {{ bubbles: true, pointerId: id, isPrimary: id === 1, pointerType: 'touch', clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 }})); }};
+      const stick = document.getElementById('stick'), sail = document.getElementById('sail');
+      ev(stick, 'pointerdown', 1); ev(stick, 'pointermove', 1); await sleep(100);
+      const antes = s.sailUp; ev(sail, 'pointerdown', 2); ev(sail, 'pointerup', 2); await sleep(100);
+      const despues = s.sailUp; ev(stick, 'pointerup', 1);
+      return {{ antes, despues }}; }}""")
+    check('con un dedo en el joystick, el botón de la vela responde al otro dedo', r == {'antes': True, 'despues': False}, r)
     pg.close()

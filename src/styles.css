@@ -169,8 +169,14 @@ body {
 #row.hide {
   display: none;
 }
+/* fuerza de los remeros (--e: 1 descansados .. 0 agotados): barra que se vacía de arriba abajo y
+   pasa de oliva a bronce y a óxido rojizo */
+#row {
+  --e: 1;
+  --c: rgb(95, 112, 52);
+  background: linear-gradient(to top, var(--c) calc(var(--e) * 100%), rgba(20, 30, 40, 0.6) calc(var(--e) * 100%)) !important;
+}
 #row.stroke {
-  background: rgba(123, 45, 142, 0.85);
   border-color: #e9c46a;
   box-shadow: 0 0 10px rgba(233, 196, 106, 0.6);
 }
@@ -214,7 +220,7 @@ body {
 #btns button:active,
 #sail:active,
 #row:not(.off):active {
-  background: rgba(246, 236, 212, 0.35);
+  filter: brightness(1.25);
 }
 #zoom {
   display: flex;
