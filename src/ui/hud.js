@@ -158,10 +158,11 @@ export class UI {
   stroke() {
     if (this.ship.stroke()) this.syncRowBtn();
   }
-  // botón Remar: oculto si no navegas, apagado con la vela izada, iluminado durante la palada
+  // botón Remar: oculto si no navegas, apagado con la vela izada o con los remeros agotados,
+  // iluminado durante la palada
   syncRowBtn() {
     const s = this.ship,
-      st = s.mode !== 'sail' ? 'hide' : s.sailUp ? 'off' : s.stroking ? 'stroke' : 'ready';
+      st = s.mode !== 'sail' ? 'hide' : s.sailUp ? 'off' : s.exhausted ? 'tired' : s.stroking ? 'stroke' : 'ready';
     const b = this.el.row,
       e = Math.round(s.energy * 50) / 50; // fuerza de los remeros: barra verde (descansados) -> roja (agotados)
     if (e !== this.rowE) {
@@ -175,6 +176,7 @@ export class UI {
     b.classList.toggle('hide', st === 'hide');
     b.classList.toggle('off', st === 'off');
     b.classList.toggle('stroke', st === 'stroke');
+    b.classList.toggle('tired', st === 'tired'); // agotados: apagado mientras se recuperan
   }
 
   // ---------------------------------------------------------------- aviso de puerto + Atracar / Zarpar

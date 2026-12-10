@@ -175,7 +175,8 @@ body {
     box-shadow 0.15s,
     opacity 0.2s;
 }
-#row.off {
+#row.off,
+#row.tired {
   opacity: 0.4;
 }
 #row.hide {
@@ -1941,13 +1942,19 @@ body {
     ROW_TURN: 0.55,
     // remando (palada en los últimos ROW_TURN_S), el timón gira hasta 0,55 rad/s (~32°/s)
     ROW_TURN_S: 2,
-    // Cansancio de los remeros (energía 1 = descansados, 0 = agotados): cada palada gasta
-    // ROW_TIRE × ritmo; sin tocar «Remar» durante ROW_REST_DELAY s se recuperan ROW_RECOVER por
-    // segundo. Agotados reman a la mitad (velocidad × (ROW_TIRED_MIN + (1 − ROW_TIRED_MIN) × energía)).
-    // Tocando muy deprisa se agotan en ~6 s; a ritmo normal en ~30 s; despacio (cada 2 s) no se cansan.
-    ROW_TIRE: 0.06,
-    ROW_RECOVER: 0.12,
+    // Cansancio de los remeros (energía 1 = descansados, 0 = agotados). Cada palada gasta
+    // ROW_TIRE × ritmo² (las rápidas cansan mucho más). Remando se recupera ROW_ACTIVE_RECOVER por
+    // segundo (descanso activo) y, sin tocar «Remar» durante ROW_REST_DELAY s, ROW_RECOVER.
+    //   un toque cada 0,5 s: la barra baja (~2 % por palada) y se vacía en ~25 s (~50 paladas)
+    //   cada ~0,8 s: se queda igual; cada 1,2 s o más despacio: sube aunque sigas remando
+    //   parado: de agotados a descansados en ~11 s
+    // Con la energía a 0 los remeros no reman hasta recuperar ROW_EXHAUSTED_RESUME (~4 s parados).
+    // Cansados reman más despacio: velocidad × (ROW_TIRED_MIN + (1 − ROW_TIRED_MIN) × energía).
+    ROW_TIRE: 0.02,
+    ROW_ACTIVE_RECOVER: 0.04,
+    ROW_RECOVER: 0.09,
     ROW_REST_DELAY: 1,
+    ROW_EXHAUSTED_RESUME: 0.3,
     ROW_TIRED_MIN: 0.5,
     // Gobierno con la vela izada: gira peor que a remo, de SAIL_TURN_MIN (casi parado, ~9°/s) a
     // SAIL_TURN_MAX (a velocidad normal o más, ~23°/s) rad/s
@@ -2088,6 +2095,8 @@ body {
         // hora de los últimos toques de «Remar»
         energy: 1,
         // fuerza de los remeros: 1 descansados .. 0 agotados
+        exhausted: false,
+        // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
         mode: "sail",
         berth: null,
         port: null,
@@ -2227,16 +2236,19 @@ body {
     get strength() {
       return BALANCE.ROW_TIRED_MIN + (1 - BALANCE.ROW_TIRED_MIN) * this.energy;
     }
-    // sin tocar «Remar» durante ROW_REST_DELAY s, los remeros recuperan fuerzas
+    // los remeros recuperan fuerzas: un poco mientras reman (descanso activo) y más sin tocar «Remar»;
+    // agotados no vuelven a remar hasta recuperar ROW_EXHAUSTED_RESUME
     rest(dt) {
-      if (this.strokeT > BALANCE.ROW_REST_DELAY) this.energy = Math.min(1, this.energy + BALANCE.ROW_RECOVER * dt);
+      const rate = this.strokeT > BALANCE.ROW_REST_DELAY ? BALANCE.ROW_RECOVER : BALANCE.ROW_ACTIVE_RECOVER;
+      this.energy = Math.min(1, this.energy + rate * dt);
+      if (this.exhausted && this.energy >= BALANCE.ROW_EXHAUSTED_RESUME) this.exhausted = false;
     }
     // remando hace poco: el barco es más manejable
     get rowing() {
       return this.strokeT < BALANCE.ROW_TURN_S;
     }
     stroke() {
-      if (!this.canRow || this.strokeT < BALANCE.STROKE_MIN_GAP) return false;
+      if (!this.canRow || this.exhausted || this.strokeT < BALANCE.STROKE_MIN_GAP) return false;
       const last2 = this.taps[this.taps.length - 1];
       if (last2 === void 0 || this.t - last2 > BALANCE.ROW_RESET_S) this.taps = [];
       this.taps.push(this.t);
@@ -2244,7 +2256,8 @@ body {
       const n = this.taps.length;
       const gap = n > 1 ? (this.taps[n - 1] - this.taps[0]) / (n - 1) : BALANCE.STROKE_S;
       this.pace = _Ship.paceFor(gap);
-      this.energy = Math.max(0, this.energy - BALANCE.ROW_TIRE * this.pace);
+      this.energy = Math.max(0, this.energy - BALANCE.ROW_TIRE * this.pace ** 2);
+      if (this.energy <= 0) this.exhausted = true;
       this.strokeLen = MathX.clamp(gap, BALANCE.STROKE_FAST_S, BALANCE.STROKE_S);
       this.strokeT = 0;
       this.idle = 0;
@@ -6089,9 +6102,10 @@ body {
     stroke() {
       if (this.ship.stroke()) this.syncRowBtn();
     }
-    // botón Remar: oculto si no navegas, apagado con la vela izada, iluminado durante la palada
+    // botón Remar: oculto si no navegas, apagado con la vela izada o con los remeros agotados,
+    // iluminado durante la palada
     syncRowBtn() {
-      const s = this.ship, st = s.mode !== "sail" ? "hide" : s.sailUp ? "off" : s.stroking ? "stroke" : "ready";
+      const s = this.ship, st = s.mode !== "sail" ? "hide" : s.sailUp ? "off" : s.exhausted ? "tired" : s.stroking ? "stroke" : "ready";
       const b = this.el.row, e = Math.round(s.energy * 50) / 50;
       if (e !== this.rowE) {
         this.rowE = e;
@@ -6104,6 +6118,7 @@ body {
       b.classList.toggle("hide", st === "hide");
       b.classList.toggle("off", st === "off");
       b.classList.toggle("stroke", st === "stroke");
+      b.classList.toggle("tired", st === "tired");
     }
     // ---------------------------------------------------------------- aviso de puerto + Atracar / Zarpar
     // qué se ve según el modo del barco: aviso (msg), botón grande (btn) y «Entrar en …» (enter)

@@ -163,7 +163,8 @@ body {
     box-shadow 0.15s,
     opacity 0.2s;
 }
-#row.off {
+#row.off,
+#row.tired {
   opacity: 0.4;
 }
 #row.hide {

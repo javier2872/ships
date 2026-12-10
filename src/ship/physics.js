@@ -46,6 +46,7 @@ export class Ship {
       pace: 1, // velocidad a remo según el ritmo (×0,6..×1,4)
       taps: [], // hora de los últimos toques de «Remar»
       energy: 1, // fuerza de los remeros: 1 descansados .. 0 agotados
+      exhausted: false, // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
       mode: 'sail',
       berth: null,
       port: null,
@@ -204,16 +205,19 @@ export class Ship {
   get strength() {
     return B.ROW_TIRED_MIN + (1 - B.ROW_TIRED_MIN) * this.energy;
   }
-  // sin tocar «Remar» durante ROW_REST_DELAY s, los remeros recuperan fuerzas
+  // los remeros recuperan fuerzas: un poco mientras reman (descanso activo) y más sin tocar «Remar»;
+  // agotados no vuelven a remar hasta recuperar ROW_EXHAUSTED_RESUME
   rest(dt) {
-    if (this.strokeT > B.ROW_REST_DELAY) this.energy = Math.min(1, this.energy + B.ROW_RECOVER * dt);
+    const rate = this.strokeT > B.ROW_REST_DELAY ? B.ROW_RECOVER : B.ROW_ACTIVE_RECOVER;
+    this.energy = Math.min(1, this.energy + rate * dt);
+    if (this.exhausted && this.energy >= B.ROW_EXHAUSTED_RESUME) this.exhausted = false;
   }
   // remando hace poco: el barco es más manejable
   get rowing() {
     return this.strokeT < B.ROW_TURN_S;
   }
   stroke() {
-    if (!this.canRow || this.strokeT < B.STROKE_MIN_GAP) return false;
+    if (!this.canRow || this.exhausted || this.strokeT < B.STROKE_MIN_GAP) return false;
     const last = this.taps[this.taps.length - 1];
     if (last === undefined || this.t - last > B.ROW_RESET_S) this.taps = [];
     this.taps.push(this.t);
@@ -221,7 +225,8 @@ export class Ship {
     const n = this.taps.length;
     const gap = n > 1 ? (this.taps[n - 1] - this.taps[0]) / (n - 1) : B.STROKE_S; // tiempo medio entre toques
     this.pace = Ship.paceFor(gap);
-    this.energy = Math.max(0, this.energy - B.ROW_TIRE * this.pace); // cada palada cansa, más si es rápida
+    this.energy = Math.max(0, this.energy - B.ROW_TIRE * this.pace ** 2); // cada palada cansa, mucho más si es rápida
+    if (this.energy <= 0) this.exhausted = true; // agotados: dejan de remar hasta recuperarse
     this.strokeLen = MathX.clamp(gap, B.STROKE_FAST_S, B.STROKE_S);
     this.strokeT = 0;
     this.idle = 0;

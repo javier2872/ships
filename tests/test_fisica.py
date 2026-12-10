@@ -77,15 +77,25 @@ def test_fisica(b):
           (r8['kn'], r12['kn'], r20['kn']))
     f8 = row(8, 0, 0, taps=24, gap=450)
     check('8 marineros remando rápido no llegan a la velocidad de 20 remando a ritmo normal', f8['kn'] < r20['kn'], (f8['kn'], r20['kn']))
-    tired = row(12, 0, 0, taps=20, gap=450, rested=False)
-    check('remando rápido los remeros se cansan: menos fuerza, menos velocidad y la barra del botón baja (oliva -> óxido)',
-          tired['energy'] < 0.3 and float(tired['color']) < 0.3, tired)
-    check('sin remar, los remeros se recuperan', tired['rested'] > tired['energy'] + 0.3, tired)
+    tired = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, s = d.ship;
+      fix(0, 0); d.state.crew = 12;
+      Object.assign(s, {{ mode: 'sail', berth: null, x: 1500, y: 6000, h: Math.PI / 2, desired: Math.PI / 2, v: 0, sailUp: false, reef: 0.12, strokeT: Infinity, energy: 1, exhausted: false }});
+      await sleep(300);
+      const btn = document.getElementById('row'), tap = () => btn.dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true }}));
+      for (let i = 0; i < 10; i++) {{ tap(); await sleep(450); }}
+      const tras10 = s.energy; s.energy = 0.06;
+      for (let i = 0; i < 6; i++) {{ tap(); await sleep(450); }}
+      const agotados = s.exhausted, apagado = btn.classList.contains('tired'), color = parseFloat(getComputedStyle(btn).getPropertyValue('--e'));
+      const st0 = s.strokeT; tap(); await sleep(50); const noRema = s.strokeT > st0;
+      await sleep(4500); const vuelven = !s.exhausted && !btn.classList.contains('tired');
+      return {{ tras10, agotados, apagado, color, noRema, vuelven, energy: s.energy }}; }}""")
+    check('remando rápido la barra baja poco a poco (10 paladas ≈ −10-30 %) y pasa a óxido', 0.7 < tired['tras10'] < 0.92 and tired['color'] < 0.15, tired)
+    check('agotados dejan de remar (el botón se apaga y los toques no cuentan) y a los ~4 s vuelven a remar',
+          tired['agotados'] and tired['apagado'] and tired['noRema'] and tired['vuelven'] and tired['energy'] >= 0.3, tired)
     check('sin remar, el barco se va frenando (inercia)', r12['glide'] < r12['kn'] * 0.4, r12)
     rp, rc = row(12, -3.1416 / 2, 1), row(12, 3.1416 / 2, 1)   # el barco va al norte: viento hacia el sur = de proa
     check('con viento de proa se rema más despacio y con viento de popa algo más deprisa', rp['kn'] < r12['kn'] < rc['kn'], (rp['kn'], r12['kn'], rc['kn']))
     fast, slow = row(12, 0, 0, taps=24, gap=450), row(12, 0, 0, taps=7, gap=2100)
-    check('agotados reman más despacio que descansados', tired['kn'] < fast['kn'] * 0.8, (tired['kn'], fast['kn']))
     check('cuanto más deprisa se toca Remar, más rápido: ~×1,4 tocando cada 0,45 s y más lento tocando cada 2 s',
           fast['kn'] > r12['kn'] * 1.3 and slow['kn'] < r12['kn'] * 0.8, (fast['kn'], r12['kn'], slow['kn']))
     turn = lambda tapping: pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, s = d.ship;

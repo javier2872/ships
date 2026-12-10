@@ -340,32 +340,40 @@ test('producción: lo que no se puede hacer por falta de sitio no se pierde (má
   assert.ok(s.prog[c.id][id] <= 1);
 });
 
-test('remar cansa: cada palada gasta fuerza (más si es rápida) y sin remar se recupera', async () => {
+test('remar cansa: despacio al ritmo rápido, descanso activo, y agotados no reman hasta recuperarse', async () => {
   const { Ship } = await import('../../src/ship/physics.js');
-  const s = new Ship(0, 0);
-  s.sailUp = false;
-  for (let i = 0; i < 12; i++) {
-    s.t += 0.5;
-    s.strokeT += 0.5;
-    s.rest(0.5);
-    s.stroke();
-  }
-  assert.ok(s.energy < 0.1, `agotados tras 12 paladas rápidas: ${s.energy}`);
-  assert.ok(Math.abs(s.strength - B.ROW_TIRED_MIN) < 0.05, 'agotados reman a la mitad');
-  s.strokeT = 2;
-  s.rest(4);
-  assert.ok(s.energy > 0.45, 'se recuperan sin remar');
-  const slow = new Ship(0, 0);
-  slow.sailUp = false;
-  for (let i = 0; i < 20; i++) {
-    for (let k = 0; k < 20; k++) {
-      slow.t += 0.1;
-      slow.strokeT += 0.1;
-      slow.rest(0.1);
+  // un toque cada `gap` s durante `secs` s (con la recuperación de cada instante)
+  const row = (s, gap, secs) => {
+    let ok = 0;
+    for (let t = 0; t < secs; t += gap) {
+      for (let k = 0; k < 10; k++) {
+        s.t += gap / 10;
+        s.strokeT += gap / 10;
+        s.rest(gap / 10);
+      }
+      if (s.stroke()) ok++;
     }
-    slow.stroke();
-  }
-  assert.ok(slow.energy > 0.9, 'remando despacio (cada 2 s) no se cansan');
+    return ok;
+  };
+  const fresh = () => Object.assign(new Ship(0, 0), { sailUp: false });
+  const a = fresh();
+  row(a, 0.5, 5); // 10 paladas rápidas
+  assert.ok(a.energy > 0.7 && a.energy < 0.92, `10 paladas rápidas bajan la barra un poco: ${a.energy}`);
+  const b = fresh();
+  b.energy = 0.5;
+  row(b, 1.2, 12);
+  assert.ok(b.energy > 0.6, `a ritmo normal se recuperan remando (descanso activo): ${b.energy}`);
+  const c = fresh();
+  row(c, 0.5, 40);
+  assert.ok(c.exhausted, 'remando muy deprisa acaban agotados');
+  const before = c.strokeT;
+  assert.equal(c.stroke(), false, 'agotados, los toques no reman');
+  assert.equal(c.strokeT, before);
+  c.strokeT += 2;
+  c.rest(2);
+  c.rest(2);
+  assert.ok(!c.exhausted && c.energy >= B.ROW_EXHAUSTED_RESUME, 'tras unos segundos parados vuelven a remar');
+  assert.ok(Math.abs(fresh().strength - 1) < 1e-9 && Math.abs(Object.assign(fresh(), { energy: 0 }).strength - B.ROW_TIRED_MIN) < 1e-9);
 });
 
 test('timón: con la vela izada gira menos que remando', async () => {

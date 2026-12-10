@@ -42,13 +42,19 @@ export const BALANCE = {
   ROW_RESET_S: 3, // tras 3 s sin tocar, el ritmo vuelve a empezar
   ROW_TURN: 0.55, // remando (palada en los últimos ROW_TURN_S), el timón gira hasta 0,55 rad/s (~32°/s)
   ROW_TURN_S: 2,
-  // Cansancio de los remeros (energía 1 = descansados, 0 = agotados): cada palada gasta
-  // ROW_TIRE × ritmo; sin tocar «Remar» durante ROW_REST_DELAY s se recuperan ROW_RECOVER por
-  // segundo. Agotados reman a la mitad (velocidad × (ROW_TIRED_MIN + (1 − ROW_TIRED_MIN) × energía)).
-  // Tocando muy deprisa se agotan en ~6 s; a ritmo normal en ~30 s; despacio (cada 2 s) no se cansan.
-  ROW_TIRE: 0.06,
-  ROW_RECOVER: 0.12,
+  // Cansancio de los remeros (energía 1 = descansados, 0 = agotados). Cada palada gasta
+  // ROW_TIRE × ritmo² (las rápidas cansan mucho más). Remando se recupera ROW_ACTIVE_RECOVER por
+  // segundo (descanso activo) y, sin tocar «Remar» durante ROW_REST_DELAY s, ROW_RECOVER.
+  //   un toque cada 0,5 s: la barra baja (~2 % por palada) y se vacía en ~25 s (~50 paladas)
+  //   cada ~0,8 s: se queda igual; cada 1,2 s o más despacio: sube aunque sigas remando
+  //   parado: de agotados a descansados en ~11 s
+  // Con la energía a 0 los remeros no reman hasta recuperar ROW_EXHAUSTED_RESUME (~4 s parados).
+  // Cansados reman más despacio: velocidad × (ROW_TIRED_MIN + (1 − ROW_TIRED_MIN) × energía).
+  ROW_TIRE: 0.02,
+  ROW_ACTIVE_RECOVER: 0.04,
+  ROW_RECOVER: 0.09,
   ROW_REST_DELAY: 1,
+  ROW_EXHAUSTED_RESUME: 0.3,
   ROW_TIRED_MIN: 0.5,
   // Gobierno con la vela izada: gira peor que a remo, de SAIL_TURN_MIN (casi parado, ~9°/s) a
   // SAIL_TURN_MAX (a velocidad normal o más, ~23°/s) rad/s
