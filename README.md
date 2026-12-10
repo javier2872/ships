@@ -104,6 +104,7 @@ mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar e
 - Atracado: «Entrar en …» abre la ventana de la ciudad: Puerto (bodega, marineros, armamento), Ciudad (almacén y edificios propios), Mercado (comprar y vender), Misiones (encargos e influencia) y Almacén (cargar y descargar el barco).
 
 ## Pruebas automáticas
+Requisitos: **Node.js 26** (LTS, la misma versión que usa GitHub) y Python 3 con Playwright (`pip install playwright` y `python -m playwright install chromium`).
 
 ```bash
 npm install                            # esbuild, ESLint (y Capacitor)
