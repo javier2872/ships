@@ -182,7 +182,37 @@ test('remar: velocidad según los remos (raíz cúbica) y el viento, solo con la
   assert.equal(s.stroke(), false, 'con la vela izada no se rema');
   s.sailUp = false;
   assert.equal(s.stroke(), true);
-  assert.equal(s.stroke(), false, 'en mitad de la palada no cuenta');
+  assert.equal(s.stroke(), false, 'dos toques casi a la vez cuentan como uno');
+});
+
+test('remar: cuanto más deprisa se toca, más rápido; remando gira mejor', async () => {
+  const { Ship } = await import('../../src/ship/physics.js');
+  assert.ok(Math.abs(Ship.paceFor(B.STROKE_S) - 1) < 1e-9);
+  assert.ok(Math.abs(Ship.paceFor(0.3) - B.ROW_PACE_MAX) < 1e-9);
+  assert.ok(Math.abs(Ship.paceFor(5) - B.ROW_PACE_MIN) < 1e-9);
+  assert.ok(Ship.paceFor(0.8) > 1 && Ship.paceFor(1.6) < 1);
+  const tapEvery = gap => {
+    const s = new Ship(0, 0);
+    s.sailUp = false;
+    for (let i = 0; i < 5; i++) {
+      s.t += gap;
+      s.strokeT += gap;
+      assert.ok(s.stroke(), 'un toque a mitad de la palada también cuenta');
+    }
+    return s;
+  };
+  const fast = tapEvery(0.5),
+    slow = tapEvery(2);
+  assert.ok(Math.abs(fast.pace - B.ROW_PACE_MAX) < 1e-9 && Math.abs(fast.strokeLen - B.STROKE_FAST_S) < 1e-9);
+  assert.ok(Math.abs(slow.pace - B.ROW_PACE_MIN) < 1e-9);
+  // remando gira a ROW_TURN; sin remar, con la vela arriada, más despacio
+  const turn = rowing => {
+    const s = new Ship(0, 0);
+    Object.assign(s, { sailUp: false, reef: 0.12, rowK: 1, desired: 1.5, h: 0, strokeT: rowing ? 0 : Infinity });
+    s.helm(0.1);
+    return s.h / 0.1;
+  };
+  assert.ok(Math.abs(turn(true) - B.ROW_TURN) < 1e-6 && turn(false) < B.ROW_TURN);
 });
 
 // ---------------------------------------------------------------- transportes: carga bloqueada y deuda

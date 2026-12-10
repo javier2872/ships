@@ -159,13 +159,13 @@ def test_ui(b):
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; const c = d.land.cities.find(c => c.id === 'sarepta');
       const on = () => document.querySelector('#toast .res').classList.contains('on');
       d.ship.mode = 'sail'; d.ship.x = c.port[0] - 200; d.ship.y = c.port[1]; d.ship.v = 0; d.ship.sailUp = false; await sleep(600);
-      const cerca = on(), aviso = document.querySelector('#toast b').textContent;
+      const cerca = on(), aviso = document.querySelector('#toast b').textContent, ancla = !!document.querySelector('#toast b svg');
       document.querySelector('#toast .res').click(); await sleep(200);
       const ficha = document.getElementById('cityCard').dataset.city; d.ui.closeCard();
       d.ship.x = c.port[0] - 3000; await sleep(600); const lejos = on();
-      return {{ cerca, aviso, ficha, lejos }}; }}""")
-    check('cerca de Sarepta sale «⚓ Puerto de Sarepta» con sus recursos debajo; tocarlos abre la ficha; al alejarse desaparecen',
-          r == {'cerca': True, 'aviso': '⚓ Puerto de Sarepta', 'ficha': 'sarepta', 'lejos': False}, r)
+      return {{ cerca, aviso, ancla, ficha, lejos }}; }}""")
+    check('cerca de Sarepta sale «Puerto de Sarepta» con el ancla y sus recursos debajo; tocarlos abre la ficha; al alejarse desaparecen',
+          r == {'cerca': True, 'aviso': 'Puerto de Sarepta', 'ancla': True, 'ficha': 'sarepta', 'lejos': False}, r)
     # móvil con la cámara frontal a la izquierda (se simula un margen de seguridad de 40 px): el
     # mapa de la región se aparta de ese borde
     r = pg.evaluate("""() => { const p = document.getElementById('safeProbe'); p.style.paddingLeft = '40px'; p.style.paddingRight = '30px';

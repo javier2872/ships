@@ -10,7 +10,7 @@ import { CityWindow } from './city_window/city_window.js';
 import { Goods } from '../data/goods.js';
 import { MissionsPanel } from './missions_panel.js';
 import { ProfilePanel } from './profile_panel.js';
-import { iconLabel } from './button_icons.js';
+import { iconLabel, BUTTON_ICONS } from './button_icons.js';
 import { escapeHTML } from './format.js';
 
 export class UI {
@@ -144,31 +144,33 @@ export class UI {
 
   // ---------------------------------------------------------------- aviso de puerto + Atracar / Zarpar
   // qué se ve según el modo del barco: aviso (msg), botón grande (btn) y «Entrar en …» (enter)
+  // icon: icono del aviso (ancla clásica en el puerto, noray al atracar, cabo suelto al zarpar)
   static portState(mode, c) {
-    if (!c) return { msg: '', btn: '', enter: '' };
+    const none = { msg: '', icon: '', btn: '', enter: '' };
+    if (!c) return none;
     switch (mode) {
       case 'sail':
-        return { msg: '⚓ Puerto de ' + c.name, btn: c.berths && c.berths.length ? 'atracar' : '', enter: '' };
+        return { msg: 'Puerto de ' + c.name, icon: 'puerto', btn: c.berths && c.berths.length ? 'atracar' : '', enter: '' };
       case 'docking':
-        return { msg: '⚓ Atracando en ' + c.name + '…', btn: '', enter: '' };
+        return { msg: 'Atracando en ' + c.name + '…', icon: 'atracar', btn: '', enter: '' };
       case 'docked':
-        return { msg: '⚓ Atracado en ' + c.name, btn: 'zarpar', enter: 'Entrar en ' + c.name };
+        return { msg: 'Atracado en ' + c.name, icon: 'atracar', btn: 'zarpar', enter: 'Entrar en ' + c.name };
       case 'undocking':
-        return { msg: '⛵ Zarpando de ' + c.name + '…', btn: '', enter: '' };
+        return { msg: 'Zarpando de ' + c.name + '…', icon: 'zarpar', btn: '', enter: '' };
       default:
-        return { msg: '', btn: '', enter: '' };
+        return none;
     }
   }
   updatePort() {
     const s = this.ship;
     const c = s.mode === 'sail' ? this.land.portNear(s.x, s.y) : s.port;
-    const { msg, btn, enter } = UI.portState(s.mode, c);
+    const { msg, icon, btn, enter } = UI.portState(s.mode, c);
     if (s.mode !== 'docked' && this.cityWin.isOpen) this.cityWin.close();
     const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id : '');
     if (key === this.portKey) return; // solo se toca el DOM cuando cambia
     this.portKey = key;
     this._safe = null; // el aviso cambia de tamaño: la zona libre también
-    this.el.toast.querySelector('b').textContent = msg;
+    this.el.toast.querySelector('b').innerHTML = msg ? BUTTON_ICONS[icon] + escapeHTML(msg) : '';
     this.el.toast.classList.toggle('on', !!msg);
     this.showResources(msg ? c : null);
     const label = { atracar: 'Atracar', zarpar: 'Zarpar' }[btn];

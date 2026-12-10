@@ -4,6 +4,7 @@
 // Métodos de Land (se añaden a la clase en land.js).
 import { ShipModel } from '../../ship/model3d.js';
 import { Icons, FACTION_EMBLEM } from '../../ui/icons.js';
+import { BUTTON_ICONS } from '../../ui/button_icons.js';
 
 export const LabelMethods = {
   // Etiquetas de las ciudades: solo el símbolo y el nombre.
@@ -144,7 +145,18 @@ function drawAnchor(ctx, px, py) {
   ctx.beginPath();
   ctx.arc(px, py, 11, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#f6ecd4';
-  ctx.font = 'bold 13px Georgia';
-  ctx.fillText('⚓', px, py + 1);
+  const img = anchorImage();
+  if (img.complete && img.naturalWidth) ctx.drawImage(img, px - 7.5, py - 7.5, 15, 15);
+}
+// el ancla clásica del aviso del puerto (ui/button_icons.js) en color pergamino, como imagen (se crea una vez)
+let ANCHOR_IMG = null;
+function anchorImage() {
+  if (!ANCHOR_IMG) {
+    const svg = BUTTON_ICONS.puerto
+      .replace('class="bi"', 'xmlns="http://www.w3.org/2000/svg" width="64" height="64"')
+      .replace(/currentColor/g, '#f6ecd4');
+    ANCHOR_IMG = new Image();
+    ANCHOR_IMG.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  }
+  return ANCHOR_IMG;
 }

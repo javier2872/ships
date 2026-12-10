@@ -42,6 +42,9 @@ export class Ship {
       rowMode: 0,
       oars: 12,
       strokeT: Infinity, // remos (los pone main.js según los marineros) y tiempo desde la última palada
+      strokeLen: B.STROKE_S, // lo que dura la palada actual (según el ritmo)
+      pace: 1, // velocidad a remo según el ritmo (×0,6..×1,4)
+      taps: [], // hora de los últimos toques de «Remar»
       mode: 'sail',
       berth: null,
       port: null,
@@ -97,13 +100,14 @@ export class Ship {
     if (this.stroking) {
       // palada del jugador: todos los remos a la vez
       this.rowK = approach(this.rowK, 1, dt, 0.15);
-      this.rowPhase = this.strokeT / B.STROKE_S;
+      this.rowPhase = this.strokeT / this.strokeLen;
     } else {
       this.rowK = approach(this.rowK, furled && turning ? 1 : 0, dt, 0.35);
       this.rowPhase = (this.rowPhase + dt * 0.85) % 1; // virando a remo: una palada cada ~1,2 s
     }
     if (turning) this.rowDir = Math.sign(dh);
-    const turnRate = furled ? 0.32 * this.rowK : 0.3 + 0.8 * clamp(this.v / Ship.BASE, 0, 1);
+    let turnRate = furled ? 0.32 * this.rowK : 0.3 + 0.8 * clamp(this.v / Ship.BASE, 0, 1);
+    if (this.rowing) turnRate = Math.max(turnRate, B.ROW_TURN); // remando se gobierna mejor
     this.h = wrap(this.h + clamp(dh, -turnRate * dt, turnRate * dt));
     return furled;
   }
@@ -134,9 +138,9 @@ export class Ship {
   updateSpeed(dt, w, rel, c, sailEff, furled) {
     this.factor = Math.max(Ship.MIN_FACTOR, 1 + w.s * c);
     const sailTarget = Ship.BASE * this.factor * sailEff;
-    const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) : 0; // remando: velocidad según los remos
+    const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) * this.pace : 0; // remando: según los remos y el ritmo
     const target = Math.max(sailTarget, rowTarget);
-    const glide = furled && this.strokeT < B.STROKE_S + 8; // acaba de remar: se desliza por inercia
+    const glide = furled && this.strokeT < this.strokeLen + 8; // acaba de remar: se desliza por inercia
     let tau = 2.5;
     if (target > this.v) tau = rowTarget > sailTarget ? B.ROW_ACCEL_TAU : 4.0;
     else if (glide) tau = B.ROW_GLIDE_TAU;
@@ -153,7 +157,8 @@ export class Ship {
       py = w.vy - along * fy;
     const leeway = (12 + 18 * this.adrift) * sailEff; // deriva lateral con la vela izada
     // con la vela arriada el barco se queda quieto; solo con viento fuerte/temporal deriva muy despacio
-    const furledDrift = Ship.FURLED_MAX_DRIFT * smoothstep(0.7, 1.0, w.s) * (1 - sailEff);
+    // remando no hay deriva: los remeros mantienen el rumbo
+    const furledDrift = this.rowing ? 0 : Ship.FURLED_MAX_DRIFT * smoothstep(0.7, 1.0, w.s) * (1 - sailEff);
     const wl = Math.hypot(w.vx, w.vy) || 1;
     this.dvx = approach(this.dvx, px * leeway + (w.vx / wl) * furledDrift, dt, 2.5);
     this.dvy = approach(this.dvy, py * leeway + (w.vy / wl) * furledDrift, dt, 2.5);
@@ -185,18 +190,40 @@ export class Ship {
   }
 
   // ---------------------------------------------------------------- remar (una palada por toque)
-  // Solo navegando y con la vela arriada; un toque en mitad de una palada no cuenta.
+  // Solo navegando y con la vela arriada. Cada toque es una palada (también a mitad de la anterior);
+  // el ritmo de los últimos toques marca la velocidad (pace) y lo que dura cada palada (strokeLen).
   get canRow() {
     return this.mode === 'sail' && !this.sailUp;
   }
   get stroking() {
-    return this.strokeT < B.STROKE_S;
+    return this.strokeT < this.strokeLen;
+  }
+  // remando hace poco: el barco es más manejable
+  get rowing() {
+    return this.strokeT < B.ROW_TURN_S;
   }
   stroke() {
-    if (!this.canRow || this.stroking) return false;
+    if (!this.canRow || this.strokeT < B.STROKE_MIN_GAP) return false;
+    const last = this.taps[this.taps.length - 1];
+    if (last === undefined || this.t - last > B.ROW_RESET_S) this.taps = [];
+    this.taps.push(this.t);
+    if (this.taps.length > 4) this.taps.shift();
+    const n = this.taps.length;
+    const gap = n > 1 ? (this.taps[n - 1] - this.taps[0]) / (n - 1) : B.STROKE_S; // tiempo medio entre toques
+    this.pace = Ship.paceFor(gap);
+    this.strokeLen = MathX.clamp(gap, B.STROKE_FAST_S, B.STROKE_S);
     this.strokeT = 0;
     this.idle = 0;
     return true;
+  }
+  // velocidad según el ritmo (s entre toques): ×1,4 rápido (≤ 0,5 s), ×1 normal (1,2 s), ×0,6 lento (≥ 2 s)
+  static paceFor(gap) {
+    if (gap <= B.STROKE_S) {
+      const k = MathX.clamp((B.STROKE_S - gap) / (B.STROKE_S - B.STROKE_FAST_S), 0, 1);
+      return 1 + (B.ROW_PACE_MAX - 1) * k;
+    }
+    const k = MathX.clamp((gap - B.STROKE_S) / (B.STROKE_SLOW_S - B.STROKE_S), 0, 1);
+    return 1 - (1 - B.ROW_PACE_MIN) * k;
   }
   // velocidad a remo (u/s) con los remos que lleva y el viento: de proa frena, de popa ayuda
   rowSpeed(windS = this.wind.s, rel = this.rel || 0) {

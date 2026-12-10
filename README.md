@@ -99,7 +99,7 @@ mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar e
 - Pellizcar, rueda o botones −/+: zoom.
 - «Arriar/Izar vela» (abajo a la derecha) o Espacio.
 - «Atracar» / «Zarpar» (abajo en el centro, junto a un puerto).
-- «Remar» (junto a la vela, con la vela arriada): una palada por toque, o tecla R.
+- «Remar» (junto a la vela, con la vela arriada): una palada por toque, o tecla R; cuanto más deprisa, más rápido y mejor gira.
 - Ficha de una ciudad (lo que produce y necesita, tu influencia, edificios y almacén): tocándola en el mapa de la región o el panel de recursos bajo el aviso del puerto.
 - Atracado: «Entrar en …» abre la ventana de la ciudad: Puerto (bodega, marineros, armamento), Ciudad (almacén y edificios propios), Mercado (comprar y vender), Misiones (encargos e influencia) y Almacén (cargar y descargar el barco).
 

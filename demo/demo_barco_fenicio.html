@@ -995,6 +995,14 @@ body {
 .debt {
   color: #b3261e;
 }
+
+/* icono del aviso del puerto (ancla, noray, cabo), del color del texto */
+#toast b .bi {
+  width: 22px;
+  height: 22px;
+  vertical-align: -4px;
+  margin-right: 7px;
+}
 </style>
 </head>
 <body>
@@ -1911,7 +1919,20 @@ body {
     ROW_MAX_KN: 3.5,
     ROW_REF_OARS: 20,
     STROKE_S: 1.2,
-    // una palada dura 1,2 s; un toque en mitad de una palada no cuenta
+    // ritmo normal: un toque cada 1,2 s (velocidad ×1); es también lo que dura una palada suelta
+    // Ritmo: cuanto más deprisa tocas «Remar», más rápido va (se mide con los últimos 4 toques).
+    // Un toque cada STROKE_FAST_S o menos = ×ROW_PACE_MAX; cada STROKE_SLOW_S o más = ×ROW_PACE_MIN.
+    STROKE_FAST_S: 0.5,
+    STROKE_SLOW_S: 2,
+    ROW_PACE_MAX: 1.4,
+    ROW_PACE_MIN: 0.6,
+    STROKE_MIN_GAP: 0.35,
+    // dos toques más juntos que esto cuentan como uno (doble toque sin querer)
+    ROW_RESET_S: 3,
+    // tras 3 s sin tocar, el ritmo vuelve a empezar
+    ROW_TURN: 0.55,
+    // remando (palada en los últimos ROW_TURN_S), el timón gira hasta 0,55 rad/s (~32°/s)
+    ROW_TURN_S: 2,
     ROW_ACCEL_TAU: 2,
     // remando a buen ritmo se llega a la velocidad en ~5 paladas
     ROW_GLIDE_TAU: 3,
@@ -2039,6 +2060,12 @@ body {
         oars: 12,
         strokeT: Infinity,
         // remos (los pone main.js según los marineros) y tiempo desde la última palada
+        strokeLen: BALANCE.STROKE_S,
+        // lo que dura la palada actual (según el ritmo)
+        pace: 1,
+        // velocidad a remo según el ritmo (×0,6..×1,4)
+        taps: [],
+        // hora de los últimos toques de «Remar»
         mode: "sail",
         berth: null,
         port: null,
@@ -2088,13 +2115,14 @@ body {
       if (this.sailUp) this.strokeT = Infinity;
       if (this.stroking) {
         this.rowK = approach(this.rowK, 1, dt, 0.15);
-        this.rowPhase = this.strokeT / BALANCE.STROKE_S;
+        this.rowPhase = this.strokeT / this.strokeLen;
       } else {
         this.rowK = approach(this.rowK, furled && turning ? 1 : 0, dt, 0.35);
         this.rowPhase = (this.rowPhase + dt * 0.85) % 1;
       }
       if (turning) this.rowDir = Math.sign(dh);
-      const turnRate = furled ? 0.32 * this.rowK : 0.3 + 0.8 * clamp(this.v / _Ship.BASE, 0, 1);
+      let turnRate = furled ? 0.32 * this.rowK : 0.3 + 0.8 * clamp(this.v / _Ship.BASE, 0, 1);
+      if (this.rowing) turnRate = Math.max(turnRate, BALANCE.ROW_TURN);
       this.h = wrap(this.h + clamp(dh, -turnRate * dt, turnRate * dt));
       return furled;
     }
@@ -2121,9 +2149,9 @@ body {
     updateSpeed(dt, w, rel, c, sailEff, furled) {
       this.factor = Math.max(_Ship.MIN_FACTOR, 1 + w.s * c);
       const sailTarget = _Ship.BASE * this.factor * sailEff;
-      const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) : 0;
+      const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) * this.pace : 0;
       const target = Math.max(sailTarget, rowTarget);
-      const glide = furled && this.strokeT < BALANCE.STROKE_S + 8;
+      const glide = furled && this.strokeT < this.strokeLen + 8;
       let tau = 2.5;
       if (target > this.v) tau = rowTarget > sailTarget ? BALANCE.ROW_ACCEL_TAU : 4;
       else if (glide) tau = BALANCE.ROW_GLIDE_TAU;
@@ -2137,7 +2165,7 @@ body {
       const along = w.vx * fx + w.vy * fy;
       const px = w.vx - along * fx, py = w.vy - along * fy;
       const leeway = (12 + 18 * this.adrift) * sailEff;
-      const furledDrift = _Ship.FURLED_MAX_DRIFT * smoothstep(0.7, 1, w.s) * (1 - sailEff);
+      const furledDrift = this.rowing ? 0 : _Ship.FURLED_MAX_DRIFT * smoothstep(0.7, 1, w.s) * (1 - sailEff);
       const wl = Math.hypot(w.vx, w.vy) || 1;
       this.dvx = approach(this.dvx, px * leeway + w.vx / wl * furledDrift, dt, 2.5);
       this.dvy = approach(this.dvy, py * leeway + w.vy / wl * furledDrift, dt, 2.5);
@@ -2164,18 +2192,40 @@ body {
       this.idle = 0;
     }
     // ---------------------------------------------------------------- remar (una palada por toque)
-    // Solo navegando y con la vela arriada; un toque en mitad de una palada no cuenta.
+    // Solo navegando y con la vela arriada. Cada toque es una palada (también a mitad de la anterior);
+    // el ritmo de los últimos toques marca la velocidad (pace) y lo que dura cada palada (strokeLen).
     get canRow() {
       return this.mode === "sail" && !this.sailUp;
     }
     get stroking() {
-      return this.strokeT < BALANCE.STROKE_S;
+      return this.strokeT < this.strokeLen;
+    }
+    // remando hace poco: el barco es más manejable
+    get rowing() {
+      return this.strokeT < BALANCE.ROW_TURN_S;
     }
     stroke() {
-      if (!this.canRow || this.stroking) return false;
+      if (!this.canRow || this.strokeT < BALANCE.STROKE_MIN_GAP) return false;
+      const last2 = this.taps[this.taps.length - 1];
+      if (last2 === void 0 || this.t - last2 > BALANCE.ROW_RESET_S) this.taps = [];
+      this.taps.push(this.t);
+      if (this.taps.length > 4) this.taps.shift();
+      const n = this.taps.length;
+      const gap = n > 1 ? (this.taps[n - 1] - this.taps[0]) / (n - 1) : BALANCE.STROKE_S;
+      this.pace = _Ship.paceFor(gap);
+      this.strokeLen = MathX.clamp(gap, BALANCE.STROKE_FAST_S, BALANCE.STROKE_S);
       this.strokeT = 0;
       this.idle = 0;
       return true;
+    }
+    // velocidad según el ritmo (s entre toques): ×1,4 rápido (≤ 0,5 s), ×1 normal (1,2 s), ×0,6 lento (≥ 2 s)
+    static paceFor(gap) {
+      if (gap <= BALANCE.STROKE_S) {
+        const k2 = MathX.clamp((BALANCE.STROKE_S - gap) / (BALANCE.STROKE_S - BALANCE.STROKE_FAST_S), 0, 1);
+        return 1 + (BALANCE.ROW_PACE_MAX - 1) * k2;
+      }
+      const k = MathX.clamp((gap - BALANCE.STROKE_S) / (BALANCE.STROKE_SLOW_S - BALANCE.STROKE_S), 0, 1);
+      return 1 - (1 - BALANCE.ROW_PACE_MIN) * k;
     }
     // velocidad a remo (u/s) con los remos que lleva y el viento: de proa frena, de popa ayuda
     rowSpeed(windS = this.wind.s, rel = this.rel || 0) {
@@ -3497,6 +3547,40 @@ body {
     }
   };
 
+  // src/ui/button_icons.js
+  var C = "currentColor";
+  var D = "#2a3a48";
+  var svg = (body) => `<svg class="bi" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
+  var POST = `<rect x="10" y="13" width="12" height="13" rx="2" fill="${C}"/><rect x="7" y="9" width="18" height="5" rx="2.5" fill="${C}"/>`;
+  var GROUND = `<line x1="4" y1="29" x2="28" y2="29" stroke="${C}" stroke-width="2"/>`;
+  var BUTTON_ICONS = {
+    // R3: casco de hippos con los remos en el agua
+    remar: svg(
+      `<g fill="${C}" stroke="${C}" stroke-linecap="round"><path d="M3 13 Q16 19 29 13 L27 17 Q16 22 5 17 Z" stroke-width="1"/><path d="M3 13 q-1 -4 1 -6" fill="none" stroke-width="1.8"/><circle cx="4.6" cy="6.4" r="1.6"/><line x1="9" y1="18" x2="6" y2="27" stroke-width="1.6"/><line x1="14" y1="19" x2="11" y2="28" stroke-width="1.6"/><line x1="19" y1="19" x2="16" y2="28" stroke-width="1.6"/><line x1="24" y1="18" x2="21" y2="27" stroke-width="1.6"/><path d="M2 30 q3 -1.6 6 0 t6 0 t6 0 t6 0 t6 0" fill="none" stroke-width="1.3"/></g>`
+    ),
+    // V1: vela cuadra fenicia izada (botón «Izar vela»)
+    velaIzada: svg(
+      `<g fill="${C}" stroke="${C}" stroke-linecap="round"><line x1="16" y1="2" x2="16" y2="27" stroke-width="2"/><line x1="4" y1="6" x2="28" y2="6" stroke-width="2.2"/><path d="M5.5 7 L26.5 7 Q28 15 25 21 L7 21 Q4 15 5.5 7 Z" stroke-width="0.8"/><path d="M9 8 V20 M13 8 V21 M19 8 V21 M23 8 V20" stroke="${D}" stroke-width="0.7" opacity=".5"/><path d="M5 27 Q16 31 27 27 L25 29.5 Q16 32 7 29.5 Z" stroke-width="0.8"/></g>`
+    ),
+    // V2: vela recogida en la verga (botón «Arriar vela»)
+    velaArriada: svg(
+      `<g fill="${C}" stroke="${C}" stroke-linecap="round"><line x1="16" y1="2" x2="16" y2="27" stroke-width="2"/><rect x="4" y="5" width="24" height="4.5" rx="2.2" stroke-width="0.8"/><path d="M8 7.2 h0.01 M12 7.2 h0.01 M20 7.2 h0.01 M24 7.2 h0.01" stroke="${D}" stroke-width="1.6"/><path d="M5 27 Q16 31 27 27 L25 29.5 Q16 32 7 29.5 Z" stroke-width="0.8"/></g>`
+    ),
+    // A2: noray (bolardo del muelle) con el cabo enrollado: atracar
+    atracar: svg(
+      `<g stroke-linecap="round">${POST}<path d="M9.5 17 Q16 21 22.5 17 M9.5 21 Q16 25 22.5 21" fill="none" stroke="${D}" stroke-width="1.6"/><path d="M10 19 Q4 18 1.5 12" fill="none" stroke="${C}" stroke-width="2"/>${GROUND}</g>`
+    ),
+    // Z-B: el cabo se desenrolla del noray hacia fuera: zarpar
+    zarpar: svg(
+      `<g stroke-linecap="round" stroke-linejoin="round">${POST}<path d="M9.5 21 Q16 25 22.5 21" fill="none" stroke="${D}" stroke-width="1.6"/><path d="M22.5 17 Q27 15 28 10 Q29 5 31 3" fill="none" stroke="${C}" stroke-width="2" stroke-dasharray="3 2"/><path d="M27 2.5 L31 3 L30.5 7" fill="none" stroke="${C}" stroke-width="1.8"/>${GROUND}</g>`
+    ),
+    // A1: ancla clásica con cepo (aviso «Puerto de …»)
+    puerto: svg(
+      `<g fill="none" stroke="${C}" stroke-linecap="round" stroke-width="2.4"><circle cx="16" cy="4.2" r="2.3" stroke-width="1.8"/><line x1="16" y1="6.5" x2="16" y2="27.5"/><line x1="8" y1="10" x2="24" y2="10" stroke-width="3"/><path d="M5.5 18.5 Q6.5 27.5 16 27.5 Q25.5 27.5 26.5 18.5"/></g><path d="M5.5 15.5 L2.5 21 L8.5 20 Z M26.5 15.5 L29.5 21 L23.5 20 Z" fill="${C}"/>`
+    )
+  };
+  var iconLabel = (icon, text) => `${BUTTON_ICONS[icon]}<span>${text}</span>`;
+
   // src/world/land/labels.js
   var LabelMethods = {
     // Etiquetas de las ciudades: solo el símbolo y el nombre.
@@ -3619,9 +3703,17 @@ body {
     ctx2.beginPath();
     ctx2.arc(px, py, 11, 0, Math.PI * 2);
     ctx2.fill();
-    ctx2.fillStyle = "#f6ecd4";
-    ctx2.font = "bold 13px Georgia";
-    ctx2.fillText("⚓", px, py + 1);
+    const img = anchorImage();
+    if (img.complete && img.naturalWidth) ctx2.drawImage(img, px - 7.5, py - 7.5, 15, 15);
+  }
+  var ANCHOR_IMG = null;
+  function anchorImage() {
+    if (!ANCHOR_IMG) {
+      const svg2 = BUTTON_ICONS.puerto.replace('class="bi"', 'xmlns="http://www.w3.org/2000/svg" width="64" height="64"').replace(/currentColor/g, "#f6ecd4");
+      ANCHOR_IMG = new Image();
+      ANCHOR_IMG.src = "data:image/svg+xml," + encodeURIComponent(svg2);
+    }
+    return ANCHOR_IMG;
   }
 
   // src/world/land/collision.js
@@ -5832,35 +5924,6 @@ body {
     }
   };
 
-  // src/ui/button_icons.js
-  var C = "currentColor";
-  var D = "#2a3a48";
-  var svg = (body) => `<svg class="bi" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
-  var HULL = `<path d="M4 15 Q16 21 28 15 L26.5 19 Q16 23.5 5.5 19 Z" fill="${C}"/><path d="M4 15 q-1.2 -4 1 -6" fill="none" stroke="${C}" stroke-width="1.8" stroke-linecap="round"/><circle cx="5.2" cy="8.4" r="1.6" fill="${C}"/>`;
-  var BUTTON_ICONS = {
-    // R3: casco de hippos con los remos en el agua
-    remar: svg(
-      `<g fill="${C}" stroke="${C}" stroke-linecap="round"><path d="M3 13 Q16 19 29 13 L27 17 Q16 22 5 17 Z" stroke-width="1"/><path d="M3 13 q-1 -4 1 -6" fill="none" stroke-width="1.8"/><circle cx="4.6" cy="6.4" r="1.6"/><line x1="9" y1="18" x2="6" y2="27" stroke-width="1.6"/><line x1="14" y1="19" x2="11" y2="28" stroke-width="1.6"/><line x1="19" y1="19" x2="16" y2="28" stroke-width="1.6"/><line x1="24" y1="18" x2="21" y2="27" stroke-width="1.6"/><path d="M2 30 q3 -1.6 6 0 t6 0 t6 0 t6 0 t6 0" fill="none" stroke-width="1.3"/></g>`
-    ),
-    // V1: vela cuadra fenicia izada (botón «Izar vela»)
-    velaIzada: svg(
-      `<g fill="${C}" stroke="${C}" stroke-linecap="round"><line x1="16" y1="2" x2="16" y2="27" stroke-width="2"/><line x1="4" y1="6" x2="28" y2="6" stroke-width="2.2"/><path d="M5.5 7 L26.5 7 Q28 15 25 21 L7 21 Q4 15 5.5 7 Z" stroke-width="0.8"/><path d="M9 8 V20 M13 8 V21 M19 8 V21 M23 8 V20" stroke="${D}" stroke-width="0.7" opacity=".5"/><path d="M5 27 Q16 31 27 27 L25 29.5 Q16 32 7 29.5 Z" stroke-width="0.8"/></g>`
-    ),
-    // V2: vela recogida en la verga (botón «Arriar vela»)
-    velaArriada: svg(
-      `<g fill="${C}" stroke="${C}" stroke-linecap="round"><line x1="16" y1="2" x2="16" y2="27" stroke-width="2"/><rect x="4" y="5" width="24" height="4.5" rx="2.2" stroke-width="0.8"/><path d="M8 7.2 h0.01 M12 7.2 h0.01 M20 7.2 h0.01 M24 7.2 h0.01" stroke="${D}" stroke-width="1.6"/><path d="M5 27 Q16 31 27 27 L25 29.5 Q16 32 7 29.5 Z" stroke-width="0.8"/></g>`
-    ),
-    // A2: ancla de piedra fenicia (piedra con agujero para el cabo)
-    atracar: svg(
-      `<g stroke-linecap="round"><path d="M16 1 C17 4 15 6 16 9" fill="none" stroke="${C}" stroke-width="1.8"/><path d="M11 9 L21 9 L26 29 L6 29 Z" fill="${C}" stroke="${C}" stroke-width="1.2" stroke-linejoin="round"/><circle cx="16" cy="13" r="2.4" fill="${D}"/><circle cx="12" cy="24.5" r="1.7" fill="${D}"/><circle cx="20" cy="24.5" r="1.7" fill="${D}"/></g>`
-    ),
-    // Z1: el casco con una flecha de salida
-    zarpar: svg(
-      `<g stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-2,4)">${HULL}</g><path d="M17 7 H29 M24.5 2.5 L29 7 L24.5 11.5" fill="none" stroke="${C}" stroke-width="2.2"/><path d="M2 29 q3 -1.6 6 0 t6 0 t6 0 t6 0" fill="none" stroke="${C}" stroke-width="1.3"/></g>`
-    )
-  };
-  var iconLabel = (icon, text) => `${BUTTON_ICONS[icon]}<span>${text}</span>`;
-
   // src/ui/hud.js
   var UI = class _UI {
     constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2 }) {
@@ -5983,31 +6046,33 @@ body {
     }
     // ---------------------------------------------------------------- aviso de puerto + Atracar / Zarpar
     // qué se ve según el modo del barco: aviso (msg), botón grande (btn) y «Entrar en …» (enter)
+    // icon: icono del aviso (ancla clásica en el puerto, noray al atracar, cabo suelto al zarpar)
     static portState(mode, c) {
-      if (!c) return { msg: "", btn: "", enter: "" };
+      const none = { msg: "", icon: "", btn: "", enter: "" };
+      if (!c) return none;
       switch (mode) {
         case "sail":
-          return { msg: "⚓ Puerto de " + c.name, btn: c.berths && c.berths.length ? "atracar" : "", enter: "" };
+          return { msg: "Puerto de " + c.name, icon: "puerto", btn: c.berths && c.berths.length ? "atracar" : "", enter: "" };
         case "docking":
-          return { msg: "⚓ Atracando en " + c.name + "…", btn: "", enter: "" };
+          return { msg: "Atracando en " + c.name + "…", icon: "atracar", btn: "", enter: "" };
         case "docked":
-          return { msg: "⚓ Atracado en " + c.name, btn: "zarpar", enter: "Entrar en " + c.name };
+          return { msg: "Atracado en " + c.name, icon: "atracar", btn: "zarpar", enter: "Entrar en " + c.name };
         case "undocking":
-          return { msg: "⛵ Zarpando de " + c.name + "…", btn: "", enter: "" };
+          return { msg: "Zarpando de " + c.name + "…", icon: "zarpar", btn: "", enter: "" };
         default:
-          return { msg: "", btn: "", enter: "" };
+          return none;
       }
     }
     updatePort() {
       const s = this.ship;
       const c = s.mode === "sail" ? this.land.portNear(s.x, s.y) : s.port;
-      const { msg, btn, enter } = _UI.portState(s.mode, c);
+      const { msg, icon, btn, enter } = _UI.portState(s.mode, c);
       if (s.mode !== "docked" && this.cityWin.isOpen) this.cityWin.close();
       const key = msg + "|" + btn + "|" + enter + "|" + (msg && c ? c.id : "");
       if (key === this.portKey) return;
       this.portKey = key;
       this._safe = null;
-      this.el.toast.querySelector("b").textContent = msg;
+      this.el.toast.querySelector("b").innerHTML = msg ? BUTTON_ICONS[icon] + escapeHTML(msg) : "";
       this.el.toast.classList.toggle("on", !!msg);
       this.showResources(msg ? c : null);
       const label = { atracar: "Atracar", zarpar: "Zarpar" }[btn];

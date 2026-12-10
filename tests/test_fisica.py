@@ -57,7 +57,7 @@ def test_fisica(b):
       await sleep(10000); clearInterval(iv); return dentro; }}""")
     check('el barco no entra en tierra', not r)
     # remar: una palada por toque, solo con la vela arriada; velocidad según los remos (marineros
-    # redondeados a par) y el viento; los toques en mitad de una palada no cuentan
+    # redondeados a par), el ritmo de los toques y el viento
     row = lambda crew, wdir, ws, taps=10, gap=1230: pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, s = d.ship;
       fix({wdir}, {ws}); d.state.crew = {crew};
       Object.assign(s, {{ mode: 'sail', berth: null, x: 1500, y: 6000, h: Math.PI / 2, desired: Math.PI / 2, v: 0, sailUp: false, reef: 0.12, strokeT: Infinity }});
@@ -74,20 +74,30 @@ def test_fisica(b):
     check('sin remar, el barco se va frenando (inercia)', r12['glide'] < r12['kn'] * 0.4, r12)
     rp, rc = row(12, -3.1416 / 2, 1), row(12, 3.1416 / 2, 1)   # el barco va al norte: viento hacia el sur = de proa
     check('con viento de proa se rema más despacio y con viento de popa algo más deprisa', rp['kn'] < r12['kn'] < rc['kn'], (rp['kn'], r12['kn'], rc['kn']))
-    fast = row(12, 0, 0, taps=30, gap=400)
-    check('tocar más deprisa que la palada no da más velocidad', fast['kn'] < r12['kn'] + 0.15, (fast['kn'], r12['kn']))
+    fast, slow = row(12, 0, 0, taps=24, gap=450), row(12, 0, 0, taps=7, gap=2100)
+    check('cuanto más deprisa se toca Remar, más rápido: ~×1,4 tocando cada 0,45 s y más lento tocando cada 2 s',
+          fast['kn'] > r12['kn'] * 1.3 and slow['kn'] < r12['kn'] * 0.8, (fast['kn'], r12['kn'], slow['kn']))
+    turn = lambda tapping: pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, s = d.ship;
+      fix(0, 0);
+      Object.assign(s, {{ mode: 'sail', berth: null, x: 1500, y: 6000, h: 0, desired: 0, v: 0, sailUp: false, reef: 0.12, strokeT: Infinity }});
+      await sleep(300); const h0 = s.h; s.desired = 3;
+      const btn = document.getElementById('row'), tap = () => btn.dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true }}));
+      for (let i = 0; i < 4; i++) {{ if ({'true' if tapping else 'false'}) tap(); s.desired = 3; await sleep(500); }}
+      return Math.abs(s.h - h0) * 180 / Math.PI; }}""")
+    giroRemando, giroSin = turn(True), turn(False)
+    check('remando el barco gira más rápido (~32°/s) que virando a remo sin remar', giroRemando > 50 and giroRemando > giroSin * 1.4, (giroRemando, giroSin))
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, s = d.ship, btn = document.getElementById('row');
       Object.assign(s, {{ mode: 'sail', v: 0, sailUp: true, reef: 1, strokeT: Infinity }}); await sleep(300);
       const off = btn.classList.contains('off'), conVela = s.stroke();
-      s.sailUp = false; await sleep(300); const ok = s.stroke(), enMitad = s.stroke(); await sleep(200);
+      s.sailUp = false; await sleep(300); const ok = s.stroke(), doble = s.stroke(); await sleep(500); const enMitad = s.stroke(); await sleep(150);
       const ilumina = btn.classList.contains('stroke');
       s.sailUp = true; await sleep(200); const paraAlIzar = !s.stroking;
       const c = d.land.cities.find(c => c.id === 'tiro'), B = c.berths[0];
       Object.assign(s, {{ mode: 'docked', port: c, berth: B, x: B.x, y: B.y, h: B.h }}); await sleep(300); const oculto = btn.classList.contains('hide');
       Object.assign(s, {{ mode: 'sail', berth: null, x: 1500, y: 6000 }});
-      return {{ off, conVela, ok, enMitad, ilumina, paraAlIzar, oculto }}; }}""")
-    check('con la vela izada el botón Remar está apagado y no rema; al arriarla sí; un toque en mitad de la palada no cuenta',
-          r['off'] and not r['conVela'] and r['ok'] and not r['enMitad'] and r['ilumina'], r)
+      return {{ off, conVela, ok, doble, enMitad, ilumina, paraAlIzar, oculto }}; }}""")
+    check('con la vela izada el botón Remar está apagado y no rema; al arriarla sí; un toque en mitad de la palada cuenta, un doble toque no',
+          r['off'] and not r['conVela'] and r['ok'] and not r['doble'] and r['enMitad'] and r['ilumina'], r)
     check('al izar la vela se deja de remar; atracado, el botón Remar no se ve', r['paraAlIzar'] and r['oculto'], r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
