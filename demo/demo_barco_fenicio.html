@@ -4,6 +4,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- CSP (Content Security Policy): la página solo ejecuta su propio código; nada de otras webs,
+     ni eval, ni plugins. Los iconos son imágenes data: dibujadas en canvas. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ships – costa de Fenicia</title>
 <style>
@@ -168,6 +171,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 #cityWin .soon{max-width:560px;margin:20px auto;text-align:center;font-size:15px}
 #cityWin .soon .tag{display:inline-block;padding:4px 12px;border-radius:10px;background:#a0641f;color:#f6ecd4;font-weight:bold}
 @media (max-height:400px){#cityWin .title{font-size:19px}#cityWin .tabs button{padding:6px 12px;min-height:38px}#cityWin .shipPic{height:105px}}
+
+/* carga bloqueada por una misión y deuda */
+.lock{width:11px;height:13px;vertical-align:-2px;margin-right:1px}
+#cityWin .slot.locked{position:relative;border-color:#b8862b;background:rgba(184,134,43,.18)}
+#cityWin .slot.locked .lock{position:absolute;right:1px;bottom:1px;width:9px;height:10px}
+.debt{color:#b3261e}
 </style>
 </head>
 <body>
@@ -254,7 +263,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       cv2.addEventListener("pointerdown", (e) => {
         try {
           cv2.setPointerCapture(e.pointerId);
-        } catch (err) {
+        } catch {
         }
         ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
         tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
@@ -304,7 +313,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         this.joy = true;
         try {
           stick.setPointerCapture(e.pointerId);
-        } catch (err) {
+        } catch {
         }
         move(e);
       });
@@ -992,6 +1001,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     // premio de transportar: 40 + 2 × N + 15 por cada 10 km
     FAIL_INFLUENCE: 5,
     // influencia que pierdes si no cumples a tiempo
+    TRANSPORT_DEBT_K: 2,
+    // si falla un transporte, debes la carga a 2 × precio base (más de lo que
+    // sacarías vendiéndola: así nunca compensa quedársela)
     LATE_MS: 3 * 6e4,
     // con menos de 3 min la misión sale en naranja
     SELL_INFLUENCE: 0.1,
@@ -1677,7 +1689,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       }
       while (this.trail.length && this.trail[0].age > 7) this.trail.shift();
     }
-    draw(ctx2, cam2, VW2, VH2, t) {
+    draw(ctx2, cam2, VW2, VH2) {
       const z = cam2.z, SE3 = ShipModel.SE;
       const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE3 * z + VH2 / 2];
       const g = ctx2.createLinearGradient(0, 0, 0, VH2);
@@ -2049,7 +2061,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       }
       return out;
     },
-    drawWalls(ctx2, toS, z, SE3) {
+    drawWalls(ctx2, toS, z) {
       const isl = this.map.islands[0], H = 16 * ShipModel.CE * z;
       const ring = (dy) => {
         ctx2.beginPath();
@@ -2715,7 +2727,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const mx = VW2 / 2 / z + 500, my = VH2 / 2 / (z * SE3) + 500;
       for (const c of this.cities) {
         if (Math.abs(c.x - cam2.x) > mx || Math.abs(c.y - cam2.y) > my) continue;
-        if (c.id === "tiro") this.drawWalls(ctx2, toS, z, SE3);
+        if (c.id === "tiro") this.drawWalls(ctx2, toS, z);
         if (c.pier) this.drawPier(ctx2, c.pier, toS, z, SE3);
         for (const q of c.buildings) this.drawBuilding(ctx2, q, toS, z, SE3);
       }
@@ -2908,6 +2920,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     level: (inf) => BALANCE.LEVELS.find(([min]) => inf >= min)[1],
     bonus: (inf) => Math.floor(inf) * BALANCE.INFLUENCE_BONUS,
     // 100 de influencia = precios un 10 % mejores
+    // deuda si falla un transporte: la carga a TRANSPORT_DEBT_K × precio base (0 en los encargos de llevar)
+    debt: (m) => m.type === "transport" ? Math.round(m.qty * Goods.price(m.good) * BALANCE.TRANSPORT_DEBT_K) : 0,
     // distancia entre dos ciudades en km (de puerto a puerto, en línea recta; 1 u = 10 m)
     km(a, b) {
       return Math.hypot(a.port[0] - b.port[0], a.port[1] - b.port[1]) / 100;
@@ -3426,6 +3440,33 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     }
   };
 
+  // src/ui/format.js
+  var goodImg = (id, alt = "") => `<img src="${Goods.dataURL(id)}" alt="${alt}">`;
+  var iconImg = (id) => `<img src="${Icons.dataURL(id)}" alt="">`;
+  var coin = (cls = "") => `<img${cls ? ` class="${cls}"` : ""} src="${Icons.dataURL("moneda")}" alt="">`;
+  var lock = `<svg class="lock" viewBox="0 0 12 14" aria-label="bloqueado"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="#5a3518" stroke-width="1.6"/><rect x="1" y="6" width="10" height="7.5" rx="1.5" fill="#b8862b" stroke="#5a3518" stroke-width="1"/></svg>`;
+  var held = (s, id, label = "Tienes") => {
+    const k = s.locked(id);
+    return `${label} ${s.have(id)}${k ? ` · ${lock}${Math.min(k, s.have(id))} de misión` : ""}`;
+  };
+  var money = (m) => `<span class="${m < 0 ? "debt" : ""}">${m < 0 ? "−" + -m : m}</span>`;
+  var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  var escapeHTML = (v) => String(v).replace(/[&<>"']/g, (ch) => ESC[ch]);
+  var decimal = (x) => String(x).replace(".", ",");
+  function timeLeft(ms) {
+    const late = ms < BALANCE.LATE_MS, t = Missions.timeText(ms);
+    return { late, text: late ? `¡${t}!` : t };
+  }
+  var clock = (t) => {
+    const d = new Date(t);
+    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  function stopReason(r) {
+    if (!r) return "";
+    if (r.short.length) return `parado: falta ${r.short.map((i) => Goods.name(i).toLowerCase()).join(" y ")}`;
+    return r.full ? "parado: almacén lleno" : r.broke ? "parado: sin monedas" : "";
+  }
+
   // src/core/mixin.js
   function mixin(cls, ...parts) {
     for (const p of parts) Object.defineProperties(cls.prototype, Object.getOwnPropertyDescriptors(p));
@@ -3501,6 +3542,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
 
   // src/game/save.js
   var SAVE_KEY = "ships.partida.v1";
+  var BACKUP_KEY = "ships.partida.v1.copia";
   var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
   var num = (v, def, min = -Infinity, max = Infinity) => Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
   var int = (v, def, min, max) => Math.floor(num(v, def, min, max));
@@ -3521,13 +3563,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
   function validMission(m, cityIds) {
     return isObj(m) && Number.isFinite(m.id) && (m.type === "deliver" || m.type === "transport") && cityIds.has(m.from) && cityIds.has(m.to) && Goods.LIST[m.good] !== void 0 && Number.isInteger(m.qty) && m.qty > 0 && Number.isFinite(m.mins) && m.mins > 0 && Number.isFinite(m.offered) && Number.isFinite(m.due) && Number.isFinite(m.reward) && Number.isFinite(m.infl);
   }
-  function readSave(storage) {
+  function parse(storage, key) {
     try {
-      const raw = storage && storage.getItem(SAVE_KEY);
+      const raw = storage.getItem(key);
       return raw ? JSON.parse(raw) : null;
-    } catch (e) {
-      return null;
+    } catch {
+      return void 0;
     }
+  }
+  function readSave(storage) {
+    if (!storage) return null;
+    const main = parse(storage, SAVE_KEY);
+    if (main !== void 0 && (main === null || typeof main === "object")) return main;
+    const copy = parse(storage, BACKUP_KEY);
+    return copy && typeof copy === "object" ? copy : null;
   }
   function sanitize(s, cities, now) {
     const cityIds = new Set(cities.map((c) => c.id)), good = (id) => Goods.LIST[id] !== void 0;
@@ -3544,7 +3593,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       isNew,
       oldVersion,
       last: Number.isFinite(s.last) ? s.last : null,
-      money: int(s.money, BALANCE.START_MONEY, 0),
+      money: int(s.money, BALANCE.START_MONEY, -1e6),
+      // negativo = deuda
       crew,
       weapons,
       cargo: counts(s.cargo, good),
@@ -3595,10 +3645,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     };
   }
   function writeSave(storage, data) {
-    if (!storage) return;
+    if (!storage) return true;
     try {
+      const prev = storage.getItem(SAVE_KEY);
+      if (prev && parse(storage, SAVE_KEY)) storage.setItem(BACKUP_KEY, prev);
       storage.setItem(SAVE_KEY, JSON.stringify(data));
-    } catch (e) {
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -3656,10 +3710,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       }
       return made;
     },
-    // cobra las monedas enteras de una deuda acumulada (nunca por debajo de 0); devuelve lo que queda
+    // cobra las monedas enteras de sueldos o mantenimiento (nunca por debajo de 0, y con deuda no se cobra más); devuelve lo que queda
     pay(acc) {
       const n = Math.floor(acc);
-      if (n) this.money = Math.max(0, this.money - n);
+      if (n && this.money > 0) this.money = Math.max(0, this.money - n);
       return acc - n;
     },
     // para las pruebas: adelanta el reloj sec segundos como si estuvieras jugando
@@ -3686,6 +3740,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     },
     have(id) {
       return this.cargo[id] || 0;
+    },
+    // carga de misiones de transporte en curso: está bloqueada (no se vende, no se descarga ni
+    // sirve para otras misiones) hasta entregarla o hasta que la misión falla
+    locked(id) {
+      return this.active.reduce((n, m) => n + (m.type === "transport" && m.good === id ? m.qty : 0), 0);
+    },
+    free(id) {
+      return Math.max(0, this.have(id) - this.locked(id));
     },
     addCargo(id, n) {
       this.cargo[id] = this.have(id) + n;
@@ -3743,7 +3805,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     maxSell(cityId, id) {
       const m = this.market(cityId);
       if (!m || !m.goods[id] || m.goods[id].kind !== "need") return 0;
-      return this.have(id);
+      return this.free(id);
     },
     sell(cityId, id, n) {
       n = Math.min(Math.floor(n) || 0, this.maxSell(cityId, id));
@@ -3811,23 +3873,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         let free = this.storedFree(cityId);
         const order = Object.keys(bs).sort((a, b) => Buildings.forGood(b).raw - Buildings.forGood(a).raw);
         for (const id of order) {
-          const B = Buildings.forGood(id);
-          const short = B.inputs.filter((inp) => (W[inp] || 0) <= 0);
+          const bld = Buildings.forGood(id);
+          const short = bld.inputs.filter((inp) => (W[inp] || 0) <= 0);
           rep[id] = { short, full: free <= 0, broke: this.money <= 0 };
           if (short.length || free <= 0 || this.money <= 0) continue;
-          P[id] = (P[id] || 0) + bs[id] * B.perHour * sec / 3600;
+          P[id] = (P[id] || 0) + bs[id] * bld.perHour * sec / 3600;
           let n = Math.floor(P[id]);
           if (!n) continue;
-          P[id] -= n;
-          for (const inp of B.inputs) n = Math.min(n, W[inp] || 0);
+          for (const inp of bld.inputs) n = Math.min(n, W[inp] || 0);
           n = Math.min(n, free);
+          P[id] = Math.min(P[id] - Math.max(n, 0), 1);
           if (n <= 0) continue;
-          for (const inp of B.inputs) {
+          for (const inp of bld.inputs) {
             W[inp] -= n;
             if (!W[inp]) delete W[inp];
           }
           W[id] = (W[id] || 0) + n;
-          free += B.inputs.length * n - n;
+          free += bld.inputs.length * n - n;
           const M = made[cityId] || (made[cityId] = {});
           M[id] = (M[id] || 0) + n;
         }
@@ -3840,7 +3902,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       return Math.min(this.stored(cityId, id), this.cargoFree);
     },
     maxToWarehouse(cityId, id) {
-      return this.hasWarehouse(cityId) ? Math.min(this.have(id), this.storedFree(cityId)) : 0;
+      return this.hasWarehouse(cityId) ? Math.min(this.free(id), this.storedFree(cityId)) : 0;
     },
     toShip(cityId, id, n) {
       n = Math.min(Math.floor(n) || 0, this.maxToShip(cityId, id));
@@ -3875,7 +3937,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     fire() {
       if (this.crew <= BALANCE.CREW_MIN) return false;
       this.crew--;
-      for (const w of Object.keys(this.weapons)) this.weapons[w] = Math.min(this.weapons[w], this.crew);
+      for (const w of Object.keys(this.weapons)) {
+        const extra = Math.max(0, this.weapons[w] - this.crew);
+        this.weapons[w] -= extra;
+        this.money += extra * Math.floor(BALANCE.WEAPONS[w].price / 2);
+      }
       this.changed();
       return true;
     },
@@ -3930,8 +3996,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       return true;
     },
     // ¿se puede entregar ya? (en la ciudad de destino y con la mercancía en la bodega)
+    // un transporte se entrega con su propia carga; un encargo de llevar, solo con mercancía libre
     canDeliver(m, cityId) {
-      return m.to === cityId && this.have(m.good) >= m.qty;
+      return m.to === cityId && this.missing(m) === 0;
+    },
+    missing(m) {
+      return Math.max(0, m.qty - (m.type === "transport" ? this.have(m.good) : this.free(m.good)));
     },
     deliver(missionId, cityId) {
       const m = this.active.find((a) => a.id === missionId);
@@ -3945,20 +4015,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.changed();
       return true;
     },
-    // las misiones con el plazo vencido fallan: pierdes influencia y, en los transportes, la ciudad
-    // recupera su cargamento y te cobra lo que falte a precio base
+    // las misiones con el plazo vencido fallan: pierdes influencia y, en los transportes, la carga
+    // se desbloquea (ya es tuya) y te queda una deuda por su valor a precio base: las monedas
+    // pueden quedar en negativo (TRANSPORT_DEBT_K × precio base) hasta que la pagues vendiendo o cumpliendo misiones
     expireMissions() {
       const late = this.active.filter((m) => this.t > m.due);
       if (!late.length) return;
       for (const m of late) {
         this.active.splice(this.active.indexOf(m), 1);
         this.addInfluence(m.from, -BALANCE.FAIL_INFLUENCE);
-        if (m.type === "transport") {
-          const k = Math.min(m.qty, this.have(m.good));
-          this.addCargo(m.good, -k);
-          this.money = Math.max(0, this.money - (m.qty - k) * Goods.price(m.good));
-        }
-        this.note(`Misión fallida: ${Missions.text(m, (id) => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}.`);
+        const debt = Missions.debt(m);
+        this.money -= debt;
+        this.note(`Misión fallida: ${Missions.text(m, (id) => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}` + (debt ? ` y debes ${debt} monedas por la carga (ya es tuya).` : "."));
       }
       this.changed();
     }
@@ -4013,7 +4081,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.markets = {};
       for (const c of cities) this.markets[c.id] = new Market(c, s.markets[c.id]);
       this.away = null;
-      if (s.last != null && this.t - s.last > 1e3) {
+      if (s.last !== null && s.last !== void 0 && this.t - s.last > 1e3) {
         this.t = s.last;
         const a = this.simulateAway((this.now() - s.last) / 1e3);
         if (Object.keys(a.made).length) this.away = a;
@@ -4024,7 +4092,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     static storage() {
       try {
         return window.localStorage;
-      } catch (e) {
+      } catch {
         return null;
       }
     }
@@ -4036,38 +4104,26 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.save();
       for (const fn of this.listeners) fn();
     }
+    // si no se puede guardar, saveError cuenta los fallos (la interfaz avisa una vez)
     save() {
-      writeSave(this.storage, serialize(this));
+      if (!writeSave(this.storage, serialize(this))) this.saveError = (this.saveError || 0) + 1;
     }
   };
   mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods);
-
-  // src/ui/format.js
-  var goodImg = (id, alt = "") => `<img src="${Goods.dataURL(id)}" alt="${alt}">`;
-  var iconImg = (id) => `<img src="${Icons.dataURL(id)}" alt="">`;
-  var coin = (cls = "") => `<img${cls ? ` class="${cls}"` : ""} src="${Icons.dataURL("moneda")}" alt="">`;
-  var decimal = (x) => String(x).replace(".", ",");
-  function timeLeft(ms) {
-    const late = ms < BALANCE.LATE_MS, t = Missions.timeText(ms);
-    return { late, text: late ? `¡${t}!` : t };
-  }
-  var clock = (t) => {
-    const d = new Date(t);
-    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-  };
-  function stopReason(r) {
-    if (!r) return "";
-    if (r.short.length) return `parado: falta ${r.short.map((i) => Goods.name(i).toLowerCase()).join(" y ")}`;
-    return r.full ? "parado: almacén lleno" : r.broke ? "parado: sin monedas" : "";
-  }
 
   // src/ui/city_window/port_tab.js
   var PortTab = {
     render(w) {
       const s = w.state, G = GameState;
-      const units = Object.entries(s.cargo).flatMap(([id, n]) => Array(n).fill(id));
-      const slots = Array.from({ length: G.CAPACITY }, (_, i) => units[i] ? `<span class="slot full"><img src="${Goods.dataURL(units[i])}" alt="${Goods.name(units[i])}"></span>` : '<span class="slot"></span>').join("");
-      const list = Object.entries(s.cargo).map(([id, n]) => `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n}</span>`).join("") || '<span class="ld empty">La bodega está vacía</span>';
+      const units = Object.entries(s.cargo).flatMap(([id, n]) => {
+        const k = Math.min(n, s.locked(id));
+        return [...Array(n - k).fill([id, false]), ...Array(k).fill([id, true])];
+      });
+      const slots = Array.from({ length: G.CAPACITY }, (_, i) => units[i] ? `<span class="slot full${units[i][1] ? " locked" : ""}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ""}</span>` : '<span class="slot"></span>').join("");
+      const list = Object.entries(s.cargo).map(([id, n]) => {
+        const k = Math.min(n, s.locked(id));
+        return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n}${k ? ` (${lock}${k} de misión)` : ""}</span>`;
+      }).join("") || '<span class="ld empty">La bodega está vacía</span>';
       const wrow = ([k, W]) => `<div class="row" data-weapon="${k}">${iconImg(k)}<span class="nm">${W.name}<small>${s.weapons[k]} de ${s.crew} marineros</small></span>
       <button data-act="buyWeapon" data-id="${k}" ${s.weapons[k] < s.crew && s.money >= W.price ? "" : "disabled"}>Comprar ${iconImg("moneda")}${W.price}</button>
       <button data-act="sellWeapon" data-id="${k}" ${s.weapons[k] > 0 ? "" : "disabled"}>Vender</button></div>`;
@@ -4122,7 +4178,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
     const btns = mode === "buy" ? btn(1, "+1") + btn(5, "+5") : btn(1, "−1") + btn(999, "Todo");
     return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · Tienes ${s.have(id)}</small></span>
+    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · ${held(s, id)}</small></span>
     <span class="pr">${coin2()}${price}</span>${btns}</div>`;
   }
   var MarketTab = {
@@ -4143,7 +4199,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       }
       if (act === "sell") {
         const k = s.sell(cid, id, n);
-        if (!k) return "No llevas " + Goods.name(id) + " en la bodega.";
+        if (!k) return s.locked(id) ? `La ${Goods.name(id).toLowerCase()} de tu misión no se puede vender: entrégala en su destino.` : "No llevas " + Goods.name(id) + " en la bodega.";
         return `Has vendido ${k} de ${Goods.name(id)} por ${s.money - before} monedas.`;
       }
       return "";
@@ -4191,7 +4247,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     const can = mode === "toShip" ? s.maxToShip(cid, id) : s.maxToWarehouse(cid, id);
     const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
     return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)} · Barco ${s.have(id)}</small></span>${btn(1, "+1")}${btn(5, "+5")}${btn(999, "Todo")}</div>`;
+    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)} · ${held(s, id, "Barco")}</small></span>${btn(1, "+1")}${btn(5, "+5")}${btn(999, "Todo")}</div>`;
   }
   var WarehouseTab = {
     render(w) {
@@ -4228,12 +4284,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       const s = w.state, c = w.city, inf = s.influenceAt(c.id), name = (id) => s.cityName(id);
       const left = (m) => `quedan ${timeLeft(s.left(m)).text}`;
       const offer = (m) => `<div class="row" data-offer="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
-        <span class="nm">${Missions.text(m, name)}<small>${m.type === "transport" ? "Te dan la carga · " : ""}plazo ${m.mins} min · +${m.infl} de influencia</small></span>
+        <span class="nm">${Missions.text(m, name)}<small>${m.type === "transport" ? `Te dan la carga (bloqueada; si fallas, debes ${Missions.debt(m)} monedas) · ` : ""}plazo ${m.mins} min · +${m.infl} de influencia</small></span>
         <span class="pr">${coin()}${m.reward}</span>
         <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? "" : "disabled"}>Aceptar</button></div>`;
       const active = (m) => {
         const here = s.canDeliver(m, c.id);
-        const why = m.to !== c.id ? `entrégalo en ${name(m.to)}` : s.have(m.good) < m.qty ? `te faltan ${m.qty - s.have(m.good)} de ${Goods.name(m.good).toLowerCase()}` : "";
+        const why = m.to !== c.id ? `entrégalo en ${name(m.to)}` : s.missing(m) ? `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${s.locked(m.good) && m.type === "deliver" ? " (la de otras misiones no cuenta)" : ""}` : "";
         return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${Missions.text(m, name)}<small>${left(m)}${why ? " · " + why : ""}</small></span>
         <span class="pr">${coin()}${m.reward}</span>
@@ -4241,7 +4297,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       };
       const offers = s.offers[c.id] || [];
       const full = s.active.length >= Missions.MAX_ACTIVE ? `<p class="hint">Ya tienes ${Missions.MAX_ACTIVE} misiones: cumple alguna para aceptar otra.</p>` : "";
-      const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map((l) => `${clock(l.t)}: ${l.text}`).join("<br>")}</p>` : "";
+      const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map((l) => `${clock(l.t)}: ${escapeHTML(l.text)}`).join("<br>")}</p>` : "";
       return `<div class="infl"><b>Tu influencia en ${c.name}: ${Math.floor(inf)}</b> · ${Missions.level(inf)}
         <span class="bar"><i style="width:${inf}%"></i></span>
         <small>Mejora tus precios aquí (hasta un 10 %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>
@@ -4326,7 +4382,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     renderHead() {
       const s = this.state;
       this.$(".title").textContent = this.city.name;
-      this.$(".info").innerHTML = `<span class="money"><img src="${Icons.dataURL("moneda")}" alt="">${s.money}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
+      this.$(".info").innerHTML = `<span class="money"><img src="${Icons.dataURL("moneda")}" alt="">${money(s.money)}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
     }
     render() {
       if (!this.city) return;
@@ -4353,7 +4409,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       let open = false;
       try {
         open = localStorage.getItem(_MissionsPanel.KEY) === "1";
-      } catch (e) {
+      } catch {
       }
       this.setOpen(open, false);
       this.head.onclick = () => this.setOpen(!this.isOpen);
@@ -4377,7 +4433,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.openT = 0;
       if (remember) try {
         localStorage.setItem(_MissionsPanel.KEY, open ? "1" : "0");
-      } catch (e) {
+      } catch {
       }
     }
     update(dt) {
@@ -4455,7 +4511,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
         return `<div class="m">${gi(m.good)} ${m.qty} ${Goods.name(m.good)} → <b data-city="${m.to}">${s.cityName(m.to)}</b><small class="${T.late ? "late" : ""}">${T.text} · ${m.reward} monedas</small></div>`;
       }).join("") || '<p class="none">Ninguna: acéptalas en la pestaña Misiones de cada puerto.</p>';
       return `<h2>Tu casa comercial</h2>
-      <div class="kv">Monedas <b>${s.money}</b></div>
+      <div class="kv">Monedas <b>${money(s.money)}</b></div>
       <div class="kv">Producción <span>+${Math.round(prod)} /hora</span></div>
       <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
       <div class="kv">Sueldos <span>−${wages} /hora</span></div>
@@ -4647,7 +4703,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
       this.awaySeq = a.seq;
       const parts = Object.entries(a.made).flatMap(([cid, g]) => Object.entries(g).map(([id, n]) => `+${n} ${Goods.name(id)} en ${this.state.cityName(cid)}`));
       if (!parts.length) return;
-      this.awayEl.innerHTML = `<b>Mientras no estabas</b>${parts.join(" · ")}`;
+      this.notice("Mientras no estabas", parts.join(" · "));
+    }
+    // si la partida no se puede guardar (móvil sin espacio), se avisa una vez
+    showSaveError() {
+      if (!this.state.saveError || this.saveWarned) return;
+      this.saveWarned = true;
+      this.notice("No se puede guardar la partida", "El móvil no deja guardar (¿sin espacio?). Libera espacio para no perder lo último.");
+    }
+    // aviso de arriba (#away) con un título y un texto; se cierra al tocarlo o a los 7 s
+    notice(title, text) {
+      this.awayEl.innerHTML = `<b>${escapeHTML(title)}</b>${escapeHTML(text)}`;
       this.awayEl.classList.add("on");
       const hide = () => this.awayEl.classList.remove("on");
       this.awayEl.onclick = hide;
@@ -4657,6 +4723,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     // ---------------------------------------------------------------- cada fotograma
     update(dt, VW2, VH2) {
       this.showAway();
+      this.showSaveError();
       this.syncSailBtn();
       this.syncRowBtn();
       this.updatePort();
@@ -4737,7 +4804,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     sea.update(dt, cam, VW, VH, ship);
     cam.follow(ship, dt);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    sea.draw(ctx, cam, VW, VH, t);
+    sea.draw(ctx, cam, VW, VH);
     land.draw(ctx, cam, VW, VH, t);
     const z = cam.z, sx = (ship.x - cam.x) * z + VW / 2, sy = (ship.y - cam.y) * SE2 * z + VH / 2;
     ShipModel.render(ctx, sx, sy, z, ship.renderState());
@@ -4746,7 +4813,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a6187;font-family:Ge
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.__demo = { wind, ship, cam, sea, land, ui, input, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, Buildings, ShipModel, GameState };
+  if (true) window.__demo = { wind, ship, cam, sea, land, ui, input, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, Buildings, ShipModel, GameState };
 })();
 </script>
 </body>

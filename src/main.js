@@ -66,7 +66,7 @@ function frame(t) {
   cam.follow(ship, dt);
 
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  sea.draw(ctx, cam, VW, VH, t);
+  sea.draw(ctx, cam, VW, VH);
   land.draw(ctx, cam, VW, VH, t);
   const z = cam.z, sx = (ship.x - cam.x) * z + VW / 2, sy = (ship.y - cam.y) * SE * z + VH / 2;
   ShipModel.render(ctx, sx, sy, z, ship.renderState());
@@ -76,5 +76,6 @@ function frame(t) {
 }
 requestAnimationFrame(frame);
 
-// acceso para las pruebas automáticas (tests/)
-window.__demo = { wind, ship, cam, sea, land, ui, input, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, Buildings, ShipModel, GameState };
+// acceso para las pruebas automáticas (tests/): solo en la demo, no en el APK (SHIPS_TESTS lo
+// pone tools/build/build.mjs)
+if (SHIPS_TESTS) window.__demo = { wind, ship, cam, sea, land, ui, input, state, regionMap: ui.regionMap, cityWin: ui.cityWin, MAP, Goods, Buildings, ShipModel, GameState };

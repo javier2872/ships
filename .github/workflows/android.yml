@@ -10,8 +10,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# permisos mínimos: solo leer el código. El job «apk» pide además escribir (publicar la release).
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: apk
@@ -21,13 +22,13 @@ jobs:
   pruebas:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5
         with:
           node-version: 24
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
         with:
           python-version: '3.12'
 
@@ -54,14 +55,16 @@ jobs:
   apk:
     needs: pruebas                 # si alguna prueba falla, no se compila ni se publica el APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write              # para publicar el APK en Releases
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5
         with:
           node-version: 24
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961   # v5
         with:
           distribution: temurin
           java-version: 21
@@ -93,17 +96,38 @@ jobs:
           npx cap sync android
 
       - name: Firma fija y número de versión
+        env:
+          # clave propia (privada) si están los secretos del repositorio (Settings -> Secrets ->
+          # Actions): APK_KEYSTORE_BASE64, APK_KEYSTORE_PASSWORD, APK_KEY_ALIAS y APK_KEY_PASSWORD.
+          # Si no, la clave de pruebas pública del proyecto (mobile/debug.keystore).
+          KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_BASE64 }}
+          SHIPS_STORE_PASS: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+          SHIPS_KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS }}
+          SHIPS_KEY_PASS: ${{ secrets.APK_KEY_PASSWORD }}
         run: |
-          # clave de pruebas fija del proyecto: cada APK nuevo se instala encima del anterior
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ships.keystore"
+            {
+              echo "SHIPS_STORE=$RUNNER_TEMP/ships.keystore"
+              echo "SHIPS_STORE_PASS=$SHIPS_STORE_PASS"
+              echo "SHIPS_KEY_ALIAS=$SHIPS_KEY_ALIAS"
+              echo "SHIPS_KEY_PASS=$SHIPS_KEY_PASS"
+            } >> "$GITHUB_ENV"
+            echo "Firma: clave propia (secretos)"
+          else
+            echo "Firma: clave de pruebas pública (mobile/debug.keystore)"
+          fi
+          # cada APK nuevo se instala encima del anterior porque la clave es siempre la misma
           cat >> android/app/build.gradle <<'GRADLE'
 
           android {
               signingConfigs {
                   fija {
-                      storeFile rootProject.file("../mobile/debug.keystore")
-                      storePassword "android"
-                      keyAlias "androiddebugkey"
-                      keyPassword "android"
+                      def env = System.getenv()
+                      storeFile env.SHIPS_STORE ? file(env.SHIPS_STORE) : rootProject.file("../mobile/debug.keystore")
+                      storePassword env.SHIPS_STORE ? env.SHIPS_STORE_PASS : "android"
+                      keyAlias env.SHIPS_STORE ? env.SHIPS_KEY_ALIAS : "androiddebugkey"
+                      keyPassword env.SHIPS_STORE ? env.SHIPS_KEY_PASS : "android"
                   }
               }
               buildTypes {
@@ -122,7 +146,7 @@ jobs:
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../ships.apk
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7
         with:
           name: ships-apk
           path: ships.apk

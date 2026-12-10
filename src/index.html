@@ -4,6 +4,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- CSP (Content Security Policy): la página solo ejecuta su propio código; nada de otras webs,
+     ni eval, ni plugins. Los iconos son imágenes data: dibujadas en canvas. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ships – costa de Fenicia</title>
 <link rel="stylesheet" href="styles.css">

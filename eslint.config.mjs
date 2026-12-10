@@ -8,7 +8,7 @@ export default [
   js.configs.recommended,
   {
     files: ['src/**/*.js', 'tools/**/*.mjs', 'tests/**/*.mjs', 'eslint.config.mjs'],
-    languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.browser, ...globals.node } },
+    languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.browser, ...globals.node, SHIPS_TESTS: 'readonly' } },
     rules: {
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
       eqeqeq: ['error', 'smart'],

@@ -11,25 +11,30 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const src = p => join(ROOT, 'src', p);
 
-const { outputFiles } = await build({
-  entryPoints: [src('main.js')],
-  bundle: true,
-  format: 'iife',
-  target: 'es2022',
-  charset: 'utf8',
-  legalComments: 'none',
-  write: false,
-});
-const js = outputFiles[0].text;
-const css = readFileSync(src('styles.css'), 'utf8');
-let html = readFileSync(src('index.html'), 'utf8');
-const swap = (from, to) => {
-  if (!html.includes(from)) throw new Error(`No se encuentra «${from}» en src/index.html`);
-  html = html.replace(from, () => to);
-};
-swap('<link rel="stylesheet" href="styles.css">', `<style>\n${css}</style>`);
-swap('<script type="module" src="main.js"></script>', `<script>\n${js}</script>`);
+// tests: la demo lleva window.__demo para las pruebas; el APK no (SHIPS_TESTS = false)
+async function page(tests) {
+  const { outputFiles } = await build({
+    entryPoints: [src('main.js')],
+    bundle: true,
+    format: 'iife',
+    target: 'es2022',
+    charset: 'utf8',
+    legalComments: 'none',
+    define: { SHIPS_TESTS: String(tests) },
+    write: false,
+  });
+  const js = outputFiles[0].text;
+  const css = readFileSync(src('styles.css'), 'utf8');
+  let html = readFileSync(src('index.html'), 'utf8');
+  const swap = (from, to) => {
+    if (!html.includes(from)) throw new Error(`No se encuentra «${from}» en src/index.html`);
+    html = html.replace(from, () => to);
+  };
+  swap('<link rel="stylesheet" href="styles.css">', `<style>\n${css}</style>`);
+  swap('<script type="module" src="main.js"></script>', `<script>\n${js}</script>`);
+  return html;
+}
 
-const out = [join(ROOT, 'demo', 'demo_barco_fenicio.html')];
-if (process.argv.includes('--www')) out.push(join(ROOT, 'www', 'index.html'));
-for (const f of out) { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, html); console.log('generado:', f.slice(ROOT.length + 1)); }
+const write = (f, html) => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, html); console.log('generado:', f.slice(ROOT.length + 1)); };
+write(join(ROOT, 'demo', 'demo_barco_fenicio.html'), await page(true));
+if (process.argv.includes('--www')) write(join(ROOT, 'www', 'index.html'), await page(false));
