@@ -44,7 +44,16 @@ Cada vez que se sube algo a `main`, GitHub compila automáticamente el APK de An
 
 También se puede compilar a mano: pestaña **Actions** → **Compilar APK** → **Run workflow**. Si la compilación falla, aparece en rojo en **Actions** con el detalle del error.
 
-Es un APK de pruebas (*debug*). Para publicar en Google Play habrá que firmarlo con una clave de publicación.
+Es un APK de pruebas (*debug*). Se firma con la clave pública de pruebas `mobile/debug.keystore`, salvo que el repositorio tenga una **clave propia** en sus secretos (Settings → Secrets and variables → Actions):
+
+| Secreto | Qué es |
+|---|---|
+| `APK_KEYSTORE_BASE64` | el fichero `.keystore` en base64 (`base64 -w0 mi.keystore`) |
+| `APK_KEYSTORE_PASSWORD` | contraseña del keystore |
+| `APK_KEY_ALIAS` | alias de la clave |
+| `APK_KEY_PASSWORD` | contraseña de la clave |
+
+Con la clave propia nadie más puede firmar un APK que se instale encima del tuyo. Al cambiar de clave hay que desinstalar una vez la app (la partida guardada se pierde).
 
 ## Estructura
 
@@ -78,6 +87,7 @@ assets/ships/fenicio/       16 sprites SVG del barco fenicio (NN_AAAA = índice 
 demo/demo_barco_fenicio.html   demo autocontenida (generada; abrir en el navegador o en el móvil)
 docs/                       bitácora del juego, mapa_fenicia.svg e img/ (capturas)
 package.json, capacitor.config.json   dependencias (esbuild, Capacitor) y empaquetado Android
+eslint.config.mjs, .prettierrc.json, jsconfig.json, stryker.config.json   revisión, formato, tipos y mutación
 .github/workflows/android.yml        pruebas y compilación automática del APK en GitHub
 mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar el APK encima del anterior)
 ```
@@ -98,7 +108,10 @@ mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar e
 ```bash
 npm install                            # esbuild, ESLint (y Capacitor)
 npm run lint                           # revisión automática del código (ESLint)
+npm run format:check                   # formato (Prettier); npm run format lo arregla
+npm run typecheck                      # tipos de la lógica del juego (TypeScript sobre el JavaScript)
 npm run test:unit                      # lógica del juego, sin navegador (< 1 s)
+npm run test:mutation                  # pruebas de mutación (Stryker): ¿detectan las pruebas un fallo? (minutos)
 pip install playwright && python -m playwright install --with-deps chromium
 npm run build                          # src/ -> demo/demo_barco_fenicio.html
 python3 tests/run_all.py               # o solo una parte: datos | fisica | puertos | camara | ui | ciudad | edificios | misiones | robustez

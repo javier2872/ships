@@ -36,12 +36,15 @@ export class GameState {
   static now = () => Date.now(); // reloj (las pruebas pueden cambiarlo)
 
   constructor(cities, storage = GameState.storage()) {
+    // los métodos de los mixins (state_time.js…) se añaden a la clase al final de este fichero:
+    // el comprobador de tipos no los ve, por eso se llaman a través de «self»
+    const self = /** @type {any} */ (this);
     this.storage = storage;
     this.cities = cities;
     this.listeners = [];
     this.skew = 0;
     this.saveT = 0;
-    this.t = this.now(); // hora de la partida (ms)
+    this.t = self.now(); // hora de la partida (ms)
     const s = sanitize(readSave(storage), cities, this.t);
     Object.assign(this, {
       money: s.money,
@@ -67,11 +70,11 @@ export class GameState {
     this.away = null;
     if (s.last !== null && s.last !== undefined && this.t - s.last > 1000) {
       this.t = s.last;
-      const a = this.simulateAway((this.now() - s.last) / 1000);
+      const a = self.simulateAway((self.now() - s.last) / 1000);
       if (Object.keys(a.made).length) this.away = a;
     }
-    this.housekeeping();
-    if (Missions.slot(this.t) !== this.offerSlot) Missions.refresh(this, cities, this.t);
+    self.housekeeping();
+    if (Missions.slot(this.t) !== self.offerSlot) Missions.refresh(this, cities, this.t);
   }
 
   static storage() {

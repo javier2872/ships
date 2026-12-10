@@ -12,7 +12,7 @@ export const TimeMethods = {
   // hora «del reloj» (las pruebas la adelantan con advance(); un reloj que va hacia atrás no
   // hace retroceder la partida)
   now() {
-    return this.constructor.now() + this.skew;
+    return /** @type {any} */ (this.constructor).now() + this.skew;
   },
 
   // cada fotograma, con el juego abierto

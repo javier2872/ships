@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Pruebas de mutación de la lógica del juego: npm run test:mutation (informe en reports/mutation/)",
+  "testRunner": "command",
+  "commandRunner": { "command": "node --test tests/unit/*.test.mjs" },
+  "mutate": ["src/game/**/*.js", "!src/game/balance.js"],
+  "reporters": ["clear-text", "html", "progress"],
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "concurrency": 4,
+  "timeoutMS": 20000,
+  "tempDirName": ".stryker-tmp"
+}

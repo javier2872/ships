@@ -5,7 +5,8 @@ import { SE } from './view.js';
 export class Input {
   // canvas: el lienzo del mar; cam: la cámara (zoom); ship: rumbo; onTap(x, y) y onToggleSail()
   constructor({ canvas, stick, knob, cam, ship, onTap, onToggleSail, onStroke }) {
-    Object.assign(this, { cam, ship });
+    this.cam = cam;
+    this.ship = ship;
     this.keys = {};
     this.joy = false;
     this.initPointer(canvas, onTap);
