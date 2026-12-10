@@ -6,27 +6,39 @@
 import { BALANCE as B } from './balance.js';
 import { Missions } from './missions.js';
 
-const AWAY_S = 3;                    // un salto de más de 3 s es que el juego no estaba en pantalla
+const AWAY_S = 3; // un salto de más de 3 s es que el juego no estaba en pantalla
 
 export const TimeMethods = {
   // hora «del reloj» (las pruebas la adelantan con advance(); un reloj que va hacia atrás no
   // hace retroceder la partida)
-  now() { return this.constructor.now() + this.skew; },
+  now() {
+    return this.constructor.now() + this.skew;
+  },
 
   // cada fotograma, con el juego abierto
   update() {
     const gone = (this.now() - this.t) / 1000;
-    if (gone <= 0) { this.t = Math.max(this.t, this.now()); return; }
-    if (gone > AWAY_S) this.away = this.simulateAway(gone);          // vuelve de segundo plano
+    if (gone <= 0) {
+      this.t = Math.max(this.t, this.now());
+      return;
+    }
+    if (gone > AWAY_S)
+      this.away = this.simulateAway(gone); // vuelve de segundo plano
     else this.simulate(gone, true);
     this.housekeeping();
-    if ((this.saveT += gone) > B.SAVE_EVERY_S) { this.saveT = 0; this.save(); }
+    if ((this.saveT += gone) > B.SAVE_EVERY_S) {
+      this.saveT = 0;
+      this.save();
+    }
   },
 
   // misiones vencidas y encargos nuevos (tras cualquier paso de tiempo)
   housekeeping() {
     this.expireMissions();
-    if (Missions.slot(this.t) !== this.offerSlot) { Missions.refresh(this, this.cities, this.t); this.changed(); }
+    if (Missions.slot(this.t) !== this.offerSlot) {
+      Missions.refresh(this, this.cities, this.t);
+      this.changed();
+    }
   },
 
   // tiempo sin jugar (juego cerrado o en segundo plano), como mucho MAX_AWAY_H. Devuelve lo que
@@ -34,7 +46,7 @@ export const TimeMethods = {
   simulateAway(sec) {
     const s = Math.min(sec, B.MAX_AWAY_H * 3600);
     const made = this.simulate(s, false);
-    this.t = Math.max(this.t, this.now());                           // lo que pasó de más de 3 días no cuenta
+    this.t = Math.max(this.t, this.now()); // lo que pasó de más de 3 días no cuenta
     return { sec: s, made, seq: (this.away ? this.away.seq : 0) + 1 };
   },
 
@@ -43,20 +55,33 @@ export const TimeMethods = {
   simulate(sec, playing) {
     const made = {};
     for (let left = sec; left > 0;) {
-      const d = Math.min(left, B.SIM_STEP_S); left -= d; this.t += d * 1000;
-      if (playing) this.wageAcc = this.pay(this.wageAcc + this.crew * B.WAGE * d / B.WAGE_S);
-      this.upkeepAcc = this.pay(this.upkeepAcc + this.upkeep() * d / 3600);
+      const d = Math.min(left, B.SIM_STEP_S);
+      left -= d;
+      this.t += d * 1000;
+      if (playing) this.wageAcc = this.pay(this.wageAcc + (this.crew * B.WAGE * d) / B.WAGE_S);
+      this.upkeepAcc = this.pay(this.upkeepAcc + (this.upkeep() * d) / 3600);
       this.produce(d, made);
       for (const m of Object.values(this.markets)) m.tick(d);
     }
     return made;
   },
   // cobra las monedas enteras de sueldos o mantenimiento (nunca por debajo de 0, y con deuda no se cobra más); devuelve lo que queda
-  pay(acc) { const n = Math.floor(acc); if (n && this.money > 0) this.money = Math.max(0, this.money - n); return acc - n; },
+  pay(acc) {
+    const n = Math.floor(acc);
+    if (n && this.money > 0) this.money = Math.max(0, this.money - n);
+    return acc - n;
+  },
 
   // para las pruebas: adelanta el reloj sec segundos como si estuvieras jugando
-  advance(sec) { this.skew += sec * 1000; this.simulate(sec, true); this.housekeeping(); this.save(); },
+  advance(sec) {
+    this.skew += sec * 1000;
+    this.simulate(sec, true);
+    this.housekeeping();
+    this.save();
+  },
 
   // ms que quedan de una misión
-  left(m) { return m.due - this.t; },
+  left(m) {
+    return m.due - this.t;
+  },
 };

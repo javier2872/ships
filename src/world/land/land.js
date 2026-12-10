@@ -13,15 +13,23 @@ import { CollisionMethods } from './collision.js';
 import { RouteMethods } from './routes.js';
 
 export class Land {
-  static SHELTER_MIN = 0.6;     // fuerza del viento junto a la costa
-  static SHELTER_NEAR = 300;    // hasta ~3 km de la costa: abrigo máximo
-  static SHELTER_FAR = 1200;    // a ~12 km el viento ya sopla con toda su fuerza
+  static SHELTER_MIN = 0.6; // fuerza del viento junto a la costa
+  static SHELTER_NEAR = 300; // hasta ~3 km de la costa: abrigo máximo
+  static SHELTER_FAR = 1200; // a ~12 km el viento ya sopla con toda su fuerza
 
   constructor(map) {
     this.map = map;
     this.polys = [map.land, ...map.islands].map(p => {
-      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (const [x, y] of p) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      let x0 = 1e9,
+        y0 = 1e9,
+        x1 = -1e9,
+        y1 = -1e9;
+      for (const [x, y] of p) {
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x);
+        y1 = Math.max(y1, y);
+      }
       return { pts: p, x0, y0, x1, y1 };
     });
     // segmentos de costa (sin el cierre del polígono de tierra, que está fuera del mapa por el este)
@@ -40,8 +48,9 @@ export class Land {
   static pip(x, y, pts) {
     let c = false;
     for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      const [x1, y1] = pts[i], [x2, y2] = pts[j];
-      if ((y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) c = !c;
+      const [x1, y1] = pts[i],
+        [x2, y2] = pts[j];
+      if (y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) c = !c;
     }
     return c;
   }
@@ -49,31 +58,47 @@ export class Land {
     for (const p of this.polys) if (x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1 && Land.pip(x, y, p.pts)) return true;
     return false;
   }
-  buildMask() {                                 // rejilla rápida para olas y efectos
-    const C = this.MC = 50;
-    this.mw = Math.ceil(this.map.w / C); this.mh = Math.ceil(this.map.h / C);
+  buildMask() {
+    // rejilla rápida para olas y efectos
+    const C = (this.MC = 50);
+    this.mw = Math.ceil(this.map.w / C);
+    this.mh = Math.ceil(this.map.h / C);
     this.mask = new Uint8Array(this.mw * this.mh);
-    for (let j = 0; j < this.mh; j++) for (let i = 0; i < this.mw; i++) this.mask[j * this.mw + i] = this.inside((i + 0.5) * C, (j + 0.5) * C) ? 1 : 0;
+    for (let j = 0; j < this.mh; j++)
+      for (let i = 0; i < this.mw; i++) this.mask[j * this.mw + i] = this.inside((i + 0.5) * C, (j + 0.5) * C) ? 1 : 0;
   }
   onLand(x, y) {
-    const i = Math.floor(x / this.MC), j = Math.floor(y / this.MC);
+    const i = Math.floor(x / this.MC),
+      j = Math.floor(y / this.MC);
     if (i < 0 || j < 0 || i >= this.mw || j >= this.mh) return this.inside(x, y);
     return this.mask[j * this.mw + i] === 1;
   }
   // distancia a la costa en el mar (rejilla de 100 u, interpolada): para el abrigo del viento
   buildSeaDist() {
-    const C = this.DC = 100;
-    this.dw = Math.ceil(this.map.w / C) + 1; this.dh = Math.ceil(this.map.h / C) + 1;
+    const C = (this.DC = 100);
+    this.dw = Math.ceil(this.map.w / C) + 1;
+    this.dh = Math.ceil(this.map.h / C) + 1;
     this.sdist = new Float32Array(this.dw * this.dh);
-    for (let j = 0; j < this.dh; j++) for (let i = 0; i < this.dw; i++) {
-      const x = i * C, y = j * C;
-      this.sdist[j * this.dw + i] = this.inside(x, y) ? 0 : this.coastDist(x, y);
-    }
+    for (let j = 0; j < this.dh; j++)
+      for (let i = 0; i < this.dw; i++) {
+        const x = i * C,
+          y = j * C;
+        this.sdist[j * this.dw + i] = this.inside(x, y) ? 0 : this.coastDist(x, y);
+      }
   }
   seaDist(x, y) {
-    const fx = MathX.clamp(x / this.DC, 0, this.dw - 1.001), fy = MathX.clamp(y / this.DC, 0, this.dh - 1.001);
-    const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, W = this.dw, d = this.sdist;
-    const a = d[j * W + i], b = d[j * W + i + 1], c = d[(j + 1) * W + i], e = d[(j + 1) * W + i + 1];
+    const fx = MathX.clamp(x / this.DC, 0, this.dw - 1.001),
+      fy = MathX.clamp(y / this.DC, 0, this.dh - 1.001);
+    const i = Math.floor(fx),
+      j = Math.floor(fy),
+      u = fx - i,
+      v = fy - j,
+      W = this.dw,
+      d = this.sdist;
+    const a = d[j * W + i],
+      b = d[j * W + i + 1],
+      c = d[(j + 1) * W + i],
+      e = d[(j + 1) * W + i + 1];
     return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + e * u) * v;
   }
   // factor del viento por abrigo de la costa: 60 % pegado a tierra, 100 % a partir de ~12 km
@@ -84,9 +109,13 @@ export class Land {
   coastDist(x, y) {
     let best = 1e9;
     for (const [[ax, ay], [bx, by]] of this.coastSegs) {
-      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+      const dx = bx - ax,
+        dy = by - ay,
+        l2 = dx * dx + dy * dy || 1;
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2));
-      const ex = ax + t * dx - x, ey = ay + t * dy - y, d = ex * ex + ey * ey;
+      const ex = ax + t * dx - x,
+        ey = ay + t * dy - y,
+        d = ex * ex + ey * ey;
       if (d < best) best = d;
     }
     return Math.sqrt(best);
@@ -94,34 +123,50 @@ export class Land {
 
   // ---------------------------------------------------------------- dibujo
   draw(ctx, cam, VW, VH, t) {
-    const z = cam.z, SE = ShipModel.SE;
+    const z = cam.z,
+      SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
     const path = () => {
       ctx.beginPath();
-      for (const p of this.polys) p.pts.forEach(([x, y], k) => { const s = toS(x, y); k ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); });
+      for (const p of this.polys)
+        p.pts.forEach(([x, y], k) => {
+          const s = toS(x, y);
+          k ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]);
+        });
     };
-    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
     // rompiente suave en la orilla
     path();
-    ctx.strokeStyle = `rgba(255,255,255,${0.3 + 0.12 * Math.sin(t / 700)})`; ctx.lineWidth = 26 * z; ctx.stroke();
+    ctx.strokeStyle = `rgba(255,255,255,${0.3 + 0.12 * Math.sin(t / 700)})`;
+    ctx.lineWidth = 26 * z;
+    ctx.stroke();
     // terreno
-    ctx.save(); path(); ctx.clip('nonzero');
+    ctx.save();
+    path();
+    ctx.clip('nonzero');
     const o = toS(0, 0);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.tex, o[0], o[1], this.tex.width * this.TC * z, this.tex.height * this.TC * SE * z);
     if (!this.detailPat) this.detailPat = ctx.createPattern(this.detail, 'repeat');
-    const k = 2.6 * z;                                                          // 1 px de la trama = 2,6 u
+    const k = 2.6 * z; // 1 px de la trama = 2,6 u
     this.detailPat.setTransform(new DOMMatrix([k, 0, 0, k * SE, o[0], o[1]]));
-    ctx.fillStyle = this.detailPat; ctx.fillRect(0, 0, VW, VH);
+    ctx.fillStyle = this.detailPat;
+    ctx.fillRect(0, 0, VW, VH);
     this.drawPeaks(ctx, toS, cam, VW, VH, z);
     ctx.restore();
     // playa
-    path(); ctx.strokeStyle = '#e3cf98'; ctx.lineWidth = 12 * z; ctx.stroke();
+    path();
+    ctx.strokeStyle = '#e3cf98';
+    ctx.lineWidth = 12 * z;
+    ctx.stroke();
     ctx.restore();
     this.drawMapLabels(ctx, toS, VW, VH);
 
     // ciudades visibles
-    const mx = VW / 2 / z + 500, my = VH / 2 / (z * SE) + 500;
+    const mx = VW / 2 / z + 500,
+      my = VH / 2 / (z * SE) + 500;
     for (const c of this.cities) {
       if (Math.abs(c.x - cam.x) > mx || Math.abs(c.y - cam.y) > my) continue;
       if (c.id === 'tiro') this.drawWalls(ctx, toS, z);
@@ -132,16 +177,28 @@ export class Land {
 
   // dibujo para el minimapa (una vez)
   drawMini(g, W, H) {
-    const kx = W / this.map.w, ky = H / this.map.h;
-    g.fillStyle = '#8fa860'; g.strokeStyle = '#e3cf98'; g.lineWidth = 1;
-    for (const p of this.polys) { g.beginPath(); p.pts.forEach(([x, y], k) => k ? g.lineTo(x * kx, y * ky) : g.moveTo(x * kx, y * ky)); g.closePath(); g.fill(); g.stroke(); }
-    g.font = 'bold 9px Georgia'; g.textBaseline = 'middle';
+    const kx = W / this.map.w,
+      ky = H / this.map.h;
+    g.fillStyle = '#8fa860';
+    g.strokeStyle = '#e3cf98';
+    g.lineWidth = 1;
+    for (const p of this.polys) {
+      g.beginPath();
+      p.pts.forEach(([x, y], k) => (k ? g.lineTo(x * kx, y * ky) : g.moveTo(x * kx, y * ky)));
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
+    g.font = 'bold 9px Georgia';
+    g.textBaseline = 'middle';
     for (const c of this.cities) {
       if (c.size < 1) continue;
       g.fillStyle = (this.map.factions[c.faction] || {}).color || '#555';
-      g.beginPath(); g.arc(c.x * kx, c.y * ky, 2 + c.size * 0.7, 0, Math.PI * 2); g.fill();
+      g.beginPath();
+      g.arc(c.x * kx, c.y * ky, 2 + c.size * 0.7, 0, Math.PI * 2);
+      g.fill();
       g.fillStyle = '#2a1a0a';
-      const right = c.x * kx > W - 42;                  // cerca del borde: nombre a la izquierda
+      const right = c.x * kx > W - 42; // cerca del borde: nombre a la izquierda
       g.textAlign = right ? 'right' : 'left';
       g.fillText(c.name, c.x * kx + (right ? -5 : 5), c.y * ky);
     }

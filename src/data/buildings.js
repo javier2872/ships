@@ -6,10 +6,22 @@ import { Goods } from './goods.js';
 import { BALANCE as B } from '../game/balance.js';
 
 const NAMES = {
-  trigo: 'Granja de trigo', lana: 'Rebaño de ovejas', madera: 'Aserradero', hierro: 'Mina de hierro',
-  plata: 'Mina de plata', carne: 'Granja de ganado', cuero: 'Curtiduría', sal: 'Salinas', frutas: 'Huerto',
-  ceramica: 'Alfarería', aceite: 'Almazara', vino: 'Lagar', telas: 'Taller de tintes', herramientas: 'Herrería',
-  pescado: 'Saladero', purpura: 'Pesquería de múrice',
+  trigo: 'Granja de trigo',
+  lana: 'Rebaño de ovejas',
+  madera: 'Aserradero',
+  hierro: 'Mina de hierro',
+  plata: 'Mina de plata',
+  carne: 'Granja de ganado',
+  cuero: 'Curtiduría',
+  sal: 'Salinas',
+  frutas: 'Huerto',
+  ceramica: 'Alfarería',
+  aceite: 'Almazara',
+  vino: 'Lagar',
+  telas: 'Taller de tintes',
+  herramientas: 'Herrería',
+  pescado: 'Saladero',
+  purpura: 'Pesquería de múrice',
 };
 
 // cada edificio se calcula una sola vez (forGood se llama muchas veces por fotograma)
@@ -23,14 +35,23 @@ export const Buildings = {
   // precio base) y mantenimiento por hora (UPKEEP_K de lo que produce). Ver game/balance.js.
   forGood(id) {
     if (cache[id]) return cache[id];
-    const base = Goods.price(id), raw = Goods.isRaw(id);
-    const [k, plus] = raw ? B.RAW_COST : B.WORKSHOP_COST, cost = k * base + plus;
-    const perHour = Math.round(cost / (B.PAYBACK_H * base) * 10) / 10;
+    const base = Goods.price(id),
+      raw = Goods.isRaw(id);
+    const [k, plus] = raw ? B.RAW_COST : B.WORKSHOP_COST,
+      cost = k * base + plus;
+    const perHour = Math.round((cost / (B.PAYBACK_H * base)) * 10) / 10;
     return (cache[id] = Object.freeze({
-      id, good: id, name: NAMES[id] || 'Taller de ' + Goods.name(id).toLowerCase(),
-      raw, inputs: Goods.inputs(id), cost, perHour,
+      id,
+      good: id,
+      name: NAMES[id] || 'Taller de ' + Goods.name(id).toLowerCase(),
+      raw,
+      inputs: Goods.inputs(id),
+      cost,
+      perHour,
       upkeep: Math.max(1, Math.round(B.UPKEEP_K * perHour * base)),
     }));
   },
-  forCity(city) { return (city.produce || []).map(id => Buildings.forGood(id)); },
+  forCity(city) {
+    return (city.produce || []).map(id => Buildings.forGood(id));
+  },
 };

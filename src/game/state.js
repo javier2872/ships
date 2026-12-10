@@ -33,26 +33,33 @@ export class GameState {
   static HIRE_COST = B.HIRE_COST;
   static WAGE = B.WAGE;
   static WAGE_S = B.WAGE_S;
-  static now = () => Date.now();          // reloj (las pruebas pueden cambiarlo)
+  static now = () => Date.now(); // reloj (las pruebas pueden cambiarlo)
 
   constructor(cities, storage = GameState.storage()) {
     this.storage = storage;
     this.cities = cities;
     this.listeners = [];
-    this.skew = 0; this.saveT = 0;
-    this.t = this.now();                                 // hora de la partida (ms)
+    this.skew = 0;
+    this.saveT = 0;
+    this.t = this.now(); // hora de la partida (ms)
     const s = sanitize(readSave(storage), cities, this.t);
     Object.assign(this, {
-      money: s.money, crew: s.crew, weapons: s.weapons, cargo: s.cargo,
-      wageAcc: s.wageAcc, upkeepAcc: s.upkeepAcc,
-      warehouses: s.warehouses,        // ciudad -> { mercancía: unidades } (solo si tienes almacén)
-      buildings: s.buildings,          // ciudad -> { mercancía: nº de edificios }
-      prog: s.prog,                    // ciudad -> { mercancía: unidades a medio producir }
-      lastReport: {},                  // ciudad -> { mercancía: por qué está parado } (se recalcula)
-      influence: s.influence,          // ciudad -> 0..100
-      offers: s.offers,                // ciudad -> encargos disponibles
-      active: s.active,                // misiones aceptadas
-      nextMissionId: s.nextMissionId, offerSlot: s.offerSlot, log: s.log,
+      money: s.money,
+      crew: s.crew,
+      weapons: s.weapons,
+      cargo: s.cargo,
+      wageAcc: s.wageAcc,
+      upkeepAcc: s.upkeepAcc,
+      warehouses: s.warehouses, // ciudad -> { mercancía: unidades } (solo si tienes almacén)
+      buildings: s.buildings, // ciudad -> { mercancía: nº de edificios }
+      prog: s.prog, // ciudad -> { mercancía: unidades a medio producir }
+      lastReport: {}, // ciudad -> { mercancía: por qué está parado } (se recalcula)
+      influence: s.influence, // ciudad -> 0..100
+      offers: s.offers, // ciudad -> encargos disponibles
+      active: s.active, // misiones aceptadas
+      nextMissionId: s.nextMissionId,
+      offerSlot: s.offerSlot,
+      log: s.log,
     });
     this.markets = {};
     for (const c of cities) this.markets[c.id] = new Market(c, s.markets[c.id]);
@@ -67,13 +74,26 @@ export class GameState {
     if (Missions.slot(this.t) !== this.offerSlot) Missions.refresh(this, cities, this.t);
   }
 
-  static storage() { try { return window.localStorage; } catch { return null; } }
+  static storage() {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  }
 
   // ---------------------------------------------------------------- avisos y guardado
-  onChange(fn) { this.listeners.push(fn); }
-  changed() { this.save(); for (const fn of this.listeners) fn(); }
+  onChange(fn) {
+    this.listeners.push(fn);
+  }
+  changed() {
+    this.save();
+    for (const fn of this.listeners) fn();
+  }
   // si no se puede guardar, saveError cuenta los fallos (la interfaz avisa una vez)
-  save() { if (!writeSave(this.storage, serialize(this))) this.saveError = (this.saveError || 0) + 1; }
+  save() {
+    if (!writeSave(this.storage, serialize(this))) this.saveError = (this.saveError || 0) + 1;
+  }
 }
 
 mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods);

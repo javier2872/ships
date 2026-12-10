@@ -6,65 +6,120 @@
 import { SE, CE } from '../core/view.js';
 
 export const ShipModel = (() => {
-  const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const norm = v => {
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  };
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const LIGHT = norm([-0.45, -0.35, 0.82]);
-  const CAM = [0, -CE, SE];                      // hacia la cámara
-  const L = 60, W = 17;
-  const WOOD = [150, 98, 52], WOOD_IN = [190, 140, 88], DECK = [190, 145, 92], RED = [178, 50, 42];
-  const CREAM = [241, 228, 200], SAILRED = [184, 56, 46], DARK = '#3e2410';
+  const CAM = [0, -CE, SE]; // hacia la cámara
+  const L = 60,
+    W = 17;
+  const WOOD = [150, 98, 52],
+    WOOD_IN = [190, 140, 88],
+    DECK = [190, 145, 92],
+    RED = [178, 50, 42];
+  const CREAM = [241, 228, 200],
+    SAILRED = [184, 56, 46],
+    DARK = '#3e2410';
   const rgb = (c, k) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
-  const halfW = x => { const t = Math.min(1, Math.abs(x) / L); return W * Math.pow(Math.max(0, 1 - Math.pow(t, 2.3)), 0.65); };
+  const halfW = x => {
+    const t = Math.min(1, Math.abs(x) / L);
+    return W * Math.pow(Math.max(0, 1 - Math.pow(t, 2.3)), 0.65);
+  };
   const zg = x => 12 + 7 * Math.pow(Math.abs(x) / L, 3);
-  const MX = 4;                                   // posición del mástil
+  const MX = 4; // posición del mástil
 
   // ---------------------------------------------------------------- geometría estática
-  const P = [], SUB = [];
+  const P = [],
+    SUB = [];
   const poly = (p, c, o = {}) => P.push(Object.assign({ k: 'poly', p, c }, o));
   const line = (a, b, col, w, o = {}) => P.push(Object.assign({ k: 'line', a, b, col, w }, o));
-  const polyline = (pts, col, w, o) => { for (let i = 0; i < pts.length - 1; i++) line(pts[i], pts[i + 1], col, w, o); };
+  const polyline = (pts, col, w, o) => {
+    for (let i = 0; i < pts.length - 1; i++) line(pts[i], pts[i + 1], col, w, o);
+  };
   function disc(center, n, rx, ry, c, o = {}) {
     n = norm(n);
     const u = Math.abs(n[2]) < 0.95 ? norm(cross([0, 0, 1], n)) : [1, 0, 0];
-    const v = cross(n, u), p = [];
+    const v = cross(n, u),
+      p = [];
     for (let i = 0; i < 16; i++) {
-      const a = 2 * Math.PI * i / 16;
+      const a = (2 * Math.PI * i) / 16;
       p.push([0, 1, 2].map(j => center[j] + u[j] * rx * Math.cos(a) + v[j] * ry * Math.sin(a)));
     }
-    poly(p, c, Object.assign({ n, cull: true, stroke: DARK, sw: 0.6, dot: { p: center, r: o.dotR || rx * 0.28, col: o.dotCol || DARK } }, o));
+    poly(
+      p,
+      c,
+      Object.assign({ n, cull: true, stroke: DARK, sw: 0.6, dot: { p: center, r: o.dotR || rx * 0.28, col: o.dotCol || DARK } }, o),
+    );
   }
 
-  const xs = []; for (let i = 0; i <= 22; i++) xs.push(-L * Math.cos(Math.PI * i / 22));
+  const xs = [];
+  for (let i = 0; i <= 22; i++) xs.push(-L * Math.cos((Math.PI * i) / 22));
   for (let i = 0; i < xs.length - 1; i++) {
-    const a = xs[i], b = xs[i + 1], wa = halfW(a), wb = halfW(b), ga = zg(a), gb = zg(b);
+    const a = xs[i],
+      b = xs[i + 1],
+      wa = halfW(a),
+      wb = halfW(b),
+      ga = zg(a),
+      gb = zg(b);
     for (const s of [1, -1]) {
-      const top_a = [a, s * wa, ga], top_b = [b, s * wb, gb];
-      const band_a = [a, s * wa * 0.96, ga - 3], band_b = [b, s * wb * 0.96, gb - 3];
-      const bot_a = [a, s * wa * 0.78, 0], bot_b = [b, s * wb * 0.78, 0];
-      const sub_a = [a, s * wa * 0.5, -6], sub_b = [b, s * wb * 0.5, -6];
-      const dk_a = [a, s * wa * 0.88, ga - 3.2], dk_b = [b, s * wb * 0.88, gb - 3.2];
-      const red = [band_a, band_b, top_b, top_a], wood = [bot_a, bot_b, band_b, band_a], inner = [top_a, top_b, dk_b, dk_a];
+      const top_a = [a, s * wa, ga],
+        top_b = [b, s * wb, gb];
+      const band_a = [a, s * wa * 0.96, ga - 3],
+        band_b = [b, s * wb * 0.96, gb - 3];
+      const bot_a = [a, s * wa * 0.78, 0],
+        bot_b = [b, s * wb * 0.78, 0];
+      const sub_a = [a, s * wa * 0.5, -6],
+        sub_b = [b, s * wb * 0.5, -6];
+      const dk_a = [a, s * wa * 0.88, ga - 3.2],
+        dk_b = [b, s * wb * 0.88, gb - 3.2];
+      const red = [band_a, band_b, top_b, top_a],
+        wood = [bot_a, bot_b, band_b, band_a],
+        inner = [top_a, top_b, dk_b, dk_a];
       const subq = [sub_a, sub_b, bot_b, bot_a];
       poly(s === 1 ? red.slice().reverse() : red, RED, { cull: true });
       poly(s === 1 ? [band_a, band_b, bot_b, bot_a] : wood, WOOD, { cull: true });
       poly(s === 1 ? inner : inner.slice().reverse(), WOOD_IN, { cull: true });
       line(top_a, top_b, '#5a3518', 1.4, { bias: -0.3 });
-      SUB.push({ p: s === -1 ? subq : subq.slice().reverse(),
-                 foam: [[a, s * wa * 0.78, 0.2], [b, s * wb * 0.78, 0.2]],
-                 wet: [[a, s * wa * 0.8, 1.2], [b, s * wb * 0.8, 1.2]] });
+      SUB.push({
+        p: s === -1 ? subq : subq.slice().reverse(),
+        foam: [
+          [a, s * wa * 0.78, 0.2],
+          [b, s * wb * 0.78, 0.2],
+        ],
+        wet: [
+          [a, s * wa * 0.8, 1.2],
+          [b, s * wb * 0.8, 1.2],
+        ],
+      });
     }
-    poly([[a, -wa * 0.88, ga - 3.2], [b, -wb * 0.88, gb - 3.2], [b, wb * 0.88, gb - 3.2], [a, wa * 0.88, ga - 3.2]], DECK, { two: true, bias: 0.5 });
+    poly(
+      [
+        [a, -wa * 0.88, ga - 3.2],
+        [b, -wb * 0.88, gb - 3.2],
+        [b, wb * 0.88, gb - 3.2],
+        [a, wa * 0.88, ga - 3.2],
+      ],
+      DECK,
+      { two: true, bias: 0.5 },
+    );
     for (const f of [-0.55, -0.2, 0.2, 0.55]) line([a, f * wa, ga - 3.15], [b, f * wb, gb - 3.15], '#9c6c3c', 0.5, { bias: 0.2 });
   }
-  for (let x = -36; x < 40; x += 12) { const w = halfW(x) * 0.86; line([x, -w, zg(x) - 2.6], [x, w, zg(x) - 2.6], '#7a4a22', 1.6, { bias: 0.1 }); }
+  for (let x = -36; x < 40; x += 12) {
+    const w = halfW(x) * 0.86;
+    line([x, -w, zg(x) - 2.6], [x, w, zg(x) - 2.6], '#7a4a22', 1.6, { bias: 0.1 });
+  }
   // escudos
   let i = 0;
-  for (let x = -40; x < 46; x += 9, i++) for (const s of [1, -1])
-    disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, i % 2 === 0 ? [217, 180, 74] : [47, 95, 138], { bias: -0.6 });
+  for (let x = -40; x < 46; x += 9, i++)
+    for (const s of [1, -1])
+      disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, i % 2 === 0 ? [217, 180, 74] : [47, 95, 138], { bias: -0.6 });
   // ojos de proa
-  for (const s of [1, -1]) disc([49, s * (halfW(49) * 0.9 + 0.3), 4.8], [0.25, s, 0.1], 3.2, 1.5, CREAM, { bias: -0.6, dotR: 0.8, dotCol: '#1a0f06' });
+  for (const s of [1, -1])
+    disc([49, s * (halfW(49) * 0.9 + 0.3), 4.8], [0.25, s, 0.1], 3.2, 1.5, CREAM, { bias: -0.6, dotR: 0.8, dotCol: '#1a0f06' });
   // remos (se cortan con el agua al dibujar): tantos como remeros, la mitad en cada banda,
   // repartidos a lo largo del casco (oarsFor(n), se calcula una vez por número de remos)
   const OAR_SETS = {};
@@ -73,39 +128,105 @@ export const ShipModel = (() => {
     if (OAR_SETS[k]) return OAR_SETS[k];
     const out = [];
     for (let i = 0; i < k; i++) {
-      const x = k === 1 ? 0 : -36 + 72 * i / (k - 1), w = halfW(x);
+      const x = k === 1 ? 0 : -36 + (72 * i) / (k - 1),
+        w = halfW(x);
       for (const s of [1, -1]) out.push({ s, a: [x, s * w * 0.97, zg(x) - 2.2], b: [x - 9, s * (w + 25), -3.5] });
     }
     return (OAR_SETS[k] = out);
   };
   // dos timones
   for (const s of [1, -1]) {
-    const a = [-48, s * (halfW(-48) + 0.8), zg(-48) + 3], b = [-63, s * (halfW(-48) + 5), -1];
+    const a = [-48, s * (halfW(-48) + 0.8), zg(-48) + 3],
+      b = [-63, s * (halfW(-48) + 5), -1];
     line(a, b, '#5a3518', 2.3, { bias: -0.4 });
     const m = [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * 0.75);
-    poly([m, [b[0] - 1, b[1], b[2] + 0.5], [b[0] + 1.5, b[1] + s * 0.5, b[2] - 0.5], [m[0] + 2.5, m[1], m[2]]], [122, 74, 34], { two: true, stroke: '#4a2c12', sw: 0.5, bias: -0.45 });
+    poly([m, [b[0] - 1, b[1], b[2] + 0.5], [b[0] + 1.5, b[1] + s * 0.5, b[2] - 0.5], [m[0] + 2.5, m[1], m[2]]], [122, 74, 34], {
+      two: true,
+      stroke: '#4a2c12',
+      sw: 0.5,
+      bias: -0.45,
+    });
   }
   // roda con cabeza de caballo
-  polyline([[L - 1, 0, zg(L)], [L + 3, 0, 19], [L + 5, 0, 24]], '#7a4a22', 3.6, { bias: -0.2 });
-  const hx = L + 5, hz = 24, T = 2.0;
-  const prof = [[-2, -2], [-2.5, 4], [-0.5, 8], [3, 10.5], [7.5, 10], [11.5, 7.5], [12.5, 5.5], [10, 4.8], [6.5, 5.2], [3.5, 2.5], [3, -2]].map(([px, pz]) => [hx + px * 0.95, hz + pz * 0.95]);
+  polyline(
+    [
+      [L - 1, 0, zg(L)],
+      [L + 3, 0, 19],
+      [L + 5, 0, 24],
+    ],
+    '#7a4a22',
+    3.6,
+    { bias: -0.2 },
+  );
+  const hx = L + 5,
+    hz = 24,
+    T = 2.0;
+  const prof = [
+    [-2, -2],
+    [-2.5, 4],
+    [-0.5, 8],
+    [3, 10.5],
+    [7.5, 10],
+    [11.5, 7.5],
+    [12.5, 5.5],
+    [10, 4.8],
+    [6.5, 5.2],
+    [3.5, 2.5],
+    [3, -2],
+  ].map(([px, pz]) => [hx + px * 0.95, hz + pz * 0.95]);
   for (const s of [1, -1]) {
     const pts = prof.map(([px, pz]) => [px, s * T, pz]);
     poly(s === 1 ? pts : pts.slice().reverse(), [155, 101, 51], { cull: true, stroke: DARK, sw: 0.6, bias: -0.5 });
     disc([hx + 6.2, s * (T + 0.05), hz + 7.8], [0, s, 0], 0.9, 0.9, [26, 15, 6], { bias: -0.7, dotR: 0.3 });
-    poly([[hx + 1.0, s * 1.2, hz + 8.5], [hx + 1.8, s * 1.2, hz + 13.5], [hx + 3.4, s * 1.2, hz + 9.2]], [122, 74, 34], { two: true, stroke: DARK, sw: 0.5, bias: -0.6 });
+    poly(
+      [
+        [hx + 1.0, s * 1.2, hz + 8.5],
+        [hx + 1.8, s * 1.2, hz + 13.5],
+        [hx + 3.4, s * 1.2, hz + 9.2],
+      ],
+      [122, 74, 34],
+      { two: true, stroke: DARK, sw: 0.5, bias: -0.6 },
+    );
   }
   for (let k = 0; k < prof.length; k++) {
-    const p = prof[k], q = prof[(k + 1) % prof.length];
-    poly([[p[0], T, p[1]], [q[0], T, q[1]], [q[0], -T, q[1]], [p[0], -T, p[1]]], [130, 84, 42], { cull: true, bias: -0.45 });
+    const p = prof[k],
+      q = prof[(k + 1) % prof.length];
+    poly(
+      [
+        [p[0], T, p[1]],
+        [q[0], T, q[1]],
+        [q[0], -T, q[1]],
+        [p[0], -T, p[1]],
+      ],
+      [130, 84, 42],
+      { cull: true, bias: -0.45 },
+    );
   }
   // codaste en voluta
-  polyline([[-L + 1, 0, zg(L)], [-L - 4, 0, 21], [-L - 5, 0, 27], [-L - 2, 0, 31], [-L + 2, 0, 30.5], [-L + 2.5, 0, 27.5], [-L + 0.5, 0, 26.5]], '#7a4a22', 3.6, { bias: -0.2 });
+  polyline(
+    [
+      [-L + 1, 0, zg(L)],
+      [-L - 4, 0, 21],
+      [-L - 5, 0, 27],
+      [-L - 2, 0, 31],
+      [-L + 2, 0, 30.5],
+      [-L + 2.5, 0, 27.5],
+      [-L + 0.5, 0, 26.5],
+    ],
+    '#7a4a22',
+    3.6,
+    { bias: -0.2 },
+  );
   // mástil y cofa
   for (let z = 6; z < 72; z += 11) line([MX, 0, z], [MX, 0, Math.min(72, z + 11)], '#6b4220', 3.2);
-  const ring = (r, z) => Array.from({ length: 8 }, (_, k) => [MX + r * Math.cos(2 * Math.PI * k / 8), r * Math.sin(2 * Math.PI * k / 8), z]);
-  const lo = ring(3.4, 69), hi = ring(4.6, 76);
-  for (let k = 0; k < 8; k++) { const j = (k + 1) % 8; poly([lo[k], lo[j], hi[j], hi[k]], [138, 90, 43], { cull: true, stroke: '#4a2c12', sw: 0.4, bias: -0.1 }); }
+  const ring = (r, z) =>
+    Array.from({ length: 8 }, (_, k) => [MX + r * Math.cos((2 * Math.PI * k) / 8), r * Math.sin((2 * Math.PI * k) / 8), z]);
+  const lo = ring(3.4, 69),
+    hi = ring(4.6, 76);
+  for (let k = 0; k < 8; k++) {
+    const j = (k + 1) % 8;
+    poly([lo[k], lo[j], hi[j], hi[k]], [138, 90, 43], { cull: true, stroke: '#4a2c12', sw: 0.4, bias: -0.1 });
+  }
   poly(hi.slice().reverse(), [70, 42, 18], { cull: true, bias: 0.3 });
   // estays
   line([MX, 0, 70], [L + 3, 0, 19], '#2e1f12', 0.6, { bias: -0.1 });
@@ -122,7 +243,7 @@ export const ShipModel = (() => {
       if (q.k === 'poly') F.addPoly(q, q.p.map(F.Tw));
       else F.addLine(F.Tw(q.a), F.Tw(q.b), q.col, q.w, q.bias || 0, q.op || 1);
     }
-    ctx.save();                 // capa del agua: siempre debajo del barco
+    ctx.save(); // capa del agua: siempre debajo del barco
     drawWaterline(F);
     drawUnderwater(F);
     drawOars(F);
@@ -135,18 +256,36 @@ export const ShipModel = (() => {
 
   // transformaciones del fotograma (escora -> cabeceo -> rumbo, oleaje y proyección) y piezas
   function scene(ctx, cx, cy, zoom, st) {
-    const ch = Math.cos(st.h), sh = Math.sin(st.h), cr = Math.cos(st.heel), sr = Math.sin(st.heel);
-    const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+    const ch = Math.cos(st.h),
+      sh = Math.sin(st.h),
+      cr = Math.cos(st.heel),
+      sr = Math.sin(st.heel);
+    const cp = Math.cos(st.pitch),
+      sp = Math.sin(st.pitch);
     const R = p => {
-      const y1 = p[1] * cr - p[2] * sr, z1 = p[1] * sr + p[2] * cr;
-      const x2 = p[0] * cp + z1 * sp, z2 = -p[0] * sp + z1 * cp;
+      const y1 = p[1] * cr - p[2] * sr,
+        z1 = p[1] * sr + p[2] * cr;
+      const x2 = p[0] * cp + z1 * sp,
+        z2 = -p[0] * sp + z1 * cp;
       return [x2 * ch - y1 * sh, x2 * sh + y1 * ch, z2];
     };
-    const Tw = p => { const r = R(p); r[2] += st.bob; return r; };
+    const Tw = p => {
+      const r = R(p);
+      r[2] += st.bob;
+      return r;
+    };
     const proj = w => [cx + w[0] * zoom, cy - (w[1] * SE + w[2] * CE) * zoom, w[1] * CE - w[2] * SE];
-    const G = p => { const w = Tw(p); w[2] = 0; return proj(w); };     // proyectado sobre el agua
+    const G = p => {
+      const w = Tw(p);
+      w[2] = 0;
+      return proj(w);
+    }; // proyectado sobre el agua
     const items = [];
-    const shade = (n, two) => { let d = dot(n, LIGHT); if (two) d = Math.abs(d); return 0.62 + 0.45 * Math.max(0, d); };
+    const shade = (n, two) => {
+      let d = dot(n, LIGHT);
+      if (two) d = Math.abs(d);
+      return 0.62 + 0.45 * Math.max(0, d);
+    };
     const addPoly = (q, wpts) => {
       let n = q.n ? R(q.n) : norm(cross(sub(wpts[1], wpts[0]), sub(wpts[2], wpts[0])));
       const f = dot(n, CAM);
@@ -156,11 +295,15 @@ export const ShipModel = (() => {
       const d = s.reduce((a, p) => a + p[2], 0) / s.length + (q.bias || 0);
       const fill = rgb(q.c, shade(n, q.two));
       items.push({ d, t: 0, s, fill, stroke: q.stroke || fill, sw: (q.sw || 0.5) * zoom });
-      if (q.dot) { const c = proj(Tw(q.dot.p)); items.push({ d: d - 0.01, t: 2, x: c[0], y: c[1], r: q.dot.r * zoom, col: q.dot.col }); }
+      if (q.dot) {
+        const c = proj(Tw(q.dot.p));
+        items.push({ d: d - 0.01, t: 2, x: c[0], y: c[1], r: q.dot.r * zoom, col: q.dot.col });
+      }
     };
     // opciones de una línea: bias (profundidad) y op (opacidad)
     const addLine = (a, b, col, w, bias = 0, op = 1) => {
-      const A = proj(a), B = proj(b);
+      const A = proj(a),
+        B = proj(b);
       items.push({ d: (A[2] + B[2]) / 2 + bias, t: 1, a: A, b: B, col, w: w * zoom, op });
     };
     return { ctx, zoom, st, R, Tw, proj, G, items, addPoly, addLine };
@@ -168,10 +311,23 @@ export const ShipModel = (() => {
 
   // línea de flotación: sombra del casco en el agua con un borde claro
   function drawWaterline({ ctx, zoom, G }) {
-    const wl = xs.map(x => [x, 0.78 * halfW(x) + 1.8, 0]).concat(xs.slice().reverse().map(x => [x, -(0.78 * halfW(x) + 1.8), 0])).map(G);
-    ctx.beginPath(); wl.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
-    ctx.fillStyle = 'rgba(11,42,68,.28)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2.6 * zoom; ctx.stroke();
+    const wl = xs
+      .map(x => [x, 0.78 * halfW(x) + 1.8, 0])
+      .concat(
+        xs
+          .slice()
+          .reverse()
+          .map(x => [x, -(0.78 * halfW(x) + 1.8), 0]),
+      )
+      .map(G);
+    ctx.beginPath();
+    wl.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(11,42,68,.28)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.3)';
+    ctx.lineWidth = 2.6 * zoom;
+    ctx.stroke();
   }
 
   // casco sumergido (tintado de agua), con espuma y madera mojada en la línea de flotación
@@ -188,75 +344,127 @@ export const ShipModel = (() => {
     }
     under.sort((a, b) => b.d - a.d);
     ctx.fillStyle = 'rgba(47,93,110,.55)';
-    for (const u of under) { ctx.beginPath(); u.s.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); }
+    for (const u of under) {
+      ctx.beginPath();
+      u.s.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      ctx.closePath();
+      ctx.fill();
+    }
   }
 
   // remos: parte seca en la escena, parte mojada en el agua, salpicadura.
   // Ciclo de palada: la pala empuja dentro del agua (proa -> popa) y vuelve por el aire.
   // Al virar, la banda exterior rema hacia delante y la interior cía (al revés).
   function drawOars(F) {
-    const { st } = F, ph = st.rowPhase || 0, rk = st.rowK || 0, drive = ph < 0.5;
+    const { st } = F,
+      ph = st.rowPhase || 0,
+      rk = st.rowK || 0,
+      drive = ph < 0.5;
     const stroke = {
-      ph, rk, drive,
-      sweepF: drive ? 1 - 4 * ph : -1 + 4 * (ph - 0.5),               // +1 adelante .. -1 atrás
+      ph,
+      rk,
+      drive,
+      sweepF: drive ? 1 - 4 * ph : -1 + 4 * (ph - 0.5), // +1 adelante .. -1 atrás
       lift: drive ? 0 : Math.sin(Math.PI * (ph - 0.5) * 2) * 6,
     };
     for (const o of oarsFor(st.oars || 14)) drawOar(F, o, stroke);
   }
   function drawOar({ ctx, zoom, st, Tw, proj, addLine }, o, { ph, rk, drive, sweepF, lift }) {
-    const sideDir = st.rowMode ? st.rowMode : -o.s * (st.rowDir || 1);   // +1 rema, -1 cía
+    const sideDir = st.rowMode ? st.rowMode : -o.s * (st.rowDir || 1); // +1 rema, -1 cía
     const sweep = sideDir * sweepF * rk;
     let tip = [o.b[0] + 11 * sweep, o.b[1] - o.s * 3 * Math.abs(sweep), o.b[2] + lift * rk];
-    const so = st.stow || 0;                                       // remos recogidos sobre la borda
-    if (so > 0) { const inb = [o.a[0] - 26, o.a[1] + o.s * 3, o.a[2] + 2.5]; tip = tip.map((v, k) => v + (inb[k] - v) * so); }
-    const a = Tw(o.a), b0 = Tw(tip);
-    if (b0[2] >= 0) { addLine(a, b0, '#4a2c12', 1.5, -0.2); return; }   // pala fuera del agua
+    const so = st.stow || 0; // remos recogidos sobre la borda
+    if (so > 0) {
+      const inb = [o.a[0] - 26, o.a[1] + o.s * 3, o.a[2] + 2.5];
+      tip = tip.map((v, k) => v + (inb[k] - v) * so);
+    }
+    const a = Tw(o.a),
+      b0 = Tw(tip);
+    if (b0[2] >= 0) {
+      addLine(a, b0, '#4a2c12', 1.5, -0.2);
+      return;
+    } // pala fuera del agua
     const t = a[2] / (a[2] - b0[2]);
     const b = [0, 1, 2].map(k => a[k] + (b0[k] - a[k]) * t);
     addLine(a, b, '#4a2c12', 1.5, -0.2);
-    const P0 = proj(b), P1 = proj(b0);
-    ctx.strokeStyle = 'rgba(47,93,110,.6)'; ctx.lineWidth = 1.5 * zoom;
-    ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); ctx.lineTo(P1[0], P1[1]); ctx.stroke();
+    const P0 = proj(b),
+      P1 = proj(b0);
+    ctx.strokeStyle = 'rgba(47,93,110,.6)';
+    ctx.lineWidth = 1.5 * zoom;
+    ctx.beginPath();
+    ctx.moveTo(P0[0], P0[1]);
+    ctx.lineTo(P1[0], P1[1]);
+    ctx.stroke();
     const entering = drive ? 1 - ph * 2 : 0;
-    const splash = rk > 0.05 && drive ? 1 + 1.4 * rk * entering : 1;  // salpica al entrar
-    ctx.strokeStyle = `rgba(255,255,255,${0.5 + 0.35 * rk * entering})`; ctx.lineWidth = 0.7 * zoom * splash;
-    ctx.beginPath(); ctx.ellipse(P0[0], P0[1], 2.3 * splash * zoom, 2.3 * splash * SE * zoom, 0, 0, Math.PI * 2); ctx.stroke();
+    const splash = rk > 0.05 && drive ? 1 + 1.4 * rk * entering : 1; // salpica al entrar
+    ctx.strokeStyle = `rgba(255,255,255,${0.5 + 0.35 * rk * entering})`;
+    ctx.lineWidth = 0.7 * zoom * splash;
+    ctx.beginPath();
+    ctx.ellipse(P0[0], P0[1], 2.3 * splash * zoom, 2.3 * splash * SE * zoom, 0, 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   // ola de proa, según la velocidad
   function drawBowWave({ ctx, zoom, st, G }) {
     const v = st.speed01;
     if (v <= 0.02) return;
-    ctx.strokeStyle = `rgba(255,255,255,${0.25 + 0.55 * v})`; ctx.lineWidth = (1.2 + 1.2 * v) * zoom; ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgba(255,255,255,${0.25 + 0.55 * v})`;
+    ctx.lineWidth = (1.2 + 1.2 * v) * zoom;
+    ctx.lineCap = 'round';
     const len = 0.35 + 0.65 * v;
     for (const s of [1, -1]) {
-      const p0 = G([L + 2, 0, 0]), p1 = G([L - 14 * len, s * (halfW(L - 14) + 6 * len), 0]), p2 = G([L - 34 * len, s * (halfW(L - 34) + 12 * len), 0]);
-      ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); ctx.stroke();
+      const p0 = G([L + 2, 0, 0]),
+        p1 = G([L - 14 * len, s * (halfW(L - 14) + 6 * len), 0]),
+        p2 = G([L - 34 * len, s * (halfW(L - 34) + 12 * len), 0]);
+      ctx.beginPath();
+      ctx.moveTo(p0[0], p0[1]);
+      ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]);
+      ctx.stroke();
     }
   }
 
   // vela (malla que se hincha y flamea), verga y escotas
   function addSail({ st, Tw, addPoly, addLine }) {
-    const be = st.yard, fwd = [Math.cos(be), Math.sin(be), 0], acr = [-Math.sin(be), Math.cos(be), 0];
+    const be = st.yard,
+      fwd = [Math.cos(be), Math.sin(be), 0],
+      acr = [-Math.sin(be), Math.cos(be), 0];
     const yc = [MX + fwd[0] * 2.2, fwd[1] * 2.2];
-    const NC = 14, NR = 5, TOP = 62.5, BOT = 24, HALF = 31, B = 12;
+    const NC = 14,
+      NR = 5,
+      TOP = 62.5,
+      BOT = 24,
+      HALF = 31,
+      B = 12;
     const bottom = TOP - (TOP - BOT) * st.reef;
     const sp_ = (ii, j) => {
-      const u = ii / NC, v2 = j / NR, s = -HALF + 2 * HALF * u, z = TOP - (TOP - bottom) * v2;
+      const u = ii / NC,
+        v2 = j / NR,
+        s = -HALF + 2 * HALF * u,
+        z = TOP - (TOP - bottom) * v2;
       const bulge = st.bsign * B * st.fill * Math.sin(Math.PI * u) * Math.sin(Math.PI * (0.15 + 0.75 * v2));
       const flap = st.luff * 3.2 * Math.sin(st.flap + u * 7 + v2 * 2.5) * Math.sin(Math.PI * u) * (0.35 + v2);
       const off = 0.6 + bulge + flap;
       return [yc[0] + acr[0] * s + fwd[0] * off, yc[1] + acr[1] * s + fwd[1] * off, z];
     };
     const grid = [];
-    for (let ii = 0; ii <= NC; ii++) { grid.push([]); for (let j = 0; j <= NR; j++) grid[ii].push(Tw(sp_(ii, j))); }
+    for (let ii = 0; ii <= NC; ii++) {
+      grid.push([]);
+      for (let j = 0; j <= NR; j++) grid[ii].push(Tw(sp_(ii, j)));
+    }
     for (let ii = 0; ii < NC; ii++) {
       const col = ii % 2 === 0 ? SAILRED : CREAM;
-      for (let j = 0; j < NR; j++) addPoly({ c: col, two: true, sw: 0.6 }, [grid[ii][j], grid[ii + 1][j], grid[ii + 1][j + 1], grid[ii][j + 1]]);
+      for (let j = 0; j < NR; j++)
+        addPoly({ c: col, two: true, sw: 0.6 }, [grid[ii][j], grid[ii + 1][j], grid[ii + 1][j + 1], grid[ii][j + 1]]);
     }
     for (let ii = 0; ii < NC; ii++) addLine(grid[ii][NR], grid[ii + 1][NR], '#4a2c12', 0.9, -0.05);
-    for (let j = 0; j < NR; j++) { addLine(grid[0][j], grid[0][j + 1], '#4a2c12', 0.9, -0.05); addLine(grid[NC][j], grid[NC][j + 1], '#4a2c12', 0.9, -0.05); }
-    const yp = k => { const s = -34 + k * 6.8; return Tw([yc[0] + acr[0] * s, yc[1] + acr[1] * s, 63 + 1.5 * (s / 34) ** 2]); };
+    for (let j = 0; j < NR; j++) {
+      addLine(grid[0][j], grid[0][j + 1], '#4a2c12', 0.9, -0.05);
+      addLine(grid[NC][j], grid[NC][j + 1], '#4a2c12', 0.9, -0.05);
+    }
+    const yp = k => {
+      const s = -34 + k * 6.8;
+      return Tw([yc[0] + acr[0] * s, yc[1] + acr[1] * s, 63 + 1.5 * (s / 34) ** 2]);
+    };
     for (let k = 0; k < 10; k++) addLine(yp(k), yp(k + 1), '#5a3518', 2.4, -0.15);
     for (const s of [1, -1]) {
       addLine(grid[s < 0 ? 0 : NC][NR], Tw([-14, s * halfW(-14), zg(-14)]), '#2e1f12', 0.6, -0.1);
@@ -268,25 +476,48 @@ export const ShipModel = (() => {
   function addMoorings({ st, Tw, addLine }) {
     if (!st.moor) return;
     const s = st.moor.side;
-    const ends = [[45, s * halfW(45) * 0.95, zg(45)], [-45, s * halfW(-45) * 0.95, zg(-45)]];
-    st.moor.pts.forEach(([dx, dy], k) => { addLine(Tw(ends[k]), [dx, -dy, 4], '#5a3d1e', 2.4, -0.8); addLine(Tw(ends[k]), [dx, -dy, 4], '#d8c091', 1.3, -0.81); });
+    const ends = [
+      [45, s * halfW(45) * 0.95, zg(45)],
+      [-45, s * halfW(-45) * 0.95, zg(-45)],
+    ];
+    st.moor.pts.forEach(([dx, dy], k) => {
+      addLine(Tw(ends[k]), [dx, -dy, 4], '#5a3d1e', 2.4, -0.8);
+      addLine(Tw(ends[k]), [dx, -dy, 4], '#d8c091', 1.3, -0.81);
+    });
   }
 
   // pintar de atrás hacia delante: polígonos (t 0), líneas (t 1) y puntos (t 2)
   function paint(ctx, items) {
     items.sort((a, b) => b.d - a.d);
-    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
     for (const it of items) {
       if (it.t === 0) {
-        ctx.beginPath(); const s = it.s; ctx.moveTo(s[0][0], s[0][1]);
+        ctx.beginPath();
+        const s = it.s;
+        ctx.moveTo(s[0][0], s[0][1]);
         for (let k = 1; k < s.length; k++) ctx.lineTo(s[k][0], s[k][1]);
-        ctx.closePath(); ctx.fillStyle = it.fill; ctx.fill();
-        ctx.strokeStyle = it.stroke; ctx.lineWidth = it.sw; ctx.stroke();
+        ctx.closePath();
+        ctx.fillStyle = it.fill;
+        ctx.fill();
+        ctx.strokeStyle = it.stroke;
+        ctx.lineWidth = it.sw;
+        ctx.stroke();
       } else if (it.t === 1) {
-        ctx.globalAlpha = it.op; ctx.strokeStyle = it.col; ctx.lineWidth = it.w;
-        ctx.beginPath(); ctx.moveTo(it.a[0], it.a[1]); ctx.lineTo(it.b[0], it.b[1]); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.globalAlpha = it.op;
+        ctx.strokeStyle = it.col;
+        ctx.lineWidth = it.w;
+        ctx.beginPath();
+        ctx.moveTo(it.a[0], it.a[1]);
+        ctx.lineTo(it.b[0], it.b[1]);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
       } else {
-        ctx.fillStyle = it.col; ctx.beginPath(); ctx.arc(it.x, it.y, Math.max(0.3, it.r), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = it.col;
+        ctx.beginPath();
+        ctx.arc(it.x, it.y, Math.max(0.3, it.r), 0, Math.PI * 2);
+        ctx.fill();
       }
     }
     ctx.restore();

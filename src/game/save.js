@@ -7,7 +7,7 @@ import { Goods } from '../data/goods.js';
 import { BALANCE as B } from './balance.js';
 
 export const SAVE_KEY = 'ships.partida.v1';
-export const BACKUP_KEY = 'ships.partida.v1.copia';   // la partida anterior, por si la última se guarda mal
+export const BACKUP_KEY = 'ships.partida.v1.copia'; // la partida anterior, por si la última se guarda mal
 
 // ---------------------------------------------------------------- utilidades de validación
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -29,28 +29,46 @@ const perCity = (v, cityIds, f) => {
 
 // una misión guardada es válida si tiene todos sus campos con sentido
 function validMission(m, cityIds) {
-  return isObj(m) && Number.isFinite(m.id) && (m.type === 'deliver' || m.type === 'transport')
-    && cityIds.has(m.from) && cityIds.has(m.to) && Goods.LIST[m.good] !== undefined
-    && Number.isInteger(m.qty) && m.qty > 0 && Number.isFinite(m.mins) && m.mins > 0
-    && Number.isFinite(m.offered) && Number.isFinite(m.due) && Number.isFinite(m.reward) && Number.isFinite(m.infl);
+  return (
+    isObj(m) &&
+    Number.isFinite(m.id) &&
+    (m.type === 'deliver' || m.type === 'transport') &&
+    cityIds.has(m.from) &&
+    cityIds.has(m.to) &&
+    Goods.LIST[m.good] !== undefined &&
+    Number.isInteger(m.qty) &&
+    m.qty > 0 &&
+    Number.isFinite(m.mins) &&
+    m.mins > 0 &&
+    Number.isFinite(m.offered) &&
+    Number.isFinite(m.due) &&
+    Number.isFinite(m.reward) &&
+    Number.isFinite(m.infl)
+  );
 }
 
 // ---------------------------------------------------------------- leer
 // Si la partida está dañada (JSON roto), se usa la copia anterior; si tampoco sirve, partida nueva.
 function parse(storage, key) {
-  try { const raw = storage.getItem(key); return raw ? JSON.parse(raw) : null; } catch { return undefined; }
+  try {
+    const raw = storage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return undefined;
+  }
 }
 export function readSave(storage) {
   if (!storage) return null;
   const main = parse(storage, SAVE_KEY);
   if (main !== undefined && (main === null || typeof main === 'object')) return main;
-  const copy = parse(storage, BACKUP_KEY);                // la última estaba dañada: la copia
+  const copy = parse(storage, BACKUP_KEY); // la última estaba dañada: la copia
   return copy && typeof copy === 'object' ? copy : null;
 }
 
 // datos guardados (o null) → partida comprobada, con todos los campos y valores por defecto
 export function sanitize(s, cities, now) {
-  const cityIds = new Set(cities.map(c => c.id)), good = id => Goods.LIST[id] !== undefined;
+  const cityIds = new Set(cities.map(c => c.id)),
+    good = id => Goods.LIST[id] !== undefined;
   const isNew = !isObj(s);
   if (isNew) s = {};
   const crew = int(s.crew, B.CREW_START, B.CREW_MIN, B.CREW_MAX);
@@ -58,40 +76,61 @@ export function sanitize(s, cities, now) {
   for (const w of Object.keys(B.WEAPONS)) weapons[w] = int((s.weapons || {})[w], 0, 0, crew);
   const missions = list => (Array.isArray(list) ? list.filter(m => validMission(m, cityIds)) : []);
   const active = missions(s.active).slice(0, B.MAX_ACTIVE);
-  const oldVersion = !isNew && !Number.isFinite(s.last);       // partida de la versión con días
+  const oldVersion = !isNew && !Number.isFinite(s.last); // partida de la versión con días
   if (oldVersion) for (const m of active) Object.assign(m, { mins: 20, offered: now, due: now + 20 * 60000 });
   return {
-    isNew, oldVersion,
+    isNew,
+    oldVersion,
     last: Number.isFinite(s.last) ? s.last : null,
-    money: int(s.money, B.START_MONEY, -1e6),   // negativo = deuda
-    crew, weapons,
+    money: int(s.money, B.START_MONEY, -1e6), // negativo = deuda
+    crew,
+    weapons,
     cargo: counts(s.cargo, good),
-    wageAcc: num(s.wageAcc, 0, 0, 1), upkeepAcc: num(s.upkeepAcc, 0, 0, 1),
+    wageAcc: num(s.wageAcc, 0, 0, 1),
+    upkeepAcc: num(s.upkeepAcc, 0, 0, 1),
     warehouses: perCity(s.warehouses, cityIds, w => counts(w, good)),
     buildings: perCity(s.buildings, cityIds, b => {
-      const out = counts(b, good); for (const id in out) out[id] = Math.min(out[id], B.MAX_PER_TYPE); return out;
+      const out = counts(b, good);
+      for (const id in out) out[id] = Math.min(out[id], B.MAX_PER_TYPE);
+      return out;
     }),
     prog: perCity(s.prog, cityIds, p => {
-      const out = {}; if (isObj(p)) for (const [id, x] of Object.entries(p)) if (good(id)) out[id] = num(x, 0, 0, 1e6); return out;
+      const out = {};
+      if (isObj(p)) for (const [id, x] of Object.entries(p)) if (good(id)) out[id] = num(x, 0, 0, 1e6);
+      return out;
     }),
     influence: perCity(s.influence, cityIds, x => num(x, 0, 0, 100)),
     offers: oldVersion ? {} : perCity(s.offers, cityIds, missions),
     active,
     nextMissionId: int(s.nextMissionId, 1, 1),
     offerSlot: int(s.offerSlot, -1),
-    log: oldVersion || !Array.isArray(s.log) ? [] : s.log.filter(l => isObj(l) && Number.isFinite(l.t) && typeof l.text === 'string').slice(0, 8),
-    markets: isObj(s.markets) ? s.markets : {},               // cada Market comprueba las suyas
+    log:
+      oldVersion || !Array.isArray(s.log)
+        ? []
+        : s.log.filter(l => isObj(l) && Number.isFinite(l.t) && typeof l.text === 'string').slice(0, 8),
+    markets: isObj(s.markets) ? s.markets : {}, // cada Market comprueba las suyas
   };
 }
 
 // ---------------------------------------------------------------- escribir
 export function serialize(st) {
   return {
-    last: st.t, money: st.money, crew: st.crew, weapons: st.weapons, cargo: st.cargo,
-    wageAcc: st.wageAcc, upkeepAcc: st.upkeepAcc,
-    warehouses: st.warehouses, buildings: st.buildings, prog: st.prog,
-    influence: st.influence, offers: st.offers, active: st.active, nextMissionId: st.nextMissionId,
-    offerSlot: st.offerSlot, log: st.log,
+    last: st.t,
+    money: st.money,
+    crew: st.crew,
+    weapons: st.weapons,
+    cargo: st.cargo,
+    wageAcc: st.wageAcc,
+    upkeepAcc: st.upkeepAcc,
+    warehouses: st.warehouses,
+    buildings: st.buildings,
+    prog: st.prog,
+    influence: st.influence,
+    offers: st.offers,
+    active: st.active,
+    nextMissionId: st.nextMissionId,
+    offerSlot: st.offerSlot,
+    log: st.log,
     markets: Object.fromEntries(Object.entries(st.markets).map(([id, m]) => [id, m.save()])),
   };
 }

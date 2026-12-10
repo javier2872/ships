@@ -12,7 +12,9 @@
     "ships": "python3 tools/ship/ship3d.py",
     "lint": "eslint .",
     "test:unit": "node --test tests/unit/*.test.mjs",
-    "deps": "node tools/docs/deps.mjs"
+    "deps": "node tools/docs/deps.mjs",
+    "format": "prettier --write \"src/**/*.{js,css}\" \"tools/**/*.mjs\" \"tests/**/*.mjs\" eslint.config.mjs",
+    "format:check": "prettier --check \"src/**/*.{js,css}\" \"tools/**/*.mjs\" \"tests/**/*.mjs\" eslint.config.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",
@@ -23,7 +25,8 @@
     "@eslint/js": "^9.39.5",
     "esbuild": "^0.25.12",
     "eslint": "^9.39.5",
-    "globals": "^17.15.0"
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
   },
   "overrides": {
     "tar": "^8.1.7"

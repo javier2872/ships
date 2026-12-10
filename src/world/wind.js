@@ -10,8 +10,9 @@ export class Wind {
     this.seed = seed;
     this.t = Math.random() * 1000;
     this.dir = Math.random() * Math.PI * 2;
-    this.base = 0.5;        // fuerza general 0..1
-    this.ox = 0; this.oy = 0;
+    this.base = 0.5; // fuerza general 0..1
+    this.ox = 0;
+    this.oy = 0;
     this.GUST_SCALE = 1300; // tamaño de las rachas pequeñas (unidades de mundo)
     this.ZONE_SCALE = 3200; // tamaño de las zonas de viento (al cruzarlas, el viento cambia)
   }
@@ -33,14 +34,16 @@ export class Wind {
   // viento local en un punto del mundo (x a la derecha, y hacia abajo)
   sample(x, y) {
     // zona del mar (fija en el mundo): marca la fuerza y la dirección de esa región
-    const zx = x / this.ZONE_SCALE, zy = y / this.ZONE_SCALE;
+    const zx = x / this.ZONE_SCALE,
+      zy = y / this.ZONE_SCALE;
     const zoneS = MathX.clamp((Noise.fbm(zx, zy, this.seed + 5) - 0.2) / 0.6, 0, 1);
-    const zoneDir = (Noise.fbm(zx + 30, zy, this.seed + 31) - 0.5) * 2.4;          // ± ~70°
+    const zoneDir = (Noise.fbm(zx + 30, zy, this.seed + 31) - 0.5) * 2.4; // ± ~70°
     // rachas pequeñas
-    const fx = (x - this.ox) / this.GUST_SCALE, fy = (y - this.oy) / this.GUST_SCALE;
-    const gust = Noise.fbm(fx, fy, this.seed + 11);                                 // ~0.15..0.85
+    const fx = (x - this.ox) / this.GUST_SCALE,
+      fy = (y - this.oy) / this.GUST_SCALE;
+    const gust = Noise.fbm(fx, fy, this.seed + 11); // ~0.15..0.85
     let s = MathX.clamp(this.base * (0.12 + 1.05 * zoneS) * (0.8 + 0.5 * gust), 0, 1);
-    if (this.shelter) s *= this.shelter(x, y);                  // cerca de la costa sopla más flojo
+    if (this.shelter) s *= this.shelter(x, y); // cerca de la costa sopla más flojo
     const dev = (Noise.fbm(fx * 0.7 + 50, fy * 0.7, this.seed + 21) - 0.5) * 0.4; // ± ~10°
     const dir = this.dir + zoneDir + dev;
     return { dir, s, vx: Math.cos(dir) * s, vy: -Math.sin(dir) * s };

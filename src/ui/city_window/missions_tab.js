@@ -6,7 +6,10 @@ import { coin, clock, timeLeft, escapeHTML } from '../format.js';
 
 export const MissionsTab = {
   render(w) {
-    const s = w.state, c = w.city, inf = s.influenceAt(c.id), name = id => s.cityName(id);
+    const s = w.state,
+      c = w.city,
+      inf = s.influenceAt(c.id),
+      name = id => s.cityName(id);
     const left = m => `quedan ${timeLeft(s.left(m)).text}`;
     const offer = m => `<div class="row" data-offer="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${Missions.text(m, name)}<small>${m.type === 'transport' ? `Te dan la carga (bloqueada; si fallas, debes ${Missions.debt(m)} monedas) · ` : ''}plazo ${m.mins} min · +${m.infl} de influencia</small></span>
@@ -14,15 +17,28 @@ export const MissionsTab = {
         <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? '' : 'disabled'}>Aceptar</button></div>`;
     const active = m => {
       const here = s.canDeliver(m, c.id);
-      const why = m.to !== c.id ? `entrégalo en ${name(m.to)}` : s.missing(m) ? `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${s.locked(m.good) && m.type === 'deliver' ? ' (la de otras misiones no cuenta)' : ''}` : '';
+      const why =
+        m.to !== c.id
+          ? `entrégalo en ${name(m.to)}`
+          : s.missing(m)
+            ? `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${s.locked(m.good) && m.type === 'deliver' ? ' (la de otras misiones no cuenta)' : ''}`
+            : '';
       return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${Missions.text(m, name)}<small>${left(m)}${why ? ' · ' + why : ''}</small></span>
         <span class="pr">${coin()}${m.reward}</span>
         <button data-act="deliver" data-id="${m.id}" ${here ? '' : 'disabled'}>Entregar</button></div>`;
     };
     const offers = s.offers[c.id] || [];
-    const full = s.active.length >= Missions.MAX_ACTIVE ? `<p class="hint">Ya tienes ${Missions.MAX_ACTIVE} misiones: cumple alguna para aceptar otra.</p>` : '';
-    const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map(l => `${clock(l.t)}: ${escapeHTML(l.text)}`).join('<br>')}</p>` : '';
+    const full =
+      s.active.length >= Missions.MAX_ACTIVE
+        ? `<p class="hint">Ya tienes ${Missions.MAX_ACTIVE} misiones: cumple alguna para aceptar otra.</p>`
+        : '';
+    const log = s.log.length
+      ? `<p class="hint">${s.log
+          .slice(0, 3)
+          .map(l => `${clock(l.t)}: ${escapeHTML(l.text)}`)
+          .join('<br>')}</p>`
+      : '';
     return `<div class="infl"><b>Tu influencia en ${c.name}: ${Math.floor(inf)}</b> · ${Missions.level(inf)}
         <span class="bar"><i style="width:${inf}%"></i></span>
         <small>Mejora tus precios aquí (hasta un 10 %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>
@@ -32,15 +48,20 @@ export const MissionsTab = {
       </div>`;
   },
   act(act, d, w) {
-    const s = w.state, id = +d.id;
+    const s = w.state,
+      id = +d.id;
     if (act === 'accept') {
       const m = (s.offers[w.city.id] || []).find(o => o.id === id);
       if (!m) return '';
-      if (!s.accept(w.city.id, id)) return m.type === 'transport' && s.cargoFree < m.qty ? 'No cabe la carga en la bodega.' : 'No puedes aceptar más misiones.';
-      return m.type === 'transport' ? `Misión aceptada: ya tienes ${m.qty} de ${Goods.name(m.good).toLowerCase()} en la bodega.` : 'Misión aceptada.';
+      if (!s.accept(w.city.id, id))
+        return m.type === 'transport' && s.cargoFree < m.qty ? 'No cabe la carga en la bodega.' : 'No puedes aceptar más misiones.';
+      return m.type === 'transport'
+        ? `Misión aceptada: ya tienes ${m.qty} de ${Goods.name(m.good).toLowerCase()} en la bodega.`
+        : 'Misión aceptada.';
     }
     if (act === 'deliver') {
-      const m = s.active.find(a => a.id === id), r = m && m.reward;
+      const m = s.active.find(a => a.id === id),
+        r = m && m.reward;
       return s.deliver(id, w.city.id) ? `¡Misión cumplida! +${r} monedas e influencia.` : 'Todavía no puedes entregarla.';
     }
     return '';

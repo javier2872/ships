@@ -6,27 +6,45 @@ import { Missions } from './missions.js';
 
 export const MissionMethods = {
   // ---------------------------------------------------------------- influencia (0-100 por ciudad)
-  influenceAt(cityId) { return this.influence[cityId] || 0; },
-  addInfluence(cityId, d) { this.influence[cityId] = Math.max(0, Math.min(100, this.influenceAt(cityId) + d)); },
-  cityName(id) { const c = this.cities.find(c => c.id === id); return c ? c.name : id; },
+  influenceAt(cityId) {
+    return this.influence[cityId] || 0;
+  },
+  addInfluence(cityId, d) {
+    this.influence[cityId] = Math.max(0, Math.min(100, this.influenceAt(cityId) + d));
+  },
+  cityName(id) {
+    const c = this.cities.find(c => c.id === id);
+    return c ? c.name : id;
+  },
   // registro de avisos (los 8 últimos), con la hora
-  note(text) { this.log.unshift({ t: this.t, text }); this.log.length = Math.min(this.log.length, 8); },
+  note(text) {
+    this.log.unshift({ t: this.t, text });
+    this.log.length = Math.min(this.log.length, 8);
+  },
 
   // ---------------------------------------------------------------- misiones
-  canAccept(m) { return this.active.length < B.MAX_ACTIVE && (m.type !== 'transport' || this.cargoFree >= m.qty); },
+  canAccept(m) {
+    return this.active.length < B.MAX_ACTIVE && (m.type !== 'transport' || this.cargoFree >= m.qty);
+  },
   accept(cityId, missionId) {
-    const list = this.offers[cityId] || [], m = list.find(o => o.id === missionId);
+    const list = this.offers[cityId] || [],
+      m = list.find(o => o.id === missionId);
     if (!m || !this.canAccept(m)) return false;
     list.splice(list.indexOf(m), 1);
-    m.due = this.t + m.mins * 60000;                     // el plazo empieza al aceptarla
-    if (m.type === 'transport') this.addCargo(m.good, m.qty);   // te dan el cargamento
+    m.due = this.t + m.mins * 60000; // el plazo empieza al aceptarla
+    if (m.type === 'transport') this.addCargo(m.good, m.qty); // te dan el cargamento
     this.active.push(m);
-    this.changed(); return true;
+    this.changed();
+    return true;
   },
   // ¿se puede entregar ya? (en la ciudad de destino y con la mercancía en la bodega)
   // un transporte se entrega con su propia carga; un encargo de llevar, solo con mercancía libre
-  canDeliver(m, cityId) { return m.to === cityId && this.missing(m) === 0; },
-  missing(m) { return Math.max(0, m.qty - (m.type === 'transport' ? this.have(m.good) : this.free(m.good))); },
+  canDeliver(m, cityId) {
+    return m.to === cityId && this.missing(m) === 0;
+  },
+  missing(m) {
+    return Math.max(0, m.qty - (m.type === 'transport' ? this.have(m.good) : this.free(m.good)));
+  },
   deliver(missionId, cityId) {
     const m = this.active.find(a => a.id === missionId);
     if (!m || !this.canDeliver(m, cityId)) return false;
@@ -36,7 +54,8 @@ export const MissionMethods = {
     if (m.type === 'transport') this.addInfluence(m.to, 2);
     this.active.splice(this.active.indexOf(m), 1);
     this.note(`Misión cumplida: ${Missions.text(m, id => this.cityName(id))}. +${m.reward} monedas.`);
-    this.changed(); return true;
+    this.changed();
+    return true;
   },
   // las misiones con el plazo vencido fallan: pierdes influencia y, en los transportes, la carga
   // se desbloquea (ya es tuya) y te queda una deuda por su valor a precio base: las monedas
@@ -49,8 +68,10 @@ export const MissionMethods = {
       this.addInfluence(m.from, -B.FAIL_INFLUENCE);
       const debt = Missions.debt(m);
       this.money -= debt;
-      this.note(`Misión fallida: ${Missions.text(m, id => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}`
-        + (debt ? ` y debes ${debt} monedas por la carga (ya es tuya).` : '.'));
+      this.note(
+        `Misión fallida: ${Missions.text(m, id => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}` +
+          (debt ? ` y debes ${debt} monedas por la carga (ya es tuya).` : '.'),
+      );
     }
     this.changed();
   },

@@ -35,8 +35,10 @@ jobs:
       - name: Instalar dependencias (esbuild, ESLint)
         run: npm ci
 
-      - name: Revisar el código (ESLint)
-        run: npm run lint
+      - name: Revisar el código (ESLint) y su formato (Prettier)
+        run: |
+          npm run lint
+          npm run format:check
 
       - name: Pruebas unitarias (lógica del juego, sin navegador)
         run: npm run test:unit

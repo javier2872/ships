@@ -15,32 +15,60 @@ const SIZES = { 3: 'Metrópoli', 2: 'Ciudad', 1: 'Puerto menor' };
 
 export class CityCard {
   constructor(el, state) {
-    this.el = el; this.state = state;
+    this.el = el;
+    this.state = state;
     el.addEventListener('pointerdown', e => {
-      e.stopPropagation();                                   // tocar dentro no llega al mar ni al mapa
-      if (e.target.closest('.whpop .x')) { e.preventDefault(); return this.showWarehouse(false); }
+      e.stopPropagation(); // tocar dentro no llega al mar ni al mapa
+      if (e.target.closest('.whpop .x')) {
+        e.preventDefault();
+        return this.showWarehouse(false);
+      }
       if (e.target.closest('.x')) return this.close();
       if (e.target.closest('[data-act=almacen]')) this.showWarehouse(true);
     });
   }
-  get isOpen() { return this.el.classList.contains('on'); }
-  close() { this.el.classList.remove('on'); this.showWarehouse(false); }
-  showWarehouse(on) { const p = this.el.querySelector('.whpop'); if (p) p.classList.toggle('on', on); }
+  get isOpen() {
+    return this.el.classList.contains('on');
+  }
+  close() {
+    this.el.classList.remove('on');
+    this.showWarehouse(false);
+  }
+  showWarehouse(on) {
+    const p = this.el.querySelector('.whpop');
+    if (p) p.classList.toggle('on', on);
+  }
 
   open(c) {
-    const s = this.state, ic = id => `<img src="${Goods.dataURL(id)}" alt="">`;
-    const recipe = id => Goods.inputs(id).length ? `<small>← ${Goods.inputs(id).map(x => ic(x)).join(' + ')}</small>` : '';
-    const goods = (ids, withRecipe) => ids.map(id => `<div class="it" data-good="${id}">${ic(id)}<span>${Goods.name(id)}</span>${withRecipe ? recipe(id) : ''}</div>`).join('');
+    const s = this.state,
+      ic = id => `<img src="${Goods.dataURL(id)}" alt="">`;
+    const recipe = id =>
+      Goods.inputs(id).length
+        ? `<small>← ${Goods.inputs(id)
+            .map(x => ic(x))
+            .join(' + ')}</small>`
+        : '';
+    const goods = (ids, withRecipe) =>
+      ids
+        .map(id => `<div class="it" data-good="${id}">${ic(id)}<span>${Goods.name(id)}</span>${withRecipe ? recipe(id) : ''}</div>`)
+        .join('');
     const size = SIZES[c.size] || SIZES[1];
     // tu presencia en la ciudad
     const inf = s ? s.influenceAt(c.id) : 0;
     const bs = s ? Object.entries(s.buildings[c.id] || {}).filter(([, n]) => n > 0) : [];
-    const builds = bs.length ? bs.map(([id, n]) => `<div class="it">${ic(id)}<span>${Buildings.forGood(id).name}${n > 1 ? ' ×' + n : ''}</span></div>`).join('')
-                             : '<div class="none">Ninguno</div>';
-    const has = s && s.hasWarehouse(c.id), cap = Buildings.WAREHOUSE.capacity;
-    const wh = has ? `<button data-act="almacen">Ver almacén (${s.storedUsed(c.id)}/${cap})</button>` : '<div class="none">No tienes almacén aquí</div>';
-    const stored = has ? Object.entries(s.warehouses[c.id]).map(([id, n]) => `<div class="it">${ic(id)}<span>${Goods.name(id)}</span><em>${n}</em></div>`).join('')
-                         || '<div class="none">Está vacío</div>' : '';
+    const builds = bs.length
+      ? bs.map(([id, n]) => `<div class="it">${ic(id)}<span>${Buildings.forGood(id).name}${n > 1 ? ' ×' + n : ''}</span></div>`).join('')
+      : '<div class="none">Ninguno</div>';
+    const has = s && s.hasWarehouse(c.id),
+      cap = Buildings.WAREHOUSE.capacity;
+    const wh = has
+      ? `<button data-act="almacen">Ver almacén (${s.storedUsed(c.id)}/${cap})</button>`
+      : '<div class="none">No tienes almacén aquí</div>';
+    const stored = has
+      ? Object.entries(s.warehouses[c.id])
+          .map(([id, n]) => `<div class="it">${ic(id)}<span>${Goods.name(id)}</span><em>${n}</em></div>`)
+          .join('') || '<div class="none">Está vacío</div>'
+      : '';
     const em = FACTION_EMBLEM[c.faction];
     this.el.innerHTML = `<button class="x" aria-label="Cerrar">✕</button>
       <div class="t">${em ? `<img class="em" src="${Icons.dataURL(em)}" alt="">` : ''}${c.name}</div>

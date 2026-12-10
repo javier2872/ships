@@ -1,0 +1,10 @@
+demo/
+www/
+android/
+node_modules/
+src/data/maps/
+docs/
+*.md
+*.py
+*.json
+*.html

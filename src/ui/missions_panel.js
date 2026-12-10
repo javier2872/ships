@@ -8,41 +8,73 @@ import { timeLeft } from './format.js';
 
 export class MissionsPanel {
   static KEY = 'ships.misiones.abierto';
-  static AUTO_CLOSE = 8;            // segundos abierto antes de cerrarse solo
+  static AUTO_CLOSE = 8; // segundos abierto antes de cerrarse solo
 
   constructor(el, state, openMap) {
     Object.assign(this, { el, state, openMap });
-    this.head = el.querySelector('.head'); this.list = el.querySelector('.list');
-    this.key = ''; this.openT = 0;
-    let open = false; try { open = localStorage.getItem(MissionsPanel.KEY) === '1'; } catch { /* sin almacenamiento */ }
+    this.head = el.querySelector('.head');
+    this.list = el.querySelector('.list');
+    this.key = '';
+    this.openT = 0;
+    let open = false;
+    try {
+      open = localStorage.getItem(MissionsPanel.KEY) === '1';
+    } catch {
+      /* sin almacenamiento */
+    }
     this.setOpen(open, false);
     this.head.onclick = () => this.setOpen(!this.isOpen);
-    this.list.onclick = e => { if (e.target.closest('.m')) { this.setOpen(false); this.openMap(); } };
-    el.addEventListener('pointerdown', e => e.stopPropagation());          // no mueve el timón ni cierra la ficha
-    document.addEventListener('pointerdown', e => { if (this.isOpen && !el.contains(e.target)) this.setOpen(false); }, true);
+    this.list.onclick = e => {
+      if (e.target.closest('.m')) {
+        this.setOpen(false);
+        this.openMap();
+      }
+    };
+    el.addEventListener('pointerdown', e => e.stopPropagation()); // no mueve el timón ni cierra la ficha
+    document.addEventListener(
+      'pointerdown',
+      e => {
+        if (this.isOpen && !el.contains(e.target)) this.setOpen(false);
+      },
+      true,
+    );
   }
 
-  get isOpen() { return this.el.classList.contains('open'); }
+  get isOpen() {
+    return this.el.classList.contains('open');
+  }
   setOpen(open, remember = true) {
     this.el.classList.toggle('open', open);
     this.head.querySelector('i').textContent = open ? '▲' : '▼';
     this.openT = 0;
-    if (remember) try { localStorage.setItem(MissionsPanel.KEY, open ? '1' : '0'); } catch { /* sin almacenamiento */ }
+    if (remember)
+      try {
+        localStorage.setItem(MissionsPanel.KEY, open ? '1' : '0');
+      } catch {
+        /* sin almacenamiento */
+      }
   }
 
   update(dt) {
-    const s = this.state, act = s.active;
+    const s = this.state,
+      act = s.active;
     if (this.isOpen && act.length && (this.openT += dt) > MissionsPanel.AUTO_CLOSE) this.setOpen(false, false);
     const key = act.map(m => m.id + ':' + timeLeft(s.left(m)).text).join(',');
-    if (key === this.key) return;                                          // solo se toca el DOM cuando cambia
+    if (key === this.key) return; // solo se toca el DOM cuando cambia
     this.key = key;
     this.el.classList.toggle('on', act.length > 0);
     const late = act.some(m => timeLeft(s.left(m)).late);
-    const b = this.head.querySelector('b'); b.textContent = act.length; b.classList.toggle('late', late);
-    this.list.innerHTML = act.map(m => {
-      const T = timeLeft(s.left(m));
-      return `<div class="m" data-id="${m.id}">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b>` +
-             `<small class="${T.late ? 'late' : ''}">${T.text} · ${m.reward} monedas</small></div>`;
-    }).join('');
+    const b = this.head.querySelector('b');
+    b.textContent = act.length;
+    b.classList.toggle('late', late);
+    this.list.innerHTML = act
+      .map(m => {
+        const T = timeLeft(s.left(m));
+        return (
+          `<div class="m" data-id="${m.id}">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b>` +
+          `<small class="${T.late ? 'late' : ''}">${T.text} · ${m.reward} monedas</small></div>`
+        );
+      })
+      .join('');
   }
 }

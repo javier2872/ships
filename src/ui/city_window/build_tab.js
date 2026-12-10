@@ -6,7 +6,10 @@ import { coin, decimal, goodImg as gi, stopReason } from '../format.js';
 
 export const BuildTab = {
   render(w) {
-    const s = w.state, c = w.city, WH = Buildings.WAREHOUSE, has = s.hasWarehouse(c.id);
+    const s = w.state,
+      c = w.city,
+      WH = Buildings.WAREHOUSE,
+      has = s.hasWarehouse(c.id);
     const wh = has
       ? `<div class="row" data-warehouse>${gi('ceramica')}<span class="nm">Tu almacén en ${c.name}<small>${s.storedUsed(c.id)}/${WH.capacity} ocupado · mantenimiento ${WH.upkeep} monedas/hora</small></span>
            <button data-tab="almacen">Abrir</button></div>`
@@ -14,7 +17,8 @@ export const BuildTab = {
            <button data-act="warehouse" ${s.money >= WH.cost ? '' : 'disabled'}>Comprar ${coin()}${WH.cost}</button></div>`;
     const rep = s.lastReport[c.id] || {};
     const row = B => {
-      const n = s.count(c.id, B.id), r = rep[B.id];
+      const n = s.count(c.id, B.id),
+        r = rep[B.id];
       const recipe = B.inputs.length ? ` · gasta lo mismo de ${B.inputs.map(i => Goods.name(i).toLowerCase()).join(' + ')}` : '';
       let status = '';
       if (n && r) status = ' · ' + (stopReason(r) || 'produciendo');
@@ -30,7 +34,8 @@ export const BuildTab = {
     </div>`;
   },
   act(act, d, w) {
-    const s = w.state, c = w.city;
+    const s = w.state,
+      c = w.city;
     if (act === 'warehouse') return s.buyWarehouse(c.id) ? `Ya tienes almacén en ${c.name}.` : 'No tienes monedas suficientes.';
     if (act === 'build') {
       const B = Buildings.forGood(d.id);

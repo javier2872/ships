@@ -17,57 +17,100 @@ export class UI {
   constructor({ ship, land, wind, cam, world, zoomBy, state }) {
     Object.assign(this, { ship, land, wind, cam, world, zoomBy, state });
     const $ = id => document.getElementById(id);
-    this.el = { toast: $('toast'), res: $('toast').querySelector('.res'), dock: $('dock'), enter: $('enterCity'), sail: $('sail'), row: $('row') };
+    this.el = {
+      toast: $('toast'),
+      res: $('toast').querySelector('.res'),
+      dock: $('dock'),
+      enter: $('enterCity'),
+      sail: $('sail'),
+      row: $('row'),
+    };
     this.compass = new Compass($('compass'));
     this.card = new CityCard($('cityCard'), state);
-    this.regionMap = new RegionMap($('regionMap'), land, () => ship, c => this.openCard(c));
-    this.regionMap.isBlocked = () => this.cardOpen;          // con la ficha abierta, tocar el mapa la cierra
+    this.regionMap = new RegionMap(
+      $('regionMap'),
+      land,
+      () => ship,
+      c => this.openCard(c),
+    );
+    this.regionMap.isBlocked = () => this.cardOpen; // con la ficha abierta, tocar el mapa la cierra
     this.regionMap.onBlockedTap = () => this.closeCard();
     this.regionMap.onClose = () => this.closeCard();
     // perfil del jugador a la izquierda del mapa
-    this.profile = new ProfilePanel($('regionMap').querySelector('.profile'), { state, land, getShip: () => ship, onCity: c => this.openCard(c), onBlank: () => this.closeCard() });
+    this.profile = new ProfilePanel($('regionMap').querySelector('.profile'), {
+      state,
+      land,
+      getShip: () => ship,
+      onCity: c => this.openCard(c),
+      onBlank: () => this.closeCard(),
+    });
     this.regionMap.hasPanel = true;
     this.regionMap.onLayout = (w, I) => this.profile.place(w, I);
     this.regionMap.owned = () => Object.keys(state.warehouses);
     this.cityWin = new CityWindow($('cityWin'), { state, getShip: () => ship });
     this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
-    this.awayEl = $('away'); this.awaySeq = 0; this.showAway();
+    this.awayEl = $('away');
+    this.awaySeq = 0;
+    this.showAway();
     this.missions = new MissionsPanel($('missions'), state, () => this.openMap());
     this.initButtons($);
     this.portKey = '';
   }
 
   // ---------------------------------------------------------------- ficha de ciudad
-  get cardOpen() { return this.card.isOpen; }
-  openCard(c) { this.card.open(c); }
-  closeCard() { this.card.close(); }
+  get cardOpen() {
+    return this.card.isOpen;
+  }
+  openCard(c) {
+    this.card.open(c);
+  }
+  closeCard() {
+    this.card.close();
+  }
   // toque corto en el mar: el nombre de la ciudad es solo un nombre (no hace nada); cierra la ficha
   // si estaba abierta. La ficha se abre desde el mapa de la región o el panel de recursos y la
   // ciudad solo con el botón «Entrar en …».
-  tapAt() { this.closeCard(); }
-  openCity(tab) { if (this.ship.mode === 'docked') this.cityWin.open(this.ship.port, tab); }
+  tapAt() {
+    this.closeCard();
+  }
+  openCity(tab) {
+    if (this.ship.mode === 'docked') this.cityWin.open(this.ship.port, tab);
+  }
 
   // ---------------------------------------------------------------- botones
   initButtons($) {
     this.el.sail.onclick = () => this.toggleSail();
     // Remar: una palada por toque (al apretar, sin esperar a soltar, para que siga el ritmo del dedo)
-    this.el.row.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); this.stroke(); });
+    this.el.row.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.stroke();
+    });
     $('zin').onclick = () => this.zoomBy(1.25);
     $('zout').onclick = () => this.zoomBy(1 / 1.25);
     this.el.enter.onclick = () => this.openCity();
     // panel de recursos bajo el aviso del puerto: abre la ficha de la ciudad (también atracado)
     this.el.res.addEventListener('pointerdown', e => e.stopPropagation());
     this.el.res.onclick = () => {
-      const s = this.ship, c = s.mode === 'sail' ? this.land.portNear(s.x, s.y) : s.port;
+      const s = this.ship,
+        c = s.mode === 'sail' ? this.land.portNear(s.x, s.y) : s.port;
       if (c) this.openCard(c);
     };
     this.el.dock.onclick = () => {
       const s = this.ship;
-      if (s.mode === 'sail') { const c = this.land.portNear(s.x, s.y); if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B)); }   // bordeando la costa
+      if (s.mode === 'sail') {
+        const c = this.land.portNear(s.x, s.y);
+        if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B));
+      } // bordeando la costa
       else if (s.mode === 'docked') s.undock();
     };
   }
-  openMap() { this.closeCard(); this.profile.t = 1; this.regionMap.open(); this.profile.update(0); }
+  openMap() {
+    this.closeCard();
+    this.profile.t = 1;
+    this.regionMap.open();
+    this.profile.update(0);
+  }
   toggleSail() {
     if (this.ship.mode !== 'sail') return;
     this.ship.sailUp = !this.ship.sailUp;
@@ -75,22 +118,28 @@ export class UI {
   }
   // el icono muestra cómo quedará la vela al pulsar
   syncSailBtn() {
-    const up = this.ship.sailUp, key = up + '|' + this.ship.mode;
+    const up = this.ship.sailUp,
+      key = up + '|' + this.ship.mode;
     if (key === this.sailKey) return;
     this.sailKey = key;
     this.el.sail.innerHTML = up ? iconLabel('velaArriada', 'Arriar vela') : iconLabel('velaIzada', 'Izar vela');
     this.el.sail.style.opacity = this.ship.mode === 'sail' ? 1 : 0.4;
   }
   // una palada (solo navegando con la vela arriada)
-  stroke() { if (this.ship.stroke()) this.syncRowBtn(); }
+  stroke() {
+    if (this.ship.stroke()) this.syncRowBtn();
+  }
   // botón Remar: oculto si no navegas, apagado con la vela izada, iluminado durante la palada
   syncRowBtn() {
-    const s = this.ship, st = s.mode !== 'sail' ? 'hide' : s.sailUp ? 'off' : s.stroking ? 'stroke' : 'ready';
+    const s = this.ship,
+      st = s.mode !== 'sail' ? 'hide' : s.sailUp ? 'off' : s.stroking ? 'stroke' : 'ready';
     if (st === this.rowSt) return;
     this.rowSt = st;
     const b = this.el.row;
     if (!b.innerHTML) b.innerHTML = iconLabel('remar', 'Remar');
-    b.classList.toggle('hide', st === 'hide'); b.classList.toggle('off', st === 'off'); b.classList.toggle('stroke', st === 'stroke');
+    b.classList.toggle('hide', st === 'hide');
+    b.classList.toggle('off', st === 'off');
+    b.classList.toggle('stroke', st === 'stroke');
   }
 
   // ---------------------------------------------------------------- aviso de puerto + Atracar / Zarpar
@@ -98,11 +147,16 @@ export class UI {
   static portState(mode, c) {
     if (!c) return { msg: '', btn: '', enter: '' };
     switch (mode) {
-      case 'sail': return { msg: '⚓ Puerto de ' + c.name, btn: c.berths && c.berths.length ? 'atracar' : '', enter: '' };
-      case 'docking': return { msg: '⚓ Atracando en ' + c.name + '…', btn: '', enter: '' };
-      case 'docked': return { msg: '⚓ Atracado en ' + c.name, btn: 'zarpar', enter: 'Entrar en ' + c.name };
-      case 'undocking': return { msg: '⛵ Zarpando de ' + c.name + '…', btn: '', enter: '' };
-      default: return { msg: '', btn: '', enter: '' };
+      case 'sail':
+        return { msg: '⚓ Puerto de ' + c.name, btn: c.berths && c.berths.length ? 'atracar' : '', enter: '' };
+      case 'docking':
+        return { msg: '⚓ Atracando en ' + c.name + '…', btn: '', enter: '' };
+      case 'docked':
+        return { msg: '⚓ Atracado en ' + c.name, btn: 'zarpar', enter: 'Entrar en ' + c.name };
+      case 'undocking':
+        return { msg: '⛵ Zarpando de ' + c.name + '…', btn: '', enter: '' };
+      default:
+        return { msg: '', btn: '', enter: '' };
     }
   }
   updatePort() {
@@ -111,8 +165,9 @@ export class UI {
     const { msg, btn, enter } = UI.portState(s.mode, c);
     if (s.mode !== 'docked' && this.cityWin.isOpen) this.cityWin.close();
     const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id : '');
-    if (key === this.portKey) return;                       // solo se toca el DOM cuando cambia
-    this.portKey = key; this._safe = null;                  // el aviso cambia de tamaño: la zona libre también
+    if (key === this.portKey) return; // solo se toca el DOM cuando cambia
+    this.portKey = key;
+    this._safe = null; // el aviso cambia de tamaño: la zona libre también
     this.el.toast.querySelector('b').textContent = msg;
     this.el.toast.classList.toggle('on', !!msg);
     this.showResources(msg ? c : null);
@@ -126,7 +181,9 @@ export class UI {
   // debajo del aviso: lo que la ciudad produce (▲) y necesita (▼), mientras dura el aviso
   showResources(c) {
     const ic = ids => ids.map(id => `<img src="${Goods.dataURL(id)}" alt="${Goods.name(id)}">`).join('');
-    this.el.res.innerHTML = c ? `<span class="p"><i>▲</i>${ic(c.produce || [])}</span><span class="n"><i>▼</i>${ic(c.needs || [])}</span>` : '';
+    this.el.res.innerHTML = c
+      ? `<span class="p"><i>▲</i>${ic(c.produce || [])}</span><span class="n"><i>▼</i>${ic(c.needs || [])}</span>`
+      : '';
     this.el.res.dataset.city = c ? c.id : '';
     this.el.res.classList.toggle('on', !!c);
   }
@@ -137,9 +194,10 @@ export class UI {
   // obliga al navegador a recalcular el diseño).
   safeRect(VW, VH) {
     if (this._safe && this._safe.VW === VW && this._safe.VH === VH) return this._safe;
-    const t = this.el.toast, top = t.classList.contains('on') ? t.offsetTop + t.offsetHeight + 8 : 64;   // debajo del aviso (y sus recursos)
+    const t = this.el.toast,
+      top = t.classList.contains('on') ? t.offsetTop + t.offsetHeight + 8 : 64; // debajo del aviso (y sus recursos)
     const R = id => document.getElementById(id).getBoundingClientRect();
-    const right = Math.min(R('minimap').left, R('zoom').left);   // el panel de misiones no cuenta: aparece y desaparece
+    const right = Math.min(R('minimap').left, R('zoom').left); // el panel de misiones no cuenta: aparece y desaparece
     this._safe = { VW, VH, x0: R('compass').right + 8, x1: right - 8, y0: top, y1: VH - 92 };
     return this._safe;
   }
@@ -147,9 +205,12 @@ export class UI {
   // ---------------------------------------------------------------- al volver al juego
   // «Mientras no estabas: +24 Trigo en Tiro», unos segundos al abrir el juego
   showAway() {
-    const a = this.state.away; if (!a || a.seq === this.awaySeq) return;
+    const a = this.state.away;
+    if (!a || a.seq === this.awaySeq) return;
     this.awaySeq = a.seq;
-    const parts = Object.entries(a.made).flatMap(([cid, g]) => Object.entries(g).map(([id, n]) => `+${n} ${Goods.name(id)} en ${this.state.cityName(cid)}`));
+    const parts = Object.entries(a.made).flatMap(([cid, g]) =>
+      Object.entries(g).map(([id, n]) => `+${n} ${Goods.name(id)} en ${this.state.cityName(cid)}`),
+    );
     if (!parts.length) return;
     this.notice('Mientras no estabas', parts.join(' · '));
   }
@@ -164,14 +225,17 @@ export class UI {
     this.awayEl.innerHTML = `<b>${escapeHTML(title)}</b>${escapeHTML(text)}`;
     this.awayEl.classList.add('on');
     const hide = () => this.awayEl.classList.remove('on');
-    this.awayEl.onclick = hide; clearTimeout(this.awayT); this.awayT = setTimeout(hide, 7000);
+    this.awayEl.onclick = hide;
+    clearTimeout(this.awayT);
+    this.awayT = setTimeout(hide, 7000);
   }
 
   // ---------------------------------------------------------------- cada fotograma
   update(dt, VW, VH) {
-    this.showAway();                                         // también al volver de segundo plano
+    this.showAway(); // también al volver de segundo plano
     this.showSaveError();
-    this.syncSailBtn(); this.syncRowBtn();
+    this.syncSailBtn();
+    this.syncRowBtn();
     this.updatePort();
     this.missions.update(dt);
     this.compass.draw(this.ship);

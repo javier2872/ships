@@ -35,6 +35,10 @@ async function page(tests) {
   return html;
 }
 
-const write = (f, html) => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, html); console.log('generado:', f.slice(ROOT.length + 1)); };
+const write = (f, html) => {
+  mkdirSync(dirname(f), { recursive: true });
+  writeFileSync(f, html);
+  console.log('generado:', f.slice(ROOT.length + 1));
+};
 write(join(ROOT, 'demo', 'demo_barco_fenicio.html'), await page(true));
 if (process.argv.includes('--www')) write(join(ROOT, 'www', 'index.html'), await page(false));
