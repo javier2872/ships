@@ -75,7 +75,7 @@ export class Ship {
       c = Math.cos(rel);
     this.rel = rel;
     const sailEff = this.trimSail(dt, w, rel, c);
-    this.updateSpeed(dt, w, rel, c, sailEff, furled);
+    this.updateSpeed(dt, w, { rel, c, sailEff, furled });
     this.move(dt, w, sailEff);
     this.sway(dt, w, rel, c);
   }
@@ -140,7 +140,7 @@ export class Ship {
   }
 
   // velocidad: x0 (viento máximo en contra) ... x2 (viento máximo a favor), sin cambios bruscos
-  updateSpeed(dt, w, rel, c, sailEff, furled) {
+  updateSpeed(dt, w, { rel, c, sailEff, furled }) {
     this.factor = Math.max(Ship.MIN_FACTOR, 1 + w.s * c);
     const sailTarget = Ship.BASE * this.factor * sailEff;
     const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) * this.pace * this.strength * this.crewMul : 0; // remos, ritmo, cansancio y moral

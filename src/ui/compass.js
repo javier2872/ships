@@ -23,18 +23,27 @@ export class Compass {
     }
     ctx.setTransform(d, 0, 0, d, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    const w = ship.wind,
-      cx = 75,
+    const cx = 75,
       cy = 70,
       R = 58;
-
-    // panel
-    ctx.fillStyle = 'rgba(20,30,40,.55)';
+    ctx.fillStyle = 'rgba(20,30,40,.55)'; // panel
     ctx.beginPath();
     ctx.roundRect(2, 2, W - 4, H - 4, 14);
     ctx.fill();
+    this.drawDial(cx, cy, R);
+    this.drawWind(ship.wind, cx, cy, R);
+    this.drawShip(ship.h, cx, cy);
+    // velocidad
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#f6ecd4';
+    ctx.font = 'bold 17px Georgia';
+    ctx.fillText((ship.groundSpeed / 11).toFixed(1) + ' nudos', cx, 150);
+  }
 
-    // esfera
+  // esfera: fondo, marcas, rosa de los vientos y N / E / S / O
+  drawDial(cx, cy, R) {
+    const ctx = this.ctx;
     const g = ctx.createRadialGradient(cx - 15, cy - 15, 5, cx, cy, R);
     g.addColorStop(0, '#f8eed6');
     g.addColorStop(1, '#d9c49a');
@@ -55,7 +64,6 @@ export class Compass {
       ctx.lineTo(cx + Math.cos(a) * (R - 1), cy - Math.sin(a) * (R - 1));
       ctx.stroke();
     }
-    // rosa de los vientos
     ctx.fillStyle = 'rgba(90,53,24,.18)';
     ctx.beginPath();
     for (let k = 0; k < 8; k++) {
@@ -75,35 +83,43 @@ export class Compass {
       ['S', -Math.PI / 2],
       ['O', Math.PI],
     ].forEach(([t, a]) => ctx.fillText(t, cx + Math.cos(a) * (R - 18), cy - Math.sin(a) * (R - 18)));
+  }
 
-    // flecha del viento: hacia dónde sopla. Color de calma (verde) a temporal (rojo)
-    const s = w.s,
+  // flecha del viento: hacia dónde sopla. Tamaño y color de calma (verde) a temporal (rojo)
+  drawWind(w, cx, cy, R) {
+    const ctx = this.ctx,
+      s = w.s,
       ux = Math.cos(w.dir),
       uy = -Math.sin(w.dir),
       px = -uy,
       py = ux;
-    const col = `hsl(${Math.round(120 - 120 * s)},70%,${40 - 5 * s}%)`;
     const L0 = R - 34 + 16 * s,
       wid = 3 + 6 * s;
-    ctx.fillStyle = col;
+    // punto a lo largo de la flecha (along) y hacia un lado (side)
+    const pt = (along, side) => ctx.lineTo(cx + ux * along + px * side, cy + uy * along + py * side);
+    ctx.fillStyle = `hsl(${Math.round(120 - 120 * s)},70%,${40 - 5 * s}%)`;
     ctx.strokeStyle = 'rgba(0,0,0,.45)';
     ctx.beginPath();
     ctx.moveTo(cx + ux * L0, cy + uy * L0);
-    ctx.lineTo(cx + ux * (L0 - 16) + px * (wid + 5), cy + uy * (L0 - 16) + py * (wid + 5));
-    ctx.lineTo(cx + ux * (L0 - 14) + px * wid * 0.45, cy + uy * (L0 - 14) + py * wid * 0.45);
-    ctx.lineTo(cx - ux * L0 + px * wid * 0.45, cy - uy * L0 + py * wid * 0.45);
-    ctx.lineTo(cx - ux * L0 - px * wid * 0.45, cy - uy * L0 - py * wid * 0.45);
-    ctx.lineTo(cx + ux * (L0 - 14) - px * wid * 0.45, cy + uy * (L0 - 14) - py * wid * 0.45);
-    ctx.lineTo(cx + ux * (L0 - 16) - px * (wid + 5), cy + uy * (L0 - 16) - py * (wid + 5));
+    pt(L0 - 16, wid + 5);
+    pt(L0 - 14, wid * 0.45);
+    pt(-L0, wid * 0.45);
+    pt(-L0, -wid * 0.45);
+    pt(L0 - 14, -wid * 0.45);
+    pt(L0 - 16, -(wid + 5));
     ctx.closePath();
     ctx.globalAlpha = 0.85;
     ctx.fill();
     ctx.stroke();
     ctx.globalAlpha = 1;
-    // tu barco: silueta en el centro que apunta hacia donde va la proa
+  }
+
+  // tu barco: silueta en el centro que apunta hacia donde va la proa
+  drawShip(h, cx, cy) {
+    const ctx = this.ctx;
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(-ship.h);
+    ctx.rotate(-h);
     ctx.fillStyle = 'rgba(224,178,58,.95)';
     ctx.strokeStyle = '#3e2410';
     ctx.lineWidth = 1.4;
@@ -124,12 +140,5 @@ export class Compass {
     ctx.lineTo(0, 9);
     ctx.stroke();
     ctx.restore();
-
-    // velocidad
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#f6ecd4';
-    ctx.font = 'bold 17px Georgia';
-    ctx.fillText((ship.groundSpeed / 11).toFixed(1) + ' nudos', cx, 150);
   }
 }

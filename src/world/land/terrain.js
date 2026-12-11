@@ -194,6 +194,7 @@ export const TerrainMethods = {
     ctx.drawImage(this.shallow, o[0], o[1], this.shallow.width * 40 * z, this.shallow.height * 40 * SE * z);
   },
 
+  // eslint-disable-next-line max-params -- ~300 picos por fotograma: se evita crear objetos
   drawPeaks(ctx, toS, cam, VW, VH, z) {
     const CE = ShipModel.CE,
       mx = VW / 2 / z + 400,

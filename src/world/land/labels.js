@@ -17,12 +17,13 @@ export const LabelMethods = {
       SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
     this.labelRects = [];
+    const view = { toS, z, VW, VH, safe }; // cómo se ve la pantalla en este fotograma
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const c of this.cities) {
       const L = this.labelBox(ctx, c);
-      const [cx, cy] = this.labelCenter(c, L, toS, z, VW, VH, safe);
+      const [cx, cy] = this.labelCenter(c, L, view);
       const top = cy - L.bh / 2,
         left = cx - L.bw / 2;
       if (left > VW + 20 || left + L.bw < -20 || top > VH + 20 || top + L.bh < -20) continue;
@@ -44,9 +45,10 @@ export const LabelMethods = {
   },
   // centro de la etiqueta en pantalla: junto al muelle (lado elegido por labelSide) o, sin muelle,
   // encima de la ciudad
-  labelCenter(c, L, toS, z, VW, VH, safe) {
+  labelCenter(c, L, view) {
+    const toS = view.toS;
     if (c.pier) {
-      const side = this.labelSide(c, z, VW, VH, L.bw, L.bh, safe);
+      const side = this.labelSide(c, L, view);
       const [ax, ay] = toS(c.pier.x1, c.pier.y1);
       return [ax + side[0], ay + side[1]];
     }
@@ -80,7 +82,8 @@ export const LabelMethods = {
   // más lejos en 12 direcciones) suponiendo el barco
   // atracado en cada amarradero con la cámara centrada en él, y se queda la que mejor cabe en la
   // zona libre sin tapar el barco. Se guarda por ciudad mientras no cambien pantalla, zoom ni tamaño.
-  labelSide(c, z, VW, VH, bw, bh, safe) {
+  // L = { bw, bh } tamaño de la etiqueta; view = { z, VW, VH, safe }
+  labelSide(c, { bw, bh }, { z, VW, VH, safe }) {
     const key = [VW, VH, z.toFixed(3), bw, bh, safe ? [safe.x0, safe.y0, safe.x1, safe.y1].join(',') : 0].join('|');
     const cache = this._labelSide || (this._labelSide = {});
     if (cache[c.id] && cache[c.id].key === key) return cache[c.id].off;

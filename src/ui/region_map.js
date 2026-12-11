@@ -340,7 +340,7 @@ export class RegionMap {
       g.save();
       g.translate(x, y);
       g.scale(k, k); // la etiqueta se dibuja a escala k
-      this.drawCityLabel(g, c, faction(c), w / k, h / k, IS);
+      this.drawCityLabel(g, c, { fac: faction(c), w: w / k, h: h / k, IS });
       g.restore();
       if (owned.includes(c.id)) this.drawOwned(g, c, x + w - 3, y + 3, 9 * Math.min(k, 1.3));
     }
@@ -359,7 +359,7 @@ export class RegionMap {
   }
 
   // etiqueta de una ciudad a tamaño base (quien la llama aplica la escala)
-  drawCityLabel(g, c, fac, w, h, IS) {
+  drawCityLabel(g, c, { fac, w, h, IS }) {
     const x = 0,
       y = 0;
     {

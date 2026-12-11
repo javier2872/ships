@@ -64,7 +64,7 @@ export const ProductionMethods = {
       let free = this.storedFree(cityId);
       const order = Object.keys(bs).sort((a, b) => Buildings.forGood(b).raw - Buildings.forGood(a).raw); // primero las materias primas
       for (const id of order) {
-        const n = this.produceOne(cityId, id, bs[id], sec, free, rep);
+        const n = this.produceOne(cityId, id, { count: bs[id], sec, free, rep });
         if (n <= 0) continue;
         free += Buildings.forGood(id).inputs.length * n - n;
         const M = made[cityId] || (made[cityId] = {});
@@ -76,7 +76,7 @@ export const ProductionMethods = {
   },
   // count edificios de una mercancía durante sec segundos, con free huecos en el almacén.
   // Apunta en rep si está parado y por qué; devuelve las unidades hechas
-  produceOne(cityId, id, count, sec, free, rep) {
+  produceOne(cityId, id, { count, sec, free, rep }) {
     const W = this.warehouses[cityId],
       bld = Buildings.forGood(id);
     const P = this.prog[cityId] || (this.prog[cityId] = {});

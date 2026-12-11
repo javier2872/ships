@@ -5,6 +5,7 @@
 // La perspectiva (48°) está en core/view.js.
 import { SE, CE } from '../core/view.js';
 
+// eslint-disable-next-line complexity -- módulo entero dentro de una función (cuenta todos sus caminos)
 export const ShipModel = (() => {
   const norm = v => {
     const l = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -40,6 +41,7 @@ export const ShipModel = (() => {
   const polyline = (pts, col, w, o) => {
     for (let i = 0; i < pts.length - 1; i++) line(pts[i], pts[i + 1], col, w, o);
   };
+  // eslint-disable-next-line max-params -- se llama cientos de veces por fotograma: sin objetos nuevos
   function disc(center, n, rx, ry, c, o = {}) {
     n = norm(n);
     const u = Math.abs(n[2]) < 0.95 ? norm(cross([0, 0, 1], n)) : [1, 0, 0];
@@ -301,6 +303,7 @@ export const ShipModel = (() => {
       }
     };
     // opciones de una línea: bias (profundidad) y op (opacidad)
+    // eslint-disable-next-line max-params -- igual que disc: camino caliente del dibujo
     const addLine = (a, b, col, w, bias = 0, op = 1) => {
       const A = proj(a),
         B = proj(b);

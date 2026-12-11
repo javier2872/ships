@@ -165,7 +165,7 @@ export const CityMethods = {
     ctx.strokeStyle = 'rgba(70,50,30,.45)';
     ctx.lineWidth = Math.max(0.5, 0.8 * z);
     ctx.strokeRect(x0, yTop, w, d + h);
-    if (z > 0.6) drawWindows(ctx, q, x0, yFront, w, h, z);
+    if (z > 0.6) drawWindows(ctx, q, { x0, yFront, w, h, z });
     if (q.temple) {
       ctx.fillStyle = '#7b2d8e';
       ctx.fillRect(x0 + w * 0.42, yTop - 8 * z, w * 0.16, 8 * z);
@@ -188,7 +188,7 @@ export const CityMethods = {
 };
 
 // ventanas de una casa o columnas de un templo en la fachada sur (con zoom suficiente)
-function drawWindows(ctx, q, x0, yFront, w, h, z) {
+function drawWindows(ctx, q, { x0, yFront, w, h, z }) {
   const t = q.temple;
   ctx.fillStyle = t ? '#a8946d' : 'rgba(60,40,25,.55)';
   const n = t ? 5 : 1 + Math.floor(q.win * 3);

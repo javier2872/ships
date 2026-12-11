@@ -91,6 +91,11 @@ export class GameState {
     if (Missions.slot(this.t) !== self.offerSlot) Missions.refresh(this, cities, this.t);
   }
 
+  // azar (deserciones, viajes del capitán): GameState.rand, que las pruebas pueden fijar
+  rand() {
+    return GameState.rand();
+  }
+
   static storage() {
     try {
       return window.localStorage;

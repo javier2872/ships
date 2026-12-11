@@ -79,6 +79,40 @@ function damageText(h) {
   return 'Vía de agua grande: el barco va un 30 % más lento y puede hundirse.';
 }
 
+// acciones de la pestaña (data-act): cada una devuelve el texto que se enseña, o ''
+const ACTIONS = {
+  repair(s, d, w) {
+    const n = s.repair(w.city.id, +d.pts);
+    return n ? `Casco reparado: +${n} puntos.` : 'No se ha podido reparar.';
+  },
+  sailor(s, d, w) {
+    w.sailorSel = +d.i;
+  },
+  hire: s => (s.hire() ? `Has contratado a ${s.sailors[s.crew - 1].name}.` : 'No puedes contratar más marineros.'),
+  fire(s, d, w) {
+    const name = s.sailors[s.unhappiest()].name;
+    w.sailorSel = null;
+    return s.fire() ? `Has despedido a ${name}.` : `Necesitas al menos ${B.CREW_MIN} marineros para navegar.`;
+  },
+  pay(s, d) {
+    s.setPay(d.id);
+  },
+  captainPick(s, d, w) {
+    w.captainPick = true;
+  },
+  captainClose(s, d, w) {
+    w.captainPick = false;
+  },
+  captainHire(s, d, w) {
+    w.captainPick = false;
+    return s.hireCaptain(w.city.id, +d.level) ? `${s.captain.name} es tu capitán.` : 'No puedes contratar a ese capitán.';
+  },
+  captainFire(s) {
+    const name = s.captain && s.captain.name;
+    return s.fireCaptain() ? `Has despedido al capitán ${name}.` : 'No puedes despedir al capitán mientras está de viaje.';
+  },
+};
+
 export const DockTab = {
   render(w) {
     const s = w.state,
@@ -112,37 +146,7 @@ export const DockTab = {
   },
   after: (body, w) => PortTab.after(body, w),
   act(act, d, w) {
-    const s = w.state;
-    switch (act) {
-      case 'repair': {
-        const n = s.repair(w.city.id, +d.pts);
-        return n ? `Casco reparado: +${n} puntos.` : 'No se ha podido reparar.';
-      }
-      case 'sailor':
-        w.sailorSel = +d.i;
-        return '';
-      case 'hire':
-        return s.hire() ? `Has contratado a ${s.sailors[s.crew - 1].name}.` : 'No puedes contratar más marineros.';
-      case 'fire': {
-        const name = s.sailors[s.unhappiest()].name;
-        w.sailorSel = null;
-        return s.fire() ? `Has despedido a ${name}.` : `Necesitas al menos ${B.CREW_MIN} marineros para navegar.`;
-      }
-      case 'pay':
-        s.setPay(d.id);
-        return '';
-      case 'captainPick':
-      case 'captainClose':
-        w.captainPick = act === 'captainPick';
-        return '';
-      case 'captainHire':
-        w.captainPick = false;
-        return s.hireCaptain(w.city.id, +d.level) ? `${s.captain.name} es tu capitán.` : 'No puedes contratar a ese capitán.';
-      case 'captainFire': {
-        const name = s.captain && s.captain.name;
-        return s.fireCaptain() ? `Has despedido al capitán ${name}.` : '';
-      }
-    }
-    return '';
+    const fn = ACTIONS[act];
+    return fn ? fn(w.state, d, w) || '' : '';
   },
 };

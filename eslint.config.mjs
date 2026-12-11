@@ -1,5 +1,7 @@
 // ESLint (revisión automática del código): avisa de variables no usadas o no definidas, comparaciones
-// con == y otros descuidos. `npm run lint`; en GitHub se ejecuta antes de las pruebas.
+// con == y otros descuidos, y vigila las normas de tamaño del código (docs/arquitectura.md):
+// funciones de ≤ 15 caminos, ≤ 80 líneas y ≤ 5 parámetros. `npm run lint`; en GitHub se ejecuta
+// antes de las pruebas.
 import js from '@eslint/js';
 import globals from 'globals';
 
@@ -14,6 +16,15 @@ export default [
       eqeqeq: ['error', 'smart'],
       'no-var': 'error',
       'prefer-const': ['error', { destructuring: 'all' }],
+    },
+  },
+  {
+    files: ['src/**/*.js'],
+    rules: {
+      complexity: ['error', 15],
+      'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
+      'max-params': ['error', 5],
+      'max-depth': ['error', 4],
     },
   },
 ];

@@ -25,34 +25,46 @@ export const VoyageMethods = {
   // ¿puede el capitán hacer esta misión saliendo de cityId? → { ok, why, mins, chance, via, buy, cost }
   voyagePlan(missionId, cityId) {
     const m = this.active.find(a => a.id === missionId),
+      lvl = this.captainLevel;
+    const why = this.voyageBlock(m, cityId);
+    if (why) return { ok: false, why };
+    const p = this.purchasePlan(m, cityId);
+    if (p.why) return { ok: false, why: p.why };
+    const mins = this.voyageMinutes(cityId, p.via, m.to);
+    if (this.t + mins * 60000 >= m.due) return { ok: false, why: `no llega a tiempo (tardaría ${mins} min)` };
+    return { ok: true, why: '', mins, chance: V.CHANCE[lvl], via: p.via ? p.via.id : null, buy: p.buy, cost: p.cost };
+  },
+  // por qué no puede salir (texto) o '' si puede
+  voyageBlock(m, cityId) {
+    if (!m) return 'esa misión ya no está';
+    if (!this.captainLevel) return 'necesitas un capitán';
+    if (this.voyage) return 'tu barco ya está de viaje';
+    if (m.to === cityId) return 'ya estás en el destino: entrégala tú';
+    return '';
+  },
+  // en un encargo de llevar: la mercancía que falta y, si el capitán es maestro, dónde la compra
+  // → { buy, via, cost, why }
+  purchasePlan(m, cityId) {
+    const buy = m.type === 'deliver' ? this.missing(m) : 0,
       lvl = this.captainLevel,
-      no = why => ({ ok: false, why });
-    if (!m) return no('esa misión ya no está');
-    if (!lvl) return no('necesitas un capitán');
-    if (this.voyage) return no('tu barco ya está de viaje');
-    if (m.to === cityId) return no('ya estás en el destino: entrégala tú');
-    let via = null,
-      buy = 0,
-      cost = 0;
-    if (m.type === 'deliver') {
-      buy = this.missing(m);
-      if (buy && lvl < 2) return no('el aprendiz solo hace transportes');
-      if (buy && lvl < 3) return no('el veterano necesita la carga a bordo');
-      if (buy) {
-        via = this.producerFor(m.good, cityId);
-        if (!via) return no('nadie produce esa mercancía');
-        if (this.market(via.id).stock(m.good) < buy) return no(`no hay bastante en ${via.name}`);
-        if (this.cargoFree < buy) return no('no cabe en la bodega');
-        cost = this.costToBuy(via.id, m.good, buy);
-        if (this.money < cost) return no(`necesitas ${cost} monedas para comprarla`);
-      }
-    }
-    const from = this.cityById(cityId),
-      to = this.cityById(m.to);
+      out = { buy, via: null, cost: 0, why: '' };
+    if (!buy) return out;
+    if (lvl < 2) return { ...out, why: 'el aprendiz solo hace transportes' };
+    if (lvl < 3) return { ...out, why: 'el veterano necesita la carga a bordo' };
+    const via = this.producerFor(m.good, cityId);
+    if (!via) return { ...out, why: 'nadie produce esa mercancía' };
+    if (this.market(via.id).stock(m.good) < buy) return { ...out, why: `no hay bastante en ${via.name}` };
+    if (this.cargoFree < buy) return { ...out, why: 'no cabe en la bodega' };
+    const cost = this.costToBuy(via.id, m.good, buy);
+    if (this.money < cost) return { ...out, why: `necesitas ${cost} monedas para comprarla` };
+    return { buy, via, cost, why: '' };
+  },
+  // minutos de viaje de from a to (pasando por via si hay que comprar), según el capitán
+  voyageMinutes(fromId, via, toId) {
+    const from = this.cityById(fromId),
+      to = this.cityById(toId);
     const km = via ? Missions.km(from, via) + Missions.km(via, to) : Missions.km(from, to);
-    const mins = Math.ceil((V.BASE_MIN + km / V.KM_PER_MIN) * V.SPEED[lvl]);
-    if (this.t + mins * 60000 >= m.due) return no(`no llega a tiempo (tardaría ${mins} min)`);
-    return { ok: true, why: '', mins, chance: V.CHANCE[lvl], via: via ? via.id : null, buy, cost };
+    return Math.ceil((V.BASE_MIN + km / V.KM_PER_MIN) * V.SPEED[this.captainLevel]);
   },
 
   // el capitán sale con tu barco. Devuelve false si no puede
@@ -65,8 +77,8 @@ export const VoyageMethods = {
       this.markets[p.via].goods[m.good].stock -= p.buy;
       this.addCargo(m.good, p.buy);
     }
-    const ok = /** @type {any} */ (this.constructor).rand() < p.chance;
-    const dmg = ok ? V.OK_DAMAGE[0] + /** @type {any} */ (this.constructor).rand() * (V.OK_DAMAGE[1] - V.OK_DAMAGE[0]) : V.FAIL_DAMAGE;
+    const ok = this.rand() < p.chance;
+    const dmg = ok ? V.OK_DAMAGE[0] + this.rand() * (V.OK_DAMAGE[1] - V.OK_DAMAGE[0]) : V.FAIL_DAMAGE;
     this.voyage = { id: m.id, from: cityId, to: m.to, via: p.via, start: this.t, end: this.t + p.mins * 60000, ok, dmg: Math.round(dmg) };
     this.seaS = 0;
     this.changed();

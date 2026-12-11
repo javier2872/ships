@@ -107,9 +107,7 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
   transporte fallido las deja en negativo). Al final llama a `changed()`, que guarda y avisa.
 - **El texto que va al HTML se escapa** (`escapeHTML` en `ui/format.js`) si viene de la partida
   guardada; la página lleva una CSP (Content Security Policy) que solo deja ejecutar su propio código.
-- **Funciones cortas**: si una función pasa de ~15 caminos (complejidad ciclomática) o de ~80
-  líneas, se parte en pasos con nombre (ejemplos: `RegionMap.draw`, `ShipModel.render`,
-  `Ship.update`).
+- **Funciones cortas**: como mucho ~15 caminos (complejidad ciclomática), 80 líneas, 5 parámetros y 4 niveles de anidación. ESLint lo comprueba en `src/` (`npm run lint`). Si una función crece, se parte en pasos con nombre (como `Compass.draw` → `drawDial` / `drawWind` / `drawShip`, o `voyagePlan` → `voyageBlock` / `purchasePlan` / `voyageMinutes`); si recibe muchos datos, un objeto con nombre (`labelSide(c, L, view)`). Las únicas excepciones, marcadas con su motivo, son el dibujo del barco (`model3d.js`) y los picos (`drawPeaks`), que se ejecutan cientos de veces por fotograma.
 - **Formato automático**: Prettier (`.prettierrc.json`, ancho 140). `npm run format` lo aplica.
 - **Lo que viene de fuera se comprueba**: la partida guardada (`save.js`) y los toques (pellizco
   con los dedos juntos, punteros que ya no existen).
