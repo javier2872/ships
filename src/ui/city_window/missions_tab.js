@@ -1,8 +1,23 @@
 // Pestaña Misiones: tu influencia en la ciudad, los encargos que ofrece (aceptar) y tus misiones
-// en curso (entregar cuando estás en la ciudad de destino con la mercancía en la bodega).
+// en curso (entregar cuando estás en la ciudad de destino con la mercancía en la bodega, o pedírsela
+// al capitán, que se lleva el barco: game/state_voyage.js).
 import { Goods } from '../../data/goods.js';
 import { Missions } from '../../game/missions.js';
 import { coin, clock, timeLeft, escapeHTML } from '../format.js';
+
+// debajo de cada misión, si tienes capitán: «Pedírselo al capitán» con lo que tardará y la
+// probabilidad de cumplirla, o por qué no puede; si ya la está haciendo, cuánto le queda
+function captainRow(s, m, c) {
+  if (!s.captain) return '';
+  const v = s.voyage;
+  if (v && v.id === m.id)
+    return `<div class="capRow"><small>${escapeHTML(s.captain.name)} la está haciendo con tu barco · llega en ${Math.max(0, Math.ceil((v.end - s.t) / 60000))} min</small></div>`;
+  const p = s.voyagePlan(m.id, c.id);
+  const info = p.ok
+    ? `llega en ~${p.mins} min · éxito ${Math.round(p.chance * 100)} %${p.buy ? ` · compra ${p.buy} en ${s.cityName(p.via)} por ${p.cost} monedas` : ''}`
+    : p.why;
+  return `<div class="capRow"><small>${escapeHTML(info)}</small><button data-act="captain" data-id="${m.id}" ${p.ok ? '' : 'disabled'}>Pedírselo al capitán</button></div>`;
+}
 
 export const MissionsTab = {
   render(w) {
@@ -26,7 +41,7 @@ export const MissionsTab = {
       return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${Missions.text(m, name)}<small>${left(m)}${why ? ' · ' + why : ''}</small></span>
         <span class="pr">${coin()}${m.reward}</span>
-        <button data-act="deliver" data-id="${m.id}" ${here ? '' : 'disabled'}>Entregar</button></div>`;
+        <button data-act="deliver" data-id="${m.id}" ${here ? '' : 'disabled'}>Entregar</button></div>${captainRow(s, m, c)}`;
     };
     const offers = s.offers[c.id] || [];
     const full =
@@ -50,6 +65,10 @@ export const MissionsTab = {
   act(act, d, w) {
     const s = w.state,
       id = +d.id;
+    if (act === 'captain') {
+      if (!s.startVoyage(id, w.city.id)) return 'El capitán no puede hacer esa misión.';
+      return `${s.captain.name} ha zarpado con tu barco hacia ${s.cityName(s.voyage.to)}.`;
+    }
     if (act === 'accept') {
       const m = (s.offers[w.city.id] || []).find(o => o.id === id);
       if (!m) return '';

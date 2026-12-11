@@ -57,6 +57,7 @@ export const TradeMethods = {
   // solo se compra lo que la ciudad produce: tantas como quepan, haya y puedas pagar
   maxBuy(cityId, id) {
     const m = this.market(cityId);
+    if (this.voyage) return 0; // tu barco está de viaje con el capitán
     if (!m || !m.goods[id] || m.goods[id].kind !== 'produce') return 0;
     const b = this.bonus(cityId);
     let n = 0,
@@ -83,6 +84,7 @@ export const TradeMethods = {
   // solo se vende lo que la ciudad necesita
   maxSell(cityId, id) {
     const m = this.market(cityId);
+    if (this.voyage) return 0;
     if (!m || !m.goods[id] || m.goods[id].kind !== 'need') return 0;
     return this.free(id);
   },

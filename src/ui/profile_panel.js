@@ -33,6 +33,8 @@ export class ProfilePanel {
   where() {
     const s = this.getShip(),
       p = s.port;
+    const v = this.state.voyage;
+    if (v) return `De viaje con el capitán hacia ${this.state.cityName(v.to)}`;
     if (s.mode === 'docked') return `Atracado en ${p.name}`;
     if (s.mode === 'docking') return `Atracando en ${p.name}`;
     if (s.mode === 'undocking') return `Zarpando de ${p.name}`;

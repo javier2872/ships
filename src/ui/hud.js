@@ -119,7 +119,7 @@ export class UI {
         const c = this.land.portNear(s.x, s.y);
         if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B));
       } // bordeando la costa
-      else if (s.mode === 'docked') s.undock();
+      else if (s.mode === 'docked' && !this.state.voyage) s.undock(); // de viaje con el capitán no hay barco
     });
   }
   openMap() {
@@ -189,7 +189,15 @@ export class UI {
   updatePort() {
     const s = this.ship;
     const c = s.mode === 'sail' ? this.land.portNear(s.x, s.y) : s.port;
-    const { msg, icon, btn, enter } = UI.portState(s.mode, c);
+    let { msg, icon, btn, enter } = UI.portState(s.mode, c);
+    const v = this.state.voyage;
+    if (v) {
+      // el capitán se ha llevado el barco: no se puede zarpar; sí entrar en la ciudad
+      msg = `Tu barco navega hacia ${this.state.cityName(v.to)}`;
+      icon = 'zarpar';
+      btn = '';
+    }
+    this.showVoyage(v);
     if (s.mode !== 'docked' && this.cityWin.isOpen) this.cityWin.close();
     const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id : '');
     if (key === this.portKey) return; // solo se toca el DOM cuando cambia
@@ -204,6 +212,28 @@ export class UI {
     this.el.enter.textContent = enter;
     this.el.enter.classList.toggle('on', !!enter);
     this.syncSailBtn();
+  }
+  // panel del viaje con el capitán: adónde va, cuánto le queda y una barra (se repinta cada segundo)
+  showVoyage(v) {
+    if (!this.voyageEl) {
+      this.voyageEl = document.createElement('div');
+      this.voyageEl.id = 'voyage';
+      document.body.appendChild(this.voyageEl);
+    }
+    const st = this.state,
+      left = v ? Math.max(0, Math.ceil((v.end - st.t) / 60000)) : 0;
+    const key = v ? `${v.id}|${left}|${Math.round(st.voyageProgress * 50)}` : '';
+    if (key === this.voyageKey) return;
+    this.voyageKey = key;
+    this.voyageEl.classList.toggle('on', !!v);
+    if (!v) return;
+    const m = st.active.find(a => a.id === v.id),
+      cap = st.captain ? st.captain.name : 'el capitán';
+    const what = m ? `${m.qty} ${Goods.name(m.good)} a ${st.cityName(v.to)}` : st.cityName(v.to);
+    this.voyageEl.innerHTML = `<b>Tu barco navega con el capitán ${escapeHTML(cap)}</b>
+      <span>Lleva ${escapeHTML(what)}${v.via ? ` (pasa por ${escapeHTML(st.cityName(v.via))} a comprarla)` : ''} · llega en ${left} min</span>
+      <i><em style="width:${(st.voyageProgress * 100).toFixed(1)}%"></em></i>
+      <small>Mientras tanto estás en ${escapeHTML(st.cityName(v.from))}: puedes entrar en la ciudad. Al llegar, tu barco quedará atracado en ${escapeHTML(st.cityName(v.to))}.</small>`;
   }
   // debajo del aviso: lo que la ciudad produce (▲) y necesita (▼), mientras dura el aviso
   showResources(c) {

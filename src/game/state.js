@@ -23,6 +23,7 @@ import { ProductionMethods } from './state_production.js';
 import { CrewMethods } from './state_crew.js';
 import { MissionMethods } from './state_missions.js';
 import { HullMethods } from './state_hull.js';
+import { VoyageMethods } from './state_voyage.js';
 
 export const WEAPONS = B.WEAPONS;
 
@@ -52,6 +53,8 @@ export class GameState {
     Object.assign(this, {
       money: s.money,
       hull: s.hull, // vida del casco (0-100)
+      voyage: s.voyage, // viaje con el capitán { id, from, to, via, start, end, ok, dmg } o null (state_voyage.js)
+      voyageResult: null, // cómo acabó el último viaje { to, ok, text, seq } (lo lee main.js)
       sailors: s.sailors, // cada marinero: { name, look, morale, sens } (game/crew.js)
       sailorSeq: s.sailorSeq, // semilla del próximo marinero
       captain: s.captain, // { name, level, years, look } o null
@@ -110,4 +113,4 @@ export class GameState {
   }
 }
 
-mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods, HullMethods);
+mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods, HullMethods, VoyageMethods);

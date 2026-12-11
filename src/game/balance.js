@@ -30,6 +30,19 @@ export const BALANCE = {
     { title: 'Veterano', hire: 220, wage: 4, calm: 0.4, max: 95, hull: 0.7, years: [8, 14] },
     { title: 'Maestro', hire: 480, wage: 7, calm: 0.6, max: 100, hull: 0.5, years: [20, 30], noDesert: true },
   ],
+  // viajes con el capitán (misiones que se le piden): tu barco se va con él y vuelve atracado en el
+  // destino. Duración = (BASE_MIN + km / KM_PER_MIN) × SPEED[nivel]; tiene que acabar antes del
+  // plazo de la misión. CHANCE[nivel] = probabilidad de cumplirla; si falla, la misión falla con su
+  // castigo y el casco vuelve con FAIL_DAMAGE puntos de daño (con la rebaja del capitán); si sale
+  // bien, con un daño al azar entre OK_DAMAGE[0] y OK_DAMAGE[1].
+  VOYAGE: {
+    BASE_MIN: 3,
+    KM_PER_MIN: 6,
+    SPEED: [0, 1.3, 1, 0.8],
+    CHANCE: [0, 0.8, 0.92, 0.99],
+    FAIL_DAMAGE: 20,
+    OK_DAMAGE: [0, 6],
+  },
   // moral de cada marinero (0-100). Depende de la paga, del tiempo seguido en el mar y del capitán.
   // A cada marinero le afectan con una sensibilidad propia (entre SENS[0] y SENS[1]), para que no
   // estén todos igual. Solo cambia mientras juegas.

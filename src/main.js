@@ -42,30 +42,38 @@ const land = new Land(MAP);
 wind.shelter = (x, y) => land.shelter(x, y); // la costa frena el viento
 const ship = new Ship(MAP.start.x, MAP.start.y);
 ship.h = ship.desired = MAP.start.heading;
-{
-  // la partida empieza con el barco atracado en el puerto de Tiro (amarrado al muelle)
-  const tiro = land.cities.find(c => c.id === 'tiro'),
-    B = tiro && tiro.berths && tiro.berths[0];
-  if (B)
-    Object.assign(ship, {
-      mode: 'docked',
-      port: tiro,
-      berth: B,
-      x: B.x,
-      y: B.y,
-      h: B.h,
-      desired: B.h,
-      v: 0,
-      sailUp: false,
-      reef: 0,
-      stow: 1,
-      yard: 1.4,
-    });
-}
 const sea = new Sea(WORLD, wind, land);
 
 // ---- partida: monedas, barco, mercados (se guarda en el móvil)
 const state = new GameState(land.cities);
+
+// deja el barco atracado (amarrado al muelle) en la ciudad c
+function dockAt(c) {
+  const B = c && c.berths && c.berths[0];
+  if (!B) return false;
+  Object.assign(ship, {
+    mode: 'docked',
+    port: c,
+    berth: B,
+    x: B.x,
+    y: B.y,
+    h: B.h,
+    desired: B.h,
+    v: 0,
+    dvx: 0,
+    dvy: 0,
+    sailUp: false,
+    reef: 0,
+    stow: 1,
+    yard: 1.4,
+    strokeT: Infinity,
+  });
+  return true;
+}
+// la partida empieza atracada en Tiro; si el capitán está de viaje, en el puerto de salida, y si
+// acabó el viaje con el juego cerrado, en su destino
+const city = id => land.cities.find(c => c.id === id);
+dockAt(city(state.voyage ? state.voyage.from : state.voyageResult ? state.voyageResult.to : 'tiro'));
 
 // ---- cámara, interfaz y controles
 const cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
@@ -85,24 +93,7 @@ const input = new Input({
 function shipwreck() {
   const near = (a, b) => Math.hypot(a.port[0] - ship.x, a.port[1] - ship.y) - Math.hypot(b.port[0] - ship.x, b.port[1] - ship.y);
   const c = [...land.ports].filter(p => p.berths && p.berths.length).sort(near)[0];
-  const B = c.berths[0];
-  Object.assign(ship, {
-    mode: 'docked',
-    port: c,
-    berth: B,
-    x: B.x,
-    y: B.y,
-    h: B.h,
-    desired: B.h,
-    v: 0,
-    dvx: 0,
-    dvy: 0,
-    sailUp: false,
-    reef: 0,
-    stow: 1,
-    yard: 1.4,
-    strokeT: Infinity,
-  });
+  dockAt(c);
   state.shipwreck(c.id);
   ui.notice('¡Naufragio!', `Tu barco se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en la dársena.`);
 }
@@ -117,6 +108,20 @@ function arrive() {
     );
 }
 
+// ---- viaje con el capitán: al acabar, el barco aparece atracado en el destino
+let voyageSeq = state.voyageResult ? state.voyageResult.seq : 0;
+function voyageEnd() {
+  const r = state.voyageResult;
+  if (!r || r.seq === voyageSeq) return;
+  voyageSeq = r.seq;
+  if (ui.cityWin.isOpen) ui.cityWin.close();
+  dockAt(city(r.to));
+  cam.x = ship.x;
+  cam.y = ship.y;
+  ui.notice(r.ok ? 'Misión cumplida por el capitán' : 'El capitán ha vuelto sin cumplir', r.text);
+}
+if (state.voyageResult) setTimeout(() => ui.notice('Mientras no estabas', state.voyageResult.text), 500);
+
 // ---- bucle principal
 let last = performance.now();
 function frame(t) {
@@ -124,8 +129,9 @@ function frame(t) {
   last = t;
   input.update();
 
-  state.setAtSea(ship.mode !== 'docked'); // la moral de los marineros baja tras mucho rato en el mar
+  state.setAtSea(ship.mode !== 'docked' || !!state.voyage); // la moral de los marineros baja tras mucho rato en el mar
   state.update(); // tiempo real: usa el reloj, no dt
+  voyageEnd();
   wind.update(dt);
   const px = ship.x,
     py = ship.y;
@@ -150,7 +156,7 @@ function frame(t) {
   const z = cam.z,
     sx = (ship.x - cam.x) * z + VW / 2,
     sy = (ship.y - cam.y) * SE * z + VH / 2;
-  ShipModel.render(ctx, sx, sy, z, ship.renderState());
+  if (!state.voyage) ShipModel.render(ctx, sx, sy, z, ship.renderState()); // de viaje con el capitán no está
   land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === 'sail' ? null : ship.port, safe: ui.safeRect(VW, VH) });
   ui.update(dt, VW, VH);
   requestAnimationFrame(frame);

@@ -24,7 +24,7 @@ export const MissionMethods = {
 
   // ---------------------------------------------------------------- misiones
   canAccept(m) {
-    return this.active.length < B.MAX_ACTIVE && (m.type !== 'transport' || this.cargoFree >= m.qty);
+    return this.active.length < B.MAX_ACTIVE && (m.type !== 'transport' || (!this.voyage && this.cargoFree >= m.qty));
   },
   accept(cityId, missionId) {
     const list = this.offers[cityId] || [],
@@ -40,7 +40,7 @@ export const MissionMethods = {
   // ¿se puede entregar ya? (en la ciudad de destino y con la mercancía en la bodega)
   // un transporte se entrega con su propia carga; un encargo de llevar, solo con mercancía libre
   canDeliver(m, cityId) {
-    return m.to === cityId && this.missing(m) === 0;
+    return m.to === cityId && this.missing(m) === 0 && (!this.voyage || this.voyage.to === cityId);
   },
   missing(m) {
     return Math.max(0, m.qty - (m.type === 'transport' ? this.have(m.good) : this.free(m.good)));

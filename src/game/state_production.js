@@ -100,10 +100,10 @@ export const ProductionMethods = {
 
   // ---------------------------------------------------------------- barco <-> almacén
   maxToShip(cityId, id) {
-    return Math.min(this.stored(cityId, id), this.cargoFree);
+    return this.voyage ? 0 : Math.min(this.stored(cityId, id), this.cargoFree); // con el barco de viaje, nada
   },
   maxToWarehouse(cityId, id) {
-    return this.hasWarehouse(cityId) ? Math.min(this.free(id), this.storedFree(cityId)) : 0;
+    return this.hasWarehouse(cityId) && !this.voyage ? Math.min(this.free(id), this.storedFree(cityId)) : 0;
   },
   toShip(cityId, id, n) {
     n = Math.min(Math.floor(n) || 0, this.maxToShip(cityId, id));

@@ -104,7 +104,7 @@ export const CrewMethods = {
     return true;
   },
   fireCaptain() {
-    if (!this.captain) return false;
+    if (!this.captain || this.voyage) return false; // de viaje no se le puede despedir
     this.captain = null;
     this.changed();
     return true;

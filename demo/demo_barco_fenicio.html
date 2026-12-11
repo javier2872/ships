@@ -1251,6 +1251,85 @@ body {
 #cityWin .row[data-pay] .nm {
   min-width: 150px;
 }
+
+/* misiones: pedírsela al capitán (debajo de cada misión) */
+#cityWin .capRow {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e3d4b0;
+}
+#cityWin .capRow small {
+  font-size: 13px;
+  opacity: 0.8;
+  text-align: right;
+}
+#cityWin .capRow button {
+  font:
+    bold 14px Georgia,
+    serif;
+  color: #f6ecd4;
+  background: #5a3518;
+  border: 2px solid #f1e4c8;
+  border-radius: 10px;
+  min-height: 40px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+#cityWin .capRow button:disabled {
+  opacity: 0.35;
+}
+
+/* viaje con el capitán: panel en el centro mientras tu barco está fuera */
+#voyage {
+  display: none;
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  z-index: 12;
+  width: min(440px, 70vw);
+  box-sizing: border-box;
+  background: #f3e7c9;
+  border: 3px solid #5a3518;
+  border-radius: 14px;
+  padding: 10px 16px;
+  font:
+    15px Georgia,
+    serif;
+  color: #3b2a14;
+  text-align: center;
+  pointer-events: none;
+}
+#voyage.on {
+  display: block;
+}
+#voyage b {
+  display: block;
+  color: #7b2d8e;
+  font-size: 18px;
+}
+#voyage i {
+  display: block;
+  height: 10px;
+  background: #d8c9a6;
+  border-radius: 6px;
+  margin: 8px 0;
+  overflow: hidden;
+}
+#voyage em {
+  display: block;
+  height: 100%;
+  background: #7b2d8e;
+}
+#voyage small {
+  display: block;
+  font-size: 13px;
+  opacity: 0.85;
+}
 </style>
 </head>
 <body>
@@ -2169,6 +2248,19 @@ body {
       { title: "Veterano", hire: 220, wage: 4, calm: 0.4, max: 95, hull: 0.7, years: [8, 14] },
       { title: "Maestro", hire: 480, wage: 7, calm: 0.6, max: 100, hull: 0.5, years: [20, 30], noDesert: true }
     ],
+    // viajes con el capitán (misiones que se le piden): tu barco se va con él y vuelve atracado en el
+    // destino. Duración = (BASE_MIN + km / KM_PER_MIN) × SPEED[nivel]; tiene que acabar antes del
+    // plazo de la misión. CHANCE[nivel] = probabilidad de cumplirla; si falla, la misión falla con su
+    // castigo y el casco vuelve con FAIL_DAMAGE puntos de daño (con la rebaja del capitán); si sale
+    // bien, con un daño al azar entre OK_DAMAGE[0] y OK_DAMAGE[1].
+    VOYAGE: {
+      BASE_MIN: 3,
+      KM_PER_MIN: 6,
+      SPEED: [0, 1.3, 1, 0.8],
+      CHANCE: [0, 0.8, 0.92, 0.99],
+      FAIL_DAMAGE: 20,
+      OK_DAMAGE: [0, 6]
+    },
     // moral de cada marinero (0-100). Depende de la paga, del tiempo seguido en el mar y del capitán.
     // A cada marinero le afectan con una sensibilidad propia (entre SENS[0] y SENS[1]), para que no
     // estén todos igual. Solo cambia mientras juegas.
@@ -2621,12 +2713,12 @@ body {
     // Elige el amarradero libre más cercano del puerto y empieza la maniobra a remo.
     // route(x, y, h, B): puntos del camino hasta el amarradero B que bordea la tierra
     // (Land.dockRoute, world/land/routes.js); sin él, curva directa.
-    dock(city, route = null) {
-      if (this.mode !== "sail" || !city.berths || !city.berths.length) return false;
-      this.berth = city.berths.reduce(
+    dock(city2, route = null) {
+      if (this.mode !== "sail" || !city2.berths || !city2.berths.length) return false;
+      this.berth = city2.berths.reduce(
         (a, b) => Math.hypot(b.ax - this.x, b.ay - this.y) < Math.hypot(a.ax - this.x, a.ay - this.y) ? b : a
       );
-      this.port = city;
+      this.port = city2;
       this.mode = "docking";
       this.sailUp = false;
       this.strokeT = Infinity;
@@ -4878,8 +4970,8 @@ body {
         upkeep: Math.max(1, Math.round(BALANCE.UPKEEP_K * perHour * base))
       });
     },
-    forCity(city) {
-      return (city.produce || []).map((id) => Buildings.forGood(id));
+    forCity(city2) {
+      return (city2.produce || []).map((id) => Buildings.forGood(id));
     }
   };
 
@@ -5499,13 +5591,13 @@ body {
 
   // src/game/market.js
   var Market = class {
-    constructor(city, saved = null) {
-      this.city = city;
+    constructor(city2, saved = null) {
+      this.city = city2;
       this.goods = {};
-      const r = Noise.rng([...city.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7));
-      for (const id of city.produce || [])
+      const r = Noise.rng([...city2.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7));
+      for (const id of city2.produce || [])
         this.goods[id] = { kind: "produce", target: BALANCE.PRODUCE_TARGET, stock: Math.round(BALANCE.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
-      for (const id of city.needs || [])
+      for (const id of city2.needs || [])
         this.goods[id] = { kind: "need", target: BALANCE.NEED_TARGET, stock: Math.round(BALANCE.NEED_TARGET * (0.1 + 0.4 * r())) };
       if (saved && typeof saved === "object") {
         for (const [id, s] of Object.entries(saved)) if (this.goods[id] && Number.isFinite(s) && s >= 0) this.goods[id].stock = Math.floor(s);
@@ -5726,6 +5818,9 @@ body {
       );
     return { sailors, sailorSeq };
   }
+  function validVoyage(v, cityIds, active) {
+    return isObj(v) && cityIds.has(v.from) && cityIds.has(v.to) && (v.via === null || cityIds.has(v.via)) && Number.isFinite(v.start) && Number.isFinite(v.end) && v.end > v.start && v.end - v.start < 6 * 36e5 && typeof v.ok === "boolean" && Number.isFinite(v.dmg) && v.dmg >= 0 && v.dmg <= 100 && active.some((m) => m.id === v.id);
+  }
   function validCaptain(c) {
     return isObj(c) && typeof c.name === "string" && c.name.length < 40 && [1, 2, 3].includes(c.level) && Number.isFinite(c.years) && Number.isFinite(c.look);
   }
@@ -5764,6 +5859,8 @@ body {
       // negativo = deuda
       hull: num(s.hull, BALANCE.HULL_MAX, 1, BALANCE.HULL_MAX),
       // vida del casco
+      voyage: validVoyage(s.voyage, cityIds, active) ? s.voyage : null,
+      // viaje con el capitán
       crew,
       // = sailors.length (state.crew es un getter)
       sailors,
@@ -5805,6 +5902,7 @@ body {
       last: st.t,
       money: st.money,
       hull: st.hull,
+      voyage: st.voyage,
       crew: st.crew,
       sailors: st.sailors,
       sailorSeq: st.sailorSeq,
@@ -5870,6 +5968,7 @@ body {
     },
     // misiones vencidas y encargos nuevos (tras cualquier paso de tiempo)
     housekeeping() {
+      this.voyageStep();
       this.expireMissions();
       if (Missions.slot(this.t) !== this.offerSlot) {
         Missions.refresh(this, this.cities, this.t);
@@ -5969,6 +6068,7 @@ body {
     // solo se compra lo que la ciudad produce: tantas como quepan, haya y puedas pagar
     maxBuy(cityId, id) {
       const m = this.market(cityId);
+      if (this.voyage) return 0;
       if (!m || !m.goods[id] || m.goods[id].kind !== "produce") return 0;
       const b = this.bonus(cityId);
       let n = 0, cost = 0, s = m.stock(id);
@@ -5993,6 +6093,7 @@ body {
     // solo se vende lo que la ciudad necesita
     maxSell(cityId, id) {
       const m = this.market(cityId);
+      if (this.voyage) return 0;
       if (!m || !m.goods[id] || m.goods[id].kind !== "need") return 0;
       return this.free(id);
     },
@@ -6040,13 +6141,13 @@ body {
       return true;
     },
     // se puede si tienes almacén en la ciudad, la ciudad produce esa mercancía, no llegas al máximo y tienes monedas
-    canBuild(city, id) {
-      return !!city && this.hasWarehouse(city.id) && (city.produce || []).includes(id) && this.count(city.id, id) < Buildings.MAX_PER_TYPE && this.money >= Buildings.forGood(id).cost;
+    canBuild(city2, id) {
+      return !!city2 && this.hasWarehouse(city2.id) && (city2.produce || []).includes(id) && this.count(city2.id, id) < Buildings.MAX_PER_TYPE && this.money >= Buildings.forGood(id).cost;
     },
-    build(city, id) {
-      if (!this.canBuild(city, id)) return false;
+    build(city2, id) {
+      if (!this.canBuild(city2, id)) return false;
       this.money -= Buildings.forGood(id).cost;
-      const bs = this.buildings[city.id] || (this.buildings[city.id] = {});
+      const bs = this.buildings[city2.id] || (this.buildings[city2.id] = {});
       bs[id] = (bs[id] || 0) + 1;
       this.changed();
       return true;
@@ -6095,10 +6196,10 @@ body {
     },
     // ---------------------------------------------------------------- barco <-> almacén
     maxToShip(cityId, id) {
-      return Math.min(this.stored(cityId, id), this.cargoFree);
+      return this.voyage ? 0 : Math.min(this.stored(cityId, id), this.cargoFree);
     },
     maxToWarehouse(cityId, id) {
-      return this.hasWarehouse(cityId) ? Math.min(this.free(id), this.storedFree(cityId)) : 0;
+      return this.hasWarehouse(cityId) && !this.voyage ? Math.min(this.free(id), this.storedFree(cityId)) : 0;
     },
     toShip(cityId, id, n) {
       n = Math.min(Math.floor(n) || 0, this.maxToShip(cityId, id));
@@ -6216,7 +6317,7 @@ body {
       return true;
     },
     fireCaptain() {
-      if (!this.captain) return false;
+      if (!this.captain || this.voyage) return false;
       this.captain = null;
       this.changed();
       return true;
@@ -6305,7 +6406,7 @@ body {
     },
     // ---------------------------------------------------------------- misiones
     canAccept(m) {
-      return this.active.length < BALANCE.MAX_ACTIVE && (m.type !== "transport" || this.cargoFree >= m.qty);
+      return this.active.length < BALANCE.MAX_ACTIVE && (m.type !== "transport" || !this.voyage && this.cargoFree >= m.qty);
     },
     accept(cityId, missionId) {
       const list = this.offers[cityId] || [], m = list.find((o) => o.id === missionId);
@@ -6320,7 +6421,7 @@ body {
     // ¿se puede entregar ya? (en la ciudad de destino y con la mercancía en la bodega)
     // un transporte se entrega con su propia carga; un encargo de llevar, solo con mercancía libre
     canDeliver(m, cityId) {
-      return m.to === cityId && this.missing(m) === 0;
+      return m.to === cityId && this.missing(m) === 0 && (!this.voyage || this.voyage.to === cityId);
     },
     missing(m) {
       return Math.max(0, m.qty - (m.type === "transport" ? this.have(m.good) : this.free(m.good)));
@@ -6407,7 +6508,8 @@ body {
       const fromCargo = Math.min(need, src.cargo), fromWarehouse = Math.min(need - fromCargo, src.warehouse), buy = need - fromCargo - fromWarehouse;
       const buyCost = buy ? this.costToBuy(cityId, "madera", buy) : 0, labor = Math.ceil(points * BALANCE.REPAIR_COINS), cost = buyCost + labor;
       let why = "";
-      if (!this.hullMissing) why = "El casco está perfecto.";
+      if (this.voyage) why = "Tu barco está de viaje con el capitán.";
+      else if (!this.hullMissing) why = "El casco está perfecto.";
       else if (!points)
         why = src.sells ? "El mercado no tiene madera ahora." : "Te falta madera: lleva madera en la bodega o repara en una ciudad que la produzca.";
       else if (cost > this.money) why = "No tienes monedas suficientes.";
@@ -6428,6 +6530,91 @@ body {
       this.hull = Math.min(BALANCE.HULL_MAX, this.hull + p.points);
       this.changed();
       return p.points;
+    }
+  };
+
+  // src/game/state_voyage.js
+  var V = BALANCE.VOYAGE;
+  var VoyageMethods = {
+    cityById(id) {
+      return this.cities.find((c) => c.id === id);
+    },
+    // ciudad que produce la mercancía, la más cerca de from (para que el maestro la compre)
+    producerFor(good, from) {
+      const f = this.cityById(from);
+      return this.cities.filter((c) => (c.produce || []).includes(good)).sort((a, b) => Missions.km(f, a) - Missions.km(f, b))[0];
+    },
+    // ¿puede el capitán hacer esta misión saliendo de cityId? → { ok, why, mins, chance, via, buy, cost }
+    voyagePlan(missionId, cityId) {
+      const m = this.active.find((a) => a.id === missionId), lvl = this.captainLevel, no = (why) => ({ ok: false, why });
+      if (!m) return no("esa misión ya no está");
+      if (!lvl) return no("necesitas un capitán");
+      if (this.voyage) return no("tu barco ya está de viaje");
+      if (m.to === cityId) return no("ya estás en el destino: entrégala tú");
+      let via = null, buy = 0, cost = 0;
+      if (m.type === "deliver") {
+        buy = this.missing(m);
+        if (buy && lvl < 2) return no("el aprendiz solo hace transportes");
+        if (buy && lvl < 3) return no("el veterano necesita la carga a bordo");
+        if (buy) {
+          via = this.producerFor(m.good, cityId);
+          if (!via) return no("nadie produce esa mercancía");
+          if (this.market(via.id).stock(m.good) < buy) return no(`no hay bastante en ${via.name}`);
+          if (this.cargoFree < buy) return no("no cabe en la bodega");
+          cost = this.costToBuy(via.id, m.good, buy);
+          if (this.money < cost) return no(`necesitas ${cost} monedas para comprarla`);
+        }
+      }
+      const from = this.cityById(cityId), to = this.cityById(m.to);
+      const km = via ? Missions.km(from, via) + Missions.km(via, to) : Missions.km(from, to);
+      const mins = Math.ceil((V.BASE_MIN + km / V.KM_PER_MIN) * V.SPEED[lvl]);
+      if (this.t + mins * 6e4 >= m.due) return no(`no llega a tiempo (tardaría ${mins} min)`);
+      return { ok: true, why: "", mins, chance: V.CHANCE[lvl], via: via ? via.id : null, buy, cost };
+    },
+    // el capitán sale con tu barco. Devuelve false si no puede
+    startVoyage(missionId, cityId) {
+      const p = this.voyagePlan(missionId, cityId);
+      if (!p.ok) return false;
+      const m = this.active.find((a) => a.id === missionId);
+      if (p.buy) {
+        this.money -= p.cost;
+        this.markets[p.via].goods[m.good].stock -= p.buy;
+        this.addCargo(m.good, p.buy);
+      }
+      const ok = (
+        /** @type {any} */
+        this.constructor.rand() < p.chance
+      );
+      const dmg = ok ? V.OK_DAMAGE[0] + /** @type {any} */
+      this.constructor.rand() * (V.OK_DAMAGE[1] - V.OK_DAMAGE[0]) : V.FAIL_DAMAGE;
+      this.voyage = { id: m.id, from: cityId, to: m.to, via: p.via, start: this.t, end: this.t + p.mins * 6e4, ok, dmg: Math.round(dmg) };
+      this.seaS = 0;
+      this.changed();
+      return true;
+    },
+    // 0..1 del viaje hecho
+    get voyageProgress() {
+      const v = this.voyage;
+      return v ? Math.min(1, Math.max(0, (this.t - v.start) / (v.end - v.start))) : 0;
+    },
+    // ¿ha llegado? (desde housekeeping, antes de que venzan las misiones)
+    voyageStep() {
+      const v = this.voyage;
+      if (!v || this.t < v.end) return;
+      this.voyage = null;
+      this.seaS = 0;
+      const m = this.active.find((a) => a.id === v.id), cap = this.captain ? this.captain.name : "El capitán";
+      let text;
+      if (m && v.ok && this.canDeliver(m, v.to)) {
+        this.deliver(m.id, v.to);
+        text = `${cap} ha cumplido la misión: ${Missions.text(m, (id) => this.cityName(id))}. +${m.reward} monedas.`;
+      } else {
+        if (m) this.failMission(m, " (el capitán no llegó a tiempo)");
+        text = `Una tormenta retrasó a ${cap} y la misión ha fallado. Tu barco está en ${this.cityName(v.to)}.`;
+      }
+      this.damageHull(Math.min(v.dmg, Math.max(0, this.hull - 1) / BALANCE.CAPTAINS[this.captainLevel].hull));
+      this.voyageResult = { to: v.to, ok: v.ok, text, seq: (this.voyageResult ? this.voyageResult.seq : 0) + 1 };
+      this.changed();
     }
   };
 
@@ -6462,6 +6649,10 @@ body {
         money: s.money,
         hull: s.hull,
         // vida del casco (0-100)
+        voyage: s.voyage,
+        // viaje con el capitán { id, from, to, via, start, end, ok, dmg } o null (state_voyage.js)
+        voyageResult: null,
+        // cómo acabó el último viaje { to, ok, text, seq } (lo lee main.js)
         sailors: s.sailors,
         // cada marinero: { name, look, morale, sens } (game/crew.js)
         sailorSeq: s.sailorSeq,
@@ -6531,7 +6722,7 @@ body {
       if (!writeSave(this.storage, serialize(this))) this.saveError = (this.saveError || 0) + 1;
     }
   };
-  mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods, HullMethods);
+  mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods, HullMethods, VoyageMethods);
 
   // src/ui/city_window/port_tab.js
   var PortTab = {
@@ -6863,6 +7054,15 @@ body {
   };
 
   // src/ui/city_window/missions_tab.js
+  function captainRow(s, m, c) {
+    if (!s.captain) return "";
+    const v = s.voyage;
+    if (v && v.id === m.id)
+      return `<div class="capRow"><small>${escapeHTML(s.captain.name)} la está haciendo con tu barco · llega en ${Math.max(0, Math.ceil((v.end - s.t) / 6e4))} min</small></div>`;
+    const p = s.voyagePlan(m.id, c.id);
+    const info = p.ok ? `llega en ~${p.mins} min · éxito ${Math.round(p.chance * 100)} %${p.buy ? ` · compra ${p.buy} en ${s.cityName(p.via)} por ${p.cost} monedas` : ""}` : p.why;
+    return `<div class="capRow"><small>${escapeHTML(info)}</small><button data-act="captain" data-id="${m.id}" ${p.ok ? "" : "disabled"}>Pedírselo al capitán</button></div>`;
+  }
   var MissionsTab = {
     render(w) {
       const s = w.state, c = w.city, inf = s.influenceAt(c.id), name = (id) => s.cityName(id);
@@ -6877,7 +7077,7 @@ body {
         return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${Missions.text(m, name)}<small>${left(m)}${why ? " · " + why : ""}</small></span>
         <span class="pr">${coin()}${m.reward}</span>
-        <button data-act="deliver" data-id="${m.id}" ${here ? "" : "disabled"}>Entregar</button></div>`;
+        <button data-act="deliver" data-id="${m.id}" ${here ? "" : "disabled"}>Entregar</button></div>${captainRow(s, m, c)}`;
       };
       const offers = s.offers[c.id] || [];
       const full = s.active.length >= Missions.MAX_ACTIVE ? `<p class="hint">Ya tienes ${Missions.MAX_ACTIVE} misiones: cumple alguna para aceptar otra.</p>` : "";
@@ -6892,6 +7092,10 @@ body {
     },
     act(act, d, w) {
       const s = w.state, id = +d.id;
+      if (act === "captain") {
+        if (!s.startVoyage(id, w.city.id)) return "El capitán no puede hacer esa misión.";
+        return `${s.captain.name} ha zarpado con tu barco hacia ${s.cityName(s.voyage.to)}.`;
+      }
       if (act === "accept") {
         const m = (s.offers[w.city.id] || []).find((o) => o.id === id);
         if (!m) return "";
@@ -6950,8 +7154,8 @@ body {
     get tab() {
       return (this.tabs.find((t) => t.id === this.tabId) || this.tabs[0]).tab;
     }
-    open(city, tabId = this.tabId) {
-      this.city = city;
+    open(city2, tabId = this.tabId) {
+      this.city = city2;
       this.note = "";
       this.el.classList.add("on");
       this.show(tabId);
@@ -7071,6 +7275,8 @@ body {
     // dónde está el barco: «Atracado en Tiro», «Navegando cerca de Sidón»…
     where() {
       const s = this.getShip(), p = s.port;
+      const v = this.state.voyage;
+      if (v) return `De viaje con el capitán hacia ${this.state.cityName(v.to)}`;
       if (s.mode === "docked") return `Atracado en ${p.name}`;
       if (s.mode === "docking") return `Atracando en ${p.name}`;
       if (s.mode === "undocking") return `Zarpando de ${p.name}`;
@@ -7221,7 +7427,7 @@ body {
         if (s.mode === "sail") {
           const c = this.land.portNear(s.x, s.y);
           if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B));
-        } else if (s.mode === "docked") s.undock();
+        } else if (s.mode === "docked" && !this.state.voyage) s.undock();
       });
     }
     openMap() {
@@ -7287,7 +7493,14 @@ body {
     updatePort() {
       const s = this.ship;
       const c = s.mode === "sail" ? this.land.portNear(s.x, s.y) : s.port;
-      const { msg, icon, btn, enter } = _UI.portState(s.mode, c);
+      let { msg, icon, btn, enter } = _UI.portState(s.mode, c);
+      const v = this.state.voyage;
+      if (v) {
+        msg = `Tu barco navega hacia ${this.state.cityName(v.to)}`;
+        icon = "zarpar";
+        btn = "";
+      }
+      this.showVoyage(v);
       if (s.mode !== "docked" && this.cityWin.isOpen) this.cityWin.close();
       const key = msg + "|" + btn + "|" + enter + "|" + (msg && c ? c.id : "");
       if (key === this.portKey) return;
@@ -7302,6 +7515,26 @@ body {
       this.el.enter.textContent = enter;
       this.el.enter.classList.toggle("on", !!enter);
       this.syncSailBtn();
+    }
+    // panel del viaje con el capitán: adónde va, cuánto le queda y una barra (se repinta cada segundo)
+    showVoyage(v) {
+      if (!this.voyageEl) {
+        this.voyageEl = document.createElement("div");
+        this.voyageEl.id = "voyage";
+        document.body.appendChild(this.voyageEl);
+      }
+      const st = this.state, left = v ? Math.max(0, Math.ceil((v.end - st.t) / 6e4)) : 0;
+      const key = v ? `${v.id}|${left}|${Math.round(st.voyageProgress * 50)}` : "";
+      if (key === this.voyageKey) return;
+      this.voyageKey = key;
+      this.voyageEl.classList.toggle("on", !!v);
+      if (!v) return;
+      const m = st.active.find((a) => a.id === v.id), cap = st.captain ? st.captain.name : "el capitán";
+      const what = m ? `${m.qty} ${Goods.name(m.good)} a ${st.cityName(v.to)}` : st.cityName(v.to);
+      this.voyageEl.innerHTML = `<b>Tu barco navega con el capitán ${escapeHTML(cap)}</b>
+      <span>Lleva ${escapeHTML(what)}${v.via ? ` (pasa por ${escapeHTML(st.cityName(v.via))} a comprarla)` : ""} · llega en ${left} min</span>
+      <i><em style="width:${(st.voyageProgress * 100).toFixed(1)}%"></em></i>
+      <small>Mientras tanto estás en ${escapeHTML(st.cityName(v.from))}: puedes entrar en la ciudad. Al llegar, tu barco quedará atracado en ${escapeHTML(st.cityName(v.to))}.</small>`;
     }
     // debajo del aviso: lo que la ciudad produce (▲) y necesita (▼), mientras dura el aviso
     showResources(c) {
@@ -7402,42 +7635,11 @@ body {
   wind.shelter = (x, y) => land.shelter(x, y);
   var ship = new Ship(MAP.start.x, MAP.start.y);
   ship.h = ship.desired = MAP.start.heading;
-  {
-    const tiro = land.cities.find((c) => c.id === "tiro"), B = tiro && tiro.berths && tiro.berths[0];
-    if (B)
-      Object.assign(ship, {
-        mode: "docked",
-        port: tiro,
-        berth: B,
-        x: B.x,
-        y: B.y,
-        h: B.h,
-        desired: B.h,
-        v: 0,
-        sailUp: false,
-        reef: 0,
-        stow: 1,
-        yard: 1.4
-      });
-  }
   var sea = new Sea(WORLD, wind, land);
   var state = new GameState(land.cities);
-  var cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
-  var ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: (f) => cam.zoomBy(f), state });
-  var input = new Input({
-    canvas: cv,
-    stick: document.getElementById("stick"),
-    knob: document.getElementById("knob"),
-    cam,
-    ship,
-    onTap: (x, y) => ui.tapAt(x, y),
-    onToggleSail: () => ui.toggleSail(),
-    onStroke: () => ui.stroke()
-  });
-  function shipwreck() {
-    const near = (a, b) => Math.hypot(a.port[0] - ship.x, a.port[1] - ship.y) - Math.hypot(b.port[0] - ship.x, b.port[1] - ship.y);
-    const c = [...land.ports].filter((p) => p.berths && p.berths.length).sort(near)[0];
-    const B = c.berths[0];
+  function dockAt(c) {
+    const B = c && c.berths && c.berths[0];
+    if (!B) return false;
     Object.assign(ship, {
       mode: "docked",
       port: c,
@@ -7455,6 +7657,26 @@ body {
       yard: 1.4,
       strokeT: Infinity
     });
+    return true;
+  }
+  var city = (id) => land.cities.find((c) => c.id === id);
+  dockAt(city(state.voyage ? state.voyage.from : state.voyageResult ? state.voyageResult.to : "tiro"));
+  var cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
+  var ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: (f) => cam.zoomBy(f), state });
+  var input = new Input({
+    canvas: cv,
+    stick: document.getElementById("stick"),
+    knob: document.getElementById("knob"),
+    cam,
+    ship,
+    onTap: (x, y) => ui.tapAt(x, y),
+    onToggleSail: () => ui.toggleSail(),
+    onStroke: () => ui.stroke()
+  });
+  function shipwreck() {
+    const near = (a, b) => Math.hypot(a.port[0] - ship.x, a.port[1] - ship.y) - Math.hypot(b.port[0] - ship.x, b.port[1] - ship.y);
+    const c = [...land.ports].filter((p) => p.berths && p.berths.length).sort(near)[0];
+    dockAt(c);
     state.shipwreck(c.id);
     ui.notice("¡Naufragio!", `Tu barco se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en la dársena.`);
   }
@@ -7466,13 +7688,26 @@ body {
         `${gone.join(", ")} ${gone.length === 1 ? "se ha ido" : "se han ido"} con sus armas. Mira la moral de la tripulación en la dársena.`
       );
   }
+  var voyageSeq = state.voyageResult ? state.voyageResult.seq : 0;
+  function voyageEnd() {
+    const r = state.voyageResult;
+    if (!r || r.seq === voyageSeq) return;
+    voyageSeq = r.seq;
+    if (ui.cityWin.isOpen) ui.cityWin.close();
+    dockAt(city(r.to));
+    cam.x = ship.x;
+    cam.y = ship.y;
+    ui.notice(r.ok ? "Misión cumplida por el capitán" : "El capitán ha vuelto sin cumplir", r.text);
+  }
+  if (state.voyageResult) setTimeout(() => ui.notice("Mientras no estabas", state.voyageResult.text), 500);
   var last = performance.now();
   function frame(t) {
     const dt = Math.min(0.05, (t - last) / 1e3);
     last = t;
     input.update();
-    state.setAtSea(ship.mode !== "docked");
+    state.setAtSea(ship.mode !== "docked" || !!state.voyage);
     state.update();
+    voyageEnd();
     wind.update(dt);
     const px = ship.x, py = ship.y;
     ship.oars = 2 * Math.floor(state.crew / 2);
@@ -7491,7 +7726,7 @@ body {
     sea.draw(ctx, cam, VW, VH);
     land.draw(ctx, cam, VW, VH, t);
     const z = cam.z, sx = (ship.x - cam.x) * z + VW / 2, sy = (ship.y - cam.y) * SE2 * z + VH / 2;
-    ShipModel.render(ctx, sx, sy, z, ship.renderState());
+    if (!state.voyage) ShipModel.render(ctx, sx, sy, z, ship.renderState());
     land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === "sail" ? null : ship.port, safe: ui.safeRect(VW, VH) });
     ui.update(dt, VW, VH);
     requestAnimationFrame(frame);

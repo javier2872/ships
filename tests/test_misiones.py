@@ -101,6 +101,36 @@ def test_misiones(b):
     check('la influencia y las misiones se guardan con la partida', before == after)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
+    test_capitan(b)
+
+
+def test_capitan(b):
+    # pedirle una misión al capitán: se lleva el barco y vuelve atracado en el destino
+    pg = open_page(b)
+    r = pg.evaluate("""() => { const d = window.__demo, s = d.state, c = d.land.cities.find(c => c.id === 'tiro'), B = c.berths[0];
+      Object.assign(d.ship, { mode: 'docked', port: c, berth: B, x: B.x, y: B.y, h: B.h, v: 0 });
+      d.GameState.rand = () => 0; s.money = 3000; s.hireCaptain('tiro', 2);
+      s.active.push({ id: 990, type: 'transport', from: 'tiro', to: 'sidon', good: 'purpura', qty: 5, reward: 100, infl: 6, mins: 40, offered: s.t, due: s.t + 40 * 60000 });
+      s.addCargo('purpura', 5); d.cityWin.open(c, 'misiones');
+      const btn = document.querySelector('#cityWin [data-act=captain][data-id="990"]');
+      return { btn: !!btn && !btn.disabled, info: btn ? btn.previousElementSibling.textContent : '' }; }""")
+    check('con capitán, cada misión tiene «Pedírselo al capitán» con lo que tarda y su éxito', r['btn'] and 'éxito 92 %' in r['info'], r)
+    pg.click('#cityWin [data-act=captain][data-id="990"]'); pg.wait_for_timeout(200)
+    pg.evaluate("() => window.__demo.cityWin.close()"); pg.wait_for_timeout(600)
+    r = pg.evaluate("""() => { const s = window.__demo.state;
+      return { viaje: !!s.voyage, panel: document.getElementById('voyage').classList.contains('on'),
+        zarpar: document.getElementById('dock').classList.contains('on'), entrar: document.getElementById('enterCity').classList.contains('on'),
+        compra: s.maxBuy('tiro', 'purpura') }; }""")
+    check('mientras viaja: panel con el viaje, sin «Zarpar», se puede entrar en la ciudad y no se compra',
+          r == {'viaje': True, 'panel': True, 'zarpar': False, 'entrar': True, 'compra': 0}, r)
+    pg.evaluate("() => { const s = window.__demo.state; s.advance((s.voyage.end - s.t) / 1000 + 1); }"); pg.wait_for_timeout(800)
+    r = pg.evaluate("""() => { const d = window.__demo, s = d.state;
+      return { puerto: d.ship.port.id, modo: d.ship.mode, misiones: s.active.length, panel: document.getElementById('voyage').classList.contains('on'),
+        aviso: document.getElementById('away').textContent }; }""")
+    check('al llegar, el barco está atracado en Sidón, la misión cumplida y sale el aviso',
+          r['puerto'] == 'sidon' and r['modo'] == 'docked' and r['misiones'] == 0 and not r['panel'] and 'cumplido' in r['aviso'], r)
+    check('[capitán] sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
     test_fecha_y_panel(b)
 
 

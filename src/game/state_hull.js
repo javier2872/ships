@@ -57,7 +57,8 @@ export const HullMethods = {
       labor = Math.ceil(points * B.REPAIR_COINS),
       cost = buyCost + labor;
     let why = '';
-    if (!this.hullMissing) why = 'El casco está perfecto.';
+    if (this.voyage) why = 'Tu barco está de viaje con el capitán.';
+    else if (!this.hullMissing) why = 'El casco está perfecto.';
     else if (!points)
       why = src.sells
         ? 'El mercado no tiene madera ahora.'

@@ -78,6 +78,24 @@ function crewOf(s) {
     );
   return { sailors, sailorSeq };
 }
+// viaje con el capitán: ciudades conocidas, misión aceptada y horas con sentido
+function validVoyage(v, cityIds, active) {
+  return (
+    isObj(v) &&
+    cityIds.has(v.from) &&
+    cityIds.has(v.to) &&
+    (v.via === null || cityIds.has(v.via)) &&
+    Number.isFinite(v.start) &&
+    Number.isFinite(v.end) &&
+    v.end > v.start &&
+    v.end - v.start < 6 * 3600000 &&
+    typeof v.ok === 'boolean' &&
+    Number.isFinite(v.dmg) &&
+    v.dmg >= 0 &&
+    v.dmg <= 100 &&
+    active.some(m => m.id === v.id)
+  );
+}
 function validCaptain(c) {
   return (
     isObj(c) &&
@@ -127,6 +145,7 @@ export function sanitize(s, cities, now) {
     last: Number.isFinite(s.last) ? s.last : null,
     money: int(s.money, B.START_MONEY, -1e6), // negativo = deuda
     hull: num(s.hull, B.HULL_MAX, 1, B.HULL_MAX), // vida del casco
+    voyage: validVoyage(s.voyage, cityIds, active) ? s.voyage : null, // viaje con el capitán
     crew, // = sailors.length (state.crew es un getter)
     sailors,
     sailorSeq,
@@ -169,6 +188,7 @@ export function serialize(st) {
     last: st.t,
     money: st.money,
     hull: st.hull,
+    voyage: st.voyage,
     crew: st.crew,
     sailors: st.sailors,
     sailorSeq: st.sailorSeq,
