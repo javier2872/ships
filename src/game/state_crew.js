@@ -115,6 +115,15 @@ export const CrewMethods = {
   setAtSea(atSea) {
     this.atSea = atSea;
   },
+  // si están remando y a qué ritmo (main.js, cada fotograma): remar mucho seguido baja la moral
+  setRowing(rowing, pace = 1) {
+    this.rowing = rowing;
+    this.rowPace = pace;
+  },
+  // los remeros se acaban de quedar agotados (main.js): les baja la moral de golpe
+  rowersExhausted() {
+    for (const s of this.sailors) Crew.exhausted(s, this.captainLevel);
+  },
   // d segundos jugando (desde simulate): sueldos, pagas sin cobrar y moral
   crewStep(d) {
     if (this.atSea) this.seaS += d;
@@ -134,7 +143,17 @@ export const CrewMethods = {
         this.leave(s => s.morale <= 0),
         'en el puerto',
       );
-    const ctx = { atSea: this.atSea, seaS: this.seaS, pay: this.payLevel, lvl: this.captainLevel };
+    // segundos seguidos remando: suben remando y bajan al mismo ritmo descansando
+    this.rowS = this.rowing ? this.rowS + d : Math.max(0, this.rowS - d);
+    const ctx = {
+      atSea: this.atSea,
+      seaS: this.seaS,
+      pay: this.payLevel,
+      lvl: this.captainLevel,
+      rowing: this.rowing,
+      rowS: this.rowS,
+      pace: this.rowPace,
+    };
     for (const s of this.sailors) Crew.step(s, d, ctx);
   },
   // el barco ha atracado: se acaba el tiempo seguido en el mar; los que tienen la moral a 0 se van
@@ -163,8 +182,9 @@ export const CrewMethods = {
     this.note(`${gone.join(', ')} ${gone.length === 1 ? 'se ha ido' : 'se han ido'} de la tripulación ${where}.`);
     this.crewGone = { names: gone, seq: (this.crewGone ? this.crewGone.seq : 0) + 1 };
   },
-  reasons(i) {
-    return Crew.reasons(this.sailors[i], this);
+  // lo que dice el marinero i: { quote, facts, warning } (game/crew.js, game/sayings.js)
+  talk(i) {
+    return Crew.talk(this.sailors[i], this);
   },
 
   // ---------------------------------------------------------------- armas

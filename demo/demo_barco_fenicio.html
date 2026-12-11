@@ -1330,6 +1330,27 @@ body {
   font-size: 13px;
   opacity: 0.85;
 }
+
+/* botón de la vela: pergamino con letras marrones (como el aviso del puerto), para que no parezca
+   apagado sobre el mar */
+#sail {
+  background: #f3e7c9;
+  border: 3px solid #5a3518;
+  color: #5a3518;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+#cityWin .sailorCard q {
+  display: block;
+  font-style: italic;
+  font-size: 15px;
+  margin: 3px 0;
+  color: #3b2a14;
+  quotes: '«' '»';
+}
+#cityWin .sailorCard .warn {
+  color: #9a3324;
+  font-weight: bold;
+}
 </style>
 </head>
 <body>
@@ -2287,6 +2308,12 @@ body {
         [25, "triste"],
         [0, "furioso"]
       ],
+      // remar: los primeros ROW_FREE_S segundos seguidos no cuentan; después baja ROW_DROP_PER_MIN por
+      // minuto × ritmo² (lento ~0,4, normal 1, rápido ~2) × sens.row. Al dejar de remar el contador
+      // baja al mismo ritmo. Quedarse agotados (fuerza a 0) quita EXHAUSTED_DROP de golpe.
+      ROW_FREE_S: 100,
+      ROW_DROP_PER_MIN: 1,
+      EXHAUSTED_DROP: 3,
       SLOW_BELOW: 50,
       // con la moral media por debajo, reman más despacio…
       ROW_SLOW: 0.9,
@@ -5693,6 +5720,137 @@ body {
     }
   };
 
+  // src/game/sayings.js
+  var SAYINGS = {
+    // se va a ir (moral 0) o puede desertar (moral < 25)
+    leave: {
+      triste: [
+        "En el próximo puerto me bajo. Y no pienso mirar atrás.",
+        "Diles a los demás que me fui a criar cabras.",
+        "Mi madre tenía razón: tenía que haber sido alfarero."
+      ],
+      furioso: [
+        "¡En cuanto pise tierra, me largo! ¡Y me llevo mi remo!",
+        "Que reme Baal, que yo ya he remado bastante.",
+        "¡Este barco y yo hemos terminado!"
+      ]
+    },
+    // no cobra (monedas a 0)
+    unpaid: {
+      triste: [
+        "¿Paga? ¿Qué paga? Ah, esa leyenda que contaban los viejos.",
+        "Mi familia espera unas monedas que no llegan.",
+        "Ni para un mendrugo me da ya, patrón."
+      ],
+      furioso: [
+        "¡Ni un remo más hasta que suene la plata!",
+        "¡Hasta los esclavos de Asiria comen caliente!",
+        "¡O monedas, o me como la vela!"
+      ]
+    },
+    // rema demasiado (más de 1 min 40 s seguidos)
+    row: {
+      triste: [
+        "Tengo más callos que un camello de Damasco.",
+        "Remo, remo, remo… ¿para qué tenemos vela, patrón?",
+        "Ya no siento los brazos. Ni las piernas. Ni las ganas."
+      ],
+      furioso: [
+        "Si Baal hubiera querido que remáramos tanto, nos habría dado cuatro brazos.",
+        "¡Tengo las manos en carne viva! Ni una palada más.",
+        "¡Remamos más que los galeotes de Sidón!"
+      ]
+    },
+    // mucho tiempo seguido en el mar
+    sea: {
+      triste: [
+        "Ya hablo con los peces. Y me contestan.",
+        "Echo de menos la tierra firme… ¿cuándo atracamos?",
+        "Sueño con pan recién hecho y me despierto con sal."
+      ],
+      furioso: [
+        "Como no pise tierra pronto, me caso con una sirena.",
+        "¡Horas y horas sin ver un puerto! ¿Vamos a Tarsis o qué?",
+        "¡Si veo una ola más, la muerdo!"
+      ]
+    },
+    // la paga es baja
+    payLow: {
+      triste: [
+        "Con esto no me llega ni para el vino aguado de Aco.",
+        "Mi mujer cree que reparto pescado, no que soy marinero.",
+        "Por esta paga, que rememos con cucharas."
+      ],
+      furioso: [
+        "¡Esto no es una paga, es una limosna!",
+        "¡En Sidón pagan el doble por remar la mitad!",
+        "¡Que me paguen en conchas de múrice!"
+      ]
+    },
+    // sin capitán
+    noCaptain: {
+      triste: [
+        "Aquí manda todo el mundo y no manda nadie.",
+        "Un barco sin capitán es como un ánfora sin asas.",
+        "¿Quién lleva el timón? ¿Tú? ¿Yo? ¿El gato?"
+      ],
+      furioso: [
+        "¡Este barco va a la deriva, y yo con él!",
+        "¡Que alguien mande aquí antes de que nos comamos la costa!",
+        "¡Ni capitán ni rumbo!"
+      ]
+    },
+    // capitán aprendiz
+    rookie: {
+      triste: [
+        "El capitán ha preguntado dónde está la proa. Dos veces.",
+        "{cap} aún no distingue babor de estribor.",
+        "Con {cap} al mando, rezo a todos los dioses. Por si acaso."
+      ],
+      furioso: [
+        "¡{cap} casi nos estampa contra el muelle!",
+        "¡Que alguien le enseñe a {cap} lo que es el viento!",
+        "¡Ese capitán no sabe ni nadar!"
+      ]
+    },
+    // la paga es generosa
+    payHigh: {
+      tranquilo: ["Con esta paga, hasta me caen bien las olas.", "Paga buena, barco bueno.", "No me quejo. Bueno, un poco, por costumbre."],
+      contento: [
+        "¡Con esta paga remo hasta Tarsis y vuelvo cantando!",
+        "¡Esta noche invito yo a vino en el puerto!",
+        "¡Patrón, por usted remo hasta las columnas de Melqart!"
+      ]
+    },
+    // capitán veterano o maestro
+    goodCaptain: {
+      tranquilo: [
+        "Con {cap} al timón se duerme tranquilo.",
+        "{cap} sabe lo que hace. Eso ya es mucho.",
+        "Hay capitanes y hay capitanes. {cap} es de los buenos."
+      ],
+      contento: [
+        "Con {cap} al timón, hasta las tormentas piden permiso.",
+        "¡{cap} huele el viento antes de que sople!",
+        "¡A las órdenes de {cap} iría hasta el fin del mar!"
+      ]
+    },
+    // descansando en el puerto
+    port: {
+      tranquilo: [
+        "Pan, vino y tierra firme: que los dioses no me pidan más.",
+        "Un buen descanso y como nuevo.",
+        "Aquí se está bien. Mañana, ya veremos."
+      ],
+      contento: ["¡Que los dioses guarden este barco!", "¡Música, vino y ni una ola! ¡Esto es vida!", "¡Esta noche se canta en la taberna!"]
+    },
+    // sin motivo claro
+    calm: {
+      tranquilo: ["Ni bien ni mal, aquí seguimos.", "Buen viento y poca charla, así me gusta.", "Mientras no se hunda, todo bien."],
+      contento: ["¡Buen barco, buena gente y buen mar!", "¡Que sople el viento y que no pare!", "¡Hoy hasta el agua sabe menos salada!"]
+    }
+  };
+
   // src/game/crew.js
   var M = BALANCE.MORALE;
   var NAMES2 = [
@@ -5743,7 +5901,7 @@ body {
         look: Math.floor(r() * 1e6),
         // cara: piel, pelo, barba y gorro
         morale: M.START,
-        sens: { cap: sens(r), sea: sens(r), pay: sens(r) }
+        sens: { cap: sens(r), sea: sens(r), pay: sens(r), row: sens(r) }
       };
     },
     // estado de ánimo para la cara y los textos
@@ -5754,7 +5912,8 @@ body {
     calm(s, lvl) {
       return Math.min(M.MAX_CALM, BALANCE.CAPTAINS[lvl].calm * s.sens.cap);
     },
-    // pasan d segundos jugando. ctx = { atSea, seaS (segundos seguidos en el mar), pay, lvl }
+    // pasan d segundos jugando. ctx = { atSea, seaS (segundos seguidos en el mar), pay, lvl,
+    // rowing, rowS (segundos seguidos remando), pace (ritmo) }
     step(s, d, ctx2) {
       const top = BALANCE.CAPTAINS[ctx2.lvl].max, keep = 1 - this.calm(s, ctx2.lvl);
       let dm = 0;
@@ -5762,41 +5921,67 @@ body {
         const over = Math.min(d, Math.max(0, ctx2.seaS - M.SEA_FREE_MIN * 60));
         dm -= M.SEA_DROP_PER_MIN * over / 60 * s.sens.sea * keep;
       } else dm += M.PORT_RECOVER_PER_MIN * d / 60;
+      if (ctx2.rowing) {
+        const over = Math.min(d, Math.max(0, ctx2.rowS - M.ROW_FREE_S));
+        dm -= M.ROW_DROP_PER_MIN * over / 60 * ctx2.pace * ctx2.pace * (s.sens.row ?? 1) * keep;
+      }
       const ph = BALANCE.PAY_LEVELS[ctx2.pay].moralePerHour * s.sens.pay;
       dm += (ph < 0 ? ph * keep : ph) * d / 3600;
       if (dm > 0) s.morale = Math.max(s.morale, Math.min(top, s.morale + dm));
       else s.morale = clamp(s.morale + dm, 0, 100);
       if (s.morale > top) s.morale = Math.max(top, s.morale - M.OVER_TOP_PER_MIN * d / 60);
     },
+    // quedarse agotados remando: EXHAUSTED_DROP de golpe (× sensibilidad × lo que no frena el capitán)
+    exhausted(s, lvl) {
+      s.morale = clamp(s.morale - M.EXHAUSTED_DROP * (s.sens.row ?? 1) * (1 - this.calm(s, lvl)), 0, 100);
+    },
     // una paga sin cobrar
     unpaid(s, lvl) {
       s.morale = clamp(s.morale - M.UNPAID * s.sens.pay * (1 - this.calm(s, lvl)), 0, 100);
     },
-    // por qué está así (frase para la ficha del marinero). st = la partida
-    reasons(s, st) {
-      const out = [], seaMin = Math.floor(st.seaS / 60), lvl = st.captainLevel;
-      if (st.atSea) out.push(seaMin >= M.SEA_FREE_MIN ? `lleva ${seaMin} min en el mar sin pisar puerto` : "acaba de salir a navegar");
-      else out.push("descansa en el puerto");
-      if (st.unpaidCount) out.push(`no cobra desde hace ${st.unpaidCount} ${st.unpaidCount === 1 ? "paga" : "pagas"}`);
-      else if (st.payLevel === "baja") out.push("la paga es baja");
-      else if (st.payLevel === "generosa") out.push("la paga es generosa");
-      const c = this.calm(s, lvl);
-      if (!lvl) out.push("no hay capitán que le calme");
-      else
-        out.push(
-          `el capitán (${BALANCE.CAPTAINS[lvl].title.toLowerCase()}) ${c >= 0.5 ? "le calma mucho" : c >= 0.25 ? "le calma" : "apenas le calma"}`
-        );
-      const big = Object.entries(s.sens).sort((a, b) => b[1] - a[1])[0];
-      const care = {
-        cap: lvl ? "confía mucho en el capitán" : "un buen capitán le calmaría mucho",
-        sea: "lleva mal pasar mucho tiempo en el mar",
-        pay: "le importa mucho la paga"
+    // lo que dice el marinero (ficha de la Dársena) → { quote, facts, warning }
+    //   quote: su frase, según lo que más le pesa y su ánimo (game/sayings.js);
+    //   facts: los datos en corto («42 min en el mar · remando sin parar · paga baja · sin capitán»);
+    //   warning: aviso en rojo (tope del capitán, se va o puede desertar).
+    talk(s, st) {
+      const mood = this.mood(s.morale), bad = mood === "triste" || mood === "furioso";
+      const cause = bad ? this.badCause(s, st) : this.goodCause(st);
+      const list = SAYINGS[cause][mood] || Object.values(SAYINGS[cause])[0];
+      const cap = st.captain ? st.captain.name : "el capitán";
+      return {
+        quote: list[s.look % list.length].replaceAll("{cap}", cap),
+        facts: this.facts(s, st),
+        warning: this.warning(s, st.captainLevel).trim()
       };
-      let text = out.join(", ").replace(/, ([^,]*)$/, " y $1");
-      text = text[0].toUpperCase() + text.slice(1) + ".";
-      if (big[1] >= 1.4) text += ` ${care[big[0]][0].toUpperCase()}${care[big[0]].slice(1)}.`;
-      text += this.warning(s, lvl);
-      return text;
+    },
+    // lo que más le pesa a un marinero triste o furioso
+    badCause(s, st) {
+      const lvl = st.captainLevel;
+      if (s.morale <= 0 || s.morale < M.DESERT_BELOW && !BALANCE.CAPTAINS[lvl].noDesert) return "leave";
+      if (st.unpaidCount) return "unpaid";
+      if (st.rowS > M.ROW_FREE_S) return "row";
+      if (st.atSea && st.seaS >= M.SEA_FREE_MIN * 60) return "sea";
+      if (st.payLevel === "baja") return "payLow";
+      if (!lvl) return "noCaptain";
+      if (lvl === 1) return "rookie";
+      return st.atSea ? "sea" : "payLow";
+    },
+    // lo que le alegra a un marinero tranquilo o contento
+    goodCause(st) {
+      if (st.payLevel === "generosa") return "payHigh";
+      if (st.captainLevel >= 2) return "goodCaptain";
+      return st.atSea ? "calm" : "port";
+    },
+    // los datos en corto, y lo que más le afecta a este marinero si destaca
+    facts(s, st) {
+      const lvl = st.captainLevel, out = [st.atSea ? `${Math.floor(st.seaS / 60)} min en el mar` : "en el puerto"];
+      if (st.rowS > M.ROW_FREE_S) out.push("remando sin parar");
+      out.push(st.unpaidCount ? `sin cobrar (${st.unpaidCount} ${st.unpaidCount === 1 ? "paga" : "pagas"})` : `paga ${st.payLevel}`);
+      out.push(lvl ? `capitán ${BALANCE.CAPTAINS[lvl].title.toLowerCase()}` : "sin capitán");
+      const [k, v] = Object.entries(s.sens).sort((a, b) => b[1] - a[1])[0];
+      const care = { cap: "el capitán", sea: "el tiempo en el mar", pay: "la paga", row: "remar" };
+      if (v >= 1.4) out.push(`lo que más le pesa: ${care[k]}`);
+      return out.join(" · ");
     },
     // aviso al final de la ficha: tope del capitán, se va o puede desertar
     warning(s, lvl) {
@@ -5851,7 +6036,8 @@ body {
       name: x.name,
       look: Math.floor(num(x.look, 0, 0, 1e6)),
       morale: num(x.morale, BALANCE.MORALE.START, 0, 100),
-      sens: Object.fromEntries(["cap", "sea", "pay"].map((k) => [k, num(x.sens[k], 1, BALANCE.MORALE.SENS[0], BALANCE.MORALE.SENS[1])]))
+      sens: Object.fromEntries(["cap", "sea", "pay", "row"].map((k) => [k, num(x.sens[k], 1, BALANCE.MORALE.SENS[0], BALANCE.MORALE.SENS[1])]))
+      // row: 1 en partidas de antes
     }));
     const want = sailors.length ? Math.max(BALANCE.CREW_MIN, sailors.length) : int(s.crew, BALANCE.CREW_START, BALANCE.CREW_MIN, BALANCE.CREW_MAX);
     while (sailors.length < want)
@@ -6372,6 +6558,15 @@ body {
     setAtSea(atSea) {
       this.atSea = atSea;
     },
+    // si están remando y a qué ritmo (main.js, cada fotograma): remar mucho seguido baja la moral
+    setRowing(rowing, pace = 1) {
+      this.rowing = rowing;
+      this.rowPace = pace;
+    },
+    // los remeros se acaban de quedar agotados (main.js): les baja la moral de golpe
+    rowersExhausted() {
+      for (const s of this.sailors) Crew.exhausted(s, this.captainLevel);
+    },
     // d segundos jugando (desde simulate): sueldos, pagas sin cobrar y moral
     crewStep(d) {
       if (this.atSea) this.seaS += d;
@@ -6389,7 +6584,16 @@ body {
           this.leave((s) => s.morale <= 0),
           "en el puerto"
         );
-      const ctx2 = { atSea: this.atSea, seaS: this.seaS, pay: this.payLevel, lvl: this.captainLevel };
+      this.rowS = this.rowing ? this.rowS + d : Math.max(0, this.rowS - d);
+      const ctx2 = {
+        atSea: this.atSea,
+        seaS: this.seaS,
+        pay: this.payLevel,
+        lvl: this.captainLevel,
+        rowing: this.rowing,
+        rowS: this.rowS,
+        pace: this.rowPace
+      };
       for (const s of this.sailors) Crew.step(s, d, ctx2);
     },
     // el barco ha atracado: se acaba el tiempo seguido en el mar; los que tienen la moral a 0 se van
@@ -6418,8 +6622,9 @@ body {
       this.note(`${gone.join(", ")} ${gone.length === 1 ? "se ha ido" : "se han ido"} de la tripulación ${where}.`);
       this.crewGone = { names: gone, seq: (this.crewGone ? this.crewGone.seq : 0) + 1 };
     },
-    reasons(i) {
-      return Crew.reasons(this.sailors[i], this);
+    // lo que dice el marinero i: { quote, facts, warning } (game/crew.js, game/sayings.js)
+    talk(i) {
+      return Crew.talk(this.sailors[i], this);
     },
     // ---------------------------------------------------------------- armas
     buyWeapon(w) {
@@ -6720,6 +6925,10 @@ body {
         // segundos seguidos en el mar (0 al atracar)
         atSea: false,
         // lo pone main.js cada fotograma; la partida empieza atracada
+        rowing: false,
+        // remando ahora (main.js) y a qué ritmo; rowS = segundos seguidos remando
+        rowPace: 1,
+        rowS: 0,
         crewGone: null,
         // los últimos que se han ido { names, seq } (aviso en main.js)
         payS: s.payS,
@@ -6897,6 +7106,8 @@ body {
   var stars = (n) => `<span class="stars">${"★".repeat(n)}<i>${"★".repeat(3 - n)}</i></span>`;
   var pct = (x) => Math.round(x * 100);
   var plural = (n, one) => n === 1 ? one : one.replace(/o$/, "os").replace(/e$/, "es");
+  var sailorCard = (m, t) => `<div class="sailorCard">${faceSVG(m.look, Crew.mood(m.morale), 40)}<div><b>${m.name}</b> · moral ${Math.round(m.morale)}/100
+    <q>${t.quote}</q><small>${t.facts}</small>${t.warning ? `<small class="warn">${t.warning}</small>` : ""}</div></div>`;
   function crewView(w) {
     const s = w.state, sel = Math.min(w.sailorSel ?? s.unhappiest(), s.crew - 1);
     const faces = s.sailors.map(
@@ -6905,8 +7116,8 @@ body {
     const count = Object.entries(s.moods()).filter(([, n]) => n).map(([k, n]) => `<b style="color:${MOOD_COLOR[k]}">${n} ${plural(n, k)}</b>`).join(" · ");
     const m = s.sailors[sel];
     return `<h3>Tripulación</h3><div class="faces">${faces}</div>
-    <p class="hint">${count}. Moral media ${Math.round(s.moraleAvg)}${s.moraleAvg < BALANCE.MORALE.SLOW_BELOW ? ": reman más despacio" : ""}. Toca a un marinero para ver por qué está así.</p>
-    <div class="sailorCard">${faceSVG(m.look, Crew.mood(m.morale), 40)}<div><b>${m.name}</b> · moral ${Math.round(m.morale)}/100<small>${s.reasons(sel)}</small></div></div>`;
+    <p class="hint">${count}. Moral media ${Math.round(s.moraleAvg)}${s.moraleAvg < BALANCE.MORALE.SLOW_BELOW ? ": reman más despacio" : ""}. Toca a un marinero para ver qué dice.</p>
+    ${sailorCard(m, s.talk(sel))}`;
   }
   function hireView(w) {
     const s = w.state, c = s.captain;
@@ -7788,8 +7999,10 @@ body {
     const px = ship.x, py = ship.y;
     ship.oars = 2 * Math.floor(state.crew / 2);
     ship.crewMul = state.rowMorale;
-    const mode0 = ship.mode;
+    const mode0 = ship.mode, tired0 = ship.exhausted;
     ship.update(dt, wind);
+    state.setRowing(ship.mode === "sail" && ship.stroking, ship.pace);
+    if (ship.exhausted && !tired0) state.rowersExhausted();
     if (mode0 === "docking" && ship.mode === "docked") arrive();
     const v0 = Math.abs(ship.v), hit = ship.mode === "sail" && land.collide(ship, px, py);
     const hz = Hull.step(dt, ship, land, hit, v0);

@@ -156,8 +156,11 @@ function frame(t) {
     py = ship.y;
   ship.oars = 2 * Math.floor(state.crew / 2); // un remo por marinero, siempre par
   ship.crewMul = state.rowMorale; // con la moral baja se rema más despacio
-  const mode0 = ship.mode;
+  const mode0 = ship.mode,
+    tired0 = ship.exhausted;
   ship.update(dt, wind);
+  state.setRowing(ship.mode === 'sail' && ship.stroking, ship.pace); // remar mucho seguido baja la moral
+  if (ship.exhausted && !tired0) state.rowersExhausted();
   if (mode0 === 'docking' && ship.mode === 'docked') arrive();
   const v0 = Math.abs(ship.v),
     hit = ship.mode === 'sail' && land.collide(ship, px, py);

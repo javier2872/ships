@@ -7,11 +7,14 @@
 //     atracado, sube PORT_RECOVER_PER_MIN por minuto;
 //   - la paga la sube o la baja un poco cada hora (PAY_LEVELS.*.moralePerHour); una paga sin
 //     cobrar la baja UNPAID de golpe;
+//   - remando, tras ROW_FREE_S segundos seguidos, baja ROW_DROP_PER_MIN por minuto × ritmo²;
+//     agotarse (fuerza a 0) quita EXHAUSTED_DROP de golpe;
 //   - el capitán frena las bajadas (calm) y marca el tope (max); por encima del tope la moral baja
 //     poco a poco (OVER_TOP_PER_MIN). Sin capitán el tope es 100.
-// Cada marinero tiene su sensibilidad (sens.cap, sens.sea, sens.pay entre 0,5 y 2).
+// Cada marinero tiene su sensibilidad (sens.cap, sens.sea, sens.pay, sens.row entre 0,5 y 2).
 import { Noise } from '../core/noise.js';
 import { BALANCE as B } from './balance.js';
+import { SAYINGS } from './sayings.js';
 
 const M = B.MORALE;
 
@@ -68,7 +71,7 @@ export const Crew = {
       name: pool[Math.floor(r() * pool.length)],
       look: Math.floor(r() * 1e6), // cara: piel, pelo, barba y gorro
       morale: M.START,
-      sens: { cap: sens(r), sea: sens(r), pay: sens(r) },
+      sens: { cap: sens(r), sea: sens(r), pay: sens(r), row: sens(r) },
     };
   },
 
@@ -82,7 +85,8 @@ export const Crew = {
     return Math.min(M.MAX_CALM, B.CAPTAINS[lvl].calm * s.sens.cap);
   },
 
-  // pasan d segundos jugando. ctx = { atSea, seaS (segundos seguidos en el mar), pay, lvl }
+  // pasan d segundos jugando. ctx = { atSea, seaS (segundos seguidos en el mar), pay, lvl,
+  // rowing, rowS (segundos seguidos remando), pace (ritmo) }
   step(s, d, ctx) {
     const top = B.CAPTAINS[ctx.lvl].max,
       keep = 1 - this.calm(s, ctx.lvl); // parte de cada bajada que se nota
@@ -91,6 +95,10 @@ export const Crew = {
       const over = Math.min(d, Math.max(0, ctx.seaS - M.SEA_FREE_MIN * 60)); // segundos de este paso tras los libres
       dm -= ((M.SEA_DROP_PER_MIN * over) / 60) * s.sens.sea * keep;
     } else dm += (M.PORT_RECOVER_PER_MIN * d) / 60;
+    if (ctx.rowing) {
+      const over = Math.min(d, Math.max(0, ctx.rowS - M.ROW_FREE_S)); // segundos de este paso tras los libres
+      dm -= ((M.ROW_DROP_PER_MIN * over) / 60) * ctx.pace * ctx.pace * (s.sens.row ?? 1) * keep;
+    }
     const ph = B.PAY_LEVELS[ctx.pay].moralePerHour * s.sens.pay;
     dm += ((ph < 0 ? ph * keep : ph) * d) / 3600;
     // la subida no pasa del tope; la bajada sí puede dejarla bajo él
@@ -100,38 +108,60 @@ export const Crew = {
     if (s.morale > top) s.morale = Math.max(top, s.morale - (M.OVER_TOP_PER_MIN * d) / 60);
   },
 
+  // quedarse agotados remando: EXHAUSTED_DROP de golpe (× sensibilidad × lo que no frena el capitán)
+  exhausted(s, lvl) {
+    s.morale = clamp(s.morale - M.EXHAUSTED_DROP * (s.sens.row ?? 1) * (1 - this.calm(s, lvl)), 0, 100);
+  },
   // una paga sin cobrar
   unpaid(s, lvl) {
     s.morale = clamp(s.morale - M.UNPAID * s.sens.pay * (1 - this.calm(s, lvl)), 0, 100);
   },
 
-  // por qué está así (frase para la ficha del marinero). st = la partida
-  reasons(s, st) {
-    const out = [],
-      seaMin = Math.floor(st.seaS / 60),
-      lvl = st.captainLevel;
-    if (st.atSea) out.push(seaMin >= M.SEA_FREE_MIN ? `lleva ${seaMin} min en el mar sin pisar puerto` : 'acaba de salir a navegar');
-    else out.push('descansa en el puerto');
-    if (st.unpaidCount) out.push(`no cobra desde hace ${st.unpaidCount} ${st.unpaidCount === 1 ? 'paga' : 'pagas'}`);
-    else if (st.payLevel === 'baja') out.push('la paga es baja');
-    else if (st.payLevel === 'generosa') out.push('la paga es generosa');
-    const c = this.calm(s, lvl);
-    if (!lvl) out.push('no hay capitán que le calme');
-    else
-      out.push(
-        `el capitán (${B.CAPTAINS[lvl].title.toLowerCase()}) ${c >= 0.5 ? 'le calma mucho' : c >= 0.25 ? 'le calma' : 'apenas le calma'}`,
-      );
-    const big = Object.entries(s.sens).sort((a, b) => b[1] - a[1])[0];
-    const care = {
-      cap: lvl ? 'confía mucho en el capitán' : 'un buen capitán le calmaría mucho',
-      sea: 'lleva mal pasar mucho tiempo en el mar',
-      pay: 'le importa mucho la paga',
+  // lo que dice el marinero (ficha de la Dársena) → { quote, facts, warning }
+  //   quote: su frase, según lo que más le pesa y su ánimo (game/sayings.js);
+  //   facts: los datos en corto («42 min en el mar · remando sin parar · paga baja · sin capitán»);
+  //   warning: aviso en rojo (tope del capitán, se va o puede desertar).
+  talk(s, st) {
+    const mood = this.mood(s.morale),
+      bad = mood === 'triste' || mood === 'furioso';
+    const cause = bad ? this.badCause(s, st) : this.goodCause(st);
+    const list = SAYINGS[cause][mood] || Object.values(SAYINGS[cause])[0];
+    const cap = st.captain ? st.captain.name : 'el capitán';
+    return {
+      quote: list[s.look % list.length].replaceAll('{cap}', cap),
+      facts: this.facts(s, st),
+      warning: this.warning(s, st.captainLevel).trim(),
     };
-    let text = out.join(', ').replace(/, ([^,]*)$/, ' y $1');
-    text = text[0].toUpperCase() + text.slice(1) + '.';
-    if (big[1] >= 1.4) text += ` ${care[big[0]][0].toUpperCase()}${care[big[0]].slice(1)}.`;
-    text += this.warning(s, lvl);
-    return text;
+  },
+  // lo que más le pesa a un marinero triste o furioso
+  badCause(s, st) {
+    const lvl = st.captainLevel;
+    if (s.morale <= 0 || (s.morale < M.DESERT_BELOW && !B.CAPTAINS[lvl].noDesert)) return 'leave';
+    if (st.unpaidCount) return 'unpaid';
+    if (st.rowS > M.ROW_FREE_S) return 'row';
+    if (st.atSea && st.seaS >= M.SEA_FREE_MIN * 60) return 'sea';
+    if (st.payLevel === 'baja') return 'payLow';
+    if (!lvl) return 'noCaptain';
+    if (lvl === 1) return 'rookie';
+    return st.atSea ? 'sea' : 'payLow';
+  },
+  // lo que le alegra a un marinero tranquilo o contento
+  goodCause(st) {
+    if (st.payLevel === 'generosa') return 'payHigh';
+    if (st.captainLevel >= 2) return 'goodCaptain';
+    return st.atSea ? 'calm' : 'port';
+  },
+  // los datos en corto, y lo que más le afecta a este marinero si destaca
+  facts(s, st) {
+    const lvl = st.captainLevel,
+      out = [st.atSea ? `${Math.floor(st.seaS / 60)} min en el mar` : 'en el puerto'];
+    if (st.rowS > M.ROW_FREE_S) out.push('remando sin parar');
+    out.push(st.unpaidCount ? `sin cobrar (${st.unpaidCount} ${st.unpaidCount === 1 ? 'paga' : 'pagas'})` : `paga ${st.payLevel}`);
+    out.push(lvl ? `capitán ${B.CAPTAINS[lvl].title.toLowerCase()}` : 'sin capitán');
+    const [k, v] = Object.entries(s.sens).sort((a, b) => b[1] - a[1])[0];
+    const care = { cap: 'el capitán', sea: 'el tiempo en el mar', pay: 'la paga', row: 'remar' };
+    if (v >= 1.4) out.push(`lo que más le pesa: ${care[k]}`);
+    return out.join(' · ');
   },
 
   // aviso al final de la ficha: tope del capitán, se va o puede desertar

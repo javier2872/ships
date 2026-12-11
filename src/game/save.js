@@ -66,7 +66,7 @@ function crewOf(s) {
     name: x.name,
     look: Math.floor(num(x.look, 0, 0, 1e6)),
     morale: num(x.morale, B.MORALE.START, 0, 100),
-    sens: Object.fromEntries(['cap', 'sea', 'pay'].map(k => [k, num(x.sens[k], 1, B.MORALE.SENS[0], B.MORALE.SENS[1])])),
+    sens: Object.fromEntries(['cap', 'sea', 'pay', 'row'].map(k => [k, num(x.sens[k], 1, B.MORALE.SENS[0], B.MORALE.SENS[1])])), // row: 1 en partidas de antes
   }));
   const want = sailors.length ? Math.max(B.CREW_MIN, sailors.length) : int(s.crew, B.CREW_START, B.CREW_MIN, B.CREW_MAX);
   while (sailors.length < want)

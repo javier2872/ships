@@ -1318,3 +1318,24 @@ body {
   font-size: 13px;
   opacity: 0.85;
 }
+
+/* botón de la vela: pergamino con letras marrones (como el aviso del puerto), para que no parezca
+   apagado sobre el mar */
+#sail {
+  background: #f3e7c9;
+  border: 3px solid #5a3518;
+  color: #5a3518;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+#cityWin .sailorCard q {
+  display: block;
+  font-style: italic;
+  font-size: 15px;
+  margin: 3px 0;
+  color: #3b2a14;
+  quotes: '«' '»';
+}
+#cityWin .sailorCard .warn {
+  color: #9a3324;
+  font-weight: bold;
+}

@@ -61,6 +61,12 @@ export const BALANCE = {
       [25, 'triste'],
       [0, 'furioso'],
     ],
+    // remar: los primeros ROW_FREE_S segundos seguidos no cuentan; después baja ROW_DROP_PER_MIN por
+    // minuto × ritmo² (lento ~0,4, normal 1, rápido ~2) × sens.row. Al dejar de remar el contador
+    // baja al mismo ritmo. Quedarse agotados (fuerza a 0) quita EXHAUSTED_DROP de golpe.
+    ROW_FREE_S: 100,
+    ROW_DROP_PER_MIN: 1,
+    EXHAUSTED_DROP: 3,
     SLOW_BELOW: 50, // con la moral media por debajo, reman más despacio…
     ROW_SLOW: 0.9, // …al 90 %
     DESERT_BELOW: 25, // al atracar, los marineros con menos moral pueden desertar…

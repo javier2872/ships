@@ -61,6 +61,9 @@ export class GameState {
       payLevel: s.payLevel, // 'baja' | 'normal' | 'generosa'
       seaS: s.seaS, // segundos seguidos en el mar (0 al atracar)
       atSea: false, // lo pone main.js cada fotograma; la partida empieza atracada
+      rowing: false, // remando ahora (main.js) y a qué ritmo; rowS = segundos seguidos remando
+      rowPace: 1,
+      rowS: 0,
       crewGone: null, // los últimos que se han ido { names, seq } (aviso en main.js)
       payS: s.payS, // segundos hasta el próximo día de paga
       unpaidCount: s.unpaidCount, // pagas seguidas sin cobrar

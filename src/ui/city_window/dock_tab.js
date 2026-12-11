@@ -13,6 +13,11 @@ const stars = n => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(3 - 
 const pct = x => Math.round(x * 100);
 const plural = (n, one) => (n === 1 ? one : one.replace(/o$/, 'os').replace(/e$/, 'es'));
 
+// ficha del marinero: su frase, los datos en corto y el aviso en rojo
+const sailorCard = (m, t) =>
+  `<div class="sailorCard">${faceSVG(m.look, Crew.mood(m.morale), 40)}<div><b>${m.name}</b> · moral ${Math.round(m.morale)}/100
+    <q>${t.quote}</q><small>${t.facts}</small>${t.warning ? `<small class="warn">${t.warning}</small>` : ''}</div></div>`;
+
 // caras de la tripulación, recuento por ánimo y ficha del marinero elegido
 function crewView(w) {
   const s = w.state,
@@ -29,8 +34,8 @@ function crewView(w) {
     .join(' · ');
   const m = s.sailors[sel];
   return `<h3>Tripulación</h3><div class="faces">${faces}</div>
-    <p class="hint">${count}. Moral media ${Math.round(s.moraleAvg)}${s.moraleAvg < B.MORALE.SLOW_BELOW ? ': reman más despacio' : ''}. Toca a un marinero para ver por qué está así.</p>
-    <div class="sailorCard">${faceSVG(m.look, Crew.mood(m.morale), 40)}<div><b>${m.name}</b> · moral ${Math.round(m.morale)}/100<small>${s.reasons(sel)}</small></div></div>`;
+    <p class="hint">${count}. Moral media ${Math.round(s.moraleAvg)}${s.moraleAvg < B.MORALE.SLOW_BELOW ? ': reman más despacio' : ''}. Toca a un marinero para ver qué dice.</p>
+    ${sailorCard(m, s.talk(sel))}`;
 }
 
 // capitán, marineros y paga

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { Crew } from '../../src/game/crew.js';
+import { SAYINGS } from '../../src/game/sayings.js';
 import { Missions } from '../../src/game/missions.js';
 import { city, fresh, withRand } from './helpers.mjs';
 
@@ -108,23 +109,70 @@ test('capitanes de una ciudad: uno de cada nivel, años en su rango, nombres dis
   assert.notDeepEqual(Crew.captains('sidon', 12), Crew.captains('tiro', 12));
 });
 
-test('por qué está así: frases según el mar, la paga, el capitán y el riesgo de desertar', () => {
+test('lo que dice el marinero: frase según lo que más le pesa y su ánimo, datos en corto y aviso', () => {
   const s = fresh();
   const m = s.sailors[0];
-  Object.assign(m, { morale: 10, sens: { cap: 1, sea: 1, pay: 1 } });
+  const says = (cause, mood) => SAYINGS[cause][mood].map(q => q.replaceAll('{cap}', s.captain ? s.captain.name : 'el capitán'));
+  Object.assign(m, { morale: 10, look: 4, sens: { cap: 1, sea: 1, pay: 1, row: 1 } });
   s.atSea = true;
   s.seaS = 38 * 60;
   s.payLevel = 'baja';
-  let r = s.reasons(0);
-  assert.match(r, /^Lleva 38 min en el mar sin pisar puerto/);
-  assert.match(r, /la paga es baja/);
-  assert.match(r, /no hay capitán que le calme/);
-  assert.match(r, /Puede desertar en el próximo puerto\.$/);
-  s.atSea = false;
+  let t = s.talk(0);
+  assert.ok(says('leave', 'furioso').includes(t.quote), t.quote); // moral < 25: se quiere ir
+  assert.equal(t.facts, '38 min en el mar · paga baja · sin capitán');
+  assert.equal(t.warning, 'Puede desertar en el próximo puerto.');
+  m.morale = 30; // triste
+  s.rowS = M.ROW_FREE_S + 1;
+  t = s.talk(0);
+  assert.ok(says('row', 'triste').includes(t.quote), t.quote);
+  assert.equal(t.facts, '38 min en el mar · remando sin parar · paga baja · sin capitán');
+  s.rowS = 0;
+  assert.ok(says('sea', 'triste').includes(s.talk(0).quote));
   s.unpaidCount = 2;
+  assert.ok(says('unpaid', 'triste').includes(s.talk(0).quote));
+  s.unpaidCount = 0;
+  s.atSea = false;
+  s.captain = captain(1);
+  assert.ok(says('payLow', 'triste').includes(s.talk(0).quote));
+  s.payLevel = 'normal';
+  assert.ok(says('rookie', 'triste').includes(s.talk(0).quote)); // con {cap} cambiado por su nombre
+  m.morale = 95; // contento
   s.captain = captain(3);
-  r = s.reasons(0);
-  assert.match(r, /^Descansa en el puerto, no cobra desde hace 2 pagas y el capitán \(maestro\) le calma mucho\.$/);
+  t = s.talk(0);
+  assert.ok(says('goodCaptain', 'contento').includes(t.quote), t.quote);
+  assert.equal(t.warning, '');
+  s.captain = captain(1);
+  assert.equal(s.talk(0).warning, `Con este capitán su moral irá bajando hasta ${B.CAPTAINS[1].max}.`);
+  m.sens.pay = 2;
+  assert.match(s.talk(0).facts, /lo que más le pesa: la paga$/);
+  assert.equal(s.talk(0).quote, s.talk(0).quote); // siempre la misma para el mismo marinero
+});
+
+test('remar: los primeros ROW_FREE_S segundos seguidos no cuentan; después ROW_DROP_PER_MIN × ritmo²', () => {
+  const step = (rowS, pace, d = 60, sens = 1, lvl = 0) => {
+    const s = sailor(50, { row: sens });
+    Crew.step(s, d, { atSea: true, seaS: 0, pay: 'normal', lvl, rowing: true, rowS, pace });
+    return s.morale;
+  };
+  assert.equal(step(M.ROW_FREE_S, 1), 50);
+  near(step(M.ROW_FREE_S + 60, 1), 50 - M.ROW_DROP_PER_MIN);
+  near(step(M.ROW_FREE_S + 60, 1.4), 50 - M.ROW_DROP_PER_MIN * 1.96);
+  near(step(M.ROW_FREE_S + 30, 1), 50 - M.ROW_DROP_PER_MIN / 2);
+  near(step(M.ROW_FREE_S + 60, 1, 60, 2), 50 - 2 * M.ROW_DROP_PER_MIN);
+  near(step(M.ROW_FREE_S + 60, 1, 60, 1, 2), 50 - M.ROW_DROP_PER_MIN * (1 - B.CAPTAINS[2].calm));
+  const a = sailor(50, { row: 1.5 });
+  Crew.exhausted(a, 0);
+  near(a.morale, 50 - M.EXHAUSTED_DROP * 1.5);
+  // en la partida: el contador sube remando y baja descansando
+  const g = fresh();
+  g.setRowing(true, 1);
+  g.crewStep(90);
+  assert.equal(g.rowS, 90);
+  g.setRowing(false);
+  g.crewStep(30);
+  assert.equal(g.rowS, 60);
+  g.crewStep(600);
+  assert.equal(g.rowS, 0);
 });
 
 test('sueldos: marineros × WAGE × paga + capitán; por hora redondeado', () => {
