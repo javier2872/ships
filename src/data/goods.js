@@ -633,10 +633,12 @@ export const Goods = (() => {
     )(g);
     return (cache[id] = cv);
   }
-  const name = id => LIST[id] || id;
+  // ¿es una mercancía? (solo las propias: 'toString' o 'constructor' no lo son)
+  const has = id => Object.hasOwn(LIST, id);
+  const name = id => (has(id) ? LIST[id] : id);
   const dataURL = id => icon(id).toDataURL();
   const inputs = id => RECIPES[id] || [];
   const isRaw = id => !RECIPES[id];
   const price = id => PRICES[id] || 10;
-  return { LIST, RECIPES, PRICES, icon, name, dataURL, inputs, isRaw, price, ids: Object.keys(LIST) };
+  return { LIST, RECIPES, PRICES, has, icon, name, dataURL, inputs, isRaw, price, ids: Object.keys(LIST) };
 })();

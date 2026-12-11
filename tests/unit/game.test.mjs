@@ -8,23 +8,9 @@ import { BALANCE as B } from '../../src/game/balance.js';
 import { Buildings } from '../../src/data/buildings.js';
 import { Missions } from '../../src/game/missions.js';
 import { Market } from '../../src/game/market.js';
-import { MAP } from '../../src/data/maps/fenicia.js';
 import { Goods } from '../../src/data/goods.js';
 
-const CITIES = MAP.cities;
-const city = id => CITIES.find(c => c.id === id);
-const memory = (data = {}) => ({
-  data,
-  getItem(k) {
-    return this.data[k] ?? null;
-  },
-  setItem(k, v) {
-    this.data[k] = v;
-  },
-});
-let clock = 1.8e12;
-GameState.now = () => clock;
-const fresh = saved => new GameState(CITIES, memory(saved ? { [SAVE_KEY]: JSON.stringify(saved) } : {}));
+import { CITIES, city, memory, now, tick, withRand, fresh } from './helpers.mjs';
 
 test('partida nueva: valores de balance.js', () => {
   const s = fresh();
@@ -66,7 +52,7 @@ test('los precios suben al comprar y bajan al vender', () => {
 });
 
 test('edificios: se pagan en ~PAYBACK_H horas a precio base', () => {
-  for (const id of Object.keys(MAP.cities.reduce((a, c) => (c.produce.forEach(p => (a[p] = 1)), a), {}))) {
+  for (const id of Object.keys(CITIES.reduce((a, c) => (c.produce.forEach(p => (a[p] = 1)), a), {}))) {
     const b = Buildings.forGood(id),
       hours = b.cost / (b.perHour * Goods.price(id));
     assert.ok(Math.abs(hours - B.PAYBACK_H) < 0.1, `${id}: se paga en ${hours.toFixed(2)} h`);
@@ -132,14 +118,14 @@ test('partida guardada con datos raros: valores por defecto, nada de NaN', () =>
   const s = sanitize(
     { money: 'x', crew: 1e9, cargo: { trigo: -1, oro: 3, lana: 2.5 }, active: [{ id: 1 }], influence: { tiro: 1e3 } },
     CITIES,
-    clock,
+    now(),
   );
   assert.equal(s.money, B.START_MONEY);
   assert.equal(s.crew, B.CREW_MAX);
   assert.deepEqual(s.cargo, { lana: 2 });
   assert.equal(s.active.length, 0);
   assert.equal(s.influence.tiro, 100);
-  assert.equal(sanitize(null, CITIES, clock).isNew, true);
+  assert.equal(sanitize(null, CITIES, now()).isNew, true);
 });
 
 test('juego cerrado: se simula al abrir (como mucho MAX_AWAY_H)', () => {
@@ -149,10 +135,10 @@ test('juego cerrado: se simula al abrir (como mucho MAX_AWAY_H)', () => {
   s.build(city('tiro'), 'purpura');
   s.save();
   const saved = JSON.parse(s.storage.data[SAVE_KEY]);
-  clock += 2 * 3600e3;
+  tick(2 * 3600e3);
   const t = new GameState(CITIES, memory({ [SAVE_KEY]: JSON.stringify(saved) }));
   assert.ok(t.away && t.away.made.tiro.purpura > 0);
-  clock += 10 * 24 * 3600e3;
+  tick(10 * 24 * 3600e3);
   t.save();
   const u = new GameState(CITIES, memory({ [SAVE_KEY]: t.storage.data[SAVE_KEY] }));
   assert.ok(u.away.sec <= B.MAX_AWAY_H * 3600);
@@ -161,10 +147,10 @@ test('juego cerrado: se simula al abrir (como mucho MAX_AWAY_H)', () => {
 test('el reloj hacia atrás no hace retroceder la partida', () => {
   const s = fresh(),
     t0 = s.t;
-  clock -= 3600e3;
+  tick(-3600e3);
   s.update();
   assert.ok(s.t >= t0);
-  clock += 3600e3;
+  tick(3600e3);
 });
 
 test('remar: velocidad según los remos (raíz cuadrada) y el viento, solo con la vela arriada', async () => {
@@ -283,7 +269,7 @@ test('deuda: las monedas quedan en negativo, los sueldos no la perdonan y se gua
   assert.equal(st.buy('tiro', 'purpura', 1), 0); // con deuda no se compra
   const saved = JSON.parse(st.storage.getItem(SAVE_KEY));
   assert.equal(saved.money, before);
-  assert.equal(sanitize(saved, CITIES, clock).money, before);
+  assert.equal(sanitize(saved, CITIES, now()).money, before);
 });
 
 // ---------------------------------------------------------------- marineros y armas
@@ -393,8 +379,8 @@ test('casco: los daños bajan la vida, se guarda y un casco dañado frena', asyn
   assert.ok(Math.abs(s.hull - 69.6) < 1e-9);
   const saved = JSON.parse(s.storage.getItem(SAVE_KEY));
   assert.ok(Math.abs(saved.hull - 69.6) < 1e-9);
-  assert.equal(sanitize({ ...saved, hull: 'x' }, CITIES, clock).hull, B.HULL_MAX);
-  assert.equal(sanitize({ ...saved, hull: -5 }, CITIES, clock).hull, 1);
+  assert.equal(sanitize({ ...saved, hull: 'x' }, CITIES, now()).hull, B.HULL_MAX);
+  assert.equal(sanitize({ ...saved, hull: -5 }, CITIES, now()).hull, 1);
   assert.equal(Hull.speedFactor(80), 1);
   assert.equal(Hull.speedFactor(40), 0.85);
   assert.equal(Hull.speedFactor(10), 0.7);
@@ -523,20 +509,19 @@ test('capitán: 3 candidatos por ciudad (uno de cada nivel); contratar cobra y s
 });
 
 test('deserción: al atracar, los muy descontentos se van (nunca por debajo del mínimo); el maestro lo evita', () => {
-  const rand = GameState.rand;
-  GameState.rand = () => 0; // siempre desertan si pueden
-  const s = fresh();
-  s.weapons.lanzas = s.crew;
-  for (const m of s.sailors) m.morale = 10;
-  const gone = s.arrive();
-  assert.equal(gone.length, B.CREW_START - B.CREW_MIN);
-  assert.equal(s.crew, B.CREW_MIN);
-  assert.equal(s.weapons.lanzas, B.CREW_MIN); // se llevan sus armas
-  const t = fresh();
-  t.captain = { name: 'X', level: 3, years: 25, look: 1 };
-  for (const m of t.sailors) m.morale = 10;
-  assert.equal(t.arrive().length, 0);
-  GameState.rand = rand;
+  withRand(0, () => {
+    const s = fresh();
+    s.weapons.lanzas = s.crew;
+    for (const m of s.sailors) m.morale = 10;
+    const gone = s.arrive();
+    assert.equal(gone.length, B.CREW_START - B.CREW_MIN);
+    assert.equal(s.crew, B.CREW_MIN);
+    assert.equal(s.weapons.lanzas, B.CREW_MIN); // se llevan sus armas
+    const t = fresh();
+    t.captain = { name: 'X', level: 3, years: 25, look: 1 };
+    for (const m of t.sailors) m.morale = 10;
+    assert.equal(t.arrive().length, 0);
+  });
 });
 
 test('guardado: los marineros, el capitán y la paga se guardan; una partida vieja recibe marineros nuevos', () => {
@@ -549,10 +534,10 @@ test('guardado: los marineros, el capitán y la paga se guardan; una partida vie
   assert.equal(again.sailors[0].name, s.sailors[0].name);
   assert.equal(again.captain.name, 'Hannón');
   assert.equal(again.payLevel, 'baja');
-  const old = fresh({ last: clock, crew: 15, money: 10 });
+  const old = fresh({ last: now(), crew: 15, money: 10 });
   assert.equal(old.crew, 15);
   assert.ok(old.sailors.every(m => m.morale === B.MORALE.START));
-  const bad = fresh({ last: clock, sailors: [{ name: 3 }, null], captain: { level: 9 }, payLevel: 'toString' });
+  const bad = fresh({ last: now(), sailors: [{ name: 3 }, null], captain: { level: 9 }, payLevel: 'toString' });
   assert.equal(bad.crew, B.CREW_START);
   assert.equal(bad.captain, null);
   assert.equal(bad.payLevel, 'normal');
@@ -615,70 +600,67 @@ test('capitán: qué misiones acepta según su experiencia', () => {
 });
 
 test('viaje con el capitán: tarda según la distancia y la experiencia; al llegar cumple la misión', () => {
-  const rand = GameState.rand;
-  GameState.rand = () => 0; // siempre sale bien
-  const s = fresh();
-  withCaptain(s, 2);
-  const m = mission(s),
-    km = Missions.km(city('tiro'), city('sidon'));
-  const mins = Math.ceil((B.VOYAGE.BASE_MIN + km / B.VOYAGE.KM_PER_MIN) * B.VOYAGE.SPEED[2]);
-  const money = s.money;
-  assert.ok(s.startVoyage(m.id, 'tiro'));
-  assert.equal(s.voyage.end - s.voyage.start, mins * 60000);
-  // con el barco fuera no se comercia ni se carga
-  assert.equal(s.maxBuy('tiro', 'purpura'), 0);
-  assert.equal(s.fireCaptain(), false);
-  assert.equal(s.startVoyage(m.id, 'tiro'), false);
-  s.advance(mins * 60 - 30);
-  assert.ok(s.voyage);
-  const before = s.money;
-  s.advance(60);
-  assert.equal(s.voyage, null);
-  assert.ok(s.money - before > m.reward - 20, [before, s.money]); // premio (menos el sueldo de ese minuto)
-  assert.ok(s.money > money);
-  assert.equal(s.have('purpura'), 0);
-  assert.equal(s.active.length, 0);
-  assert.equal(s.voyageResult.to, 'sidon');
-  assert.ok(s.voyageResult.ok);
-  GameState.rand = rand;
+  withRand(0, () => {
+    const s = fresh();
+    withCaptain(s, 2);
+    const m = mission(s),
+      km = Missions.km(city('tiro'), city('sidon'));
+    const mins = Math.ceil((B.VOYAGE.BASE_MIN + km / B.VOYAGE.KM_PER_MIN) * B.VOYAGE.SPEED[2]);
+    const money = s.money;
+    assert.ok(s.startVoyage(m.id, 'tiro'));
+    assert.equal(s.voyage.end - s.voyage.start, mins * 60000);
+    // con el barco fuera no se comercia ni se carga
+    assert.equal(s.maxBuy('tiro', 'purpura'), 0);
+    assert.equal(s.fireCaptain(), false);
+    assert.equal(s.startVoyage(m.id, 'tiro'), false);
+    s.advance(mins * 60 - 30);
+    assert.ok(s.voyage);
+    const before = s.money;
+    s.advance(60);
+    assert.equal(s.voyage, null);
+    assert.ok(s.money - before > m.reward - 20, [before, s.money]); // premio (menos el sueldo de ese minuto)
+    assert.ok(s.money > money);
+    assert.equal(s.have('purpura'), 0);
+    assert.equal(s.active.length, 0);
+    assert.equal(s.voyageResult.to, 'sidon');
+    assert.ok(s.voyageResult.ok);
+  });
 });
 
 test('viaje con el capitán: si sale mal, la misión falla y el casco vuelve dañado (con su rebaja)', () => {
-  const rand = GameState.rand;
-  GameState.rand = () => 0.999; // falla
-  const s = fresh();
-  withCaptain(s, 1);
-  const m = mission(s);
-  assert.ok(s.startVoyage(m.id, 'tiro'));
-  s.advance((s.voyage.end - s.t) / 1000 + 1);
-  assert.equal(s.active.length, 0);
-  assert.ok(s.money < B.START_MONEY); // deuda del transporte
-  assert.ok(Math.abs(B.HULL_MAX - s.hull - B.VOYAGE.FAIL_DAMAGE * B.CAPTAINS[1].hull) < 1e-9);
-  assert.equal(s.voyageResult.ok, false);
-  GameState.rand = rand;
+  withRand(0.999, () => {
+    const s = fresh();
+    withCaptain(s, 1);
+    const m = mission(s);
+    assert.ok(s.startVoyage(m.id, 'tiro'));
+    s.advance((s.voyage.end - s.t) / 1000 + 1);
+    assert.equal(s.active.length, 0);
+    assert.ok(s.money < B.START_MONEY); // deuda del transporte
+    assert.ok(Math.abs(B.HULL_MAX - s.hull - B.VOYAGE.FAIL_DAMAGE * B.CAPTAINS[1].hull) < 1e-9);
+    assert.equal(s.voyageResult.ok, false);
+  });
 });
 
 test('viaje con el capitán: el maestro compra la mercancía; se guarda y acaba con el juego cerrado', () => {
-  const rand = GameState.rand;
-  GameState.rand = () => 0;
-  const s = fresh();
-  withCaptain(s, 3);
-  const m = mission(s, { type: 'deliver', good: 'trigo', to: 'sidon' });
-  const p = s.voyagePlan(m.id, 'tiro'),
-    money = s.money;
-  assert.ok(s.startVoyage(m.id, 'tiro'));
-  assert.equal(s.money, money - p.cost);
-  assert.equal(s.have('trigo'), 5);
-  s.save();
-  const again = new GameState(CITIES, s.storage);
-  assert.deepEqual(again.voyage, s.voyage);
-  clock += s.voyage.end - s.t + 120000; // el juego estuvo cerrado hasta después de llegar
-  const later = new GameState(CITIES, s.storage);
-  assert.equal(later.voyage, null);
-  assert.equal(later.voyageResult.to, 'sidon');
-  assert.equal(later.active.length, 0);
-  assert.ok(later.log.some(l => l.text.startsWith('Misión cumplida')));
-  const bad = fresh({ last: clock, voyage: { id: 5, from: 'tiro', to: 'atlantida', start: 0, end: 1, ok: true, dmg: 1 } });
-  assert.equal(bad.voyage, null);
-  GameState.rand = rand;
+  withRand(0, () => {
+    const s = fresh();
+    withCaptain(s, 3);
+    const m = mission(s, { type: 'deliver', good: 'trigo', to: 'sidon' });
+    const p = s.voyagePlan(m.id, 'tiro'),
+      money = s.money;
+    assert.ok(s.startVoyage(m.id, 'tiro'));
+    assert.equal(s.money, money - p.cost);
+    assert.equal(s.have('trigo'), 5);
+    s.save();
+    const again = new GameState(CITIES, s.storage);
+    assert.deepEqual(again.voyage, s.voyage);
+    tick(s.voyage.end - s.t + 120000); // el juego estuvo cerrado hasta después de llegar
+    const later = new GameState(CITIES, s.storage);
+    assert.equal(later.voyage, null);
+    assert.equal(later.voyageResult.to, 'sidon');
+    assert.equal(later.active.length, 0);
+    assert.ok(later.log.some(l => l.text.startsWith('Misión cumplida')));
+    const bad = fresh({ last: now(), voyage: { id: 5, from: 'tiro', to: 'atlantida', start: 0, end: 1, ok: true, dmg: 1 } });
+    assert.equal(bad.voyage, null);
+  });
 });

@@ -1,0 +1,261 @@
+// Pruebas unitarias de la tripulación, el capitán y los viajes con el capitán, con los números
+// exactos de balance.js (para que las pruebas de mutación detecten cualquier cambio de cálculo).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { BALANCE as B } from '../../src/game/balance.js';
+import { Crew } from '../../src/game/crew.js';
+import { Missions } from '../../src/game/missions.js';
+import { city, fresh, withRand } from './helpers.mjs';
+
+const M = B.MORALE;
+const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg || ''} ${a} ≠ ${b}`);
+const sailor = (morale, sens = {}) => ({ name: 'X', look: 1, morale, sens: { cap: 1, sea: 1, pay: 1, ...sens } });
+const captain = level => ({ name: 'Mattan', level, years: 10, look: 1 });
+
+test('ánimo: los umbrales exactos de MORALE.MOODS', () => {
+  const cases = [
+    [100, 'contento'],
+    [70, 'contento'],
+    [69.9, 'tranquilo'],
+    [45, 'tranquilo'],
+    [44.9, 'triste'],
+    [25, 'triste'],
+    [24.9, 'furioso'],
+    [0, 'furioso'],
+  ];
+  for (const [m, mood] of cases) assert.equal(Crew.mood(m), mood, String(m));
+});
+
+test('calma del capitán: nivel × sensibilidad, como mucho MAX_CALM', () => {
+  assert.equal(Crew.calm(sailor(50), 0), 0);
+  near(Crew.calm(sailor(50), 2), B.CAPTAINS[2].calm);
+  near(Crew.calm(sailor(50, { cap: 0.5 }), 1), B.CAPTAINS[1].calm * 0.5);
+  assert.equal(Crew.calm(sailor(50, { cap: 2 }), 3), M.MAX_CALM); // 0,6 × 2 = 1,2 → 0,9
+});
+
+test('moral en el mar: nada los primeros minutos; después SEA_DROP_PER_MIN por minuto', () => {
+  const free = M.SEA_FREE_MIN * 60;
+  const step = (seaS, d, s = sailor(50), lvl = 0, pay = 'normal') => {
+    Crew.step(s, d, { atSea: true, seaS, pay, lvl });
+    return s.morale;
+  };
+  assert.equal(step(free, 60), 50); // justo al acabar los minutos libres
+  near(step(free + 60, 60), 50 - M.SEA_DROP_PER_MIN);
+  near(step(free + 30, 60), 50 - M.SEA_DROP_PER_MIN / 2); // solo cuenta la parte del paso tras los libres
+  near(step(free + 60, 60, sailor(50, { sea: 2 })), 50 - 2 * M.SEA_DROP_PER_MIN);
+  near(step(free + 60, 60, sailor(50), 2), 50 - M.SEA_DROP_PER_MIN * (1 - B.CAPTAINS[2].calm));
+  assert.equal(step(free + 600, 60, sailor(0.1)), 0); // nunca por debajo de 0
+});
+
+test('moral en puerto: sube PORT_RECOVER_PER_MIN por minuto hasta el tope del capitán', () => {
+  const s = sailor(50);
+  Crew.step(s, 60, { atSea: false, seaS: 0, pay: 'normal', lvl: 0 });
+  near(s.morale, 50 + M.PORT_RECOVER_PER_MIN);
+  const t = sailor(79);
+  Crew.step(t, 600, { atSea: false, seaS: 0, pay: 'normal', lvl: 0 });
+  assert.equal(t.morale, B.CAPTAINS[0].max);
+  for (const lvl of [1, 2, 3]) {
+    const u = sailor(0);
+    Crew.step(u, 3600, { atSea: false, seaS: 0, pay: 'normal', lvl });
+    assert.equal(u.morale, B.CAPTAINS[lvl].max, `nivel ${lvl}`);
+  }
+});
+
+test('paga: moralePerHour × sensibilidad (las bajadas con la rebaja del capitán)', () => {
+  const at = (pay, lvl = 0, sens = {}) => {
+    const s = sailor(50, sens);
+    Crew.step(s, 3600, { atSea: true, seaS: 0, pay, lvl }); // una hora sin pasar de los minutos libres
+    return s.morale;
+  };
+  near(at('baja'), 50 + B.PAY_LEVELS.baja.moralePerHour);
+  near(at('normal'), 50);
+  near(at('generosa'), 50 + B.PAY_LEVELS.generosa.moralePerHour);
+  near(at('baja', 0, { pay: 2 }), 50 + 2 * B.PAY_LEVELS.baja.moralePerHour);
+  near(at('baja', 2), 50 + B.PAY_LEVELS.baja.moralePerHour * (1 - B.CAPTAINS[2].calm));
+  near(at('generosa', 2), 50 + B.PAY_LEVELS.generosa.moralePerHour); // la subida no la toca el capitán
+});
+
+test('paga sin cobrar: UNPAID × sensibilidad × (1 − calma)', () => {
+  const s = sailor(50, { pay: 1.5 });
+  Crew.unpaid(s, 1);
+  near(s.morale, 50 - M.UNPAID * 1.5 * (1 - B.CAPTAINS[1].calm));
+  const t = sailor(3);
+  Crew.unpaid(t, 0);
+  assert.equal(t.morale, 0);
+});
+
+test('marinero nuevo: siempre el mismo con la misma semilla, sin repetir nombre y con sensibilidades en rango', () => {
+  assert.deepEqual(Crew.sailor(7), Crew.sailor(7));
+  const a = Crew.sailor(7);
+  assert.equal(a.morale, M.START);
+  for (const k of ['cap', 'sea', 'pay']) assert.ok(a.sens[k] >= M.SENS[0] && a.sens[k] <= M.SENS[1], k);
+  assert.notEqual(Crew.sailor(7, [a.name]).name, a.name);
+  assert.ok(Crew.NAMES.includes(Crew.sailor(7, Crew.NAMES).name)); // todos usados: repite uno
+});
+
+test('capitanes de una ciudad: uno de cada nivel, años en su rango, nombres distintos y fijos por turno', () => {
+  const offers = Crew.captains('sidon', 12);
+  assert.deepEqual(offers, Crew.captains('sidon', 12));
+  assert.deepEqual(
+    offers.map(c => c.level),
+    [1, 2, 3],
+  );
+  for (const c of offers) {
+    const [a, b] = B.CAPTAINS[c.level].years;
+    assert.ok(c.years >= a && c.years <= b, `${c.level}: ${c.years}`);
+  }
+  assert.equal(new Set(offers.map(c => c.name)).size, 3);
+  assert.notDeepEqual(Crew.captains('sidon', 12), Crew.captains('tiro', 12));
+});
+
+test('por qué está así: frases según el mar, la paga, el capitán y el riesgo de desertar', () => {
+  const s = fresh();
+  const m = s.sailors[0];
+  Object.assign(m, { morale: 10, sens: { cap: 1, sea: 1, pay: 1 } });
+  s.atSea = true;
+  s.seaS = 38 * 60;
+  s.payLevel = 'baja';
+  let r = s.reasons(0);
+  assert.match(r, /^Lleva 38 min en el mar sin pisar puerto/);
+  assert.match(r, /la paga es baja/);
+  assert.match(r, /no hay capitán que le calme/);
+  assert.match(r, /Puede desertar en el próximo puerto\.$/);
+  s.atSea = false;
+  s.unpaidCount = 2;
+  s.captain = captain(3);
+  r = s.reasons(0);
+  assert.match(r, /^Descansa en el puerto, no cobra desde hace 2 pagas y el capitán \(maestro\) le calma mucho\.$/);
+});
+
+test('sueldos: marineros × WAGE × paga + capitán; por hora redondeado', () => {
+  const s = fresh();
+  near(s.wagePerPeriod, B.CREW_START * B.WAGE);
+  s.setPay('baja');
+  near(s.wagePerPeriod, B.CREW_START * B.WAGE * B.PAY_LEVELS.baja.k);
+  s.setPay('generosa');
+  s.captain = captain(3);
+  near(s.wagePerPeriod, B.CREW_START * B.WAGE * B.PAY_LEVELS.generosa.k + B.CAPTAINS[3].wage);
+  assert.equal(s.wagePerHour, Math.round((s.wagePerPeriod * 3600) / B.WAGE_S));
+  assert.equal(s.setPay('generosa'), false); // ya es esa
+  assert.equal(s.setPay('toString'), false);
+});
+
+test('moral media y remo: por debajo de SLOW_BELOW se rema a ROW_SLOW', () => {
+  const s = fresh();
+  for (const m of s.sailors) m.morale = M.SLOW_BELOW;
+  assert.equal(s.rowMorale, 1);
+  s.sailors[0].morale = M.SLOW_BELOW - 1;
+  assert.equal(s.rowMorale, M.ROW_SLOW);
+  assert.deepEqual(s.moods(), { contento: 0, tranquilo: B.CREW_START, triste: 0, furioso: 0 }); // 49 y 50: tranquilos
+});
+
+test('contratar y despedir: cuesta HIRE_COST; despedir revende sus armas a la mitad', () => {
+  const s = fresh();
+  const m0 = s.money;
+  assert.ok(s.hire());
+  assert.equal(s.money, m0 - B.HIRE_COST);
+  s.weapons.lanzas = s.crew;
+  const m1 = s.money;
+  assert.ok(s.fire());
+  assert.equal(s.weapons.lanzas, s.crew);
+  assert.equal(s.money, m1 + Math.floor(B.WEAPONS.lanzas.price / 2));
+  s.money = B.HIRE_COST - 1;
+  assert.equal(s.hire(), false);
+  s.money = 0;
+  assert.equal(s.hireCaptain('tiro', 1), false); // sin monedas
+});
+
+test('deserción: con azar ≥ DESERT_CHANCE nadie se va; con moral ≥ DESERT_BELOW tampoco', () => {
+  const s = fresh();
+  for (const m of s.sailors) m.morale = M.DESERT_BELOW - 1;
+  assert.equal(withRand(M.DESERT_CHANCE, () => s.arrive()).length, 0);
+  for (const m of s.sailors) m.morale = M.DESERT_BELOW;
+  assert.equal(withRand(0, () => s.arrive()).length, 0);
+});
+
+test('viaje: minutos exactos por nivel, probabilidad y daño al salir bien', () => {
+  const s = fresh();
+  const km = Missions.km(city('tiro'), city('sidon'));
+  for (const lvl of [1, 2, 3]) {
+    s.captain = captain(lvl);
+    assert.equal(s.voyageMinutes('tiro', null, 'sidon'), Math.ceil((B.VOYAGE.BASE_MIN + km / B.VOYAGE.KM_PER_MIN) * B.VOYAGE.SPEED[lvl]));
+  }
+  s.captain = captain(2);
+  s.active.push({
+    id: 900,
+    type: 'transport',
+    from: 'tiro',
+    to: 'sidon',
+    good: 'purpura',
+    qty: 5,
+    reward: 100,
+    infl: 6,
+    mins: 40,
+    offered: s.t,
+    due: s.t + 40 * 60000,
+  });
+  s.addCargo('purpura', 5);
+  const p = s.voyagePlan(900, 'tiro');
+  assert.equal(p.chance, B.VOYAGE.CHANCE[2]);
+  assert.equal(p.buy, 0);
+  withRand(0.5, () => assert.ok(s.startVoyage(900, 'tiro')));
+  assert.equal(s.voyage.ok, true);
+  assert.equal(s.voyage.dmg, Math.round(B.VOYAGE.OK_DAMAGE[0] + 0.5 * (B.VOYAGE.OK_DAMAGE[1] - B.VOYAGE.OK_DAMAGE[0])));
+  assert.equal(s.voyage.end - s.voyage.start, p.mins * 60000);
+  assert.equal(s.seaS, 0);
+});
+
+test('viaje: con el azar justo en la probabilidad, falla; el maestro pasa por la ciudad productora', () => {
+  const s = fresh();
+  s.captain = captain(1);
+  s.active.push({
+    id: 900,
+    type: 'transport',
+    from: 'tiro',
+    to: 'sidon',
+    good: 'purpura',
+    qty: 5,
+    reward: 100,
+    infl: 6,
+    mins: 40,
+    offered: s.t,
+    due: s.t + 40 * 60000,
+  });
+  s.addCargo('purpura', 5);
+  withRand(B.VOYAGE.CHANCE[1], () => s.startVoyage(900, 'tiro'));
+  assert.equal(s.voyage.ok, false);
+  assert.equal(s.voyage.dmg, B.VOYAGE.FAIL_DAMAGE);
+  const t = fresh();
+  t.captain = captain(3);
+  t.active.push({
+    id: 901,
+    type: 'deliver',
+    from: 'tiro',
+    to: 'tiro',
+    good: 'trigo',
+    qty: 5,
+    reward: 100,
+    infl: 6,
+    mins: 40,
+    offered: t.t,
+    due: t.t + 40 * 60000,
+  });
+  const q = t.voyagePlan(901, 'sidon');
+  const via = t.producerFor('trigo', 'sidon');
+  assert.equal(q.via, via.id);
+  assert.equal(q.cost, t.costToBuy(via.id, 'trigo', 5));
+  assert.equal(q.mins, t.voyageMinutes('sidon', via, 'tiro'));
+});
+
+test('nombres heredados de JavaScript (toString, constructor…) no son armas, pagas ni mercancías', () => {
+  const s = fresh();
+  for (const k of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+    assert.equal(s.buyWeapon(k), false, k);
+    assert.equal(s.sellWeapon(k), false, k);
+    assert.equal(s.setPay(k), false, k);
+  }
+  assert.deepEqual(Object.keys(s.weapons), Object.keys(B.WEAPONS));
+  assert.equal(s.money, B.START_MONEY);
+  const t = fresh({ last: 1, cargo: { constructor: 3, toString: 2, trigo: 1 } });
+  assert.deepEqual(t.cargo, { trigo: 1 });
+});

@@ -78,7 +78,7 @@ export const CrewMethods = {
     return this.captain ? this.captain.level : 0;
   },
   setPay(level) {
-    if (!B.PAY_LEVELS[level] || level === this.payLevel) return false;
+    if (!Object.hasOwn(B.PAY_LEVELS, level) || level === this.payLevel) return false; // 'toString' no es una paga
     this.payLevel = level;
     this.changed();
     return true;
@@ -140,7 +140,7 @@ export const CrewMethods = {
     if (!B.CAPTAINS[this.captainLevel].noDesert)
       for (let i = this.sailors.length - 1; i >= 0 && this.crew > B.CREW_MIN; i--) {
         const s = this.sailors[i];
-        if (s.morale < M.DESERT_BELOW && /** @type {any} */ (this.constructor).rand() < M.DESERT_CHANCE) {
+        if (s.morale < M.DESERT_BELOW && this.rand() < M.DESERT_CHANCE) {
           gone.push(s.name);
           this.sailors.splice(i, 1);
         }
@@ -158,7 +158,7 @@ export const CrewMethods = {
 
   // ---------------------------------------------------------------- armas
   buyWeapon(w) {
-    const W = B.WEAPONS[w];
+    const W = Object.hasOwn(B.WEAPONS, w) && B.WEAPONS[w]; // 'toString' no es un arma
     if (!W || this.weapons[w] >= this.crew || this.money < W.price) return false;
     this.weapons[w]++;
     this.money -= W.price;
@@ -166,7 +166,7 @@ export const CrewMethods = {
     return true;
   },
   sellWeapon(w) {
-    const W = B.WEAPONS[w];
+    const W = Object.hasOwn(B.WEAPONS, w) && B.WEAPONS[w];
     if (!W || this.weapons[w] <= 0) return false;
     this.weapons[w]--;
     this.money += Math.floor(W.price / 2);

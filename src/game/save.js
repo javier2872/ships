@@ -36,7 +36,7 @@ function validMission(m, cityIds) {
     (m.type === 'deliver' || m.type === 'transport') &&
     cityIds.has(m.from) &&
     cityIds.has(m.to) &&
-    Goods.LIST[m.good] !== undefined &&
+    Goods.has(m.good) &&
     Number.isInteger(m.qty) &&
     m.qty > 0 &&
     Number.isFinite(m.mins) &&
@@ -128,7 +128,7 @@ export function readSave(storage) {
 // datos guardados (o null) → partida comprobada, con todos los campos y valores por defecto
 export function sanitize(s, cities, now) {
   const cityIds = new Set(cities.map(c => c.id)),
-    good = id => Goods.LIST[id] !== undefined;
+    good = id => Goods.has(id);
   const isNew = !isObj(s);
   if (isNew) s = {};
   const { sailors, sailorSeq } = crewOf(s);
