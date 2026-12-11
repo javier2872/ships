@@ -53,20 +53,20 @@ def test_edificios(b):
 
     # almacén lleno
     r = pg.evaluate("""() => { const s = window.__demo.state, W = s.warehouses.sidon; for (const k in W) delete W[k];
-      W.sal = 99; s.advance(3600); return { plata: s.stored('sidon', 'plata'), total: s.storedUsed('sidon'), lleno: s.lastReport.sidon.plata.full }; }""")
-    check('el almacén guarda como mucho 100: cuando se llena, los edificios se paran', r == {'plata': 1, 'total': 100, 'lleno': True}, r)
+      W.sal = 149; s.advance(3600); return { plata: s.stored('sidon', 'plata'), total: s.storedUsed('sidon'), lleno: s.lastReport.sidon.plata.full }; }""")
+    check('el almacén guarda como mucho 150 de espacio: 2 de plata (½ cada una) lo llenan y los edificios se paran', r == {'plata': 2, 'total': 150, 'lleno': True}, r)
 
     # mover entre barco y almacén con los botones
-    pg.evaluate("() => { const s = window.__demo.state, W = s.warehouses.sidon; for (const k in W) delete W[k]; W.plata = 50; s.cargo = { lana: 7 }; s.changed(); }")
+    pg.evaluate("() => { const s = window.__demo.state, W = s.warehouses.sidon; for (const k in W) delete W[k]; W.plata = 150; s.cargo = { lana: 7 }; s.changed(); }")
     pg.click('#cityWin .tabs [data-tab=almacen]'); pg.wait_for_timeout(150)
     pg.click('#cityWin [data-act=toWarehouse][data-id=lana][data-n="999"]'); pg.wait_for_timeout(100)
     pg.click('#cityWin [data-act=toShip][data-id=plata][data-n="999"]'); pg.wait_for_timeout(100)
     st = pg.evaluate(ST)
-    check('«Todo» deja la lana en el almacén y carga la plata hasta llenar la bodega (40)',
-          st['cargo'] == {'plata': 40} and st['wh']['sidon'] == {'plata': 10, 'lana': 7}, st)
+    check('«Todo» deja la lana en el almacén y carga la plata hasta llenar la bodega (120 de plata = 60 de espacio)',
+          st['cargo'] == {'plata': 120} and st['wh']['sidon'] == {'plata': 30, 'lana': 7}, st)
     pg.click('#cityWin [data-act=toWarehouse][data-id=plata][data-n="5"]'); pg.wait_for_timeout(100)
     st = pg.evaluate(ST)
-    check('«+5» devuelve 5 de plata al almacén', st['cargo'] == {'plata': 35} and st['wh']['sidon']['plata'] == 15, st)
+    check('«+5» devuelve 5 de plata al almacén', st['cargo'] == {'plata': 115} and st['wh']['sidon']['plata'] == 35, st)
 
     # partida guardada
     before = pg.evaluate(ST)

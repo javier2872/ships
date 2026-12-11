@@ -4,14 +4,20 @@
 // unidades se movieron de verdad (puede ser menos de las pedidas, nunca negativo).
 import { BALANCE as B } from './balance.js';
 import { Missions } from './missions.js';
+import { Goods } from '../data/goods.js';
 
 export const TradeMethods = {
   // ---------------------------------------------------------------- bodega
+  // espacio ocupado y libre (cada mercancía ocupa según su tamaño, Goods.size)
   get cargoUsed() {
-    return Object.values(this.cargo).reduce((a, b) => a + b, 0);
+    return Goods.space(this.cargo);
   },
   get cargoFree() {
     return B.CAPACITY - this.cargoUsed;
+  },
+  // cuántas unidades de id caben aún en la bodega
+  fitsInShip(id) {
+    return Math.max(0, Math.floor((this.cargoFree + 1e-9) / Goods.size(id)));
   },
   have(id) {
     return this.cargo[id] || 0;
@@ -63,7 +69,8 @@ export const TradeMethods = {
     let n = 0,
       cost = 0,
       s = m.stock(id);
-    while (n < this.cargoFree && s > 0) {
+    const room = this.fitsInShip(id);
+    while (n < room && s > 0) {
       const p = m.buyPrice(id, s, b);
       if (cost + p > this.money) break;
       cost += p;

@@ -34,6 +34,7 @@ export const TimeMethods = {
 
   // misiones vencidas y encargos nuevos (tras cualquier paso de tiempo)
   housekeeping() {
+    this.loanStep(); // intereses y matones si el préstamo vence
     this.voyageStep(); // antes de que venzan: un viaje acabado entrega su misión a tiempo
     this.expireMissions();
     if (Missions.slot(this.t) !== this.offerSlot) {

@@ -1,19 +1,28 @@
-// Pestaña Puerto: tu barco con su bodega (cada hueco, una unidad de carga) y el armamento (uno por
+// Pestaña Puerto: tu barco con su bodega (cada hueco, un espacio; cada mercancía ocupa según su
+// tamaño, Goods.size) y el armamento (uno por
 // marinero como máximo). Los marineros se contratan y despiden en la Dársena (dock_tab.js).
 import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
 import { GameState, WEAPONS } from '../../game/state.js';
-import { iconImg as ic, lock, shipAway } from '../format.js';
+import { iconImg as ic, lock, shipAway, decimal } from '../format.js';
 
 export const PortTab = {
   render(w) {
     const s = w.state,
       G = GameState;
-    // cada hueco, una unidad; los de la carga de una misión llevan candado
-    const units = Object.entries(s.cargo).flatMap(([id, n]) => {
+    // cada hueco, un espacio (½ ánfora, 3 un tronco…); los de la carga de una misión llevan candado
+    const units = [];
+    let room = 0;
+    const fill = (id, space, locked) => {
+      const to = Math.round(room + space);
+      for (let i = Math.round(room); i < to; i++) units.push([id, locked]);
+      room += space;
+    };
+    for (const [id, n] of Object.entries(s.cargo)) {
       const k = Math.min(n, s.locked(id));
-      return [...Array(n - k).fill([id, false]), ...Array(k).fill([id, true])];
-    });
+      fill(id, (n - k) * Goods.size(id), false);
+      fill(id, k * Goods.size(id), true);
+    }
     const slots = Array.from({ length: G.CAPACITY }, (_, i) =>
       units[i]
         ? `<span class="slot full${units[i][1] ? ' locked' : ''}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ''}</span>`
@@ -23,7 +32,7 @@ export const PortTab = {
       Object.entries(s.cargo)
         .map(([id, n]) => {
           const k = Math.min(n, s.locked(id));
-          return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n}${k ? ` (${lock}${k} de misión)` : ''}</span>`;
+          return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ''}</span>`;
         })
         .join('') || '<span class="ld empty">La bodega está vacía</span>';
     const wrow = ([
@@ -34,7 +43,7 @@ export const PortTab = {
       <button data-act="sellWeapon" data-id="${k}" ${s.weapons[k] > 0 ? '' : 'disabled'}>Vender</button></div>`;
     return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>
-        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${s.cargoUsed}/${G.CAPACITY}</h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
+        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${G.CAPACITY} <small>de espacio</small></h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
       <section class="crewArms">
         <h3>Marineros</h3>
         <div class="row" data-crew>${ic('marinero')}<span class="nm">${s.crew} marineros${s.captain ? ' y capitán' : ''}<small>moral media ${Math.round(s.moraleAvg)} · contrata, despide y elige capitán en la Dársena</small></span>

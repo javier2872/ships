@@ -114,6 +114,20 @@ function crewGoneNotice() {
     `${g.names.join(', ')} ${g.names.length === 1 ? 'se ha ido' : 'se han ido'} con sus armas. Mira la moral de la tripulación en la dársena.`,
   );
 }
+// motín: aviso y, si se ha perdido la partida, el barco vuelve a Tiro como al empezar
+let mutinySeq = 0;
+function mutinyNotice() {
+  const r = state.mutinyResult;
+  if (!r || r.seq === mutinySeq) return;
+  mutinySeq = r.seq;
+  if (r.lost) {
+    if (ui.cityWin.isOpen) ui.cityWin.close();
+    dockAt(city('tiro'));
+    cam.x = ship.x;
+    cam.y = ship.y;
+  }
+  ui.notice(r.lost ? '¡Motín! Lo has perdido todo' : '¡Motín a bordo!', r.text);
+}
 // durante un viaje con el capitán, dónde va el barco (para el minimapa y el mapa de la región):
 // en línea entre el puerto de salida y el de llegada, según lo que lleva de viaje
 function voyageMapPos() {
@@ -150,6 +164,7 @@ function frame(t) {
   state.update(); // tiempo real: usa el reloj, no dt
   voyageEnd();
   crewGoneNotice();
+  mutinyNotice();
   ship.mapPos = voyageMapPos(); // de viaje: el barco se ve en los mapas por su ruta
   wind.update(dt);
   const px = ship.x,

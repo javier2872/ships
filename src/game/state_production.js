@@ -3,6 +3,7 @@
 // ciudad; los talleres gastan de él las materias de su receta. Con el almacén lleno, sin materias
 // o sin monedas, se para (lastReport dice por qué). Lo que está a medio producir va en prog.
 import { Buildings } from '../data/buildings.js';
+import { Goods } from '../data/goods.js';
 
 export const ProductionMethods = {
   hasWarehouse(cityId) {
@@ -11,8 +12,9 @@ export const ProductionMethods = {
   stored(cityId, id) {
     return (this.warehouses[cityId] || {})[id] || 0;
   },
+  // espacio ocupado en tu almacén de una ciudad (cada mercancía según su tamaño)
   storedUsed(cityId) {
-    return Object.values(this.warehouses[cityId] || {}).reduce((a, b) => a + b, 0);
+    return Goods.space(this.warehouses[cityId]);
   },
   storedFree(cityId) {
     return Buildings.WAREHOUSE.capacity - this.storedUsed(cityId);
@@ -66,7 +68,7 @@ export const ProductionMethods = {
       for (const id of order) {
         const n = this.produceOne(cityId, id, { count: bs[id], sec, free, rep });
         if (n <= 0) continue;
-        free += Buildings.forGood(id).inputs.length * n - n;
+        free += Buildings.forGood(id).inputs.reduce((a, inp) => a + Goods.size(inp), 0) * n - Goods.size(id) * n;
         const M = made[cityId] || (made[cityId] = {});
         M[id] = (M[id] || 0) + n;
       }
@@ -81,13 +83,14 @@ export const ProductionMethods = {
       bld = Buildings.forGood(id);
     const P = this.prog[cityId] || (this.prog[cityId] = {});
     const short = bld.inputs.filter(inp => (W[inp] || 0) <= 0);
-    rep[id] = { short, full: free <= 0, broke: this.money <= 0 };
-    if (short.length || free <= 0 || this.money <= 0) return 0;
+    const room = Math.floor((free + 1e-9) / Goods.size(id)); // unidades que caben
+    rep[id] = { short, full: room <= 0, broke: this.money <= 0 };
+    if (short.length || room <= 0 || this.money <= 0) return 0;
     P[id] = (P[id] || 0) + (count * bld.perHour * sec) / 3600;
     let n = Math.floor(P[id]);
     if (!n) return 0;
     for (const inp of bld.inputs) n = Math.min(n, W[inp] || 0); // materias que hay
-    n = Math.min(n, free);
+    n = Math.min(n, room);
     P[id] = Math.min(P[id] - Math.max(n, 0), 1); // lo que no se pudo hacer queda a medio hacer (máx. 1)
     if (n <= 0) return 0;
     for (const inp of bld.inputs) {
@@ -100,10 +103,12 @@ export const ProductionMethods = {
 
   // ---------------------------------------------------------------- barco <-> almacén
   maxToShip(cityId, id) {
-    return this.voyage ? 0 : Math.min(this.stored(cityId, id), this.cargoFree); // con el barco de viaje, nada
+    return this.voyage ? 0 : Math.min(this.stored(cityId, id), this.fitsInShip(id)); // con el barco de viaje, nada
   },
   maxToWarehouse(cityId, id) {
-    return this.hasWarehouse(cityId) && !this.voyage ? Math.min(this.free(id), this.storedFree(cityId)) : 0;
+    return this.hasWarehouse(cityId) && !this.voyage
+      ? Math.min(this.free(id), Math.floor((this.storedFree(cityId) + 1e-9) / Goods.size(id)))
+      : 0;
   },
   toShip(cityId, id, n) {
     n = Math.min(Math.floor(n) || 0, this.maxToShip(cityId, id));

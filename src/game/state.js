@@ -24,6 +24,7 @@ import { CrewMethods } from './state_crew.js';
 import { MissionMethods } from './state_missions.js';
 import { HullMethods } from './state_hull.js';
 import { VoyageMethods } from './state_voyage.js';
+import { UnderworldMethods } from './state_underworld.js';
 
 export const WEAPONS = B.WEAPONS;
 
@@ -65,6 +66,11 @@ export class GameState {
       rowPace: 1,
       rowS: 0,
       crewGone: null, // los últimos que se han ido { names, seq } (aviso en main.js)
+      loan: s.loan, // préstamo { kind, city, owe, due, late } o null (state_underworld.js)
+      smuggleTaken: s.smuggleTaken, // ciudad -> turno en que aceptaste su contrabando
+      roundT: s.roundT, // última ronda de vino y última partida de dados (ms)
+      diceT: s.diceT,
+      mutinyResult: null, // el último motín { lost, text, seq } (aviso en main.js)
       payS: s.payS, // segundos hasta el próximo día de paga
       unpaidCount: s.unpaidCount, // pagas seguidas sin cobrar
       weapons: s.weapons,
@@ -122,4 +128,4 @@ export class GameState {
   }
 }
 
-mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods, HullMethods, VoyageMethods);
+mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods, HullMethods, VoyageMethods, UnderworldMethods);

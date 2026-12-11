@@ -45,7 +45,7 @@ export const VoyageMethods = {
     if (this.captainLevel < 2) return { load: 0, why: 'el aprendiz solo hace transportes' };
     const load = Math.min(need, this.stored(cityId, m.good));
     if (need > load) return { load: 0, why: `faltan ${need - load} de ${name} en el barco o en tu almacén de aquí` };
-    if (load > this.cargoFree) return { load: 0, why: 'no cabe en la bodega' };
+    if (load > this.fitsInShip(m.good)) return { load: 0, why: 'no cabe en la bodega' };
     return { load, why: '' };
   },
   // minutos de viaje de from a to, según el capitán

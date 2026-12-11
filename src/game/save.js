@@ -32,19 +32,15 @@ const perCity = (v, cityIds, f) => {
 function validMission(m, cityIds) {
   return (
     isObj(m) &&
-    Number.isFinite(m.id) &&
     (m.type === 'deliver' || m.type === 'transport') &&
+    (m.smuggle === undefined || m.smuggle === true) && // contrabando de los bajos fondos
     cityIds.has(m.from) &&
     cityIds.has(m.to) &&
     Goods.has(m.good) &&
     Number.isInteger(m.qty) &&
     m.qty > 0 &&
-    Number.isFinite(m.mins) &&
     m.mins > 0 &&
-    Number.isFinite(m.offered) &&
-    Number.isFinite(m.due) &&
-    Number.isFinite(m.reward) &&
-    Number.isFinite(m.infl)
+    ['id', 'mins', 'offered', 'due', 'reward', 'infl'].every(k => Number.isFinite(m[k]))
   );
 }
 
@@ -77,6 +73,30 @@ function crewOf(s) {
       ),
     );
   return { sailors, sailorSeq };
+}
+// bajos fondos: préstamo, contrabando aceptado por ciudad y última ronda / partida de dados
+function underworldOf(s, cityIds) {
+  const taken = isObj(s.smuggleTaken) ? Object.entries(s.smuggleTaken).filter(([k, v]) => cityIds.has(k) && Number.isInteger(v)) : [];
+  return {
+    loan: validLoan(s.loan, cityIds) ? s.loan : null,
+    smuggleTaken: Object.fromEntries(taken),
+    roundT: num(s.roundT, 0, 0, 1e15),
+    diceT: num(s.diceT, 0, 0, 1e15),
+  };
+}
+// préstamo: de los que hay, en una ciudad conocida y con números con sentido
+function validLoan(l, cityIds) {
+  return (
+    isObj(l) &&
+    Object.hasOwn(B.UNDERWORLD.LOANS, l.kind) &&
+    cityIds.has(l.city) &&
+    Number.isFinite(l.owe) &&
+    l.owe > 0 &&
+    l.owe < 1e7 &&
+    Number.isFinite(l.due) &&
+    Number.isInteger(l.late) &&
+    l.late >= 0
+  );
 }
 // viaje con el capitán: ciudades conocidas, misión aceptada y horas con sentido
 function validVoyage(v, cityIds, active) {
@@ -146,6 +166,7 @@ export function sanitize(s, cities, now) {
     money: int(s.money, B.START_MONEY, -1e6), // negativo = deuda
     hull: num(s.hull, B.HULL_MAX, 1, B.HULL_MAX), // vida del casco
     voyage: validVoyage(s.voyage, cityIds, active) ? s.voyage : null, // viaje con el capitán
+    ...underworldOf(s, cityIds), // préstamo, contrabando y rondas (bajos fondos)
     crew, // = sailors.length (state.crew es un getter)
     sailors,
     sailorSeq,
@@ -189,6 +210,10 @@ export function serialize(st) {
     money: st.money,
     hull: st.hull,
     voyage: st.voyage,
+    loan: st.loan,
+    smuggleTaken: st.smuggleTaken,
+    roundT: st.roundT,
+    diceT: st.diceT,
     crew: st.crew,
     sailors: st.sailors,
     sailorSeq: st.sailorSeq,

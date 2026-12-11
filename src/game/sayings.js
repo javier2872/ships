@@ -6,6 +6,19 @@
 // motivo → ánimo → frases. Los motivos malos tienen «triste» y «furioso»; los buenos, «tranquilo» y
 // «contento». Si un ánimo no tiene frases, se usa el otro del mismo grupo.
 export const SAYINGS = {
+  // motín a la vista: solo quedan 8 marineros y están furiosos
+  mutiny: {
+    triste: [
+      'Como esto siga, el barco y lo que lleva será nuestro.',
+      'Ya hemos echado a suertes quién se queda con tu almacén, patrón.',
+      'Los demás hablan de motín. Yo no digo nada… todavía.',
+    ],
+    furioso: [
+      '¡Ocho somos y ocho remos! ¡El barco es nuestro si queremos!',
+      '¡Al próximo puerto, la carga se reparte entre los que reman!',
+      '¡Que el patrón nade, que el barco lo llevamos nosotros!',
+    ],
+  },
   // se va a ir (moral 0) o puede desertar (moral < 25)
   leave: {
     triste: [

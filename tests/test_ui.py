@@ -135,7 +135,7 @@ def test_ui(b):
     t = r['txt']
     check('el perfil muestra monedas, producción, mantenimiento y sueldos por hora',
           f"Monedas\n{r['money']}" in t.replace('\t', '\n') or f"Monedas {r['money']}" in t.replace('\n', ' ') and f"+{r['prod']} /hora" in t and f"−{r['up']} /hora" in t and '−144 /hora' in t, t)
-    check('el perfil muestra el barco (dónde está, bodega, marineros y armas)', 'Gaulo fenicio' in t and 'Navegando cerca de Tiro' in t and 'bodega 6/40' in t and '12 marineros' in t, t)
+    check('el perfil muestra el barco (dónde está, bodega, marineros y armas)', 'Gaulo fenicio' in t and 'Navegando cerca de Tiro' in t and 'bodega 12/60' in t and '12 marineros' in t, t)
     check('el perfil muestra almacenes y edificios por ciudad y si alguno está parado',
           r['ciudades'] == ['Tiro', 'Sidón'] and 'Pesquería de múrice ×2' in t and 'Saladero · parado: falta sal' in t and 'Mina de plata' in t, t)
     check('el perfil muestra las misiones con el tiempo que queda', 'Misiones (1/3)' in t.replace('MISIONES', 'Misiones') and '6 Trigo → Sidón' in t and '13 min · 130 monedas' in t, t)

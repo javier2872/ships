@@ -51,6 +51,27 @@ export const Goods = (() => {
     herramientas: 36,
     pescado: 16,
   };
+  // espacio que ocupa una unidad en la bodega y en el almacén (una ánfora de vino no ocupa lo mismo
+  // que un saco de trigo): ½ barras y frascos pequeños, 1 lo normal, 1½ ánforas y fardos medianos,
+  // 2 sacos y fardos grandes, 3 troncos
+  const SIZE = {
+    plata: 0.5,
+    purpura: 0.5,
+    hierro: 1,
+    sal: 1,
+    cuero: 1,
+    telas: 1,
+    herramientas: 1,
+    aceite: 1.5,
+    vino: 1.5,
+    carne: 1.5,
+    frutas: 1.5,
+    pescado: 1.5,
+    trigo: 2,
+    lana: 2,
+    ceramica: 2,
+    madera: 3,
+  };
   const OUT = '#3a2410';
   const P = (g, pts) => {
     g.beginPath();
@@ -640,5 +661,8 @@ export const Goods = (() => {
   const inputs = id => RECIPES[id] || [];
   const isRaw = id => !RECIPES[id];
   const price = id => PRICES[id] || 10;
-  return { LIST, RECIPES, PRICES, has, icon, name, dataURL, inputs, isRaw, price, ids: Object.keys(LIST) };
+  const size = id => SIZE[id] || 1;
+  // espacio que ocupa un montón { mercancía: unidades }
+  const space = pile => Object.entries(pile || {}).reduce((a, [id, n]) => a + n * size(id), 0);
+  return { LIST, RECIPES, PRICES, SIZE, size, space, has, icon, name, dataURL, inputs, isRaw, price, ids: Object.keys(LIST) };
 })();

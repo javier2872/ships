@@ -26,6 +26,7 @@ Todas las características del juego están descritas en la **[bitácora del jue
 - **Mar vivo**: olas y borreguitos que siguen al viento local, escora, cabeceo y estela según el viento y la velocidad.
 - **Brújula** arriba a la izquierda (tu barco, flecha del viento y nudos), minimapa arriba a la derecha con la costa, las ciudades y el viento, cámara siempre fija en el barco y zoom con dos dedos.
 - **Tiempo real, sin fin**: no hay fecha; los mercados se recuperan en ~15 min, tus edificios producen por hora (también con el juego cerrado, hasta llenar el almacén) y las misiones tienen plazos de 10-40 min. Bajo el zoom, un panel desplegable con tus misiones y el tiempo que queda.
+- **Bajos fondos** en cada ciudad: prestamista, perista, contrabando con los piratas y rondas de vino y dados para la tripulación. Cada mercancía ocupa según su tamaño (bodega 60, almacén 150) y, con la tripulación al mínimo y furiosa, hay **motín**.
 - **Mapa de la región** (tocando el minimapa): a la izquierda, **Tu casa comercial** (monedas, producción y gastos por hora, tu barco, tus almacenes y edificios y tus misiones); a pantalla completa, toda la costa con las ciudades y lo que produce y necesita cada una.
 
 ![Puerto de Tiro](docs/img/demo_tiro.png)
@@ -102,7 +103,7 @@ mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar e
 - «Atracar» / «Zarpar» (abajo en el centro, junto a un puerto).
 - «Remar» (junto a la vela, con la vela arriada): una palada por toque, o tecla R; cuanto más deprisa, más rápido y mejor gira.
 - Ficha de una ciudad (lo que produce y necesita, tu influencia, edificios y almacén): tocándola en el mapa de la región o el panel de recursos bajo el aviso del puerto.
-- Atracado: «Entrar en …» abre la ventana de la ciudad: Puerto (bodega, marineros, armamento), Ciudad (almacén y edificios propios), Mercado (comprar y vender), Misiones (encargos e influencia) y Almacén (cargar y descargar el barco).
+- Atracado: «Entrar en …» abre la ventana de la ciudad: Puerto (bodega, marineros, armamento), Ciudad (almacén y edificios propios), Mercado (comprar y vender), Misiones (encargos e influencia), Bajos fondos (préstamos, perista, contrabando y rondas) y Almacén (cargar y descargar el barco).
 
 ## Pruebas automáticas
 Requisitos: **Node.js 26** (LTS, la misma versión que usa GitHub) y Python 3 con Playwright (`pip install playwright` y `python -m playwright install chromium`).

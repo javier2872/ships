@@ -1339,3 +1339,37 @@ body {
   color: #9a3324;
   font-weight: bold;
 }
+#cityWin .hint.warn.mutiny {
+  background: #f6dcd4;
+  border: 2px solid #9a3324;
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: #7a2014;
+  font-weight: bold;
+}
+
+/* Bajos fondos: pestaña oscura, iconos SVG y frases de los personajes */
+#cityWin .tabs button.dark {
+  background: #3b2a1e;
+  color: #e9d9b8;
+  border-color: #1e140c;
+}
+#cityWin .tabs button.dark.on {
+  background: #20160f;
+  color: #f6ecd4;
+}
+#cityWin svg.uw {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+#cityWin .port.uw .hint.q {
+  font-style: italic;
+}
+#cityWin b.smug {
+  color: #fff;
+  background: #3b2a1e;
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 0.85em;
+}

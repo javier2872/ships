@@ -1,6 +1,7 @@
 // Pestaña Misiones: tu influencia en la ciudad, los encargos que ofrece (aceptar) y tus misiones
 // en curso (entregar cuando estás en la ciudad de destino con la mercancía en la bodega, o pedírsela
 // al capitán, que se lleva el barco: game/state_voyage.js).
+import { BALANCE as B } from '../../game/balance.js';
 import { Goods } from '../../data/goods.js';
 import { Missions } from '../../game/missions.js';
 import { coin, clock, timeLeft, escapeHTML } from '../format.js';
@@ -39,7 +40,7 @@ export const MissionsTab = {
             ? `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${s.locked(m.good) && m.type === 'deliver' ? ' (la de otras misiones no cuenta)' : ''}`
             : '';
       return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
-        <span class="nm">${Missions.text(m, name)}<small>${left(m)}${why ? ' · ' + why : ''}</small></span>
+        <span class="nm">${m.smuggle ? '<b class="smug">Contrabando</b> ' : ''}${Missions.text(m, name)}<small>${left(m)}${why ? ' · ' + why : ''}${m.smuggle ? ` · ${Math.round(B.UNDERWORLD.SMUGGLE.CATCH * 100)} % de que te pillen al entregarlo` : ''}</small></span>
         <span class="pr">${coin()}${m.reward}</span>
         <button data-act="deliver" data-id="${m.id}" ${here ? '' : 'disabled'}>Entregar</button></div>${captainRow(s, m, c)}`;
     };
@@ -73,7 +74,9 @@ export const MissionsTab = {
       const m = (s.offers[w.city.id] || []).find(o => o.id === id);
       if (!m) return '';
       if (!s.accept(w.city.id, id))
-        return m.type === 'transport' && s.cargoFree < m.qty ? 'No cabe la carga en la bodega.' : 'No puedes aceptar más misiones.';
+        return m.type === 'transport' && s.fitsInShip(m.good) < m.qty
+          ? 'No cabe la carga en la bodega.'
+          : 'No puedes aceptar más misiones.';
       return m.type === 'transport'
         ? `Misión aceptada: ya tienes ${m.qty} de ${Goods.name(m.good).toLowerCase()} en la bodega.`
         : 'Misión aceptada.';
@@ -81,7 +84,9 @@ export const MissionsTab = {
     if (act === 'deliver') {
       const m = s.active.find(a => a.id === id),
         r = m && m.reward;
-      return s.deliver(id, w.city.id) ? `¡Misión cumplida! +${r} monedas e influencia.` : 'Todavía no puedes entregarla.';
+      const ok = s.deliver(id, w.city.id);
+      if (ok === 'caught') return '¡Te han pillado con el contrabando! Requisan la carga y pagas la multa.';
+      return ok ? `¡Misión cumplida! +${r} monedas e influencia.` : 'Todavía no puedes entregarla.';
     }
     return '';
   },

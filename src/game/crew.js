@@ -136,6 +136,7 @@ export const Crew = {
   // lo que más le pesa a un marinero triste o furioso
   badCause(s, st) {
     const lvl = st.captainLevel;
+    if (st.mutinyRisk()) return 'mutiny';
     if (s.morale <= 0 || (s.morale < M.DESERT_BELOW && !B.CAPTAINS[lvl].noDesert)) return 'leave';
     if (st.unpaidCount) return 'unpaid';
     if (st.rowS > M.ROW_FREE_S) return 'row';

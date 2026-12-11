@@ -76,8 +76,8 @@ def test_misiones(b):
       const out = { maxSell: s.maxSell('aczib', 'purpura'), txt: row.textContent, lock: !!row.querySelector('.lock') };
       d.cityWin.open(d.land.cities.find(c => c.id === 'tiro'), 'puerto');
       out.slots = document.querySelectorAll('#cityWin .slot.locked').length; return out; }""")
-    check('la carga de un transporte va bloqueada: solo se venden las 2 libres, con candado en el mercado y 5 huecos con candado en la bodega',
-          r['maxSell'] == 2 and '5 de misión' in r['txt'] and r['lock'] and r['slots'] == 5, r)
+    check('la carga de un transporte va bloqueada: solo se venden las 2 libres, con candado en el mercado y 3 huecos con candado en la bodega (5 de púrpura ocupan 2,5)',
+          r['maxSell'] == 2 and '5 de misión' in r['txt'] and r['lock'] and r['slots'] == 3, r)
     pg.evaluate("() => { const d = window.__demo, s = d.state; s.active = []; s.cargo = {}; s.money = 1000; d.cityWin.open(d.land.cities.find(c => c.id === 'aco'), 'misiones'); }")
 
     # influencia y precios
@@ -215,6 +215,6 @@ def test_fecha_y_panel(b):
       localStorage.setItem('ships.partida.v1', JSON.stringify(S)); }""")
     pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
     r = pg.evaluate("() => ({ usado: window.__demo.state.storedUsed('tiro'), lleno: window.__demo.state.lastReport.tiro.purpura.full })")
-    check('2 días cerrado: el almacén se llena (100) y la producción se para', r == {'usado': 100, 'lleno': True}, r)
+    check('2 días cerrado: el almacén se llena (150) y la producción se para', r == {'usado': 150, 'lleno': True}, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

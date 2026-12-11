@@ -351,8 +351,10 @@ test('moral 0: se va de la tripulación (en puerto enseguida, en el mar al llega
   const t = fresh();
   t.crew = B.CREW_MIN;
   for (const m of t.sailors) m.morale = 0;
+  for (const m of t.sailors) m.morale = M.MUTINY_BELOW; // bajos, pero sin motín
   assert.deepEqual(t.arrive(), []); // con 8 no se va nadie
   assert.equal(t.crew, B.CREW_MIN);
+  assert.equal(t.mutinyResult, null);
 });
 
 test('nombres heredados de JavaScript (toString, constructor…) no son armas, pagas ni mercancías', () => {
@@ -366,4 +368,41 @@ test('nombres heredados de JavaScript (toString, constructor…) no son armas, p
   assert.equal(s.money, B.START_MONEY);
   const t = fresh({ last: 1, cargo: { constructor: 3, toString: 2, trigo: 1 } });
   assert.deepEqual(t.cargo, { trigo: 1 });
+});
+
+test('motín: con 8 marineros furiosos se llevan la carga, los almacenes y los edificios', () => {
+  const s = fresh();
+  s.crew = B.CREW_MIN;
+  s.buyWarehouse('tiro');
+  s.warehouses.tiro = { purpura: 5 };
+  s.buildings.tiro = { purpura: 1 };
+  s.addCargo('trigo', 4);
+  for (const m of s.sailors) m.morale = M.MUTINY_WARN - 1;
+  assert.ok(s.mutinyRisk()); // aviso en la Dársena
+  assert.equal(s.mutinyRisk(M.MUTINY_BELOW), false);
+  assert.ok(SAYINGS.mutiny.furioso.includes(s.talk(0).quote)); // moral 19: furioso
+  const money = s.money;
+  for (const m of s.sailors) m.morale = M.MUTINY_BELOW - 1;
+  s.arrive();
+  assert.equal(s.mutinyResult.lost, false);
+  assert.deepEqual(s.cargo, {});
+  assert.deepEqual(s.warehouses, { tiro: {} }); // el almacén se queda, vacío
+  assert.deepEqual(s.buildings, {});
+  assert.equal(s.money, money); // las monedas no
+  assert.ok(s.sailors.every(m => m.morale === M.MUTINY_AFTER));
+});
+
+test('motín sin nada que llevarse: se pierde la partida y se empieza de cero', () => {
+  const s = fresh();
+  s.crew = B.CREW_MIN;
+  s.money = 3;
+  s.captain = captain(2);
+  s.influence.tiro = 40;
+  for (const m of s.sailors) m.morale = 0;
+  s.arrive();
+  assert.equal(s.mutinyResult.lost, true);
+  assert.equal(s.money, B.START_MONEY);
+  assert.equal(s.crew, B.CREW_START);
+  assert.equal(s.captain, null);
+  assert.equal(s.influenceAt('tiro'), 0);
 });

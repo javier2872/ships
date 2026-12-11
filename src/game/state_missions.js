@@ -24,7 +24,7 @@ export const MissionMethods = {
 
   // ---------------------------------------------------------------- misiones
   canAccept(m) {
-    return this.active.length < B.MAX_ACTIVE && (m.type !== 'transport' || (!this.voyage && this.cargoFree >= m.qty));
+    return this.active.length < B.MAX_ACTIVE && (m.type !== 'transport' || (!this.voyage && this.fitsInShip(m.good) >= m.qty));
   },
   accept(cityId, missionId) {
     const list = this.offers[cityId] || [],
@@ -48,6 +48,7 @@ export const MissionMethods = {
   deliver(missionId, cityId) {
     const m = this.active.find(a => a.id === missionId);
     if (!m || !this.canDeliver(m, cityId)) return false;
+    if (this.caughtSmuggling(m)) return 'caught'; // contrabando: te han pillado
     this.addCargo(m.good, -m.qty);
     this.money += m.reward;
     this.addInfluence(m.from, m.infl);

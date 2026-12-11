@@ -1,7 +1,7 @@
 // Pestaña Mercado: comprar lo que produce la ciudad (barato) y vender lo que necesita (caro).
 // Cada unidad cambia las existencias de la ciudad y por tanto el precio de la siguiente.
 import { Goods } from '../../data/goods.js';
-import { coin as coinImg, held, shipAway } from '../format.js';
+import { coin as coinImg, held, shipAway, decimal } from '../format.js';
 
 const coin = () => coinImg('c');
 
@@ -14,7 +14,7 @@ function row(w, id, mode) {
   const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? '' : 'disabled'}>${label}</button>`;
   const btns = mode === 'buy' ? btn(1, '+1') + btn(5, '+5') : btn(1, '−1') + btn(999, 'Todo');
   return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)}${s.voyage ? '' : ' · ' + held(s, id)}</small></span>
+    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · ocupa ${decimal(Goods.size(id))}${s.voyage ? '' : ' · ' + held(s, id)}</small></span>
     <span class="pr">${coin()}${price}</span>${btns}</div>`;
 }
 
@@ -38,7 +38,7 @@ export const MarketTab = {
       if (!k)
         return (
           'No puedes comprar más: ' +
-          (s.cargoFree <= 0
+          (s.fitsInShip(id) <= 0
             ? 'la bodega está llena.'
             : s.markets[cid].stock(id) <= 0
               ? 'no quedan existencias.'

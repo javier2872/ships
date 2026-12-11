@@ -38,8 +38,8 @@ def test_ciudad(b):
     check('atracado aparece el botón «Entrar en Tiro»', txt == 'Entrar en Tiro', txt)
     pg.click('#enterCity'); pg.wait_for_timeout(300)
     st = pg.evaluate(WIN)
-    check('«Entrar en Tiro» abre la ventana de Tiro con Puerto, Dársena, Ciudad, Mercado y Misiones (empieza en Puerto)',
-          st['on'] and st['title'] == 'Tiro' and st['tabs'] == ['Puerto', 'Dársena', 'Ciudad', 'Mercado', 'Misiones'] and st['tab'] == 'puerto', st)
+    check('«Entrar en Tiro» abre la ventana de Tiro con Puerto, Dársena, Ciudad, Mercado, Misiones y Bajos fondos (empieza en Puerto)',
+          st['on'] and st['title'] == 'Tiro' and st['tabs'] == ['Puerto', 'Dársena', 'Ciudad', 'Mercado', 'Misiones', 'Bajos fondos'] and st['tab'] == 'puerto', st)
     pg.click('#cityWin .x'); pg.wait_for_timeout(200)
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; await sleep(300);
       const L = d.land.labelRects.find(r => r.c.id === 'tiro'); d.ui.tapAt((L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2); await sleep(200);
@@ -66,7 +66,7 @@ def test_ciudad(b):
     check('aparece un aviso con lo comprado', bool(post['note']) and 'Telas' in post['note'], post['note'])
     r = pg.evaluate("""() => { const s = window.__demo.state, out = {};
       const money = s.money; s.money = 0; out.sinDinero = s.buy('tiro', 'pescado', 1); s.money = money;
-      const cargo = { ...s.cargo }; s.cargo = { telas: 40 }; out.llena = s.buy('tiro', 'pescado', 1); s.cargo = cargo;
+      const cargo = { ...s.cargo }; s.cargo = { telas: 60 }; out.llena = s.buy('tiro', 'pescado', 1); s.cargo = cargo;
       out.noProduce = s.buy('tiro', 'lana', 1); out.noNecesita = s.sell('tiro', 'telas', 1); return out; }""")
     check('no se compra sin monedas, con la bodega llena ni lo que la ciudad no produce; no se vende lo que no necesita',
           r == {'sinDinero': 0, 'llena': 0, 'noProduce': 0, 'noNecesita': 0}, r)
@@ -134,7 +134,7 @@ def test_ciudad(b):
     pg.click('#cityWin [data-tab=puerto]'); pg.wait_for_timeout(150)
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin');
       return { llenos: w.querySelectorAll('.hold .slot.full').length, huecos: w.querySelectorAll('.hold .slot').length, dibujo: w.querySelector('.shipPic').width > 0 }; }""")
-    check('la bodega muestra 40 huecos con la carga y el dibujo del barco', r == {'llenos': 3, 'huecos': 40, 'dibujo': True}, r)
+    check('la bodega muestra 60 de espacio: 3 de trigo (2 cada uno) llenan 6 huecos, y el dibujo del barco', r == {'llenos': 6, 'huecos': 60, 'dibujo': True}, r)
 
     # paso del tiempo (real): 10 min jugando
     r = pg.evaluate("""() => { const s = window.__demo.state, m = s.markets.tiro; m.goods.pescado.stock = 20; m.goods.lana.stock = 25;
@@ -142,6 +142,42 @@ def test_ciudad(b):
       s.advance(600); return { a, b: { money: s.money, produce: m.stock('pescado'), need: m.stock('lana') }, crew: s.crew }; }""")
     check('10 min jugando: se pagan los sueldos (1 moneda por marinero cada 5 min), la ciudad produce lo suyo y consume lo que necesita',
           r['b']['money'] == r['a']['money'] - 2 * r['crew'] and r['b']['produce'] == r['a']['produce'] + 40 and r['b']['need'] == r['a']['need'] - 20, r)
+
+    # bajos fondos: prestamista, perista, piratas y ronda
+    pg.click('#cityWin [data-tab=bajos]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), h = [...w.querySelectorAll('h3')].map(e => e.textContent);
+      return { h, svg: w.querySelectorAll('.body svg.uw').length, dark: !!w.querySelector('.tabs .dark.on') }; }""")
+    check('la pestaña «Bajos fondos» (oscura) tiene prestamista, perista, piratas y ronda, con iconos SVG',
+          r['h'] == ['El prestamista', 'El perista', 'Piratas en la taberna', 'Ronda para la tripulación'] and r['svg'] >= 5 and r['dark'], r)
+    m0 = pg.evaluate('() => window.__demo.state.money')
+    pg.click('#cityWin [data-act=loan][data-id=pequeno]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("""() => { const s = window.__demo.state, w = document.getElementById('cityWin');
+      return { money: s.money, owe: s.loan && s.loan.owe, repay: !!w.querySelector('[data-act=repay]'), loan: !!w.querySelector('[data-act=loan]') }; }""")
+    check('pedir el préstamo pequeño: +200 monedas, debes 240 y solo queda «Devolver»',
+          r == {'money': m0 + 200, 'owe': 240, 'repay': True, 'loan': False}, r)
+    pg.click('#cityWin [data-act=repay]'); pg.wait_for_timeout(150)
+    r = pg.evaluate('() => ({ money: window.__demo.state.money, loan: window.__demo.state.loan })')
+    check('devolverlo cuesta 240', r == {'money': m0 - 40, 'loan': None}, r)
+    pg.evaluate("() => { const s = window.__demo.state; s.cargo = { ...s.cargo, lana: 2 }; for (const x of s.sailors) x.morale = 40; s.changed(); }")
+    pg.click('#cityWin [data-tab=bajos]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("""() => { const s = window.__demo.state, m = s.money; document.querySelector('#cityWin [data-act=fence][data-id=lana][data-n="999"]').click();
+      const a = { cobro: s.money - m, lana: s.cargo.lana || 0, precio: s.fencePrice('lana') };
+      document.querySelector('#cityWin [data-act=round]').click();
+      return { ...a, moral: s.sailors[0].morale, otra: document.querySelector('#cityWin [data-act=round]').disabled }; }""")
+    check('el perista se queda la lana al 60 % y la ronda de vino sube +15 la moral (y espera una hora)',
+          r['cobro'] == 2 * r['precio'] and r['lana'] == 0 and 54.9 < r['moral'] < 55.5 and r['otra'], r)
+    pg.click('#cityWin [data-act=smuggle]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin [data-tab=misiones]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("() => ({ activa: window.__demo.state.active.some(m => m.smuggle), marca: !!document.querySelector('#cityWin .smug') })")
+    check('aceptar el contrabando de los piratas: sale en Misiones marcado «Contrabando»', r == {'activa': True, 'marca': True}, r)
+    pg.evaluate("() => { const s = window.__demo.state; s.active = s.active.filter(m => !m.smuggle); s.cargo = {}; s.changed(); }")
+
+    # motín: con 8 marineros y la moral media < 20, aviso en la Dársena
+    r = pg.evaluate("""() => { const s = window.__demo.state, saved = s.sailors.map(x => ({ ...x })); while (s.crew > 8) s.fire();
+      for (const x of s.sailors) x.morale = 15; s.changed(); document.querySelector('#cityWin [data-tab=darsena]').click();
+      const t = (document.querySelector('#cityWin .mutiny') || {}).textContent || '';
+      s.sailors = saved; s.changed(); return t; }""")
+    check('con 8 marineros y la moral media por debajo de 20 la Dársena avisa del motín', 'motín' in r.lower(), r)
 
     # partida guardada
     before = pg.evaluate(WIN)

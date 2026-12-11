@@ -5,7 +5,7 @@ import { Goods } from '../data/goods.js';
 import { Buildings } from '../data/buildings.js';
 import { Missions } from '../game/missions.js';
 import { GameState, WEAPONS } from '../game/state.js';
-import { goodImg, timeLeft, stopReason, money } from './format.js';
+import { goodImg, timeLeft, stopReason, money, decimal } from './format.js';
 
 export class ProfilePanel {
   constructor(el, { state, land, getShip, onCity, onBlank }) {
@@ -60,7 +60,7 @@ export class ProfilePanel {
     const arms = Object.entries(WEAPONS)
       .map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`)
       .join(', ');
-    const ship = `<div class="m"><b>Gaulo fenicio</b><small>${this.where()} · bodega ${s.cargoUsed}/${GameState.CAPACITY}<br>${s.crew} marineros${s.captain ? ' y capitán' : ''} · ${arms}</small></div>`;
+    const ship = `<div class="m"><b>Gaulo fenicio</b><small>${this.where()} · bodega ${decimal(s.cargoUsed)}/${GameState.CAPACITY}<br>${s.crew} marineros${s.captain ? ' y capitán' : ''} · ${arms}</small></div>`;
     const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
     const props =
       this.land.cities

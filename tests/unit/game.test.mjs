@@ -319,10 +319,11 @@ test('producción: lo que no se puede hacer por falta de sitio no se pierde (má
   const s = fresh(),
     c = CITIES.find(c => c.produce.some(id => Goods.isRaw(id))),
     id = c.produce.find(g => Goods.isRaw(g));
-  s.warehouses[c.id] = { [id]: Buildings.WAREHOUSE.capacity - 1 };
+  const units = Math.floor(Buildings.WAREHOUSE.capacity / Goods.size(id)); // las que caben en todo el almacén
+  s.warehouses[c.id] = { [id]: units - 1 };
   s.buildings[c.id] = { [id]: 3 };
   s.produce(3600);
-  assert.equal(s.stored(c.id, id), Buildings.WAREHOUSE.capacity);
+  assert.equal(s.stored(c.id, id), units);
   assert.ok(s.prog[c.id][id] <= 1);
 });
 

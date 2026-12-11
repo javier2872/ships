@@ -7,7 +7,7 @@
 export const BALANCE = {
   // ---------------------------------------------------------------- partida y barco
   START_MONEY: 1000, // monedas al empezar
-  CAPACITY: 40, // huecos de la bodega del barco (una unidad de carga cada uno)
+  CAPACITY: 60, // espacio de la bodega del barco (cada mercancía ocupa según su tamaño: Goods.SIZE; antes 40 huecos)
   CREW_START: 12, // marineros al empezar
   CREW_MIN: 8, // mínimo para gobernar el barco
   CREW_MAX: 20,
@@ -43,6 +43,33 @@ export const BALANCE = {
     FAIL_DAMAGE: 20,
     OK_DAMAGE: [0, 6],
   },
+  // bajos fondos (pestaña de cada ciudad): préstamos, perista, contrabando y rondas para la tripulación
+  UNDERWORLD: {
+    // préstamos: solo uno a la vez; se devuelve repay en DUE_MIN minutos. Pasado el plazo, cada
+    // LATE_MIN minutos la deuda sube LATE_K (10 %) y los matones quitan LATE_INFLUENCE de influencia
+    // en la ciudad donde lo pediste
+    LOANS: {
+      pequeno: { name: 'Préstamo pequeño', amount: 200, repay: 240 },
+      grande: { name: 'Préstamo grande', amount: 600, repay: 750 },
+    },
+    DUE_MIN: 60,
+    LATE_MIN: 15,
+    LATE_K: 0.1,
+    LATE_INFLUENCE: 5,
+    FENCE_K: 0.6, // el perista compra cualquier mercancía al 60 % del precio base
+    // contrabando: un encargo por ciudad cada 15 min; premio = transporte normal × REWARD_K; al
+    // entregarlo, CATCH de que te pillen: requisan la carga, multa = premio × FINE_K y
+    // −CATCH_INFLUENCE de influencia en el destino
+    SMUGGLE: { REWARD_K: 2.5, CATCH: 0.25, FINE_K: 0.5, CATCH_INFLUENCE: 10 },
+    // ronda de vino: ROUND_PER_SAILOR monedas por marinero, +ROUND_MORALE a todos, una vez cada ROUND_MIN
+    ROUND_PER_SAILOR: 3,
+    ROUND_MORALE: 15,
+    ROUND_MIN: 60,
+    // dados: DICE_COST monedas, +DICE_MORALE[0]..[1] de moral al azar, una vez cada DICE_MIN
+    DICE_COST: 20,
+    DICE_MORALE: [5, 20],
+    DICE_MIN: 10,
+  },
   // moral de cada marinero (0-100). Depende de la paga, del tiempo seguido en el mar y del capitán.
   // A cada marinero le afectan con una sensibilidad propia (entre SENS[0] y SENS[1]), para que no
   // estén todos igual. Solo cambia mientras juegas.
@@ -67,6 +94,13 @@ export const BALANCE = {
     ROW_FREE_S: 100,
     ROW_DROP_PER_MIN: 1,
     EXHAUSTED_DROP: 3,
+    // motín: con solo CREW_MIN marineros (ya no se puede ir nadie) y la moral media por debajo de
+    // MUTINY_BELOW, al llegar a puerto se lo llevan todo (carga, lo de tus almacenes y tus edificios)
+    // y su moral sube a MUTINY_AFTER; si no tienes nada, pierdes la partida y empiezas de cero.
+    // Por debajo de MUTINY_WARN se avisa en la Dársena.
+    MUTINY_BELOW: 10,
+    MUTINY_WARN: 20,
+    MUTINY_AFTER: 50,
     SLOW_BELOW: 50, // con la moral media por debajo, reman más despacio…
     ROW_SLOW: 0.9, // …al 90 %
     DESERT_BELOW: 25, // al atracar, los marineros con menos moral pueden desertar…
@@ -174,7 +208,7 @@ export const BALANCE = {
   SPREAD: 0.05, // diferencia entre comprar y vender (+5 % / −5 %)
 
   // ---------------------------------------------------------------- almacenes y edificios
-  WAREHOUSE: { name: 'Almacén', cost: 400, upkeep: 5, capacity: 100 }, // mantenimiento en monedas/hora
+  WAREHOUSE: { name: 'Almacén', cost: 400, upkeep: 5, capacity: 150 }, // mantenimiento en monedas/hora; capacidad en espacio (antes 100 unidades)
   MAX_PER_TYPE: 3, // como mucho 3 edificios iguales por ciudad
   RAW_COST: [20, 150], // coste de una granja, mina…: 20 × precio base + 150
   WORKSHOP_COST: [15, 200], // coste de un taller: 15 × precio base + 200

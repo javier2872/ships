@@ -1351,6 +1351,40 @@ body {
   color: #9a3324;
   font-weight: bold;
 }
+#cityWin .hint.warn.mutiny {
+  background: #f6dcd4;
+  border: 2px solid #9a3324;
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: #7a2014;
+  font-weight: bold;
+}
+
+/* Bajos fondos: pestaña oscura, iconos SVG y frases de los personajes */
+#cityWin .tabs button.dark {
+  background: #3b2a1e;
+  color: #e9d9b8;
+  border-color: #1e140c;
+}
+#cityWin .tabs button.dark.on {
+  background: #20160f;
+  color: #f6ecd4;
+}
+#cityWin svg.uw {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+#cityWin .port.uw .hint.q {
+  font-style: italic;
+}
+#cityWin b.smug {
+  color: #fff;
+  background: #3b2a1e;
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 0.85em;
+}
 </style>
 </head>
 <body>
@@ -1582,6 +1616,24 @@ body {
       telas: 60,
       herramientas: 36,
       pescado: 16
+    };
+    const SIZE = {
+      plata: 0.5,
+      purpura: 0.5,
+      hierro: 1,
+      sal: 1,
+      cuero: 1,
+      telas: 1,
+      herramientas: 1,
+      aceite: 1.5,
+      vino: 1.5,
+      carne: 1.5,
+      frutas: 1.5,
+      pescado: 1.5,
+      trigo: 2,
+      lana: 2,
+      ceramica: 2,
+      madera: 3
     };
     const OUT2 = "#3a2410";
     const P = (g, pts) => {
@@ -2149,7 +2201,9 @@ body {
     const inputs = (id) => RECIPES[id] || [];
     const isRaw = (id) => !RECIPES[id];
     const price = (id) => PRICES[id] || 10;
-    return { LIST, RECIPES, PRICES, has, icon, name, dataURL, inputs, isRaw, price, ids: Object.keys(LIST) };
+    const size = (id) => SIZE[id] || 1;
+    const space = (pile) => Object.entries(pile || {}).reduce((a, [id, n]) => a + n * size(id), 0);
+    return { LIST, RECIPES, PRICES, SIZE, size, space, has, icon, name, dataURL, inputs, isRaw, price, ids: Object.keys(LIST) };
   })();
 
   // src/data/maps/fenicia.js
@@ -2241,8 +2295,8 @@ body {
     // ---------------------------------------------------------------- partida y barco
     START_MONEY: 1e3,
     // monedas al empezar
-    CAPACITY: 40,
-    // huecos de la bodega del barco (una unidad de carga cada uno)
+    CAPACITY: 60,
+    // espacio de la bodega del barco (cada mercancía ocupa según su tamaño: Goods.SIZE; antes 40 huecos)
     CREW_START: 12,
     // marineros al empezar
     CREW_MIN: 8,
@@ -2283,6 +2337,34 @@ body {
       FAIL_DAMAGE: 20,
       OK_DAMAGE: [0, 6]
     },
+    // bajos fondos (pestaña de cada ciudad): préstamos, perista, contrabando y rondas para la tripulación
+    UNDERWORLD: {
+      // préstamos: solo uno a la vez; se devuelve repay en DUE_MIN minutos. Pasado el plazo, cada
+      // LATE_MIN minutos la deuda sube LATE_K (10 %) y los matones quitan LATE_INFLUENCE de influencia
+      // en la ciudad donde lo pediste
+      LOANS: {
+        pequeno: { name: "Préstamo pequeño", amount: 200, repay: 240 },
+        grande: { name: "Préstamo grande", amount: 600, repay: 750 }
+      },
+      DUE_MIN: 60,
+      LATE_MIN: 15,
+      LATE_K: 0.1,
+      LATE_INFLUENCE: 5,
+      FENCE_K: 0.6,
+      // el perista compra cualquier mercancía al 60 % del precio base
+      // contrabando: un encargo por ciudad cada 15 min; premio = transporte normal × REWARD_K; al
+      // entregarlo, CATCH de que te pillen: requisan la carga, multa = premio × FINE_K y
+      // −CATCH_INFLUENCE de influencia en el destino
+      SMUGGLE: { REWARD_K: 2.5, CATCH: 0.25, FINE_K: 0.5, CATCH_INFLUENCE: 10 },
+      // ronda de vino: ROUND_PER_SAILOR monedas por marinero, +ROUND_MORALE a todos, una vez cada ROUND_MIN
+      ROUND_PER_SAILOR: 3,
+      ROUND_MORALE: 15,
+      ROUND_MIN: 60,
+      // dados: DICE_COST monedas, +DICE_MORALE[0]..[1] de moral al azar, una vez cada DICE_MIN
+      DICE_COST: 20,
+      DICE_MORALE: [5, 20],
+      DICE_MIN: 10
+    },
     // moral de cada marinero (0-100). Depende de la paga, del tiempo seguido en el mar y del capitán.
     // A cada marinero le afectan con una sensibilidad propia (entre SENS[0] y SENS[1]), para que no
     // estén todos igual. Solo cambia mientras juegas.
@@ -2314,6 +2396,13 @@ body {
       ROW_FREE_S: 100,
       ROW_DROP_PER_MIN: 1,
       EXHAUSTED_DROP: 3,
+      // motín: con solo CREW_MIN marineros (ya no se puede ir nadie) y la moral media por debajo de
+      // MUTINY_BELOW, al llegar a puerto se lo llevan todo (carga, lo de tus almacenes y tus edificios)
+      // y su moral sube a MUTINY_AFTER; si no tienes nada, pierdes la partida y empiezas de cero.
+      // Por debajo de MUTINY_WARN se avisa en la Dársena.
+      MUTINY_BELOW: 10,
+      MUTINY_WARN: 20,
+      MUTINY_AFTER: 50,
       SLOW_BELOW: 50,
       // con la moral media por debajo, reman más despacio…
       ROW_SLOW: 0.9,
@@ -2454,8 +2543,8 @@ body {
     SPREAD: 0.05,
     // diferencia entre comprar y vender (+5 % / −5 %)
     // ---------------------------------------------------------------- almacenes y edificios
-    WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 5, capacity: 100 },
-    // mantenimiento en monedas/hora
+    WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 5, capacity: 150 },
+    // mantenimiento en monedas/hora; capacidad en espacio (antes 100 unidades)
     MAX_PER_TYPE: 3,
     // como mucho 3 edificios iguales por ciudad
     RAW_COST: [20, 150],
@@ -4231,9 +4320,9 @@ body {
   var ANCHOR_IMG = null;
   function anchorImage() {
     if (!ANCHOR_IMG) {
-      const svg2 = BUTTON_ICONS.puerto.replace('class="bi"', 'xmlns="http://www.w3.org/2000/svg" width="64" height="64"').replace(/currentColor/g, "#f6ecd4");
+      const svg3 = BUTTON_ICONS.puerto.replace('class="bi"', 'xmlns="http://www.w3.org/2000/svg" width="64" height="64"').replace(/currentColor/g, "#f6ecd4");
       ANCHOR_IMG = new Image();
-      ANCHOR_IMG.src = "data:image/svg+xml," + encodeURIComponent(svg2);
+      ANCHOR_IMG.src = "data:image/svg+xml," + encodeURIComponent(svg3);
     }
     return ANCHOR_IMG;
   }
@@ -5614,7 +5703,7 @@ body {
     const left = Math.max(0, Math.ceil((v.end - s.t) / 6e4));
     return `<p class="hint away">Tu barco está de viaje con el capitán${cap} hacia ${escapeHTML(s.cityName(v.to))} (llega en ${left} min): su carga no está aquí.</p>`;
   };
-  var holdText = (s, cap) => s.voyage ? `Barco: de viaje hacia ${escapeHTML(s.cityName(s.voyage.to))}` : `Bodega ${s.cargoUsed}/${cap}`;
+  var holdText = (s, cap) => s.voyage ? `Barco: de viaje hacia ${escapeHTML(s.cityName(s.voyage.to))}` : `Bodega ${decimal(s.cargoUsed)}/${cap}`;
   var money = (m) => `<span class="${m < 0 ? "debt" : ""}">${m < 0 ? "−" + -m : m}</span>`;
   var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   var escapeHTML = (v) => String(v).replace(/[&<>"']/g, (ch) => ESC[ch]);
@@ -5722,6 +5811,19 @@ body {
 
   // src/game/sayings.js
   var SAYINGS = {
+    // motín a la vista: solo quedan 8 marineros y están furiosos
+    mutiny: {
+      triste: [
+        "Como esto siga, el barco y lo que lleva será nuestro.",
+        "Ya hemos echado a suertes quién se queda con tu almacén, patrón.",
+        "Los demás hablan de motín. Yo no digo nada… todavía."
+      ],
+      furioso: [
+        "¡Ocho somos y ocho remos! ¡El barco es nuestro si queremos!",
+        "¡Al próximo puerto, la carga se reparte entre los que reman!",
+        "¡Que el patrón nade, que el barco lo llevamos nosotros!"
+      ]
+    },
     // se va a ir (moral 0) o puede desertar (moral < 25)
     leave: {
       triste: [
@@ -5957,6 +6059,7 @@ body {
     // lo que más le pesa a un marinero triste o furioso
     badCause(s, st) {
       const lvl = st.captainLevel;
+      if (st.mutinyRisk()) return "mutiny";
       if (s.morale <= 0 || s.morale < M.DESERT_BELOW && !BALANCE.CAPTAINS[lvl].noDesert) return "leave";
       if (st.unpaidCount) return "unpaid";
       if (st.rowS > M.ROW_FREE_S) return "row";
@@ -6025,7 +6128,8 @@ body {
     return out;
   };
   function validMission(m, cityIds) {
-    return isObj(m) && Number.isFinite(m.id) && (m.type === "deliver" || m.type === "transport") && cityIds.has(m.from) && cityIds.has(m.to) && Goods.has(m.good) && Number.isInteger(m.qty) && m.qty > 0 && Number.isFinite(m.mins) && m.mins > 0 && Number.isFinite(m.offered) && Number.isFinite(m.due) && Number.isFinite(m.reward) && Number.isFinite(m.infl);
+    return isObj(m) && (m.type === "deliver" || m.type === "transport") && (m.smuggle === void 0 || m.smuggle === true) && // contrabando de los bajos fondos
+    cityIds.has(m.from) && cityIds.has(m.to) && Goods.has(m.good) && Number.isInteger(m.qty) && m.qty > 0 && m.mins > 0 && ["id", "mins", "offered", "due", "reward", "infl"].every((k) => Number.isFinite(m[k]));
   }
   function validSailor(x) {
     return isObj(x) && typeof x.name === "string" && x.name.length < 40 && Number.isFinite(x.look) && Number.isFinite(x.morale) && isObj(x.sens) && ["cap", "sea", "pay"].every((k) => Number.isFinite(x.sens[k]));
@@ -6048,6 +6152,18 @@ body {
         )
       );
     return { sailors, sailorSeq };
+  }
+  function underworldOf(s, cityIds) {
+    const taken = isObj(s.smuggleTaken) ? Object.entries(s.smuggleTaken).filter(([k, v]) => cityIds.has(k) && Number.isInteger(v)) : [];
+    return {
+      loan: validLoan(s.loan, cityIds) ? s.loan : null,
+      smuggleTaken: Object.fromEntries(taken),
+      roundT: num(s.roundT, 0, 0, 1e15),
+      diceT: num(s.diceT, 0, 0, 1e15)
+    };
+  }
+  function validLoan(l, cityIds) {
+    return isObj(l) && Object.hasOwn(BALANCE.UNDERWORLD.LOANS, l.kind) && cityIds.has(l.city) && Number.isFinite(l.owe) && l.owe > 0 && l.owe < 1e7 && Number.isFinite(l.due) && Number.isInteger(l.late) && l.late >= 0;
   }
   function validVoyage(v, cityIds, active) {
     return isObj(v) && cityIds.has(v.from) && cityIds.has(v.to) && (v.via === null || cityIds.has(v.via)) && Number.isFinite(v.start) && Number.isFinite(v.end) && v.end > v.start && v.end - v.start < 6 * 36e5 && typeof v.ok === "boolean" && Number.isFinite(v.dmg) && v.dmg >= 0 && v.dmg <= 100 && active.some((m) => m.id === v.id);
@@ -6092,6 +6208,8 @@ body {
       // vida del casco
       voyage: validVoyage(s.voyage, cityIds, active) ? s.voyage : null,
       // viaje con el capitán
+      ...underworldOf(s, cityIds),
+      // préstamo, contrabando y rondas (bajos fondos)
       crew,
       // = sailors.length (state.crew es un getter)
       sailors,
@@ -6134,6 +6252,10 @@ body {
       money: st.money,
       hull: st.hull,
       voyage: st.voyage,
+      loan: st.loan,
+      smuggleTaken: st.smuggleTaken,
+      roundT: st.roundT,
+      diceT: st.diceT,
       crew: st.crew,
       sailors: st.sailors,
       sailorSeq: st.sailorSeq,
@@ -6199,6 +6321,7 @@ body {
     },
     // misiones vencidas y encargos nuevos (tras cualquier paso de tiempo)
     housekeeping() {
+      this.loanStep();
       this.voyageStep();
       this.expireMissions();
       if (Missions.slot(this.t) !== this.offerSlot) {
@@ -6251,11 +6374,16 @@ body {
   // src/game/state_trade.js
   var TradeMethods = {
     // ---------------------------------------------------------------- bodega
+    // espacio ocupado y libre (cada mercancía ocupa según su tamaño, Goods.size)
     get cargoUsed() {
-      return Object.values(this.cargo).reduce((a, b) => a + b, 0);
+      return Goods.space(this.cargo);
     },
     get cargoFree() {
       return BALANCE.CAPACITY - this.cargoUsed;
+    },
+    // cuántas unidades de id caben aún en la bodega
+    fitsInShip(id) {
+      return Math.max(0, Math.floor((this.cargoFree + 1e-9) / Goods.size(id)));
     },
     have(id) {
       return this.cargo[id] || 0;
@@ -6303,7 +6431,8 @@ body {
       if (!m || !m.goods[id] || m.goods[id].kind !== "produce") return 0;
       const b = this.bonus(cityId);
       let n = 0, cost = 0, s = m.stock(id);
-      while (n < this.cargoFree && s > 0) {
+      const room = this.fitsInShip(id);
+      while (n < room && s > 0) {
         const p = m.buyPrice(id, s, b);
         if (cost + p > this.money) break;
         cost += p;
@@ -6348,8 +6477,9 @@ body {
     stored(cityId, id) {
       return (this.warehouses[cityId] || {})[id] || 0;
     },
+    // espacio ocupado en tu almacén de una ciudad (cada mercancía según su tamaño)
     storedUsed(cityId) {
-      return Object.values(this.warehouses[cityId] || {}).reduce((a, b) => a + b, 0);
+      return Goods.space(this.warehouses[cityId]);
     },
     storedFree(cityId) {
       return Buildings.WAREHOUSE.capacity - this.storedUsed(cityId);
@@ -6395,7 +6525,7 @@ body {
         for (const id of order) {
           const n = this.produceOne(cityId, id, { count: bs[id], sec, free, rep });
           if (n <= 0) continue;
-          free += Buildings.forGood(id).inputs.length * n - n;
+          free += Buildings.forGood(id).inputs.reduce((a, inp) => a + Goods.size(inp), 0) * n - Goods.size(id) * n;
           const M3 = made[cityId] || (made[cityId] = {});
           M3[id] = (M3[id] || 0) + n;
         }
@@ -6409,13 +6539,14 @@ body {
       const W = this.warehouses[cityId], bld = Buildings.forGood(id);
       const P = this.prog[cityId] || (this.prog[cityId] = {});
       const short = bld.inputs.filter((inp) => (W[inp] || 0) <= 0);
-      rep[id] = { short, full: free <= 0, broke: this.money <= 0 };
-      if (short.length || free <= 0 || this.money <= 0) return 0;
+      const room = Math.floor((free + 1e-9) / Goods.size(id));
+      rep[id] = { short, full: room <= 0, broke: this.money <= 0 };
+      if (short.length || room <= 0 || this.money <= 0) return 0;
       P[id] = (P[id] || 0) + count * bld.perHour * sec / 3600;
       let n = Math.floor(P[id]);
       if (!n) return 0;
       for (const inp of bld.inputs) n = Math.min(n, W[inp] || 0);
-      n = Math.min(n, free);
+      n = Math.min(n, room);
       P[id] = Math.min(P[id] - Math.max(n, 0), 1);
       if (n <= 0) return 0;
       for (const inp of bld.inputs) {
@@ -6427,10 +6558,10 @@ body {
     },
     // ---------------------------------------------------------------- barco <-> almacén
     maxToShip(cityId, id) {
-      return this.voyage ? 0 : Math.min(this.stored(cityId, id), this.cargoFree);
+      return this.voyage ? 0 : Math.min(this.stored(cityId, id), this.fitsInShip(id));
     },
     maxToWarehouse(cityId, id) {
-      return this.hasWarehouse(cityId) && !this.voyage ? Math.min(this.free(id), this.storedFree(cityId)) : 0;
+      return this.hasWarehouse(cityId) && !this.voyage ? Math.min(this.free(id), Math.floor((this.storedFree(cityId) + 1e-9) / Goods.size(id))) : 0;
     },
     toShip(cityId, id, n) {
       n = Math.min(Math.floor(n) || 0, this.maxToShip(cityId, id));
@@ -6605,8 +6736,51 @@ body {
       const gone = this.leave((s) => s.morale <= 0);
       if (!BALANCE.CAPTAINS[this.captainLevel].noDesert) gone.push(...this.leave((s) => s.morale < M2.DESERT_BELOW && this.rand() < M2.DESERT_CHANCE));
       this.reportGone(gone, "al llegar a puerto");
+      if (this.mutinyRisk(M2.MUTINY_BELOW)) this.mutiny();
       this.changed();
       return gone;
+    },
+    // ¿hay riesgo de motín? (solo quedan CREW_MIN marineros y la moral media está por debajo de below)
+    mutinyRisk(below = M2.MUTINY_WARN) {
+      return this.crew <= BALANCE.CREW_MIN && this.moraleAvg < below;
+    },
+    // motín: se llevan la carga, lo de tus almacenes y tus edificios; si no tienes nada, pierdes la
+    // partida. Deja mutinyResult { lost, text, seq } para el aviso de main.js
+    mutiny() {
+      const seq = (this.mutinyResult ? this.mutinyResult.seq : 0) + 1;
+      const goods = Object.keys(this.cargo).length + Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
+      const works = Object.values(this.buildings).reduce((a, bs) => a + Object.keys(bs).length, 0);
+      if (!goods && !works) {
+        this.resetAll();
+        this.mutinyResult = {
+          lost: true,
+          seq,
+          text: "Tus marineros se han amotinado y no tenías nada que darles: te han echado del barco. Empiezas de nuevo en Tiro."
+        };
+        this.note("Motín: lo has perdido todo. Empiezas de nuevo.");
+        return;
+      }
+      for (const m of [...this.active])
+        if (m.type === "transport" && this.locked(m.good)) this.failMission(m, " (se la llevaron los amotinados)");
+      this.cargo = {};
+      for (const id of Object.keys(this.warehouses)) this.warehouses[id] = {};
+      this.buildings = {};
+      this.prog = {};
+      for (const s of this.sailors) s.morale = M2.MUTINY_AFTER;
+      this.mutinyResult = {
+        lost: false,
+        seq,
+        text: "Tus marineros se han amotinado y se han llevado la carga del barco, lo que tenías en tus almacenes y tus edificios. Con el botín se han calmado."
+      };
+      this.note("Motín: se han llevado la carga, los almacenes y los edificios.");
+    },
+    // partida nueva: todo como al empezar (lo usa el motín cuando no hay nada que llevarse)
+    resetAll() {
+      const blank = new /** @type {any} */
+      this.constructor(this.cities, { getItem: () => null, setItem() {
+      } });
+      const keep = ["storage", "listeners", "cities", "skew", "saveT", "t", "mutinyResult", "crewGone", "voyageResult"];
+      for (const k of Object.keys(blank)) if (!keep.includes(k)) this[k] = blank[k];
     },
     // quita a los marineros que cumplen fn (mientras queden más de CREW_MIN); devuelve sus nombres
     leave(fn) {
@@ -6665,7 +6839,7 @@ body {
     },
     // ---------------------------------------------------------------- misiones
     canAccept(m) {
-      return this.active.length < BALANCE.MAX_ACTIVE && (m.type !== "transport" || !this.voyage && this.cargoFree >= m.qty);
+      return this.active.length < BALANCE.MAX_ACTIVE && (m.type !== "transport" || !this.voyage && this.fitsInShip(m.good) >= m.qty);
     },
     accept(cityId, missionId) {
       const list = this.offers[cityId] || [], m = list.find((o) => o.id === missionId);
@@ -6688,6 +6862,7 @@ body {
     deliver(missionId, cityId) {
       const m = this.active.find((a) => a.id === missionId);
       if (!m || !this.canDeliver(m, cityId)) return false;
+      if (this.caughtSmuggling(m)) return "caught";
       this.addCargo(m.good, -m.qty);
       this.money += m.reward;
       this.addInfluence(m.from, m.infl);
@@ -6826,7 +7001,7 @@ body {
       if (this.captainLevel < 2) return { load: 0, why: "el aprendiz solo hace transportes" };
       const load = Math.min(need, this.stored(cityId, m.good));
       if (need > load) return { load: 0, why: `faltan ${need - load} de ${name} en el barco o en tu almacén de aquí` };
-      if (load > this.cargoFree) return { load: 0, why: "no cabe en la bodega" };
+      if (load > this.fitsInShip(m.good)) return { load: 0, why: "no cabe en la bodega" };
       return { load, why: "" };
     },
     // minutos de viaje de from a to, según el capitán
@@ -6875,6 +7050,133 @@ body {
       this.damageHull(Math.min(v.dmg, Math.max(0, this.hull - 1) / BALANCE.CAPTAINS[this.captainLevel].hull));
       this.voyageResult = { to: v.to, ok: v.ok, text, seq: (this.voyageResult ? this.voyageResult.seq : 0) + 1 };
       this.changed();
+    }
+  };
+
+  // src/game/state_underworld.js
+  var U = BALANCE.UNDERWORLD;
+  var MIN2 = 6e4;
+  var UnderworldMethods = {
+    // ---------------------------------------------------------------- prestamista
+    takeLoan(kind, cityId) {
+      if (this.loan || !Object.hasOwn(U.LOANS, kind)) return false;
+      const L = U.LOANS[kind];
+      this.money += L.amount;
+      this.loan = { kind, city: cityId, owe: L.repay, due: this.t + U.DUE_MIN * MIN2, late: 0 };
+      this.note(`Te han prestado ${L.amount} monedas: devuelves ${L.repay} en ${U.DUE_MIN} min.`);
+      this.changed();
+      return true;
+    },
+    repayLoan() {
+      if (!this.loan || this.money < this.loan.owe) return false;
+      this.money -= this.loan.owe;
+      this.note(`Has devuelto el préstamo (${this.loan.owe} monedas).`);
+      this.loan = null;
+      this.changed();
+      return true;
+    },
+    // pasado el plazo: cada LATE_MIN la deuda sube y los matones quitan influencia (desde housekeeping)
+    loanStep() {
+      const L = this.loan;
+      if (!L) return;
+      while (this.t >= L.due + (L.late + 1) * U.LATE_MIN * MIN2) {
+        L.late++;
+        L.owe = Math.round(L.owe * (1 + U.LATE_K));
+        this.addInfluence(L.city, -U.LATE_INFLUENCE);
+        this.note(`No has pagado al prestamista: ahora le debes ${L.owe} y sus matones te quitan influencia en ${this.cityName(L.city)}.`);
+        this.changed();
+      }
+    },
+    // ---------------------------------------------------------------- perista
+    fencePrice(id) {
+      return Math.floor(Goods.price(id) * U.FENCE_K);
+    },
+    // vende n de id (solo la carga libre: la de las misiones no) a precio de perista
+    fence(id, n) {
+      n = Math.min(Math.floor(n) || 0, this.voyage ? 0 : this.free(id));
+      if (n <= 0) return 0;
+      this.addCargo(id, -n);
+      this.money += n * this.fencePrice(id);
+      this.changed();
+      return n;
+    },
+    // ---------------------------------------------------------------- contrabando
+    // el encargo de los piratas de esta ciudad en este turno de 15 min (o null si ya lo aceptaste)
+    smuggleOffer(cityId) {
+      const slot = Missions.slot(this.t);
+      if ((this.smuggleTaken || {})[cityId] === slot) return null;
+      const c = this.cityById(cityId), others = this.cities.filter((o) => o !== c && o.port);
+      if (!c || !(c.produce || []).length || !others.length) return null;
+      let h = slot * 977 + 5;
+      for (const ch of cityId) h = h * 31 + ch.charCodeAt(0) >>> 0;
+      const r = Noise.rng(h), pick = (arr) => arr[Math.floor(r() * arr.length)];
+      const good = pick(c.produce), to = pick(others), qty = Math.min(5 + Math.floor(r() * 3) * 5, Math.floor(BALANCE.CAPACITY / Goods.size(good)));
+      const km = Missions.km(c, to), base = BALANCE.TRANSPORT_REWARD[0] + BALANCE.TRANSPORT_REWARD[1] * qty + BALANCE.TRANSPORT_REWARD[2] * km / 10;
+      return {
+        type: "transport",
+        smuggle: true,
+        from: cityId,
+        to: to.id,
+        good,
+        qty,
+        mins: Missions.transportMin(km),
+        reward: Math.round(base * U.SMUGGLE.REWARD_K),
+        infl: 0
+      };
+    },
+    acceptSmuggle(cityId) {
+      const o = this.smuggleOffer(cityId);
+      if (!o || this.voyage || this.active.length >= BALANCE.MAX_ACTIVE || this.fitsInShip(o.good) < o.qty) return false;
+      const m = { ...o, id: this.nextMissionId++, offered: this.t, due: this.t + o.mins * MIN2 };
+      this.addCargo(m.good, m.qty);
+      this.active.push(m);
+      this.smuggleTaken = { ...this.smuggleTaken || {}, [cityId]: Missions.slot(this.t) };
+      this.changed();
+      return true;
+    },
+    // al entregar contrabando: ¿te pillan? (lo llama deliver)
+    caughtSmuggling(m) {
+      if (!m.smuggle || this.rand() >= U.SMUGGLE.CATCH) return false;
+      const fine = Math.round(m.reward * U.SMUGGLE.FINE_K);
+      this.addCargo(m.good, -m.qty);
+      this.money -= fine;
+      this.addInfluence(m.to, -U.SMUGGLE.CATCH_INFLUENCE);
+      this.active.splice(this.active.indexOf(m), 1);
+      this.note(`¡Te han pillado con contrabando en ${this.cityName(m.to)}! Requisan la carga y pagas ${fine} monedas de multa.`);
+      this.changed();
+      return true;
+    },
+    // ---------------------------------------------------------------- rondas para la tripulación
+    get roundCost() {
+      return U.ROUND_PER_SAILOR * this.crew;
+    },
+    // minutos que faltan para poder volver a invitar (0 = ya se puede)
+    roundWait() {
+      return Math.max(0, Math.ceil((this.roundT + U.ROUND_MIN * MIN2 - this.t) / MIN2));
+    },
+    diceWait() {
+      return Math.max(0, Math.ceil((this.diceT + U.DICE_MIN * MIN2 - this.t) / MIN2));
+    },
+    cheer(n) {
+      for (const s of this.sailors) s.morale = Math.min(100, s.morale + n);
+    },
+    buyRound() {
+      if (this.roundWait() || this.money < this.roundCost) return false;
+      this.money -= this.roundCost;
+      this.roundT = this.t;
+      this.cheer(U.ROUND_MORALE);
+      this.changed();
+      return true;
+    },
+    // devuelve la moral que han ganado (0 si no se pudo)
+    playDice() {
+      if (this.diceWait() || this.money < U.DICE_COST) return 0;
+      const n = Math.round(U.DICE_MORALE[0] + this.rand() * (U.DICE_MORALE[1] - U.DICE_MORALE[0]));
+      this.money -= U.DICE_COST;
+      this.diceT = this.t;
+      this.cheer(n);
+      this.changed();
+      return n;
     }
   };
 
@@ -6931,6 +7233,15 @@ body {
         rowS: 0,
         crewGone: null,
         // los últimos que se han ido { names, seq } (aviso en main.js)
+        loan: s.loan,
+        // préstamo { kind, city, owe, due, late } o null (state_underworld.js)
+        smuggleTaken: s.smuggleTaken,
+        // ciudad -> turno en que aceptaste su contrabando
+        roundT: s.roundT,
+        // última ronda de vino y última partida de dados (ms)
+        diceT: s.diceT,
+        mutinyResult: null,
+        // el último motín { lost, text, seq } (aviso en main.js)
         payS: s.payS,
         // segundos hasta el próximo día de paga
         unpaidCount: s.unpaidCount,
@@ -6992,23 +7303,31 @@ body {
       if (!writeSave(this.storage, serialize(this))) this.saveError = (this.saveError || 0) + 1;
     }
   };
-  mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods, HullMethods, VoyageMethods);
+  mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods, HullMethods, VoyageMethods, UnderworldMethods);
 
   // src/ui/city_window/port_tab.js
   var PortTab = {
     render(w) {
       const s = w.state, G = GameState;
-      const units = Object.entries(s.cargo).flatMap(([id, n]) => {
+      const units = [];
+      let room = 0;
+      const fill = (id, space, locked) => {
+        const to = Math.round(room + space);
+        for (let i = Math.round(room); i < to; i++) units.push([id, locked]);
+        room += space;
+      };
+      for (const [id, n] of Object.entries(s.cargo)) {
         const k = Math.min(n, s.locked(id));
-        return [...Array(n - k).fill([id, false]), ...Array(k).fill([id, true])];
-      });
+        fill(id, (n - k) * Goods.size(id), false);
+        fill(id, k * Goods.size(id), true);
+      }
       const slots = Array.from(
         { length: G.CAPACITY },
         (_, i) => units[i] ? `<span class="slot full${units[i][1] ? " locked" : ""}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ""}</span>` : '<span class="slot"></span>'
       ).join("");
       const list = Object.entries(s.cargo).map(([id, n]) => {
         const k = Math.min(n, s.locked(id));
-        return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n}${k ? ` (${lock}${k} de misión)` : ""}</span>`;
+        return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ""}</span>`;
       }).join("") || '<span class="ld empty">La bodega está vacía</span>';
       const wrow = ([
         k,
@@ -7018,7 +7337,7 @@ body {
       <button data-act="sellWeapon" data-id="${k}" ${s.weapons[k] > 0 ? "" : "disabled"}>Vender</button></div>`;
       return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>
-        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${s.cargoUsed}/${G.CAPACITY}</h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
+        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${G.CAPACITY} <small>de espacio</small></h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
       <section class="crewArms">
         <h3>Marineros</h3>
         <div class="row" data-crew>${iconImg("marinero")}<span class="nm">${s.crew} marineros${s.captain ? " y capitán" : ""}<small>moral media ${Math.round(s.moraleAvg)} · contrata, despide y elige capitán en la Dársena</small></span>
@@ -7115,7 +7434,8 @@ body {
     ).join("");
     const count = Object.entries(s.moods()).filter(([, n]) => n).map(([k, n]) => `<b style="color:${MOOD_COLOR[k]}">${n} ${plural(n, k)}</b>`).join(" · ");
     const m = s.sailors[sel];
-    return `<h3>Tripulación</h3><div class="faces">${faces}</div>
+    const riot = s.mutinyRisk() ? `<p class="hint warn mutiny">¡Peligro de motín! Solo te quedan ${BALANCE.CREW_MIN} marineros y están furiosos: si la moral media baja de ${BALANCE.MORALE.MUTINY_BELOW}, al llegar a puerto se llevarán la carga, lo de tus almacenes y tus edificios. Si no tienes nada, perderás la partida.</p>` : "";
+    return `<h3>Tripulación</h3>${riot}<div class="faces">${faces}</div>
     <p class="hint">${count}. Moral media ${Math.round(s.moraleAvg)}${s.moraleAvg < BALANCE.MORALE.SLOW_BELOW ? ": reman más despacio" : ""}. Toca a un marinero para ver qué dice.</p>
     ${sailorCard(m, s.talk(sel))}`;
   }
@@ -7222,10 +7542,10 @@ body {
     const s = w.state, m = s.markets[w.city.id], cid = w.city.id;
     const price = mode === "buy" ? s.buyPrice(cid, id) : s.sellPrice(cid, id);
     const can = mode === "buy" ? s.maxBuy(cid, id) : s.maxSell(cid, id);
-    const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
-    const btns = mode === "buy" ? btn(1, "+1") + btn(5, "+5") : btn(1, "−1") + btn(999, "Todo");
+    const btn2 = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
+    const btns = mode === "buy" ? btn2(1, "+1") + btn2(5, "+5") : btn2(1, "−1") + btn2(999, "Todo");
     return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)}${s.voyage ? "" : " · " + held(s, id)}</small></span>
+    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · ocupa ${decimal(Goods.size(id))}${s.voyage ? "" : " · " + held(s, id)}</small></span>
     <span class="pr">${coin2()}${price}</span>${btns}</div>`;
   }
   var MarketTab = {
@@ -7242,7 +7562,7 @@ body {
       if (act === "buy") {
         const k = s.buy(cid, id, n);
         if (!k)
-          return "No puedes comprar más: " + (s.cargoFree <= 0 ? "la bodega está llena." : s.markets[cid].stock(id) <= 0 ? "no quedan existencias." : "no tienes monedas suficientes.");
+          return "No puedes comprar más: " + (s.fitsInShip(id) <= 0 ? "la bodega está llena." : s.markets[cid].stock(id) <= 0 ? "no quedan existencias." : "no tienes monedas suficientes.");
         return `Has comprado ${k} de ${Goods.name(id)} por ${before - s.money} monedas.`;
       }
       if (act === "sell") {
@@ -7294,9 +7614,9 @@ body {
   function row2(w, id, mode) {
     const s = w.state, cid = w.city.id;
     const can = mode === "toShip" ? s.maxToShip(cid, id) : s.maxToWarehouse(cid, id);
-    const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
+    const btn2 = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
     return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)}${s.voyage ? "" : " · " + held(s, id, "Barco")}</small></span>${btn(1, "+1")}${btn(5, "+5")}${btn(999, "Todo")}</div>`;
+    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)}${s.voyage ? "" : " · " + held(s, id, "Barco")}</small></span>${btn2(1, "+1")}${btn2(5, "+5")}${btn2(999, "Todo")}</div>`;
   }
   var WarehouseTab = {
     render(w) {
@@ -7307,7 +7627,7 @@ body {
         const k = decimal(Math.round(n * B.perHour * 10) / 10);
         return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map((i) => k + " " + Goods.name(i).toLowerCase()).join(" + ")})` : ""}`;
       }).join(" · ");
-      return `<p class="hint top">Almacén ${s.storedUsed(cid)}/${cap} · ${s.voyage ? holdText(s) : `Bodega del barco ${s.cargoUsed}/${s.constructor.CAPACITY}`}${prod ? ` · Cada hora: ${prod}` : ""}</p>
+      return `<p class="hint top">Almacén ${decimal(s.storedUsed(cid))}/${cap} · ${s.voyage ? holdText(s) : `Bodega del barco ${decimal(s.cargoUsed)}/${s.constructor.CAPACITY}`}${prod ? ` · Cada hora: ${prod}` : ""}</p>
     <div class="market">
       <section class="buy"><h3>Cargar en el barco</h3>${inWh.map((id) => row2(w, id, "toShip")).join("") || '<p class="hint">El almacén está vacío.</p>'}</section>
       <section class="sell"><h3>Dejar en el almacén</h3>${shipAway(s) || inShip.map((id) => row2(w, id, "toWarehouse")).join("") || '<p class="hint">La bodega del barco está vacía.</p>'}</section>
@@ -7324,6 +7644,99 @@ body {
         return k ? `Has dejado ${k} de ${Goods.name(d.id)} en el almacén.` : "No cabe más en el almacén.";
       }
       return "";
+    }
+  };
+
+  // src/ui/city_window/underworld_tab.js
+  var U2 = BALANCE.UNDERWORLD;
+  var svg2 = (body) => `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
+  var ICON = {
+    bolsa: svg2(
+      '<path d="M11 9 Q16 5 21 9 L19 11 Q26 15 25 23 Q24 29 16 29 Q8 29 7 23 Q6 15 13 11 Z" fill="#a0782c" stroke="#3a2410" stroke-width="1.3"/><path d="M12 10 H20" stroke="#3a2410" stroke-width="1.6"/><text x="16" y="24" text-anchor="middle" font-size="9" font-weight="bold" fill="#f6ecd4">$</text>'
+    ),
+    caja: svg2(
+      '<rect x="5" y="10" width="22" height="17" rx="1.5" fill="#9b6b3a" stroke="#3a2410" stroke-width="1.3"/><path d="M5 15 H27 M12 10 V27 M20 10 V27" stroke="#3a2410" stroke-width="1"/><path d="M3 10 L16 4 L29 10 Z" fill="#7d5229" stroke="#3a2410" stroke-width="1.2"/>'
+    ),
+    bandera: svg2(
+      '<line x1="7" y1="3" x2="7" y2="29" stroke="#3a2410" stroke-width="2"/><path d="M8 5 H27 L24 11 L27 17 H8 Z" fill="#2a2a2a" stroke="#111" stroke-width="1"/><circle cx="16" cy="10" r="3" fill="#f6ecd4"/><path d="M12 14 L20 9 M12 9 L20 14" stroke="#f6ecd4" stroke-width="1.3"/>'
+    ),
+    copa: svg2(
+      '<path d="M8 5 H24 Q24 15 16 17 Q8 15 8 5 Z" fill="#7b2d8e" stroke="#3a2410" stroke-width="1.3"/><path d="M9 8 H23" stroke="#c9a3d6" stroke-width="1"/><line x1="16" y1="17" x2="16" y2="25" stroke="#3a2410" stroke-width="2"/><path d="M10 27 Q16 24 22 27 Z" fill="#b08f3c" stroke="#3a2410" stroke-width="1.2"/>'
+    ),
+    dados: svg2(
+      '<rect x="4" y="11" width="13" height="13" rx="2.5" fill="#f6ecd4" stroke="#3a2410" stroke-width="1.3" transform="rotate(-12 10 17)"/><rect x="15" y="6" width="13" height="13" rx="2.5" fill="#f6ecd4" stroke="#3a2410" stroke-width="1.3" transform="rotate(10 21 12)"/><g fill="#3a2410"><circle cx="8" cy="15" r="1.3"/><circle cx="12" cy="20" r="1.3"/><circle cx="19" cy="9" r="1.3"/><circle cx="21.5" cy="12.5" r="1.3"/><circle cx="24" cy="16" r="1.3"/></g>'
+    )
+  };
+  var btn = (act, label, ok, extra = "") => `<button data-act="${act}" ${extra} ${ok ? "" : "disabled"}>${label}</button>`;
+  function lender(s, cid) {
+    const L = s.loan;
+    if (L) {
+      const left = Math.ceil((L.due - s.t) / 6e4);
+      const when = left > 0 ? `tienes ${left} min para devolverlo` : `¡vencido! sube un ${Math.round(U2.LATE_K * 100)} % cada ${U2.LATE_MIN} min`;
+      return `<div class="row">${ICON.bolsa}<span class="nm">Le debes ${L.owe} monedas<small>préstamo de ${s.cityName(L.city)} · ${when}</small></span>
+      ${btn("repay", `Devolver ${coin()}${L.owe}`, s.money >= L.owe)}</div>`;
+    }
+    return Object.entries(U2.LOANS).map(
+      ([
+        k,
+        P
+      ]) => `<div class="row">${ICON.bolsa}<span class="nm">${P.name} · ${P.amount} monedas<small>devuelves ${P.repay} en ${U2.DUE_MIN} min</small></span>
+      ${btn("loan", "Pedir", !!cid, `data-id="${k}"`)}</div>`
+    ).join("");
+  }
+  function fence(s) {
+    if (s.voyage) return '<p class="hint">Tu barco está de viaje: no tienes nada que venderle.</p>';
+    const rows = Object.keys(s.cargo).filter((id) => s.free(id) > 0).map(
+      (id) => `<div class="row"><img src="${Goods.dataURL(id)}" alt=""><span class="nm">${Goods.name(id)}<small>llevas ${s.free(id)} · paga ${s.fencePrice(id)} cada una</small></span>
+      ${btn("fence", "Vender 1", true, `data-id="${id}" data-n="1"`)}${btn("fence", "Todo", true, `data-id="${id}" data-n="999"`)}</div>`
+    );
+    return rows.join("") || '<p class="hint">No llevas nada que venderle (la carga de las misiones no se vende).</p>';
+  }
+  function pirates(s, cid) {
+    const o = s.smuggleOffer(cid);
+    if (!o) return '<p class="hint">«Ya te dimos trabajo, patrón. Vuelve dentro de un rato.»</p>';
+    const ok = !s.voyage && s.active.length < BALANCE.MAX_ACTIVE && s.fitsInShip(o.good) >= o.qty;
+    return `<div class="row">${ICON.bandera}<span class="nm">Contrabando: ${o.qty} ${Goods.name(o.good)} a ${s.cityName(o.to)}<small>premio ${o.reward} monedas · ${o.mins} min · ocupa ${decimal(o.qty * Goods.size(o.good))} · ${Math.round(U2.SMUGGLE.CATCH * 100)} % de que te pillen (requisan la carga, multa de ${Math.round(o.reward * U2.SMUGGLE.FINE_K)} y −${U2.SMUGGLE.CATCH_INFLUENCE} de influencia)</small></span>
+    ${btn("smuggle", "Aceptar", ok)}</div>`;
+  }
+  function rounds(s) {
+    const rw = s.roundWait(), dw = s.diceWait();
+    return `<div class="row">${ICON.copa}<span class="nm">Invitar a vino · ${s.roundCost} monedas<small>+${U2.ROUND_MORALE} de moral a todos${rw ? ` · otra ronda en ${rw} min` : ` · una vez cada ${U2.ROUND_MIN} min`}</small></span>
+      ${btn("round", "Invitar", !rw && s.money >= s.roundCost)}</div>
+    <div class="row">${ICON.dados}<span class="nm">Dados con los marineros · ${U2.DICE_COST} monedas<small>+${U2.DICE_MORALE[0]} a +${U2.DICE_MORALE[1]} de moral, al azar${dw ? ` · otra partida en ${dw} min` : ""}</small></span>
+      ${btn("dice", "Jugar", !dw && s.money >= U2.DICE_COST)}</div>`;
+  }
+  var ACTIONS2 = {
+    loan: (s, d, w) => s.takeLoan(d.id, w.city.id) ? `El prestamista te da ${U2.LOANS[d.id].amount} monedas. «No me hagas buscarte.»` : "Ya le debes dinero.",
+    repay: (s) => s.repayLoan() ? "«Un placer hacer negocios contigo.»" : "No tienes monedas suficientes.",
+    fence(s, d) {
+      const before = s.money, n = s.fence(d.id, +d.n);
+      return n ? `El perista se queda ${n} de ${Goods.name(d.id)} por ${s.money - before} monedas.` : "";
+    },
+    smuggle: (s, d, w) => s.acceptSmuggle(w.city.id) ? "«Ni una palabra a nadie.» Encargo de contrabando aceptado." : "No puedes aceptarlo.",
+    round: (s) => s.buyRound() ? "«¡A la salud del patrón!» La tripulación está más contenta." : "No puedes invitar ahora.",
+    dice(s) {
+      const n = s.playDice();
+      return n ? `¡Buena partida! La moral sube +${n}.` : "No podéis jugar ahora.";
+    }
+  };
+  var UnderworldTab = {
+    render(w) {
+      const s = w.state, cid = w.city.id;
+      return `<div class="port uw">
+      <section class="crewArms">
+        <h3>El prestamista</h3><p class="hint q">«¿Sin plata, patrón? Yo tengo. Pero la quiero de vuelta… con intereses.»</p>${lender(s, cid)}
+        <p class="hint warn">Si no pagas a tiempo, la deuda sube un ${Math.round(U2.LATE_K * 100)} % cada ${U2.LATE_MIN} min y sus matones te quitan influencia en la ciudad donde lo pediste.</p>
+        <h3>El perista</h3><p class="hint q">«Lo que sea, de donde sea. Sin preguntas. Eso sí, pago lo que pago.» (${Math.round(U2.FENCE_K * 100)} % del precio base)</p>${fence(s)}
+      </section>
+      <section class="crewArms">
+        <h3>Piratas en la taberna</h3><p class="hint q">«Un trabajito rápido, sin preguntas. ¿Te interesa?»</p>${pirates(s, cid)}
+        <h3>Ronda para la tripulación</h3><p class="hint q">«¡A la salud del patrón!» · moral media ${Math.round(s.moraleAvg)}</p>${rounds(s)}
+      </section></div>`;
+    },
+    act(act, d, w) {
+      const fn = ACTIONS2[act];
+      return fn ? fn(w.state, d, w) || "" : "";
     }
   };
 
@@ -7349,7 +7762,7 @@ body {
         const here = s.canDeliver(m, c.id);
         const why = m.to !== c.id ? `entrégalo en ${name(m.to)}` : s.missing(m) ? `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${s.locked(m.good) && m.type === "deliver" ? " (la de otras misiones no cuenta)" : ""}` : "";
         return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
-        <span class="nm">${Missions.text(m, name)}<small>${left(m)}${why ? " · " + why : ""}</small></span>
+        <span class="nm">${m.smuggle ? '<b class="smug">Contrabando</b> ' : ""}${Missions.text(m, name)}<small>${left(m)}${why ? " · " + why : ""}${m.smuggle ? ` · ${Math.round(BALANCE.UNDERWORLD.SMUGGLE.CATCH * 100)} % de que te pillen al entregarlo` : ""}</small></span>
         <span class="pr">${coin()}${m.reward}</span>
         <button data-act="deliver" data-id="${m.id}" ${here ? "" : "disabled"}>Entregar</button></div>${captainRow(s, m, c)}`;
       };
@@ -7374,12 +7787,14 @@ body {
         const m = (s.offers[w.city.id] || []).find((o) => o.id === id);
         if (!m) return "";
         if (!s.accept(w.city.id, id))
-          return m.type === "transport" && s.cargoFree < m.qty ? "No cabe la carga en la bodega." : "No puedes aceptar más misiones.";
+          return m.type === "transport" && s.fitsInShip(m.good) < m.qty ? "No cabe la carga en la bodega." : "No puedes aceptar más misiones.";
         return m.type === "transport" ? `Misión aceptada: ya tienes ${m.qty} de ${Goods.name(m.good).toLowerCase()} en la bodega.` : "Misión aceptada.";
       }
       if (act === "deliver") {
         const m = s.active.find((a) => a.id === id), r = m && m.reward;
-        return s.deliver(id, w.city.id) ? `¡Misión cumplida! +${r} monedas e influencia.` : "Todavía no puedes entregarla.";
+        const ok = s.deliver(id, w.city.id);
+        if (ok === "caught") return "¡Te han pillado con el contrabando! Requisan la carga y pagas la multa.";
+        return ok ? `¡Misión cumplida! +${r} monedas e influencia.` : "Todavía no puedes entregarla.";
       }
       return "";
     }
@@ -7393,6 +7808,7 @@ body {
       { id: "ciudad", name: "Ciudad", tab: BuildTab },
       { id: "mercado", name: "Mercado", tab: MarketTab },
       { id: "misiones", name: "Misiones", tab: MissionsTab },
+      { id: "bajos", name: "Bajos fondos", tab: UnderworldTab, dark: true },
       { id: "almacen", name: "Almacén", tab: WarehouseTab, visible: (w) => w.state.hasWarehouse(w.city.id) }
     ];
     constructor(el, { state: state2, getShip }) {
@@ -7453,7 +7869,7 @@ body {
     render() {
       if (!this.city) return;
       this.renderHead();
-      this.$(".tabs").innerHTML = this.tabs.map((t) => `<button data-tab="${t.id}" class="${t.id === this.tabId ? "on" : ""}">${t.name}</button>`).join("");
+      this.$(".tabs").innerHTML = this.tabs.map((t) => `<button data-tab="${t.id}" class="${t.id === this.tabId ? "on" : ""}${t.dark ? " dark" : ""}">${t.name}</button>`).join("");
       const body = this.$(".body"), top = body.scrollTop;
       body.innerHTML = this.tab.render(this) + (this.note ? `<div class="note">${this.note}</div>` : "");
       body.scrollTop = top;
@@ -7571,7 +7987,7 @@ body {
         for (const [id, n] of Object.entries(bs)) prod += n * Buildings.forGood(id).perHour * Goods.price(id);
       const wages = s.wagePerHour;
       const arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
-      const ship2 = `<div class="m"><b>Gaulo fenicio</b><small>${this.where()} · bodega ${s.cargoUsed}/${GameState.CAPACITY}<br>${s.crew} marineros${s.captain ? " y capitán" : ""} · ${arms}</small></div>`;
+      const ship2 = `<div class="m"><b>Gaulo fenicio</b><small>${this.where()} · bodega ${decimal(s.cargoUsed)}/${GameState.CAPACITY}<br>${s.crew} marineros${s.captain ? " y capitán" : ""} · ${arms}</small></div>`;
       const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
       const props = this.land.cities.filter((c) => s.hasWarehouse(c.id)).map((c) => {
         const bs = Object.entries(s.buildings[c.id] || {});
@@ -7767,25 +8183,25 @@ body {
     updatePort() {
       const s = this.ship;
       const c = s.mode === "sail" ? this.land.portNear(s.x, s.y) : s.port;
-      let { msg, icon, btn, enter } = _UI.portState(s.mode, c);
+      let { msg, icon, btn: btn2, enter } = _UI.portState(s.mode, c);
       const v = this.state.voyage;
       if (v) {
         msg = `Tu barco navega hacia ${this.state.cityName(v.to)}`;
         icon = "zarpar";
-        btn = "";
+        btn2 = "";
       }
       this.showVoyage(v);
       if (s.mode !== "docked" && this.cityWin.isOpen) this.cityWin.close();
-      const key = msg + "|" + btn + "|" + enter + "|" + (msg && c ? c.id : "");
+      const key = msg + "|" + btn2 + "|" + enter + "|" + (msg && c ? c.id : "");
       if (key === this.portKey) return;
       this.portKey = key;
       this._safe = null;
       this.el.toast.querySelector("b").innerHTML = msg ? BUTTON_ICONS[icon] + escapeHTML(msg) : "";
       this.el.toast.classList.toggle("on", !!msg);
       this.showResources(msg ? c : null);
-      const label = { atracar: "Atracar", zarpar: "Zarpar" }[btn];
-      this.el.dock.innerHTML = label ? iconLabel(btn, label) : "";
-      this.el.dock.classList.toggle("on", !!btn);
+      const label = { atracar: "Atracar", zarpar: "Zarpar" }[btn2];
+      this.el.dock.innerHTML = label ? iconLabel(btn2, label) : "";
+      this.el.dock.classList.toggle("on", !!btn2);
       this.el.enter.textContent = enter;
       this.el.enter.classList.toggle("on", !!enter);
       this.syncSailBtn();
@@ -7967,6 +8383,19 @@ body {
       `${g.names.join(", ")} ${g.names.length === 1 ? "se ha ido" : "se han ido"} con sus armas. Mira la moral de la tripulación en la dársena.`
     );
   }
+  var mutinySeq = 0;
+  function mutinyNotice() {
+    const r = state.mutinyResult;
+    if (!r || r.seq === mutinySeq) return;
+    mutinySeq = r.seq;
+    if (r.lost) {
+      if (ui.cityWin.isOpen) ui.cityWin.close();
+      dockAt(city("tiro"));
+      cam.x = ship.x;
+      cam.y = ship.y;
+    }
+    ui.notice(r.lost ? "¡Motín! Lo has perdido todo" : "¡Motín a bordo!", r.text);
+  }
   function voyageMapPos() {
     const v = state.voyage;
     if (!v) return null;
@@ -7994,6 +8423,7 @@ body {
     state.update();
     voyageEnd();
     crewGoneNotice();
+    mutinyNotice();
     ship.mapPos = voyageMapPos();
     wind.update(dt);
     const px = ship.x, py = ship.y;

@@ -10,6 +10,7 @@ import { DockTab } from './dock_tab.js';
 import { MarketTab } from './market_tab.js';
 import { BuildTab } from './build_tab.js';
 import { WarehouseTab } from './warehouse_tab.js';
+import { UnderworldTab } from './underworld_tab.js';
 import { MissionsTab } from './missions_tab.js';
 
 export class CityWindow {
@@ -19,6 +20,7 @@ export class CityWindow {
     { id: 'ciudad', name: 'Ciudad', tab: BuildTab },
     { id: 'mercado', name: 'Mercado', tab: MarketTab },
     { id: 'misiones', name: 'Misiones', tab: MissionsTab },
+    { id: 'bajos', name: 'Bajos fondos', tab: UnderworldTab, dark: true },
     { id: 'almacen', name: 'Almacén', tab: WarehouseTab, visible: w => w.state.hasWarehouse(w.city.id) },
   ];
 
@@ -85,7 +87,7 @@ export class CityWindow {
     if (!this.city) return;
     this.renderHead();
     this.$('.tabs').innerHTML = this.tabs
-      .map(t => `<button data-tab="${t.id}" class="${t.id === this.tabId ? 'on' : ''}">${t.name}</button>`)
+      .map(t => `<button data-tab="${t.id}" class="${t.id === this.tabId ? 'on' : ''}${t.dark ? ' dark' : ''}">${t.name}</button>`)
       .join('');
     const body = this.$('.body'),
       top = body.scrollTop;

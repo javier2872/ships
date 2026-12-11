@@ -28,7 +28,7 @@ export const shipAway = s => {
 };
 // en la cabecera y en las listas: «Bodega 12/40» o «Barco: de viaje hacia Sidón»
 export const holdText = (s, cap) =>
-  s.voyage ? `Barco: de viaje hacia ${escapeHTML(s.cityName(s.voyage.to))}` : `Bodega ${s.cargoUsed}/${cap}`;
+  s.voyage ? `Barco: de viaje hacia ${escapeHTML(s.cityName(s.voyage.to))}` : `Bodega ${decimal(s.cargoUsed)}/${cap}`;
 // monedas, en rojo si hay deuda
 export const money = m => `<span class="${m < 0 ? 'debt' : ''}">${m < 0 ? '−' + -m : m}</span>`;
 // texto seguro dentro de HTML (para todo lo que venga de la partida guardada o de los datos)

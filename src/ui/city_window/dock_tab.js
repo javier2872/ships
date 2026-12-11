@@ -33,7 +33,10 @@ function crewView(w) {
     .map(([k, n]) => `<b style="color:${MOOD_COLOR[k]}">${n} ${plural(n, k)}</b>`)
     .join(' · ');
   const m = s.sailors[sel];
-  return `<h3>Tripulación</h3><div class="faces">${faces}</div>
+  const riot = s.mutinyRisk()
+    ? `<p class="hint warn mutiny">¡Peligro de motín! Solo te quedan ${B.CREW_MIN} marineros y están furiosos: si la moral media baja de ${B.MORALE.MUTINY_BELOW}, al llegar a puerto se llevarán la carga, lo de tus almacenes y tus edificios. Si no tienes nada, perderás la partida.</p>`
+    : '';
+  return `<h3>Tripulación</h3>${riot}<div class="faces">${faces}</div>
     <p class="hint">${count}. Moral media ${Math.round(s.moraleAvg)}${s.moraleAvg < B.MORALE.SLOW_BELOW ? ': reman más despacio' : ''}. Toca a un marinero para ver qué dice.</p>
     ${sailorCard(m, s.talk(sel))}`;
 }

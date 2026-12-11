@@ -165,8 +165,49 @@ export const CrewMethods = {
     const gone = this.leave(s => s.morale <= 0);
     if (!B.CAPTAINS[this.captainLevel].noDesert) gone.push(...this.leave(s => s.morale < M.DESERT_BELOW && this.rand() < M.DESERT_CHANCE));
     this.reportGone(gone, 'al llegar a puerto');
+    if (this.mutinyRisk(M.MUTINY_BELOW)) this.mutiny();
     this.changed();
     return gone;
+  },
+  // ¿hay riesgo de motín? (solo quedan CREW_MIN marineros y la moral media está por debajo de below)
+  mutinyRisk(below = M.MUTINY_WARN) {
+    return this.crew <= B.CREW_MIN && this.moraleAvg < below;
+  },
+  // motín: se llevan la carga, lo de tus almacenes y tus edificios; si no tienes nada, pierdes la
+  // partida. Deja mutinyResult { lost, text, seq } para el aviso de main.js
+  mutiny() {
+    const seq = (this.mutinyResult ? this.mutinyResult.seq : 0) + 1;
+    const goods = Object.keys(this.cargo).length + Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
+    const works = Object.values(this.buildings).reduce((a, bs) => a + Object.keys(bs).length, 0);
+    if (!goods && !works) {
+      this.resetAll();
+      this.mutinyResult = {
+        lost: true,
+        seq,
+        text: 'Tus marineros se han amotinado y no tenías nada que darles: te han echado del barco. Empiezas de nuevo en Tiro.',
+      };
+      this.note('Motín: lo has perdido todo. Empiezas de nuevo.');
+      return;
+    }
+    for (const m of [...this.active])
+      if (m.type === 'transport' && this.locked(m.good)) this.failMission(m, ' (se la llevaron los amotinados)');
+    this.cargo = {};
+    for (const id of Object.keys(this.warehouses)) this.warehouses[id] = {};
+    this.buildings = {};
+    this.prog = {};
+    for (const s of this.sailors) s.morale = M.MUTINY_AFTER;
+    this.mutinyResult = {
+      lost: false,
+      seq,
+      text: 'Tus marineros se han amotinado y se han llevado la carga del barco, lo que tenías en tus almacenes y tus edificios. Con el botín se han calmado.',
+    };
+    this.note('Motín: se han llevado la carga, los almacenes y los edificios.');
+  },
+  // partida nueva: todo como al empezar (lo usa el motín cuando no hay nada que llevarse)
+  resetAll() {
+    const blank = new /** @type {any} */ (this.constructor)(this.cities, { getItem: () => null, setItem() {} });
+    const keep = ['storage', 'listeners', 'cities', 'skew', 'saveT', 't', 'mutinyResult', 'crewGone', 'voyageResult'];
+    for (const k of Object.keys(blank)) if (!keep.includes(k)) this[k] = blank[k];
   },
   // quita a los marineros que cumplen fn (mientras queden más de CREW_MIN); devuelve sus nombres
   leave(fn) {
