@@ -67,6 +67,7 @@ Herramientas: `tools/build/build.mjs` (montaje), `tools/docs/deps.mjs` (tabla de
 - Cada commit lleva una descripción de lo que se ha hecho; actualizar esta bitácora cuando los cambios lo requieran.
 - Con cada cambio, entregar a Javier el HTML de la demo (`demo/demo_barco_fenicio.html`) para que pueda probarlo, además de subir a GitHub (que genera el APK).
 - Cuando Javier lo pida, entregar primero una versión de prueba y NO subir nada hasta que lo apruebe.
+- **Para ir más rápido** (pedido por Javier, 2026-12-11): agrupar en una sola subida los cambios que lleguen juntos; si Javier dice «adelante» a una propuesta, programarla sin pedir otra confirmación; antes de subir, pasar ESLint, Prettier, tipos, pruebas unitarias y **solo las secciones del navegador de la parte tocada** (`python3 tests/run_all.py ciudad misiones`…); la batería completa la pasa GitHub, y si falla allí se arregla en la siguiente subida. Javier puede escribir desde el móvil: el trabajo se hace igual en el espacio de Claude y él actualiza su copia con `git pull`.
 
 ## Decisiones técnicas
 - Los barcos se generan con `tools/ship/ship3d.py`: un modelo 3D sencillo (casco por cuadernas, cubierta, mástil, cofa, vela mallada, remos, timones, roda con cabeza de caballo) proyectado con cámara ortográfica a 48° y ordenado con el algoritmo del pintor. Así todas las direcciones son coherentes y la vela gira con el barco.
@@ -138,6 +139,7 @@ Herramientas: `tools/build/build.mjs` (montaje), `tools/docs/deps.mjs` (tabla de
 - **2026-12-11** – Revisión del código (2 commits): funciones largas o complejas partidas (brújula, plan del viaje, acciones de la Dársena; dibujo idéntico píxel a píxel), objetos con nombre en lugar de 6-7 parámetros y ESLint que vigila esas normas; pruebas unitarias de números exactos de tripulación, capitán y viajes (`crew.test.mjs`, 17), utilidades comunes (`helpers.mjs`) y mutación del 49 % al 59 %. Fallos que encontraron las pruebas: nombres heredados de JavaScript (`toString`, `constructor`) se aceptaban como paga, arma o mercancía (con un arma así las monedas pasaban a NaN, y una partida guardada podía meterlos en la bodega); ahora se comprueba con `Object.hasOwn` (`Goods.has`).
 - **2026-12-11** – Ajustes de Javier: sin capitán la moral llega a 100 y un capitán poco experto la baja poco a poco a su tope; con moral 0 el marinero se va (nunca por debajo de 8); el capitán solo acepta misiones con toda la carga en el barco o en el almacén (la sube del almacén; ya no compra); durante el viaje el barco se ve en los mapas por su ruta.
 - **2026-12-11** – Remar mucho baja la moral (tras 1 min 40 s seguidos, más cuanto más rápido; agotarse, −3); los marineros dicen frases con gracia y carácter según lo que más les pesa (`sayings.js`, ~60 frases); botón de la vela en pergamino (antes parecía apagado).
+- **2026-12-11** – Forma de trabajo más rápida: cambios agrupados, «adelante» sin segunda confirmación y, antes de subir, solo las pruebas del navegador de la parte tocada (la batería completa, en GitHub).
 
 ## Próximos pasos
 - Barcos de otras facciones (trirreme griega, barco egipcio, pirata).
