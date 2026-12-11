@@ -10,6 +10,7 @@ import { Sea } from './world/sea.js';
 import { Land } from './world/land/land.js';
 import { Ship } from './ship/physics.js';
 import { ShipModel } from './ship/model3d.js';
+import { Hull } from './ship/hull.js';
 import { UI } from './ui/hud.js';
 import { GameState } from './game/state.js';
 import { Buildings } from './data/buildings.js';
@@ -80,6 +81,32 @@ const input = new Input({
   onStroke: () => ui.stroke(),
 });
 
+// ---- naufragio: te rescatan en el puerto más cercano, atracado
+function shipwreck() {
+  const near = (a, b) => Math.hypot(a.port[0] - ship.x, a.port[1] - ship.y) - Math.hypot(b.port[0] - ship.x, b.port[1] - ship.y);
+  const c = [...land.ports].filter(p => p.berths && p.berths.length).sort(near)[0];
+  const B = c.berths[0];
+  Object.assign(ship, {
+    mode: 'docked',
+    port: c,
+    berth: B,
+    x: B.x,
+    y: B.y,
+    h: B.h,
+    desired: B.h,
+    v: 0,
+    dvx: 0,
+    dvy: 0,
+    sailUp: false,
+    reef: 0,
+    stow: 1,
+    yard: 1.4,
+    strokeT: Infinity,
+  });
+  state.shipwreck(c.id);
+  ui.notice('¡Naufragio!', `Tu barco se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en la dársena.`);
+}
+
 // ---- bucle principal
 let last = performance.now();
 function frame(t) {
@@ -93,7 +120,13 @@ function frame(t) {
     py = ship.y;
   ship.oars = 2 * Math.floor(state.crew / 2); // un remo por marinero, siempre par
   ship.update(dt, wind);
-  if (ship.mode === 'sail') land.collide(ship, px, py);
+  const v0 = Math.abs(ship.v),
+    hit = ship.mode === 'sail' && land.collide(ship, px, py);
+  // casco: choques, roces, arrecifes y bajos; el sitio y un casco dañado frenan el barco
+  const hz = Hull.step(dt, ship, land, hit, v0);
+  ship.hazard = hz;
+  if (state.damageHull(hz.damage)) shipwreck();
+  ship.speedMul = hz.slow * Hull.speedFactor(state.hull);
   sea.update(dt, cam, VW, VH, ship);
   cam.follow(ship, dt);
 

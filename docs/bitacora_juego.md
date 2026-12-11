@@ -153,6 +153,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 ![Pestaña Mercado de Tiro](img/ciudad_mercado.png)
 
 - Con el barco **atracado** aparece, junto a «Zarpar», el botón **«Entrar en …»**. Es la única forma de entrar (el nombre de la ciudad no se toca). Se abre la **ventana de la ciudad**, con pestañas y una ✕ para volver al mar.
+- Pestaña **Dársena** (después de Puerto): el barco, el **estado del casco** (barra y una frase con los daños) y su **reparación**: cada **madera** repara 10 puntos y la mano de obra cuesta 15 monedas por cada 10. Botones «Reparar 10 puntos» y «Reparar todo», con el coste a la vista. La madera sale primero de **tu bodega**, después de **tu almacén** en esa ciudad y, si falta, se **compra en el mercado**, solo donde la ciudad produce madera (ahora, **Berito**). Sin madera no se puede reparar, y la pestaña lo explica.
 - Arriba se ven tus **monedas** y la **bodega** ocupada. La moneda se llama simplemente «monedas», porque habrá más facciones.
 - **Puerto** ✅: tu barco dibujado y su **bodega** (40 huecos, uno por unidad de carga, con el icono de cada mercancía).
   - **Marineros**: empiezas con 12; se pueden contratar (25 monedas) hasta un **máximo de 20** o despedir hasta un mínimo de 8 (las armas que sobran al despedir se revenden a mitad de precio). Cada marinero cobra 1 moneda cada 5 minutos **mientras juegas** (con el juego cerrado no cobran).
@@ -232,6 +233,20 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - **Ola de proa** y **estela** más largas cuanto más rápido va.
 - El casco se ve **dentro del agua**: la parte sumergida se transparenta, hay espuma en la línea de flotación y los remos salpican.
 
+### 5.6 Casco, obstáculos y naufragio ✅
+- **Barra de vida del casco** (0-100) bajo la brújula, como en los juegos de rol: icono del casco, barra con marcas cada 25 % y el número. Pasa de **oliva** a **bronce** y **óxido** según baja, y parpadea por debajo de 25.
+- **Daños**:
+  - **Chocar** con la costa, un muelle, una roca o un islote quita 5 + 15 × la velocidad (a velocidad normal, unos 20 puntos; casi parado, unos 5). El mismo golpe no cuenta dos veces en 1 s.
+  - **Pegado a la orilla** (a menos de ~300 m) se roza el fondo: ~1 punto/s a velocidad normal (parado, nada).
+  - Las maniobras automáticas de atracar y zarpar no hacen daño.
+- **Obstáculos del mar**, siempre en el mismo sitio, sobre todo cerca de la costa y nunca a menos de 10 km de un puerto ni en el camino de atraque:
+  - **Rocas** (~30 grupos de 2-4) e **islotes** (6, con playa y árboles): sólidos, como la costa.
+  - **Arrecifes** (10, agua turquesa con rompiente y corales): se pueden cruzar, pero el barco va al **60 %** y pierde ~3 puntos/s a velocidad normal.
+  - **Bajos de arena** (8, zonas grandes de agua color arena): el barco **encalla**: va muy despacio (**35 %**) dañándose (~1,5 puntos/s), pero **no se para**.
+  - Se ven también en el minimapa y en el mapa de la región.
+- **Un casco dañado frena**: por debajo de 50 el barco va un 15 % más lento (vía de agua) y por debajo de 25, un 30 %.
+- **Naufragio**: si el casco llega a 0, el barco se hunde: **pierdes toda la carga** (los transportes fallan con su deuda) y te rescatan, atracado, en el **puerto más cercano** con el casco a 25.
+
 ## 6. Viento ✅
 
 - **Al azar**: cada partida empieza con un viento distinto.
@@ -254,7 +269,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 |---|---|
 | Arriba centro | **Aviso de puerto** («Puerto de …» con ancla clásica, «Atracando en …» y «Atracado en …» con el noray, «Zarpando de …» con el cabo suelto) |
 | Abajo centro | Botón grande **Atracar** (noray con cabo, junto a un puerto) / **Zarpar** (atracado); atracado, también **«Entrar en …»** (ventana de la ciudad) |
-| Arriba izquierda | **Brújula** (más pequeña): silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
+| Arriba izquierda | Debajo de la brújula, la **barra de vida del casco**. **Brújula** (más pequeña): silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
 | Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo se abre el **mapa de la región** |
 | Derecha, bajo el minimapa | **Zoom** (− / +) y, si tienes misiones, el **panel de misiones** desplegable |
 | Abajo izquierda | **Joystick** para el rumbo |
@@ -332,3 +347,4 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-10 | **Remar a ritmo**: cuanto más deprisa se toca «Remar», más rápido va el barco (×0,6 a ×1,4) y remando gira mucho mejor (~32°/s, sin deriva). Iconos nuevos, generales de barco antiguo: noray con el cabo enrollado para atracar, cabo desenrollándose para zarpar y ancla clásica en el aviso del puerto y en el mapa |
 | 2026-12-10 | **Remeros que se cansan** (barra oliva → óxido en el botón Remar; agotados reman a la mitad). Más diferencia según los marineros (8 remando rápido no alcanzan a 20 a ritmo normal). Con la vela izada se gira peor que a remo. Arreglo: la vela, Atracar/Zarpar, Entrar y el zoom funcionan con otro dedo en el joystick |
 | 2026-12-10 | Cansancio más lento (la barra baja cada ~10 paladas rápidas), **descanso activo** (a ritmo normal o lento se recuperan remando) y con la barra vacía los remeros dejan de remar hasta recuperar el 30 % |
+| 2026-12-11 | **Casco y obstáculos**: barra de vida del casco; daños al chocar o rozar la orilla; rocas, arrecifes, islotes y bajos de arena (donde se encalla y se avanza despacio dañándose); un casco dañado va más lento; naufragio (pierdes la carga y te rescatan en el puerto más cercano); pestaña **Dársena** para reparar con madera y monedas |

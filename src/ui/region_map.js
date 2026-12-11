@@ -214,6 +214,7 @@ export class RegionMap {
       const [x, y] = this.toM(L.x, L.y);
       g.fillText(L.text, x, y);
     }
+    this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.mapW / (this.x1 - this.x0 || 1)); // islotes, arrecifes, bajos y rocas
     this.drawShip(g);
     g.restore();
     g.strokeStyle = '#5a3518';

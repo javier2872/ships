@@ -28,10 +28,10 @@ def test_ui(b):
           await new Promise(f => setTimeout(f, 200));
           const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
           const C = R('compass'), M = R('missions'), out = { sinFecha: !document.getElementById('dateSlab'),
-            brujula: C.top <= 12 && C.width <= 110, joystick: !hit(C, R('stick')), panel: M.height > 0 && !hit(M, R('sailBar')) && !hit(M, R('minimap')),
+            brujula: C.top <= 12 && C.width <= 110, joystick: !hit(C, R('stick')), vida: R('hull').top >= C.bottom - 2 && !hit(R('hull'), R('stick')), panel: M.height > 0 && !hit(M, R('sailBar')) && !hit(M, R('minimap')),
             estrecho: M.width <= 140 };
           s.active.length = 0; await new Promise(f => setTimeout(f, 200)); return out; }""")
-        check(f'[{tag}] sin fecha, brújula pequeña arriba a la izquierda y panel de misiones estrecho sin pisar la vela',
+        check(f'[{tag}] sin fecha, brújula pequeña arriba a la izquierda con la barra del casco debajo (sin pisar el joystick) y panel de misiones estrecho sin pisar la vela',
               all(r.values()), r)
         # atracado en cada amarradero: el nombre de la ciudad se ve entero junto al muelle (sin quedar
         # debajo de la brújula, el minimapa, el aviso ni los botones) y, bajo el aviso del puerto, el
@@ -46,7 +46,7 @@ def test_ui(b):
             if (!L) {{ mal.push(c.id + ': sin etiqueta'); continue; }}
             const r = {{ x0: L.x0 + 6, y0: L.y0 + 6, x1: L.x1 - 6, y1: L.y1 - 6 }};
             if (r.x0 < 0 || r.y0 < 0 || r.x1 > innerWidth || r.y1 > innerHeight) mal.push(c.id + ': fuera de la pantalla');
-            for (const id of ['compass', 'minimap', 'btns', 'sailBar', 'dock', 'toast']) if (hit(r, R(id))) mal.push(c.id + ': pisa #' + id);
+            for (const id of ['compass', 'hull', 'minimap', 'btns', 'sailBar', 'dock', 'toast']) if (hit(r, R(id))) mal.push(c.id + ': pisa #' + id);
             const res = document.querySelector('#toast .res');
             const prod = [...res.querySelectorAll('.p img')].map(i => i.alt).join(), need = [...res.querySelectorAll('.n img')].map(i => i.alt).join();
             if (!res.classList.contains('on') || prod !== c.produce.map(d.Goods.name).join() || need !== c.needs.map(d.Goods.name).join()) mal.push(c.id + ': sin recursos bajo el aviso');

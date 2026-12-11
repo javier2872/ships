@@ -11,21 +11,7 @@ import { Goods } from '../data/goods.js';
 import { MissionsPanel } from './missions_panel.js';
 import { ProfilePanel } from './profile_panel.js';
 import { iconLabel, BUTTON_ICONS } from './button_icons.js';
-import { escapeHTML } from './format.js';
-
-// color de la barra de fuerza de los remeros: oliva (descansados) -> bronce -> óxido rojizo (agotados)
-const STRENGTH = [
-  [154, 51, 36], // óxido rojizo
-  [154, 122, 62], // bronce
-  [95, 112, 52], // oliva
-];
-function strengthColor(e) {
-  const t = Math.min(1, Math.max(0, e)) * 2,
-    i = Math.min(1, Math.floor(t)),
-    k = t - i;
-  const [a, b] = [STRENGTH[i], STRENGTH[i + 1]];
-  return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(',')})`;
-}
+import { escapeHTML, strengthColor } from './format.js';
 
 // botón que responde al apretar (pointerdown), no al soltar: así funciona aunque otro dedo esté en
 // el joystick (con dos dedos en la pantalla, Android no genera «click»). Un click sin pointerdown
@@ -54,7 +40,9 @@ export class UI {
       enter: $('enterCity'),
       sail: $('sail'),
       row: $('row'),
+      hull: $('hull'),
     };
+    this.el.hull.querySelector('.ico').innerHTML = BUTTON_ICONS.casco;
     this.compass = new Compass($('compass'));
     this.card = new CityCard($('cityCard'), state);
     this.regionMap = new RegionMap(
@@ -237,8 +225,23 @@ export class UI {
       top = t.classList.contains('on') ? t.offsetTop + t.offsetHeight + 8 : 64; // debajo del aviso (y sus recursos)
     const R = id => document.getElementById(id).getBoundingClientRect();
     const right = Math.min(R('minimap').left, R('zoom').left); // el panel de misiones no cuenta: aparece y desaparece
-    this._safe = { VW, VH, x0: R('compass').right + 8, x1: right - 8, y0: top, y1: VH - 92 };
+    this._safe = { VW, VH, x0: Math.max(R('compass').right, R('hull').right) + 8, x1: right - 8, y0: top, y1: VH - 92 };
     return this._safe;
+  }
+
+  // ---------------------------------------------------------------- barra de vida del casco
+  // bajo la brújula: oliva -> bronce -> óxido según baja; parpadea por debajo de 25. Solo toca el
+  // DOM cuando cambia el número
+  syncHull() {
+    const h = Math.ceil(this.state.hull);
+    if (h === this.hullShown) return;
+    this.hullShown = h;
+    const b = this.el.hull,
+      e = h / 100;
+    b.querySelector('.fill').style.width = h + '%';
+    b.querySelector('.fill').style.background = strengthColor(e);
+    b.querySelector('.num').textContent = `${h}/100`;
+    b.classList.toggle('low', h < 25);
   }
 
   // ---------------------------------------------------------------- al volver al juego
@@ -275,6 +278,7 @@ export class UI {
     this.showSaveError();
     this.syncSailBtn();
     this.syncRowBtn();
+    this.syncHull();
     this.updatePort();
     this.missions.update(dt);
     this.compass.draw(this.ship);

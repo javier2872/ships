@@ -68,6 +68,37 @@ export const BALANCE = {
   PORT_NOTICE_R: 300, // a menos de 300 u (~3 km) del puerto sale «⚓ Puerto de …» y el botón Atracar
   DOCK_CLEARANCE: 60, // al atracar, el camino se aparta al menos 60 u (~600 m) de la costa
 
+  // ---------------------------------------------------------------- casco (vida del barco)
+  HULL_MAX: 100,
+  HIT_DAMAGE: [5, 15], // chocar con la costa, un muelle, una roca o un islote: 5 + 15 × (velocidad / normal, máx. 1,5)
+  HIT_MIN_SPEED: 2, // un roce casi parado (< 2 u/s) no hace daño
+  HIT_COOLDOWN: 1, // un mismo golpe no cuenta dos veces en 1 s
+  SCRAPE_DIST: 30, // a menos de 30 u (~300 m) de la orilla se roza el fondo…
+  SCRAPE_DPS: 1, // …y se pierde 1 punto/s a velocidad normal (parado, nada)
+  REEF_DPS: 3, // sobre un arrecife: 3 puntos/s a velocidad normal (mín. 20 % aunque vaya despacio)
+  REEF_SLOW: 0.6, // y el barco va al 60 %
+  BANK_DPS: 1.5, // encallado en un bajo de arena: 1,5 puntos/s a velocidad normal (mín. 25 %)
+  BANK_SLOW: 0.35, // y va muy despacio (35 %), pero no se para
+  HULL_SLOW: [
+    [25, 0.7], // casco por debajo de 25: vía de agua grande, 70 % de velocidad
+    [50, 0.85], // por debajo de 50: 85 %
+  ],
+  SHIPWRECK_HULL: 25, // tras un naufragio te rescatan en el puerto más cercano con el casco a 25
+  REPAIR_PER_WOOD: 10, // reparar: cada madera repara 10 puntos…
+  REPAIR_COINS: 1.5, // …y la mano de obra cuesta 1,5 monedas por punto (15 por cada 10)
+
+  // ---------------------------------------------------------------- obstáculos en el mar
+  // Siempre en el mismo sitio (semilla fija), lejos de los puertos y de su camino de atraque.
+  // count: cuántos; r: radio (u); d: distancia a la costa a la que pueden estar (u)
+  HAZARDS: {
+    seed: 7311,
+    portClear: 1000, // nada a menos de 1000 u (~10 km) de un puerto
+    rocks: { count: 30, r: [10, 26], d: [150, 1600] }, // grupos de 2-4 rocas
+    reefs: { count: 10, r: [70, 120], d: [300, 1800] },
+    islets: { count: 6, r: [70, 140], d: [500, 2500] },
+    banks: { count: 8, r: [150, 320], d: [200, 1500] }, // bajos de arena
+  },
+
   // ---------------------------------------------------------------- tiempo
   MAX_AWAY_H: 72, // con el juego cerrado (o en segundo plano) se cuentan como mucho 3 días
   SIM_STEP_S: 60, // los saltos grandes de tiempo se simulan en pasos de 1 min

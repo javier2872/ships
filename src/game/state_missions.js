@@ -60,19 +60,22 @@ export const MissionMethods = {
   // las misiones con el plazo vencido fallan: pierdes influencia y, en los transportes, la carga
   // se desbloquea (ya es tuya) y te queda una deuda por su valor a precio base: las monedas
   // pueden quedar en negativo (TRANSPORT_DEBT_K × precio base) hasta que la pagues vendiendo o cumpliendo misiones
+  // una misión que falla (plazo vencido o naufragio): pierdes influencia y, si es un transporte,
+  // te queda la deuda por la carga
+  failMission(m, why = '') {
+    this.active.splice(this.active.indexOf(m), 1);
+    this.addInfluence(m.from, -B.FAIL_INFLUENCE);
+    const debt = Missions.debt(m);
+    this.money -= debt;
+    this.note(
+      `Misión fallida${why}: ${Missions.text(m, id => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}` +
+        (debt ? ` y debes ${debt} monedas por la carga${why ? '' : ' (ya es tuya)'}.` : '.'),
+    );
+  },
   expireMissions() {
     const late = this.active.filter(m => this.t > m.due);
     if (!late.length) return;
-    for (const m of late) {
-      this.active.splice(this.active.indexOf(m), 1);
-      this.addInfluence(m.from, -B.FAIL_INFLUENCE);
-      const debt = Missions.debt(m);
-      this.money -= debt;
-      this.note(
-        `Misión fallida: ${Missions.text(m, id => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}` +
-          (debt ? ` y debes ${debt} monedas por la carga (ya es tuya).` : '.'),
-      );
-    }
+    for (const m of late) this.failMission(m);
     this.changed();
   },
 };

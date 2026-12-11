@@ -8,6 +8,7 @@
 //   state_production.js almacenes, edificios y producción
 //   state_crew.js       marineros y armas
 //   state_missions.js   influencia, aceptar / entregar / vencer misiones, registro
+//   state_hull.js       casco: daños, naufragio y reparación
 //   save.js             leer, comprobar y escribir la partida guardada
 //   balance.js          todos los números del juego
 // La usan main.js (la crea y llama a update() cada fotograma) y la interfaz (ui/).
@@ -21,6 +22,7 @@ import { TradeMethods } from './state_trade.js';
 import { ProductionMethods } from './state_production.js';
 import { CrewMethods } from './state_crew.js';
 import { MissionMethods } from './state_missions.js';
+import { HullMethods } from './state_hull.js';
 
 export const WEAPONS = B.WEAPONS;
 
@@ -48,6 +50,7 @@ export class GameState {
     const s = sanitize(readSave(storage), cities, this.t);
     Object.assign(this, {
       money: s.money,
+      hull: s.hull, // vida del casco (0-100)
       crew: s.crew,
       weapons: s.weapons,
       cargo: s.cargo,
@@ -99,4 +102,4 @@ export class GameState {
   }
 }
 
-mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods);
+mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods, HullMethods);

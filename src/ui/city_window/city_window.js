@@ -5,6 +5,7 @@
 import { Icons } from '../icons.js';
 import { money } from '../format.js';
 import { PortTab } from './port_tab.js';
+import { DockTab } from './dock_tab.js';
 import { MarketTab } from './market_tab.js';
 import { BuildTab } from './build_tab.js';
 import { WarehouseTab } from './warehouse_tab.js';
@@ -13,6 +14,7 @@ import { MissionsTab } from './missions_tab.js';
 export class CityWindow {
   static TABS = [
     { id: 'puerto', name: 'Puerto', tab: PortTab },
+    { id: 'darsena', name: 'Dársena', tab: DockTab },
     { id: 'ciudad', name: 'Ciudad', tab: BuildTab },
     { id: 'mercado', name: 'Mercado', tab: MarketTab },
     { id: 'misiones', name: 'Misiones', tab: MissionsTab },

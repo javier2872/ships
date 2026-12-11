@@ -11,6 +11,7 @@ import { CityMethods } from './cities.js';
 import { LabelMethods } from './labels.js';
 import { CollisionMethods } from './collision.js';
 import { RouteMethods } from './routes.js';
+import { Hazards } from '../hazards.js';
 
 export class Land {
   static SHELTER_MIN = 0.6; // fuerza del viento junto a la costa
@@ -42,6 +43,7 @@ export class Land {
     this.buildTexture();
     this.cities = map.cities.map(c => Object.assign({}, c, this.makeCity(c)));
     this.ports = this.cities.filter(c => c.port);
+    this.hazards = new Hazards(this); // rocas, arrecifes, islotes y bajos de arena
   }
 
   // ---------------------------------------------------------------- geometría
@@ -162,6 +164,7 @@ export class Land {
     ctx.lineWidth = 12 * z;
     ctx.stroke();
     ctx.restore();
+    this.hazards.drawSolid(ctx, cam, VW, VH); // islotes y rocas
     this.drawMapLabels(ctx, toS, VW, VH);
 
     // ciudades visibles
@@ -189,6 +192,7 @@ export class Land {
       g.fill();
       g.stroke();
     }
+    this.hazards.drawMap(g, (x, y) => [x * kx, y * ky], kx);
     g.font = 'bold 9px Georgia';
     g.textBaseline = 'middle';
     for (const c of this.cities) {

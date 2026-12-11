@@ -998,3 +998,86 @@ body {
   vertical-align: -4px;
   margin-right: 7px;
 }
+
+/* barra de vida del casco, bajo la brújula (estilo de los juegos de rol) */
+#hull {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  top: calc(max(10px, env(safe-area-inset-top)) + 120px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+  background: rgba(30, 22, 14, 0.72);
+  border: 2px solid #b08f3c;
+  border-radius: 9px;
+  padding: 3px 7px 3px 4px;
+  font:
+    bold 12px Georgia,
+    serif;
+  color: #f6ecd4;
+}
+#hull .ico svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  color: #e3c98f;
+}
+#hull .track {
+  position: relative;
+  width: 84px;
+  height: 11px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(246, 236, 212, 0.35);
+  overflow: hidden;
+}
+#hull .fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  border-radius: 5px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25);
+  transition: width 0.3s;
+}
+#hull .track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(0, 0, 0, 0.35);
+}
+#hull .num {
+  min-width: 46px;
+  text-align: right;
+}
+#hull.low {
+  animation: hullBlink 0.9s infinite;
+}
+@keyframes hullBlink {
+  50% {
+    border-color: #9a3324;
+    box-shadow: 0 0 8px rgba(154, 51, 36, 0.8);
+  }
+}
+
+/* pestaña Dársena: barra del casco */
+#cityWin .hullBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+#cityWin .hullBar .track {
+  flex: 1;
+  height: 16px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid #b08f3c;
+  overflow: hidden;
+}
+#cityWin .hullBar .fill {
+  height: 100%;
+}

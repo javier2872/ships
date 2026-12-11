@@ -31,6 +31,10 @@ export const BUTTON_ICONS = {
     `<g stroke-linecap="round" stroke-linejoin="round">${POST}<path d="M9.5 21 Q16 25 22.5 21" fill="none" stroke="${D}" stroke-width="1.6"/><path d="M22.5 17 Q27 15 28 10 Q29 5 31 3" fill="none" stroke="${C}" stroke-width="2" stroke-dasharray="3 2"/><path d="M27 2.5 L31 3 L30.5 7" fill="none" stroke="${C}" stroke-width="1.8"/>${GROUND}</g>`,
   ),
   // A1: ancla clásica con cepo (aviso «Puerto de …»)
+  // casco con grietas (barra de vida del barco)
+  casco: svg(
+    `<path d="M3 15 Q16 21 29 15 L27 21 Q16 26 5 21 Z" fill="${C}"/><path d="M8 17 L12 21 M15 18 L13 23 M21 17 L23 22" stroke="#7e3b28" stroke-width="1.6" stroke-linecap="round" fill="none"/><line x1="16" y1="4" x2="16" y2="17" stroke="${C}" stroke-width="2"/>`,
+  ),
   puerto: svg(
     `<g fill="none" stroke="${C}" stroke-linecap="round" stroke-width="2.4"><circle cx="16" cy="4.2" r="2.3" stroke-width="1.8"/><line x1="16" y1="6.5" x2="16" y2="27.5"/><line x1="8" y1="10" x2="24" y2="10" stroke-width="3"/><path d="M5.5 18.5 Q6.5 27.5 16 27.5 Q25.5 27.5 26.5 18.5"/></g><path d="M5.5 15.5 L2.5 21 L8.5 20 Z M26.5 15.5 L29.5 21 L23.5 20 Z" fill="${C}"/>`,
   ),

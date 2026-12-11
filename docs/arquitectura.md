@@ -68,6 +68,10 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 | Partida guardada (qué se guarda, cómo se comprueba y la copia) | `game/save.js` (`sanitize`, `serialize`, `readSave`, `writeSave`) |
 | Generar encargos, plazos y premios | `game/missions.js` (`make`, `refresh`) |
 | Aceptar, entregar y que venzan las misiones; influencia | `game/state_missions.js` |
+| Obstáculos del mar (rocas, arrecifes, islotes, bajos): dónde están y su dibujo | `world/hazards.js` (`Hazards`, `land.hazards`) |
+| Daños del casco en cada fotograma (choques, roces, arrecifes, bajos) | `ship/hull.js` (`Hull.step`), llamado desde `main.js` |
+| Vida del casco, naufragio y reparación | `game/state_hull.js` (`damageHull`, `shipwreck`, `repairPlan`, `repair`) |
+| Pestaña Dársena | `ui/city_window/dock_tab.js` |
 | Carga bloqueada de un transporte y deuda si falla | `game/state_trade.js` (`locked`, `free`), `game/missions.js` (`debt`) |
 | Viento en un punto del mar | `world/wind.js` (`sample`) |
 | Velocidad, timón, vela, remos del barco | `ship/physics.js` (`update`; remar: `stroke`, `rowSpeed`) |
@@ -130,46 +134,50 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 |---|---|---|
 | `core/camera.js` | `core/math.js` | `main.js` |
 | `core/input.js` | `core/view.js` | `main.js` |
-| `core/math.js` | — | `core/camera.js`, `game/market.js`, `main.js`, `ship/physics.js`, `ui/region_map.js`, `world/land/collision.js`, `world/land/land.js`, `world/land/routes.js`, `world/land/terrain.js`, `world/sea.js`, `world/wind.js` |
+| `core/math.js` | — | `core/camera.js`, `game/market.js`, `main.js`, `ship/physics.js`, `ui/region_map.js`, `world/hazards.js`, `world/land/collision.js`, `world/land/land.js`, `world/land/routes.js`, `world/land/terrain.js`, `world/sea.js`, `world/wind.js` |
 | `core/mixin.js` | — | `game/state.js` |
-| `core/noise.js` | — | `game/market.js`, `game/missions.js`, `world/land/cities.js`, `world/land/terrain.js`, `world/wind.js` |
+| `core/noise.js` | — | `game/market.js`, `game/missions.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/terrain.js`, `world/wind.js` |
 | `core/view.js` | — | `core/input.js`, `ship/model3d.js` |
 | `data/buildings.js` | `data/goods.js`, `game/balance.js` | `game/state_production.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/profile_panel.js` |
 | `data/goods.js` | — | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/format.js`, `ui/hud.js`, `ui/missions_panel.js`, `ui/profile_panel.js`, `ui/region_map.js` |
 | `data/maps/fenicia.js` | — | `main.js` |
-| `game/balance.js` | — | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state.js`, `game/state_crew.js`, `game/state_missions.js`, `game/state_time.js`, `game/state_trade.js`, `ship/physics.js`, `ui/format.js`, `world/land/cities.js`, `world/land/routes.js` |
+| `game/balance.js` | — | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state.js`, `game/state_crew.js`, `game/state_hull.js`, `game/state_missions.js`, `game/state_time.js`, `game/state_trade.js`, `ship/hull.js`, `ship/physics.js`, `ui/city_window/dock_tab.js`, `ui/format.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/routes.js` |
 | `game/market.js` | `data/goods.js`, `core/noise.js`, `core/math.js`, `game/balance.js` | `game/state.js` |
 | `game/missions.js` | `data/goods.js`, `core/noise.js`, `game/balance.js` | `game/state.js`, `game/state_missions.js`, `game/state_time.js`, `game/state_trade.js`, `ui/city_card.js`, `ui/city_window/missions_tab.js`, `ui/format.js`, `ui/profile_panel.js` |
 | `game/save.js` | `data/goods.js`, `game/balance.js` | `game/state.js` |
-| `game/state.js` | `core/mixin.js`, `game/balance.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state_time.js`, `game/state_trade.js`, `game/state_production.js`, `game/state_crew.js`, `game/state_missions.js` | `main.js`, `ui/city_window/port_tab.js`, `ui/profile_panel.js` |
+| `game/state.js` | `core/mixin.js`, `game/balance.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state_time.js`, `game/state_trade.js`, `game/state_production.js`, `game/state_crew.js`, `game/state_missions.js`, `game/state_hull.js` | `main.js`, `ui/city_window/port_tab.js`, `ui/profile_panel.js` |
 | `game/state_crew.js` | `game/balance.js` | `game/state.js` |
+| `game/state_hull.js` | `game/balance.js` | `game/state.js` |
 | `game/state_missions.js` | `game/balance.js`, `game/missions.js` | `game/state.js` |
 | `game/state_production.js` | `data/buildings.js` | `game/state.js` |
 | `game/state_time.js` | `game/balance.js`, `game/missions.js` | `game/state.js` |
 | `game/state_trade.js` | `game/balance.js`, `game/missions.js` | `game/state.js` |
-| `main.js` | `core/math.js`, `core/camera.js`, `core/input.js`, `data/goods.js`, `data/maps/fenicia.js`, `world/wind.js`, `world/sea.js`, `world/land/land.js`, `ship/physics.js`, `ship/model3d.js`, `ui/hud.js`, `game/state.js`, `data/buildings.js` | — |
-| `ship/model3d.js` | `core/view.js` | `main.js`, `ui/city_window/port_tab.js`, `ui/minimap.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/land.js`, `world/land/terrain.js`, `world/sea.js` |
-| `ship/physics.js` | `game/balance.js`, `core/math.js` | `main.js`, `world/land/routes.js`, `world/sea.js` |
-| `ui/button_icons.js` | — | `ui/hud.js` |
+| `main.js` | `core/math.js`, `core/camera.js`, `core/input.js`, `data/goods.js`, `data/maps/fenicia.js`, `world/wind.js`, `world/sea.js`, `world/land/land.js`, `ship/physics.js`, `ship/model3d.js`, `ship/hull.js`, `ui/hud.js`, `game/state.js`, `data/buildings.js` | — |
+| `ship/hull.js` | `game/balance.js`, `ship/physics.js` | `main.js` |
+| `ship/model3d.js` | `core/view.js` | `main.js`, `ui/city_window/port_tab.js`, `ui/minimap.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/land.js`, `world/land/terrain.js`, `world/sea.js` |
+| `ship/physics.js` | `game/balance.js`, `core/math.js` | `main.js`, `ship/hull.js`, `world/land/routes.js`, `world/sea.js` |
+| `ui/button_icons.js` | — | `ui/hud.js`, `world/land/labels.js` |
 | `ui/city_card.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `ui/icons.js` | `ui/hud.js` |
 | `ui/city_window/build_tab.js` | `data/goods.js`, `data/buildings.js`, `ui/format.js` | `ui/city_window/city_window.js` |
-| `ui/city_window/city_window.js` | `ui/icons.js`, `ui/format.js`, `ui/city_window/port_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/build_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/city_window/missions_tab.js` | `ui/hud.js` |
+| `ui/city_window/city_window.js` | `ui/icons.js`, `ui/format.js`, `ui/city_window/port_tab.js`, `ui/city_window/dock_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/build_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/city_window/missions_tab.js` | `ui/hud.js` |
+| `ui/city_window/dock_tab.js` | `game/balance.js`, `ui/format.js`, `ui/city_window/port_tab.js` | `ui/city_window/city_window.js` |
 | `ui/city_window/market_tab.js` | `data/goods.js`, `ui/format.js` | `ui/city_window/city_window.js` |
 | `ui/city_window/missions_tab.js` | `data/goods.js`, `game/missions.js`, `ui/format.js` | `ui/city_window/city_window.js` |
-| `ui/city_window/port_tab.js` | `data/goods.js`, `ship/model3d.js`, `game/state.js`, `ui/format.js` | `ui/city_window/city_window.js` |
+| `ui/city_window/port_tab.js` | `data/goods.js`, `ship/model3d.js`, `game/state.js`, `ui/format.js` | `ui/city_window/city_window.js`, `ui/city_window/dock_tab.js` |
 | `ui/city_window/warehouse_tab.js` | `data/goods.js`, `data/buildings.js`, `ui/format.js` | `ui/city_window/city_window.js` |
 | `ui/compass.js` | — | `ui/hud.js` |
-| `ui/format.js` | `data/goods.js`, `ui/icons.js`, `game/missions.js`, `game/balance.js` | `ui/city_window/build_tab.js`, `ui/city_window/city_window.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/hud.js`, `ui/missions_panel.js`, `ui/profile_panel.js` |
+| `ui/format.js` | `data/goods.js`, `ui/icons.js`, `game/missions.js`, `game/balance.js` | `ui/city_window/build_tab.js`, `ui/city_window/city_window.js`, `ui/city_window/dock_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/hud.js`, `ui/missions_panel.js`, `ui/profile_panel.js` |
 | `ui/hud.js` | `ui/compass.js`, `ui/city_card.js`, `ui/minimap.js`, `ui/region_map.js`, `ui/city_window/city_window.js`, `data/goods.js`, `ui/missions_panel.js`, `ui/profile_panel.js`, `ui/button_icons.js`, `ui/format.js` | `main.js` |
 | `ui/icons.js` | — | `ui/city_card.js`, `ui/city_window/city_window.js`, `ui/format.js`, `ui/region_map.js`, `world/land/labels.js` |
 | `ui/minimap.js` | `ship/model3d.js` | `ui/hud.js` |
 | `ui/missions_panel.js` | `data/goods.js`, `ui/format.js` | `ui/hud.js` |
 | `ui/profile_panel.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `game/state.js`, `ui/format.js` | `ui/hud.js` |
 | `ui/region_map.js` | `data/goods.js`, `core/math.js`, `ui/icons.js` | `ui/hud.js` |
+| `world/hazards.js` | `core/noise.js`, `core/math.js`, `game/balance.js`, `ship/model3d.js` | `world/land/land.js` |
 | `world/land/cities.js` | `game/balance.js`, `core/noise.js`, `ship/model3d.js` | `world/land/land.js` |
 | `world/land/collision.js` | `core/math.js` | `world/land/land.js` |
-| `world/land/labels.js` | `ship/model3d.js`, `ui/icons.js` | `world/land/land.js` |
-| `world/land/land.js` | `core/math.js`, `ship/model3d.js`, `world/land/terrain.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/collision.js`, `world/land/routes.js` | `main.js` |
+| `world/land/labels.js` | `ship/model3d.js`, `ui/icons.js`, `ui/button_icons.js` | `world/land/land.js` |
+| `world/land/land.js` | `core/math.js`, `ship/model3d.js`, `world/land/terrain.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/collision.js`, `world/land/routes.js`, `world/hazards.js` | `main.js` |
 | `world/land/routes.js` | `core/math.js`, `game/balance.js`, `ship/physics.js` | `world/land/land.js` |
 | `world/land/terrain.js` | `core/math.js`, `core/noise.js`, `ship/model3d.js` | `world/land/land.js` |
 | `world/sea.js` | `core/math.js`, `ship/physics.js`, `ship/model3d.js` | `main.js` |

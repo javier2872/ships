@@ -83,6 +83,7 @@ export function sanitize(s, cities, now) {
     oldVersion,
     last: Number.isFinite(s.last) ? s.last : null,
     money: int(s.money, B.START_MONEY, -1e6), // negativo = deuda
+    hull: num(s.hull, B.HULL_MAX, 1, B.HULL_MAX), // vida del casco
     crew,
     weapons,
     cargo: counts(s.cargo, good),
@@ -117,6 +118,7 @@ export function serialize(st) {
   return {
     last: st.t,
     money: st.money,
+    hull: st.hull,
     crew: st.crew,
     weapons: st.weapons,
     cargo: st.cargo,

@@ -383,3 +383,65 @@ test('timón: con la vela izada gira menos que remando', async () => {
   s.helm(0.1);
   assert.ok(Math.abs(s.h / 0.1 - B.SAIL_TURN_MAX) < 1e-6 && B.SAIL_TURN_MAX < B.ROW_TURN);
 });
+
+// ---------------------------------------------------------------- casco: daños, naufragio y dársena
+test('casco: los daños bajan la vida, se guarda y un casco dañado frena', async () => {
+  const { Hull } = await import('../../src/ship/hull.js');
+  const s = fresh();
+  assert.equal(s.hull, B.HULL_MAX);
+  assert.equal(s.damageHull(30.4), false);
+  assert.ok(Math.abs(s.hull - 69.6) < 1e-9);
+  const saved = JSON.parse(s.storage.getItem(SAVE_KEY));
+  assert.ok(Math.abs(saved.hull - 69.6) < 1e-9);
+  assert.equal(sanitize({ ...saved, hull: 'x' }, CITIES, clock).hull, B.HULL_MAX);
+  assert.equal(sanitize({ ...saved, hull: -5 }, CITIES, clock).hull, 1);
+  assert.equal(Hull.speedFactor(80), 1);
+  assert.equal(Hull.speedFactor(40), 0.85);
+  assert.equal(Hull.speedFactor(10), 0.7);
+  assert.equal(s.damageHull(100), true, 'a 0 se hunde');
+});
+
+test('naufragio: se pierde la carga, los transportes fallan con deuda y el casco queda a 25', () => {
+  const s = fresh();
+  s.addCargo('trigo', 7);
+  const m = transport(s);
+  const money = s.money,
+    debt = Missions.debt(m);
+  s.hull = 0;
+  s.shipwreck('tiro');
+  assert.equal(s.cargoUsed, 0);
+  assert.equal(s.active.length, 0);
+  assert.equal(s.money, money - debt);
+  assert.equal(s.hull, B.SHIPWRECK_HULL);
+  assert.match(s.log[0].text, /Naufragio/);
+});
+
+test('dársena: la madera sale de la bodega, luego del almacén y luego del mercado (si la ciudad la produce)', () => {
+  const s = fresh();
+  s.hull = 40; // faltan 60 puntos = 6 maderas
+  const tiro = s.repairPlan('tiro');
+  assert.equal(tiro.ok, false, 'Tiro no vende madera y no llevas');
+  assert.match(tiro.why, /madera/);
+  s.addCargo('madera', 2);
+  s.warehouses.tiro = { madera: 1 };
+  const p = s.repairPlan('tiro');
+  assert.deepEqual([p.points, p.wood.cargo, p.wood.warehouse, p.wood.buy], [30, 2, 1, 0]);
+  assert.equal(p.cost, Math.ceil(30 * B.REPAIR_COINS));
+  const money = s.money;
+  assert.equal(s.repair('tiro', 100), 30);
+  assert.equal(s.hull, 70);
+  assert.equal(s.have('madera'), 0);
+  assert.equal(s.money, money - p.cost);
+  // Berito produce madera: se compra lo que falta
+  const stock = s.markets.berito.stock('madera');
+  const q = s.repairPlan('berito');
+  assert.deepEqual([q.points, q.wood.buy], [30, 3]);
+  assert.equal(q.cost, q.buyCost + Math.ceil(30 * B.REPAIR_COINS));
+  assert.equal(s.repair('berito'), 30);
+  assert.equal(s.hull, 100);
+  assert.equal(s.markets.berito.stock('madera'), stock - 3);
+  assert.equal(s.repairPlan('berito').ok, false, 'casco perfecto');
+  s.hull = 50;
+  s.money = 5;
+  assert.match(s.repairPlan('berito').why, /monedas/);
+});

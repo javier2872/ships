@@ -1,4 +1,4 @@
-// Colisión del barco con la costa y con los muelles.
+// Colisión del barco con la costa, los muelles, las rocas y los islotes.
 // Métodos de Land (se añaden a la clase en land.js).
 import { MathX } from '../../core/math.js';
 export const CollisionMethods = {
@@ -9,7 +9,7 @@ export const CollisionMethods = {
   collide(ship, px, py) {
     const hits = () => {
       const [fx, fy] = ship.fwd;
-      return [0, 55, -55].some(k => this.inside(ship.x + fx * k, ship.y + fy * k)) || this.hitsPier(ship);
+      return [0, 55, -55].some(k => this.inside(ship.x + fx * k, ship.y + fy * k)) || this.hitsPier(ship) || this.hitsHazard(ship);
     };
     let hit = hits();
     if (hit) {
@@ -36,7 +36,7 @@ export const CollisionMethods = {
   // distancia del punto al obstáculo más cercano (costa o eje de un muelle): para saber si el barco
   // se aleja de lo que está tocando
   clearance(x, y) {
-    let d = this.seaDist(x, y);
+    let d = Math.min(this.seaDist(x, y), this.hazards.clearance(x, y));
     for (const c of this.ports) {
       const p = c.pier;
       if (!p) continue;
@@ -46,6 +46,16 @@ export const CollisionMethods = {
       d = Math.min(d, Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t));
     }
     return d;
+  },
+
+  // ¿el casco toca una roca o un islote? Se comprueban 5 puntos de la quilla y los costados (±15 u)
+  hitsHazard(ship) {
+    const [fx, fy] = ship.fwd,
+      hz = this.hazards;
+    if (hz.clearance(ship.x, ship.y) > 80) return false; // nada cerca
+    for (const k of [-55, -27, 0, 27, 55])
+      for (const sd of [0, 15, -15]) if (hz.solidAt(ship.x + fx * k - fy * sd, ship.y + fy * k + fx * sd)) return true;
+    return false;
   },
 
   // ¿el casco toca algún muelle? El muelle es un segmento de 16 u de ancho; el casco se comprueba

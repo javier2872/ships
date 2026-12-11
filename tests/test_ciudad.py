@@ -38,8 +38,8 @@ def test_ciudad(b):
     check('atracado aparece el botón «Entrar en Tiro»', txt == 'Entrar en Tiro', txt)
     pg.click('#enterCity'); pg.wait_for_timeout(300)
     st = pg.evaluate(WIN)
-    check('«Entrar en Tiro» abre la ventana de Tiro con Puerto, Ciudad, Mercado y Misiones (empieza en Puerto)',
-          st['on'] and st['title'] == 'Tiro' and st['tabs'] == ['Puerto', 'Ciudad', 'Mercado', 'Misiones'] and st['tab'] == 'puerto', st)
+    check('«Entrar en Tiro» abre la ventana de Tiro con Puerto, Dársena, Ciudad, Mercado y Misiones (empieza en Puerto)',
+          st['on'] and st['title'] == 'Tiro' and st['tabs'] == ['Puerto', 'Dársena', 'Ciudad', 'Mercado', 'Misiones'] and st['tab'] == 'puerto', st)
     pg.click('#cityWin .x'); pg.wait_for_timeout(200)
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; await sleep(300);
       const L = d.land.labelRects.find(r => r.c.id === 'tiro'); d.ui.tapAt((L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2); await sleep(200);

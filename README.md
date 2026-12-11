@@ -115,10 +115,10 @@ npm run test:unit                      # lógica del juego, sin navegador (< 1 s
 npm run test:mutation                  # pruebas de mutación (Stryker): ¿detectan las pruebas un fallo? (minutos)
 pip install playwright && python -m playwright install --with-deps chromium
 npm run build                          # src/ -> demo/demo_barco_fenicio.html
-python3 tests/run_all.py               # o solo una parte: datos | fisica | puertos | camara | ui | ciudad | edificios | misiones | robustez
+python3 tests/run_all.py               # o solo una parte: datos | fisica | puertos | camara | ui | ciudad | edificios | misiones | robustez | casco
 ```
 
-Comprueban los datos de las mercancías, la física del barco y el viento, el atraque en todos los puertos, la cámara y la interfaz en 5 tamaños de pantalla, la ciudad, los edificios, las misiones y la robustez (partida con datos raros, segundo plano…). En GitHub se ejecutan antes de compilar: si alguna falla, no se publica el APK.
+Comprueban los datos de las mercancías, la física del barco y el viento, el atraque en todos los puertos, la cámara y la interfaz en 5 tamaños de pantalla, la ciudad, los edificios, las misiones, el casco (obstáculos, daños, naufragio y dársena) y la robustez (partida con datos raros, segundo plano…). En GitHub se ejecutan antes de compilar: si alguna falla, no se publica el APK.
 
 ## Regenerar
 

@@ -46,6 +46,7 @@ export class Ship {
       pace: 1, // velocidad a remo según el ritmo (×0,6..×1,4)
       taps: [], // hora de los últimos toques de «Remar»
       energy: 1, // fuerza de los remeros: 1 descansados .. 0 agotados
+      speedMul: 1, // lo pone main.js: arrecifes, bajos de arena y casco dañado frenan el barco
       exhausted: false, // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
       mode: 'sail',
       berth: null,
@@ -142,7 +143,7 @@ export class Ship {
     this.factor = Math.max(Ship.MIN_FACTOR, 1 + w.s * c);
     const sailTarget = Ship.BASE * this.factor * sailEff;
     const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) * this.pace * this.strength : 0; // remos, ritmo y cansancio
-    const target = Math.max(sailTarget, rowTarget);
+    const target = Math.max(sailTarget, rowTarget) * this.speedMul; // arrecife, bajo o casco dañado: más lento
     const glide = furled && this.strokeT < this.strokeLen + 8; // acaba de remar: se desliza por inercia
     let tau = 2.5;
     if (target > this.v) tau = rowTarget > sailTarget ? B.ROW_ACCEL_TAU : 4.0;

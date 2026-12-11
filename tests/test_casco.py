@@ -1,0 +1,81 @@
+"""
+Casco: la barra de vida, los daños (choques, roces con la orilla, arrecifes y bajos de arena), los
+obstáculos del mar (rocas, arrecifes, islotes y bajos), el naufragio y la reparación en la dársena.
+"""
+from helpers import check, open_page, FIX_WIND, SLEEP
+
+# coloca el barco navegando en (x, y) con rumbo h, velocidad v y la vela izada o no
+PLACE = """(x, y, h, v, sailUp) => { const d = window.__demo, s = d.ship;
+  Object.assign(s, { mode: 'sail', berth: null, port: null, stow: 0, x, y, h, desired: h, v, dvx: 0, dvy: 0, sailUp, reef: sailUp ? 1 : 0.12, strokeT: Infinity, hitCool: 0 });
+  d.cam.x = x; d.cam.y = y; d.state.hull = 100; }"""
+
+
+def test_casco(b):
+    print('\n[casco] barra de vida, obstáculos, daños, naufragio y dársena')
+    pg = open_page(b)
+    js = lambda body: pg.evaluate(f"async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, place = {PLACE}; {body} }}")
+
+    # 1. barra de vida bajo la brújula
+    r = js("""const b = document.getElementById('hull'), c = document.getElementById('compass').getBoundingClientRect(), r = b.getBoundingClientRect();
+      d.state.hull = 37.2; await sleep(100);
+      return { visible: r.width > 0 && r.top >= c.bottom - 2, num: b.querySelector('.num').textContent, w: b.querySelector('.fill').style.width, low: b.classList.contains('low') };""")
+    check('barra de vida del casco bajo la brújula, con el número y la barra al 38 %', r['visible'] and r['num'] == '38/100' and r['w'] == '38%' and not r['low'], r)
+    r = js("d.state.hull = 20; await sleep(100); return document.getElementById('hull').classList.contains('low');")
+    check('con menos de 25 la barra parpadea', r, r)
+
+    # 2. obstáculos: cuántos, en el mar y lejos de los puertos
+    r = js("""const h = d.land.hazards, L = d.land, all = [...h.rocks, ...h.reefs, ...h.islets, ...h.banks];
+      return { rocks: h.rocks.length, reefs: h.reefs.length, islets: h.islets.length, banks: h.banks.length,
+        enTierra: all.filter(o => L.inside(o.x, o.y)).length,
+        cercaPuerto: all.filter(o => L.ports.some(c => Math.hypot(o.x - c.port[0], o.y - c.port[1]) < 1000)).length };""")
+    check('obstáculos: ~30 grupos de rocas, 10 arrecifes, 6 islotes y 8 bajos, en el mar y a más de 10 km de los puertos',
+          r['rocks'] >= 60 and r['reefs'] == 10 and r['islets'] == 6 and r['banks'] == 8 and r['enTierra'] == 0 and r['cercaPuerto'] == 0, r)
+
+    # 3. chocar con una roca: no la atraviesa y quita ~5 + 15 × velocidad
+    r = js("""fix(0, 0); const o = d.land.hazards.rocks.reduce((a, b) => b.r > a.r ? b : a);
+      place(o.x - o.r - 90, o.y, 0, 55, false); d.ship.speedMul = 1;
+      await sleep(2500); const s = d.ship;
+      return { hull: d.state.hull, pasa: s.x > o.x, dentro: d.land.hazards.solidAt(s.x + 55, s.y) };""")
+    check('chocar con una roca a velocidad normal quita unos 20 puntos y no se atraviesa', 70 <= r['hull'] <= 85 and not r['pasa'] and not r['dentro'], r)
+
+    # 4. arrecife y bajo de arena: frenan y dañan poco a poco; en el bajo el barco no se para
+    for kind, slow, name in (('reefs', 0.6, 'arrecife'), ('banks', 0.35, 'bajo de arena')):
+        r = js(f"""fix(0, 0.9); const o = d.land.hazards.{kind}[0];
+          place(o.x - o.r * 0.3, o.y, 0, 0, true); await sleep(4000);
+          return {{ v: d.ship.v, base: 55 * (1 + 0.9), hull: d.state.hull, zone: d.ship.hazard.zone }};""")
+        check(f'en un {name} el barco va al ~{int(slow * 100)} % y el casco baja poco a poco',
+              r['zone'] in ('reef', 'bank') and 0.3 * slow * r['base'] < r['v'] < 1.1 * slow * r['base'] and 85 < r['hull'] < 100, r)
+
+    # 5. pegado a la orilla roza el fondo
+    r = js("""fix(Math.PI / 2, 0.8); const L = d.land; let p = null;
+      for (let y = 3000; y < 12000 && !p; y += 50) for (let x = 2000; x < 9000; x += 10)
+        if (!L.inside(x, y) && L.seaDist(x, y) > 20 && L.seaDist(x, y) < 26 && !L.inside(x, y - 300) && L.seaDist(x, y - 300) < 26) { p = [x, y]; break; }
+      if (!p) return null;
+      place(p[0], p[1], Math.PI / 2, 60, true); await sleep(1500);
+      return { scraping: d.ship.hazard.scraping, hull: d.state.hull };""")
+    check('navegando pegado a la orilla se roza el fondo y baja el casco', r and r['scraping'] and r['hull'] < 100, r)
+
+    # 6. naufragio: rescate en el puerto más cercano, sin carga y con el casco a 25
+    r = js("""fix(0, 0); d.state.addCargo('trigo', 5); const o = d.land.hazards.rocks.reduce((a, b) => b.r > a.r ? b : a);
+      place(o.x - o.r - 90, o.y, 0, 70, false); d.state.hull = 3; await sleep(2500);
+      const s = d.ship, near = [...d.land.ports].sort((a, b) => Math.hypot(a.port[0] - o.x, a.port[1] - o.y) - Math.hypot(b.port[0] - o.x, b.port[1] - o.y))[0];
+      return { mode: s.mode, port: s.port && s.port.id, near: near.id, hull: d.state.hull, carga: d.state.cargoUsed, aviso: document.getElementById('away').textContent };""")
+    check('si el casco llega a 0 el barco naufraga: rescatado y atracado en el puerto más cercano, sin carga y con el casco a 25',
+          r['mode'] == 'docked' and r['port'] == r['near'] and r['hull'] == 25 and r['carga'] == 0 and 'Naufragio' in r['aviso'], r)
+
+    # 7. dársena: reparar con madera del mercado en Berito; en Tiro sin madera no se puede
+    r = js("""const st = d.state, W = d.cityWin, city = id => d.land.cities.find(c => c.id === id);
+      const dockAt = c => { const B = c.berths[0]; Object.assign(d.ship, { mode: 'docked', port: c, berth: B, x: B.x, y: B.y, h: B.h }); };
+      st.cargo = {}; st.money = 1000; st.hull = 40;
+      dockAt(city('tiro')); W.open(city('tiro'), 'darsena'); await sleep(200);
+      const tiro = { tab: !!document.querySelector('#cityWin [data-tab=darsena].on'), off: document.querySelector('#cityWin [data-act=repair]').disabled,
+                     txt: document.querySelector('#cityWin [data-repair]').textContent };
+      dockAt(city('berito')); W.open(city('berito'), 'darsena'); await sleep(200);
+      document.querySelector('#cityWin [data-repair="10"] button').click(); await sleep(100);
+      const h10 = st.hull; document.querySelector('#cityWin [data-repair=all] button').click(); await sleep(100);
+      const pic = document.querySelector('#cityWin .dock .shipPic');
+      return { tiro, h10, hAll: st.hull, money: st.money, pic: !!pic && pic.width > 0, bar: document.querySelector('#cityWin .hullBar b').textContent };""")
+    check('dársena en Tiro sin madera: no se puede reparar y explica por qué', r['tiro']['tab'] and r['tiro']['off'] and 'madera' in r['tiro']['txt'], r['tiro'])
+    check('dársena en Berito: se compra la madera y se repara 10 y luego todo (con el dibujo del barco)',
+          r['h10'] == 50 and r['hAll'] == 100 and r['money'] < 1000 and r['pic'] and r['bar'] == '100/100', r)
+    pg.close()

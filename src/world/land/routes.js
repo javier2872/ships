@@ -19,6 +19,7 @@ export const RouteMethods = {
     if (this.inside(x, y)) return false;
     const nearStart = start && Math.hypot(x - start[0], y - start[1]) < 120;
     if (!nearStart && this.seaDist(x, y) < BALANCE.DOCK_CLEARANCE) return false;
+    if (this.hazards && this.hazards.blocks(x, y, BALANCE.DOCK_CLEARANCE)) return false; // rocas, arrecifes…
     for (const c of this.ports) {
       const p = c.pier;
       if (!p) continue;

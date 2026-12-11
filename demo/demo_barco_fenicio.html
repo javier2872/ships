@@ -1010,11 +1010,95 @@ body {
   vertical-align: -4px;
   margin-right: 7px;
 }
+
+/* barra de vida del casco, bajo la brújula (estilo de los juegos de rol) */
+#hull {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  top: calc(max(10px, env(safe-area-inset-top)) + 120px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+  background: rgba(30, 22, 14, 0.72);
+  border: 2px solid #b08f3c;
+  border-radius: 9px;
+  padding: 3px 7px 3px 4px;
+  font:
+    bold 12px Georgia,
+    serif;
+  color: #f6ecd4;
+}
+#hull .ico svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  color: #e3c98f;
+}
+#hull .track {
+  position: relative;
+  width: 84px;
+  height: 11px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(246, 236, 212, 0.35);
+  overflow: hidden;
+}
+#hull .fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  border-radius: 5px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25);
+  transition: width 0.3s;
+}
+#hull .track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(0, 0, 0, 0.35);
+}
+#hull .num {
+  min-width: 46px;
+  text-align: right;
+}
+#hull.low {
+  animation: hullBlink 0.9s infinite;
+}
+@keyframes hullBlink {
+  50% {
+    border-color: #9a3324;
+    box-shadow: 0 0 8px rgba(154, 51, 36, 0.8);
+  }
+}
+
+/* pestaña Dársena: barra del casco */
+#cityWin .hullBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+#cityWin .hullBar .track {
+  flex: 1;
+  height: 16px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid #b08f3c;
+  overflow: hidden;
+}
+#cityWin .hullBar .fill {
+  height: 100%;
+}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <canvas id="compass" width="150" height="160"></canvas>
+<div id="hull"><span class="ico"></span><div class="track"><div class="fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div><span class="num"></span></div>
 <div id="sailBar"><button id="row"></button><button id="sail"></button></div>
 <div id="btns">
   <div id="zoom"><button id="zout">−</button><button id="zin">+</button></div>
@@ -1971,6 +2055,52 @@ body {
     // a menos de 300 u (~3 km) del puerto sale «⚓ Puerto de …» y el botón Atracar
     DOCK_CLEARANCE: 60,
     // al atracar, el camino se aparta al menos 60 u (~600 m) de la costa
+    // ---------------------------------------------------------------- casco (vida del barco)
+    HULL_MAX: 100,
+    HIT_DAMAGE: [5, 15],
+    // chocar con la costa, un muelle, una roca o un islote: 5 + 15 × (velocidad / normal, máx. 1,5)
+    HIT_MIN_SPEED: 2,
+    // un roce casi parado (< 2 u/s) no hace daño
+    HIT_COOLDOWN: 1,
+    // un mismo golpe no cuenta dos veces en 1 s
+    SCRAPE_DIST: 30,
+    // a menos de 30 u (~300 m) de la orilla se roza el fondo…
+    SCRAPE_DPS: 1,
+    // …y se pierde 1 punto/s a velocidad normal (parado, nada)
+    REEF_DPS: 3,
+    // sobre un arrecife: 3 puntos/s a velocidad normal (mín. 20 % aunque vaya despacio)
+    REEF_SLOW: 0.6,
+    // y el barco va al 60 %
+    BANK_DPS: 1.5,
+    // encallado en un bajo de arena: 1,5 puntos/s a velocidad normal (mín. 25 %)
+    BANK_SLOW: 0.35,
+    // y va muy despacio (35 %), pero no se para
+    HULL_SLOW: [
+      [25, 0.7],
+      // casco por debajo de 25: vía de agua grande, 70 % de velocidad
+      [50, 0.85]
+      // por debajo de 50: 85 %
+    ],
+    SHIPWRECK_HULL: 25,
+    // tras un naufragio te rescatan en el puerto más cercano con el casco a 25
+    REPAIR_PER_WOOD: 10,
+    // reparar: cada madera repara 10 puntos…
+    REPAIR_COINS: 1.5,
+    // …y la mano de obra cuesta 1,5 monedas por punto (15 por cada 10)
+    // ---------------------------------------------------------------- obstáculos en el mar
+    // Siempre en el mismo sitio (semilla fija), lejos de los puertos y de su camino de atraque.
+    // count: cuántos; r: radio (u); d: distancia a la costa a la que pueden estar (u)
+    HAZARDS: {
+      seed: 7311,
+      portClear: 1e3,
+      // nada a menos de 1000 u (~10 km) de un puerto
+      rocks: { count: 30, r: [10, 26], d: [150, 1600] },
+      // grupos de 2-4 rocas
+      reefs: { count: 10, r: [70, 120], d: [300, 1800] },
+      islets: { count: 6, r: [70, 140], d: [500, 2500] },
+      banks: { count: 8, r: [150, 320], d: [200, 1500] }
+      // bajos de arena
+    },
     // ---------------------------------------------------------------- tiempo
     MAX_AWAY_H: 72,
     // con el juego cerrado (o en segundo plano) se cuentan como mucho 3 días
@@ -2095,6 +2225,8 @@ body {
         // hora de los últimos toques de «Remar»
         energy: 1,
         // fuerza de los remeros: 1 descansados .. 0 agotados
+        speedMul: 1,
+        // lo pone main.js: arrecifes, bajos de arena y casco dañado frenan el barco
         exhausted: false,
         // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
         mode: "sail",
@@ -2182,7 +2314,7 @@ body {
       this.factor = Math.max(_Ship.MIN_FACTOR, 1 + w.s * c);
       const sailTarget = _Ship.BASE * this.factor * sailEff;
       const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) * this.pace * this.strength : 0;
-      const target = Math.max(sailTarget, rowTarget);
+      const target = Math.max(sailTarget, rowTarget) * this.speedMul;
       const glide = furled && this.strokeT < this.strokeLen + 8;
       let tau = 2.5;
       if (target > this.v) tau = rowTarget > sailTarget ? BALANCE.ROW_ACCEL_TAU : 4;
@@ -2921,7 +3053,10 @@ body {
       ctx2.fillStyle = g;
       ctx2.fillRect(0, 0, VW2, VH2);
       this.drawGusts(ctx2, cam2, VW2, VH2);
-      if (this.land) this.land.drawShallows(ctx2, cam2, VW2, VH2);
+      if (this.land) {
+        this.land.drawShallows(ctx2, cam2, VW2, VH2);
+        this.land.hazards.drawUnder(ctx2, cam2, VW2, VH2, performance.now());
+      }
       this.drawStreaks(ctx2, toS, z);
       ctx2.lineCap = "round";
       for (const p of this.waves) if (p.w) this.drawWave(ctx2, toS, z, p);
@@ -3333,7 +3468,7 @@ body {
       return out;
     },
     drawWalls(ctx2, toS, z) {
-      const isl = this.map.islands[0], H = 16 * ShipModel.CE * z;
+      const isl = this.map.islands[0], H2 = 16 * ShipModel.CE * z;
       const ring = (dy) => {
         ctx2.beginPath();
         isl.forEach(([x, y], k) => {
@@ -3348,11 +3483,11 @@ body {
       ctx2.strokeStyle = "#8f7d5c";
       ctx2.lineWidth = 9 * z;
       ctx2.stroke();
-      ring(H / 2);
+      ring(H2 / 2);
       ctx2.strokeStyle = "#a8946d";
       ctx2.lineWidth = 9 * z;
       ctx2.stroke();
-      ring(H);
+      ring(H2);
       ctx2.strokeStyle = "#d6c49a";
       ctx2.lineWidth = 7 * z;
       ctx2.stroke();
@@ -3620,6 +3755,10 @@ body {
       `<g stroke-linecap="round" stroke-linejoin="round">${POST}<path d="M9.5 21 Q16 25 22.5 21" fill="none" stroke="${D}" stroke-width="1.6"/><path d="M22.5 17 Q27 15 28 10 Q29 5 31 3" fill="none" stroke="${C}" stroke-width="2" stroke-dasharray="3 2"/><path d="M27 2.5 L31 3 L30.5 7" fill="none" stroke="${C}" stroke-width="1.8"/>${GROUND}</g>`
     ),
     // A1: ancla clásica con cepo (aviso «Puerto de …»)
+    // casco con grietas (barra de vida del barco)
+    casco: svg(
+      `<path d="M3 15 Q16 21 29 15 L27 21 Q16 26 5 21 Z" fill="${C}"/><path d="M8 17 L12 21 M15 18 L13 23 M21 17 L23 22" stroke="#7e3b28" stroke-width="1.6" stroke-linecap="round" fill="none"/><line x1="16" y1="4" x2="16" y2="17" stroke="${C}" stroke-width="2"/>`
+    ),
     puerto: svg(
       `<g fill="none" stroke="${C}" stroke-linecap="round" stroke-width="2.4"><circle cx="16" cy="4.2" r="2.3" stroke-width="1.8"/><line x1="16" y1="6.5" x2="16" y2="27.5"/><line x1="8" y1="10" x2="24" y2="10" stroke-width="3"/><path d="M5.5 18.5 Q6.5 27.5 16 27.5 Q25.5 27.5 26.5 18.5"/></g><path d="M5.5 15.5 L2.5 21 L8.5 20 Z M26.5 15.5 L29.5 21 L23.5 20 Z" fill="${C}"/>`
     )
@@ -3770,7 +3909,7 @@ body {
     collide(ship2, px, py) {
       const hits = () => {
         const [fx, fy] = ship2.fwd;
-        return [0, 55, -55].some((k) => this.inside(ship2.x + fx * k, ship2.y + fy * k)) || this.hitsPier(ship2);
+        return [0, 55, -55].some((k) => this.inside(ship2.x + fx * k, ship2.y + fy * k)) || this.hitsPier(ship2) || this.hitsHazard(ship2);
       };
       let hit = hits();
       if (hit) {
@@ -3794,7 +3933,7 @@ body {
     // distancia del punto al obstáculo más cercano (costa o eje de un muelle): para saber si el barco
     // se aleja de lo que está tocando
     clearance(x, y) {
-      let d = this.seaDist(x, y);
+      let d = Math.min(this.seaDist(x, y), this.hazards.clearance(x, y));
       for (const c of this.ports) {
         const p = c.pier;
         if (!p) continue;
@@ -3802,6 +3941,14 @@ body {
         d = Math.min(d, Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t));
       }
       return d;
+    },
+    // ¿el casco toca una roca o un islote? Se comprueban 5 puntos de la quilla y los costados (±15 u)
+    hitsHazard(ship2) {
+      const [fx, fy] = ship2.fwd, hz = this.hazards;
+      if (hz.clearance(ship2.x, ship2.y) > 80) return false;
+      for (const k of [-55, -27, 0, 27, 55])
+        for (const sd of [0, 15, -15]) if (hz.solidAt(ship2.x + fx * k - fy * sd, ship2.y + fy * k + fx * sd)) return true;
+      return false;
     },
     // ¿el casco toca algún muelle? El muelle es un segmento de 16 u de ancho; el casco se comprueba
     // en 5 puntos a lo largo de la quilla y en ambos costados (±15 u)
@@ -3832,6 +3979,7 @@ body {
       if (this.inside(x, y)) return false;
       const nearStart = start && Math.hypot(x - start[0], y - start[1]) < 120;
       if (!nearStart && this.seaDist(x, y) < BALANCE.DOCK_CLEARANCE) return false;
+      if (this.hazards && this.hazards.blocks(x, y, BALANCE.DOCK_CLEARANCE)) return false;
       for (const c of this.ports) {
         const p = c.pier;
         if (!p) continue;
@@ -3878,13 +4026,13 @@ body {
     // la celda libre más cercana a p a la que se llega en línea recta (sin cruzar tierra ni muelles),
     // buscando en anillos de hasta 5 celdas
     nearestFree(p, start, ok) {
-      const C2 = this.DC, W = this.dw, H = this.dh;
-      const i0 = MathX.clamp(Math.round(p[0] / C2), 0, W - 1), j0 = MathX.clamp(Math.round(p[1] / C2), 0, H - 1);
+      const C2 = this.DC, W = this.dw, H2 = this.dh;
+      const i0 = MathX.clamp(Math.round(p[0] / C2), 0, W - 1), j0 = MathX.clamp(Math.round(p[1] / C2), 0, H2 - 1);
       for (let r = 0; r < 6; r++)
         for (let j = j0 - r; j <= j0 + r; j++)
           for (let i = i0 - r; i <= i0 + r; i++) {
             const onRing = Math.max(Math.abs(i - i0), Math.abs(j - j0)) === r;
-            if (onRing && i >= 0 && j >= 0 && i < W && j < H && ok(i, j) && this.segmentFree(p, [i * C2, j * C2], start)) return [i, j];
+            if (onRing && i >= 0 && j >= 0 && i < W && j < H2 && ok(i, j) && this.segmentFree(p, [i * C2, j * C2], start)) return [i, j];
           }
       return null;
     },
@@ -3900,7 +4048,7 @@ body {
       return out;
     }
   };
-  function astar(s, g, W, H, ok) {
+  function astar(s, g, W, H2, ok) {
     const key = (i, j) => j * W + i, gk = key(g[0], g[1]);
     const cost = /* @__PURE__ */ new Map([[key(s[0], s[1]), 0]]), from = /* @__PURE__ */ new Map(), open = [[0, s[0], s[1]]], done = /* @__PURE__ */ new Set();
     while (open.length) {
@@ -3912,7 +4060,7 @@ body {
       if (k0 === gk) return from;
       for (const [di, dj] of NEIGHBOURS) {
         const ni = i + di, nj = j + dj, nk = key(ni, nj);
-        if (ni < 0 || nj < 0 || ni >= W || nj >= H || done.has(nk) || !ok(ni, nj)) continue;
+        if (ni < 0 || nj < 0 || ni >= W || nj >= H2 || done.has(nk) || !ok(ni, nj)) continue;
         const c = cost.get(k0) + Math.hypot(di, dj);
         if (c < (cost.get(nk) ?? Infinity)) {
           cost.set(nk, c);
@@ -3946,6 +4094,230 @@ body {
     return pts;
   }
 
+  // src/world/hazards.js
+  var H = BALANCE.HAZARDS;
+  function blob(x, y, r, n, rnd) {
+    const k = Array.from({ length: 8 }, () => 0.72 + 0.28 * rnd());
+    const at = (a) => {
+      const f = a / (Math.PI * 2) * k.length, i = Math.floor(f), t = (1 - Math.cos((f - i) * Math.PI)) / 2;
+      return k[i % k.length] * (1 - t) + k[(i + 1) % k.length] * t;
+    };
+    const pts = Array.from({ length: n }, (_, i) => {
+      const a = i / n * Math.PI * 2;
+      return [x + Math.cos(a) * r * at(a), y + Math.sin(a) * r * at(a)];
+    });
+    return { x, y, r, pts, x0: x - r, y0: y - r, x1: x + r, y1: y + r };
+  }
+  var inBox = (o, x, y, m = 0) => x >= o.x0 - m && x <= o.x1 + m && y >= o.y0 - m && y <= o.y1 + m;
+  function pip(x, y, pts) {
+    let c = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[j];
+      if (y1 > y !== y2 > y && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) c = !c;
+    }
+    return c;
+  }
+  var Hazards = class _Hazards {
+    constructor(land2) {
+      this.land = land2;
+      this.rocks = [];
+      this.reefs = [];
+      this.islets = [];
+      this.banks = [];
+      this.generate();
+    }
+    // ---------------------------------------------------------------- generación
+    generate() {
+      const rnd = Noise.rng(H.seed), land2 = this.land, placed = [];
+      const ok = (x, y, r, [d0, d1]) => {
+        if (x < 300 || y < 300 || x > land2.map.w - 300 || y > land2.map.h - 300) return false;
+        if (land2.inside(x, y)) return false;
+        const d = land2.seaDist(x, y);
+        if (d < d0 + r || d > d1) return false;
+        if (land2.ports.some((c) => Math.hypot(x - c.port[0], y - c.port[1]) < H.portClear + r)) return false;
+        return !placed.some((p) => Math.hypot(x - p.x, y - p.y) < p.r + r + 150);
+      };
+      const place = (spec, make) => {
+        for (let n = 0, tries = 0; n < spec.count && tries < spec.count * 400; tries++) {
+          const x = rnd() * land2.map.w, y = rnd() * land2.map.h, r = spec.r[0] + (spec.r[1] - spec.r[0]) * rnd();
+          const R = make === "rocks" ? r + 60 : r;
+          if (!ok(x, y, R, spec.d)) continue;
+          placed.push({ x, y, r: R });
+          n++;
+          if (make === "rocks") {
+            const k = 2 + Math.floor(rnd() * 3);
+            for (let i = 0; i < k; i++) {
+              const a = rnd() * Math.PI * 2, dd = i ? 25 + 35 * rnd() : 0;
+              this.rocks.push({ x: x + Math.cos(a) * dd, y: y + Math.sin(a) * dd, r: r * (i ? 0.5 + 0.4 * rnd() : 1), s: rnd() });
+            }
+          } else this[make].push(Object.assign(blob(x, y, r, 40, rnd), { s: rnd() }));
+        }
+      };
+      place(H.islets, "islets");
+      place(H.banks, "banks");
+      place(H.reefs, "reefs");
+      place(H.rocks, "rocks");
+    }
+    // ---------------------------------------------------------------- consultas
+    // ¿hay roca o islote en (x, y)?
+    solidAt(x, y) {
+      for (const o of this.rocks) if (Math.hypot(x - o.x, y - o.y) < o.r) return true;
+      for (const o of this.islets) if (inBox(o, x, y) && pip(x, y, o.pts)) return true;
+      return false;
+    }
+    // arrecife o bajo de arena en (x, y): 'reef', 'bank' o null
+    zoneAt(x, y) {
+      for (const o of this.reefs) if (inBox(o, x, y) && pip(x, y, o.pts)) return "reef";
+      for (const o of this.banks) if (inBox(o, x, y) && pip(x, y, o.pts)) return "bank";
+      return null;
+    }
+    // distancia aproximada al obstáculo sólido más cercano (para dejar salir al barco que ya lo toca)
+    clearance(x, y) {
+      let d = 1e9;
+      for (const o of this.rocks) d = Math.min(d, Math.hypot(x - o.x, y - o.y) - o.r);
+      for (const o of this.islets) d = Math.min(d, Math.hypot(x - o.x, y - o.y) - o.r * 0.86);
+      return d;
+    }
+    // ¿pasa el camino automático de atraque por (x, y)? Lejos (margin) de rocas e islotes y fuera de
+    // arrecifes y bajos
+    blocks(x, y, margin) {
+      for (const o of this.rocks) if (Math.hypot(x - o.x, y - o.y) < o.r + margin) return true;
+      for (const list of [this.islets, this.reefs, this.banks])
+        for (const o of list) if (inBox(o, x, y, margin) && Math.hypot(x - o.x, y - o.y) < o.r + margin) return true;
+      return false;
+    }
+    // ---------------------------------------------------------------- dibujo
+    static path(ctx2, pts, toS) {
+      ctx2.beginPath();
+      pts.forEach(([x, y], i) => {
+        const s = toS(x, y);
+        i ? ctx2.lineTo(s[0], s[1]) : ctx2.moveTo(s[0], s[1]);
+      });
+      ctx2.closePath();
+    }
+    view(cam2, VW2, VH2) {
+      const z = cam2.z, SE3 = ShipModel.SE;
+      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE3 * z + VH2 / 2];
+      const mx = VW2 / 2 / z + 200, my = VH2 / 2 / (z * SE3) + 200;
+      const seen = (o) => Math.abs(o.x - cam2.x) < mx + o.r && Math.abs(o.y - cam2.y) < my + o.r;
+      return { z, SE: SE3, toS, seen };
+    }
+    // bajo las olas: bajos de arena (arena clara con ondas) y arrecifes (turquesa con rompiente)
+    drawUnder(ctx2, cam2, VW2, VH2, t = 0) {
+      const { z, toS, seen } = this.view(cam2, VW2, VH2);
+      for (const o of this.banks) {
+        if (!seen(o)) continue;
+        _Hazards.path(ctx2, o.pts, toS);
+        ctx2.fillStyle = "rgba(226, 206, 150, 0.72)";
+        ctx2.fill();
+        ctx2.strokeStyle = "rgba(170, 215, 205, 0.8)";
+        ctx2.lineWidth = 14 * z;
+        ctx2.stroke();
+        ctx2.strokeStyle = "rgba(160, 135, 85, 0.45)";
+        ctx2.lineWidth = 2 * z;
+        for (let k = -2; k <= 2; k++) {
+          const [a, b] = toS(o.x - o.r * 0.5, o.y + k * o.r * 0.25), [c, d] = toS(o.x + o.r * 0.5, o.y + k * o.r * 0.25 + o.r * 0.06);
+          ctx2.beginPath();
+          ctx2.moveTo(a, b);
+          ctx2.quadraticCurveTo((a + c) / 2, b - 6 * z, c, d);
+          ctx2.stroke();
+        }
+      }
+      for (const o of this.reefs) {
+        if (!seen(o)) continue;
+        _Hazards.path(ctx2, o.pts, toS);
+        ctx2.fillStyle = "rgba(110, 210, 200, 0.55)";
+        ctx2.fill();
+        ctx2.setLineDash([6 * z, 5 * z]);
+        ctx2.lineDashOffset = -t * 0.01;
+        ctx2.strokeStyle = "rgba(255, 255, 255, 0.8)";
+        ctx2.lineWidth = 2.2 * z;
+        ctx2.stroke();
+        ctx2.setLineDash([]);
+        ctx2.fillStyle = "rgba(80, 110, 100, 0.55)";
+        for (let i = 0; i < 9; i++) {
+          const a = i * 2.4 + o.s * 6, rr = o.r * (0.15 + 0.6 * ((i * 0.37 + o.s) % 1));
+          const [x, y] = toS(o.x + Math.cos(a) * rr, o.y + Math.sin(a) * rr);
+          ctx2.beginPath();
+          ctx2.arc(x, y, 4 * z, 0, Math.PI * 2);
+          ctx2.fill();
+        }
+      }
+    }
+    // sobre las olas: islotes (agua clara, playa, verde con árboles) y rocas (con espuma)
+    drawSolid(ctx2, cam2, VW2, VH2) {
+      const { z, SE: SE3, toS, seen } = this.view(cam2, VW2, VH2);
+      for (const o of this.islets) {
+        if (!seen(o)) continue;
+        const ring = (k, col) => {
+          _Hazards.path(
+            ctx2,
+            o.pts.map(([x, y]) => [o.x + (x - o.x) * k, o.y + (y - o.y) * k]),
+            toS
+          );
+          ctx2.fillStyle = col;
+          ctx2.fill();
+        };
+        ring(1.25, "rgba(150, 225, 225, 0.5)");
+        ring(1, "#e3cf98");
+        ring(0.76, "#93ad62");
+        ctx2.fillStyle = "#6f8a4a";
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.7 + o.s * 5, rr = o.r * 0.45 * ((i * 0.29 + o.s) % 1);
+          const [x, y] = toS(o.x + Math.cos(a) * rr, o.y + Math.sin(a) * rr);
+          ctx2.beginPath();
+          ctx2.arc(x, y, 7 * z, 0, Math.PI * 2);
+          ctx2.fill();
+        }
+      }
+      for (const o of this.rocks) {
+        if (!seen(o)) continue;
+        const [x, y] = toS(o.x, o.y), r = o.r * z;
+        const shape = (k, dx = 0, dy = 0) => {
+          ctx2.beginPath();
+          for (let i = 0; i < 9; i++) {
+            const a = i / 9 * Math.PI * 2, kk = k * (0.75 + 0.25 * Math.abs(Math.sin(o.s * 40 + i * 2.7)));
+            ctx2[i ? "lineTo" : "moveTo"](x + dx + Math.cos(a) * r * kk, y + dy + Math.sin(a) * r * kk * SE3);
+          }
+          ctx2.closePath();
+        };
+        shape(1.35, 0, 2 * z);
+        ctx2.strokeStyle = "rgba(255, 255, 255, 0.75)";
+        ctx2.lineWidth = 2.5 * z;
+        ctx2.stroke();
+        shape(1);
+        ctx2.fillStyle = "#6d6558";
+        ctx2.fill();
+        shape(0.55, -r * 0.25, -r * 0.2);
+        ctx2.fillStyle = "#9a9081";
+        ctx2.fill();
+      }
+    }
+    // en un mapa pequeño (minimapa o mapa de la región): toM pasa del mundo al mapa
+    drawMap(g, toM, k) {
+      const poly = (o, col) => {
+        g.beginPath();
+        o.pts.forEach(([x, y], i) => {
+          const [a, b] = toM(x, y);
+          i ? g.lineTo(a, b) : g.moveTo(a, b);
+        });
+        g.closePath();
+        g.fillStyle = col;
+        g.fill();
+      };
+      for (const o of this.banks) poly(o, "rgba(225, 205, 140, 0.8)");
+      for (const o of this.reefs) poly(o, "rgba(150, 235, 225, 0.85)");
+      for (const o of this.islets) poly(o, "#93ad62");
+      g.fillStyle = "#5d564b";
+      for (const o of this.rocks) {
+        const [a, b] = toM(o.x, o.y);
+        g.beginPath();
+        g.arc(a, b, MathX.clamp(o.r * k, 0.8, 3), 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  };
+
   // src/world/land/land.js
   var Land = class _Land {
     static SHELTER_MIN = 0.6;
@@ -3975,6 +4347,7 @@ body {
       this.buildTexture();
       this.cities = map.cities.map((c) => Object.assign({}, c, this.makeCity(c)));
       this.ports = this.cities.filter((c) => c.port);
+      this.hazards = new Hazards(this);
     }
     // ---------------------------------------------------------------- geometría
     static pip(x, y, pts) {
@@ -4071,6 +4444,7 @@ body {
       ctx2.lineWidth = 12 * z;
       ctx2.stroke();
       ctx2.restore();
+      this.hazards.drawSolid(ctx2, cam2, VW2, VH2);
       this.drawMapLabels(ctx2, toS, VW2, VH2);
       const mx = VW2 / 2 / z + 500, my = VH2 / 2 / (z * SE3) + 500;
       for (const c of this.cities) {
@@ -4081,8 +4455,8 @@ body {
       }
     }
     // dibujo para el minimapa (una vez)
-    drawMini(g, W, H) {
-      const kx = W / this.map.w, ky = H / this.map.h;
+    drawMini(g, W, H2) {
+      const kx = W / this.map.w, ky = H2 / this.map.h;
       g.fillStyle = "#8fa860";
       g.strokeStyle = "#e3cf98";
       g.lineWidth = 1;
@@ -4093,6 +4467,7 @@ body {
         g.fill();
         g.stroke();
       }
+      this.hazards.drawMap(g, (x, y) => [x * kx, y * ky], kx);
       g.font = "bold 9px Georgia";
       g.textBaseline = "middle";
       for (const c of this.cities) {
@@ -4110,6 +4485,41 @@ body {
   };
   Object.assign(Land.prototype, TerrainMethods, CityMethods, LabelMethods, CollisionMethods, RouteMethods);
 
+  // src/ship/hull.js
+  var Hull = {
+    // dt: s; hit: si chocó en este fotograma; v0: velocidad antes del choque (u/s)
+    step(dt, ship2, land2, hit, v0) {
+      const out = { damage: 0, slow: 1, zone: null, scraping: false };
+      ship2.hitCool = Math.max(0, (ship2.hitCool || 0) - dt);
+      if (ship2.mode !== "sail") return out;
+      if (hit && v0 > BALANCE.HIT_MIN_SPEED && ship2.hitCool <= 0) {
+        out.damage += BALANCE.HIT_DAMAGE[0] + BALANCE.HIT_DAMAGE[1] * Math.min(1.5, v0 / Ship.BASE);
+        ship2.hitCool = BALANCE.HIT_COOLDOWN;
+      }
+      const k = Math.min(1.5, Math.abs(ship2.v) / Ship.BASE), [fx, fy] = ship2.fwd;
+      const pts = [0, 50, -50].map((d) => [ship2.x + fx * d, ship2.y + fy * d]);
+      const hz = land2.hazards;
+      const zone = pts.map(([x, y]) => hz.zoneAt(x, y)).find(Boolean) || null;
+      out.zone = zone;
+      if (zone === "reef") {
+        out.damage += BALANCE.REEF_DPS * Math.max(0.2, k) * dt;
+        out.slow = BALANCE.REEF_SLOW;
+      } else if (zone === "bank") {
+        out.damage += BALANCE.BANK_DPS * Math.max(0.25, k) * dt;
+        out.slow = BALANCE.BANK_SLOW;
+      } else if (pts.some(([x, y]) => land2.seaDist(x, y) < BALANCE.SCRAPE_DIST)) {
+        out.scraping = true;
+        out.damage += BALANCE.SCRAPE_DPS * k * dt;
+      }
+      return out;
+    },
+    // un casco dañado hace ir más lento (vía de agua)
+    speedFactor(hull) {
+      for (const [lim, f] of BALANCE.HULL_SLOW) if (hull < lim) return f;
+      return 1;
+    }
+  };
+
   // src/ui/compass.js
   var Compass = class _Compass {
     static SCALE = 0.72;
@@ -4119,19 +4529,19 @@ body {
       this.ctx = canvas.getContext("2d");
     }
     draw(ship2) {
-      const cv2 = this.cv, ctx2 = this.ctx, k = _Compass.SCALE, d = Math.min(2, window.devicePixelRatio || 1) * k, W = 150, H = 160;
+      const cv2 = this.cv, ctx2 = this.ctx, k = _Compass.SCALE, d = Math.min(2, window.devicePixelRatio || 1) * k, W = 150, H2 = 160;
       if (cv2.width !== Math.round(W * d)) {
         cv2.width = Math.round(W * d);
-        cv2.height = Math.round(H * d);
+        cv2.height = Math.round(H2 * d);
         cv2.style.width = Math.round(W * k) + "px";
-        cv2.style.height = Math.round(H * k) + "px";
+        cv2.style.height = Math.round(H2 * k) + "px";
       }
       ctx2.setTransform(d, 0, 0, d, 0, 0);
-      ctx2.clearRect(0, 0, W, H);
+      ctx2.clearRect(0, 0, W, H2);
       const w = ship2.wind, cx = 75, cy = 70, R = 58;
       ctx2.fillStyle = "rgba(20,30,40,.55)";
       ctx2.beginPath();
-      ctx2.roundRect(2, 2, W - 4, H - 4, 14);
+      ctx2.roundRect(2, 2, W - 4, H2 - 4, 14);
       ctx2.fill();
       const g = ctx2.createRadialGradient(cx - 15, cy - 15, 5, cx, cy, R);
       g.addColorStop(0, "#f8eed6");
@@ -4664,6 +5074,7 @@ body {
         const [x, y] = this.toM(L.x, L.y);
         g.fillText(L.text, x, y);
       }
+      this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.mapW / (this.x1 - this.x0 || 1));
       this.drawShip(g);
       g.restore();
       g.strokeStyle = "#5a3518";
@@ -4858,6 +5269,19 @@ body {
     if (r.short.length) return `parado: falta ${r.short.map((i) => Goods.name(i).toLowerCase()).join(" y ")}`;
     return r.full ? "parado: almacén lleno" : r.broke ? "parado: sin monedas" : "";
   }
+  var STRENGTH = [
+    [154, 51, 36],
+    // óxido rojizo
+    [154, 122, 62],
+    // bronce
+    [95, 112, 52]
+    // oliva
+  ];
+  function strengthColor(e) {
+    const t = Math.min(1, Math.max(0, e)) * 2, i = Math.min(1, Math.floor(t)), k = t - i;
+    const [a, b] = [STRENGTH[i], STRENGTH[i + 1]];
+    return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(",")})`;
+  }
 
   // src/core/mixin.js
   function mixin(cls, ...parts) {
@@ -4988,6 +5412,8 @@ body {
       last: Number.isFinite(s.last) ? s.last : null,
       money: int(s.money, BALANCE.START_MONEY, -1e6),
       // negativo = deuda
+      hull: num(s.hull, BALANCE.HULL_MAX, 1, BALANCE.HULL_MAX),
+      // vida del casco
       crew,
       weapons,
       cargo: counts(s.cargo, good),
@@ -5020,6 +5446,7 @@ body {
     return {
       last: st.t,
       money: st.money,
+      hull: st.hull,
       crew: st.crew,
       weapons: st.weapons,
       cargo: st.cargo,
@@ -5422,19 +5849,92 @@ body {
     // las misiones con el plazo vencido fallan: pierdes influencia y, en los transportes, la carga
     // se desbloquea (ya es tuya) y te queda una deuda por su valor a precio base: las monedas
     // pueden quedar en negativo (TRANSPORT_DEBT_K × precio base) hasta que la pagues vendiendo o cumpliendo misiones
+    // una misión que falla (plazo vencido o naufragio): pierdes influencia y, si es un transporte,
+    // te queda la deuda por la carga
+    failMission(m, why = "") {
+      this.active.splice(this.active.indexOf(m), 1);
+      this.addInfluence(m.from, -BALANCE.FAIL_INFLUENCE);
+      const debt = Missions.debt(m);
+      this.money -= debt;
+      this.note(
+        `Misión fallida${why}: ${Missions.text(m, (id) => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}` + (debt ? ` y debes ${debt} monedas por la carga${why ? "" : " (ya es tuya)"}.` : ".")
+      );
+    },
     expireMissions() {
       const late = this.active.filter((m) => this.t > m.due);
       if (!late.length) return;
-      for (const m of late) {
-        this.active.splice(this.active.indexOf(m), 1);
-        this.addInfluence(m.from, -BALANCE.FAIL_INFLUENCE);
-        const debt = Missions.debt(m);
-        this.money -= debt;
-        this.note(
-          `Misión fallida: ${Missions.text(m, (id) => this.cityName(id))}. Pierdes influencia en ${this.cityName(m.from)}` + (debt ? ` y debes ${debt} monedas por la carga (ya es tuya).` : ".")
-        );
-      }
+      for (const m of late) this.failMission(m);
       this.changed();
+    }
+  };
+
+  // src/game/state_hull.js
+  var HullMethods = {
+    // resta vida al casco; devuelve true si el barco se hunde. Solo guarda cuando cambia el número
+    // entero (los roces quitan décimas en cada fotograma)
+    damageHull(n) {
+      if (!(n > 0) || this.hull <= 0) return false;
+      const before = Math.ceil(this.hull);
+      this.hull = Math.max(0, this.hull - n);
+      if (Math.ceil(this.hull) !== before) this.changed();
+      return this.hull <= 0;
+    },
+    // naufragio: se pierde toda la carga (los transportes fallan con su deuda) y te rescatan en el
+    // puerto cityId con el casco a SHIPWRECK_HULL
+    shipwreck(cityId) {
+      for (const m of this.active.filter((a) => a.type === "transport")) this.failMission(m, " por el naufragio");
+      this.cargo = {};
+      this.hull = BALANCE.SHIPWRECK_HULL;
+      this.note(`¡Naufragio! Has perdido la carga. Te rescatan en ${this.cityName(cityId)} con el casco a ${BALANCE.SHIPWRECK_HULL}.`);
+      this.changed();
+    },
+    // ---------------------------------------------------------------- reparar en la dársena
+    get hullMissing() {
+      return Math.max(0, Math.ceil(BALANCE.HULL_MAX - this.hull));
+    },
+    // de dónde sale la madera en esta ciudad: tu bodega (la libre), tu almacén y el mercado (solo si
+    // la ciudad produce madera)
+    woodSources(cityId) {
+      const m = this.market(cityId), sells = !!(m && m.goods.madera && m.goods.madera.kind === "produce");
+      return {
+        cargo: this.free("madera"),
+        warehouse: (this.warehouses[cityId] || {}).madera || 0,
+        market: sells ? m.stock("madera") : 0,
+        sells
+      };
+    },
+    // cómo quedaría reparar `points` (como mucho lo que falta y lo que permita la madera):
+    // { points, wood: { cargo, warehouse, buy }, buyCost, labor, cost, ok, why }
+    repairPlan(cityId, points = this.hullMissing) {
+      const src = this.woodSources(cityId);
+      points = Math.min(Math.max(0, Math.floor(points)), this.hullMissing);
+      const haveWood = src.cargo + src.warehouse + src.market;
+      points = Math.min(points, haveWood * BALANCE.REPAIR_PER_WOOD);
+      const need = Math.ceil(points / BALANCE.REPAIR_PER_WOOD);
+      const fromCargo = Math.min(need, src.cargo), fromWarehouse = Math.min(need - fromCargo, src.warehouse), buy = need - fromCargo - fromWarehouse;
+      const buyCost = buy ? this.costToBuy(cityId, "madera", buy) : 0, labor = Math.ceil(points * BALANCE.REPAIR_COINS), cost = buyCost + labor;
+      let why = "";
+      if (!this.hullMissing) why = "El casco está perfecto.";
+      else if (!points)
+        why = src.sells ? "El mercado no tiene madera ahora." : "Te falta madera: lleva madera en la bodega o repara en una ciudad que la produzca.";
+      else if (cost > this.money) why = "No tienes monedas suficientes.";
+      return { points, wood: { cargo: fromCargo, warehouse: fromWarehouse, buy }, buyCost, labor, cost, ok: points > 0 && !why, why };
+    },
+    // repara; devuelve los puntos reparados (0 si no se pudo)
+    repair(cityId, points) {
+      const p = this.repairPlan(cityId, points);
+      if (!p.ok) return 0;
+      this.addCargo("madera", -p.wood.cargo);
+      if (p.wood.warehouse) {
+        const W = this.warehouses[cityId];
+        W.madera -= p.wood.warehouse;
+        if (!W.madera) delete W.madera;
+      }
+      if (p.wood.buy) this.markets[cityId].goods.madera.stock -= p.wood.buy;
+      this.money -= p.cost;
+      this.hull = Math.min(BALANCE.HULL_MAX, this.hull + p.points);
+      this.changed();
+      return p.points;
     }
   };
 
@@ -5465,6 +5965,8 @@ body {
       const s = sanitize(readSave(storage), cities, this.t);
       Object.assign(this, {
         money: s.money,
+        hull: s.hull,
+        // vida del casco (0-100)
         crew: s.crew,
         weapons: s.weapons,
         cargo: s.cargo,
@@ -5519,7 +6021,7 @@ body {
       if (!writeSave(this.storage, serialize(this))) this.saveError = (this.saveError || 0) + 1;
     }
   };
-  mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods);
+  mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods, HullMethods);
 
   // src/ui/city_window/port_tab.js
   var PortTab = {
@@ -5559,19 +6061,19 @@ body {
     after(body, w) {
       const cv2 = body.querySelector(".shipPic");
       if (!cv2) return;
-      const DPR2 = Math.min(2, window.devicePixelRatio || 1), W = cv2.clientWidth, H = cv2.clientHeight;
+      const DPR2 = Math.min(2, window.devicePixelRatio || 1), W = cv2.clientWidth, H2 = cv2.clientHeight;
       cv2.width = W * DPR2;
-      cv2.height = H * DPR2;
+      cv2.height = H2 * DPR2;
       const g = cv2.getContext("2d");
       g.scale(DPR2, DPR2);
-      const sea2 = g.createLinearGradient(0, H * 0.45, 0, H);
+      const sea2 = g.createLinearGradient(0, H2 * 0.45, 0, H2);
       sea2.addColorStop(0, "#5fa9c9");
       sea2.addColorStop(1, "#2f7fa6");
       g.fillStyle = "#efe2c2";
-      g.fillRect(0, 0, W, H);
+      g.fillRect(0, 0, W, H2);
       g.fillStyle = sea2;
-      g.fillRect(0, H * 0.62, W, H * 0.38);
-      const ship2 = w.getShip(), z = Math.min(W / 150, H / 85);
+      g.fillRect(0, H2 * 0.62, W, H2 * 0.38);
+      const ship2 = w.getShip(), z = Math.min(W / 150, H2 / 85);
       const st = Object.assign(ship2.renderState(), {
         h: Math.PI + 0.25,
         heel: 0,
@@ -5585,7 +6087,7 @@ body {
         fill: 0,
         reef: 0.12
       });
-      ShipModel.render(g, W / 2, H * 0.7, z, st);
+      ShipModel.render(g, W / 2, H2 * 0.7, z, st);
     },
     act(act, d, w) {
       const s = w.state;
@@ -5595,6 +6097,48 @@ body {
       if (act === "buyWeapon") return s.buyWeapon(d.id) ? "Has comprado " + WEAPONS[d.id].one + "." : "No puedes comprar más.";
       if (act === "sellWeapon") return s.sellWeapon(d.id) ? "Has vendido " + WEAPONS[d.id].one + "." : "";
       return "";
+    }
+  };
+
+  // src/ui/city_window/dock_tab.js
+  function damageText(h) {
+    if (h >= 100) return "El casco está perfecto.";
+    if (h >= 75) return "Algunos arañazos y tablas rozadas: nada grave.";
+    if (h >= 50) return "Tablas sueltas en la amura y una vía de agua pequeña.";
+    if (h >= 25) return "Vía de agua: el barco va un 15 % más lento.";
+    return "Vía de agua grande: el barco va un 30 % más lento y puede hundirse.";
+  }
+  var DockTab = {
+    render(w) {
+      const s = w.state, cid = w.city.id, h = Math.ceil(s.hull), src = s.woodSources(cid);
+      const plan10 = s.repairPlan(cid, BALANCE.REPAIR_PER_WOOD), planAll = s.repairPlan(cid);
+      const costText = (p) => {
+        const wood = p.wood.cargo + p.wood.warehouse + p.wood.buy;
+        return `${wood} madera${p.wood.buy ? ` (${p.wood.buy} comprada, ${p.buyCost} monedas)` : ""} + ${p.labor} monedas de mano de obra`;
+      };
+      const row3 = (p, label, n) => `<div class="row" data-repair="${n}">${goodImg("madera")}<span class="nm">${label}<small>${p.points ? costText(p) : p.why}</small></span>
+        <button data-act="repair" data-pts="${p.points}" ${p.ok ? "" : "disabled"}>Reparar ${p.ok ? `${iconImg("moneda")}${p.cost}` : ""}</button></div>`;
+      return `<div class="port dock">
+      <section class="ship"><canvas class="shipPic"></canvas>
+        <h3>Estado del casco</h3>
+        <div class="hullBar"><div class="track"><div class="fill" style="width:${h}%;background:${strengthColor(h / 100)}"></div></div><b>${h}/100</b></div>
+        <p class="hint">${damageText(h)}</p></section>
+      <section class="crewArms">
+        <h3>Reparar en la dársena</h3>
+        ${row3(plan10, `Reparar ${Math.min(BALANCE.REPAIR_PER_WOOD, s.hullMissing)} puntos`, 10)}
+        ${row3(planAll, `Reparar todo (${s.hullMissing} puntos)`, "all")}
+        <h3>Madera para la reparación</h3>
+        <div class="row">${goodImg("madera")}<span class="nm">En tu bodega: ${src.cargo}<small>se usa primero</small></span></div>
+        <div class="row">${goodImg("madera")}<span class="nm">En tu almacén de ${w.city.name}: ${src.warehouse}<small>después</small></span></div>
+        <div class="row">${goodImg("madera")}<span class="nm">${src.sells ? `En el mercado: ${src.market}` : "El mercado no vende madera"}<small>${src.sells ? "si falta, se compra" : "la madera se compra en Berito"}</small></span></div>
+        <p class="hint">Cada madera repara ${BALANCE.REPAIR_PER_WOOD} puntos; la mano de obra cuesta ${BALANCE.REPAIR_COINS * 10} monedas por cada ${BALANCE.REPAIR_PER_WOOD}.</p>
+      </section></div>`;
+    },
+    after: (body, w) => PortTab.after(body, w),
+    act(act, d, w) {
+      if (act !== "repair") return "";
+      const n = w.state.repair(w.city.id, +d.pts);
+      return n ? `Casco reparado: +${n} puntos.` : "No se ha podido reparar.";
     }
   };
 
@@ -5758,6 +6302,7 @@ body {
   var CityWindow = class _CityWindow {
     static TABS = [
       { id: "puerto", name: "Puerto", tab: PortTab },
+      { id: "darsena", name: "Dársena", tab: DockTab },
       { id: "ciudad", name: "Ciudad", tab: BuildTab },
       { id: "mercado", name: "Mercado", tab: MarketTab },
       { id: "misiones", name: "Misiones", tab: MissionsTab },
@@ -5970,19 +6515,6 @@ body {
   };
 
   // src/ui/hud.js
-  var STRENGTH = [
-    [154, 51, 36],
-    // óxido rojizo
-    [154, 122, 62],
-    // bronce
-    [95, 112, 52]
-    // oliva
-  ];
-  function strengthColor(e) {
-    const t = Math.min(1, Math.max(0, e)) * 2, i = Math.min(1, Math.floor(t)), k = t - i;
-    const [a, b] = [STRENGTH[i], STRENGTH[i + 1]];
-    return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(",")})`;
-  }
   function press(el, fn) {
     let downT = -1e9;
     el.addEventListener("pointerdown", (e) => {
@@ -6005,8 +6537,10 @@ body {
         dock: $("dock"),
         enter: $("enterCity"),
         sail: $("sail"),
-        row: $("row")
+        row: $("row"),
+        hull: $("hull")
       };
+      this.el.hull.querySelector(".ico").innerHTML = BUTTON_ICONS.casco;
       this.compass = new Compass($("compass"));
       this.card = new CityCard($("cityCard"), state2);
       this.regionMap = new RegionMap(
@@ -6174,8 +6708,21 @@ body {
       const t = this.el.toast, top = t.classList.contains("on") ? t.offsetTop + t.offsetHeight + 8 : 64;
       const R = (id) => document.getElementById(id).getBoundingClientRect();
       const right = Math.min(R("minimap").left, R("zoom").left);
-      this._safe = { VW: VW2, VH: VH2, x0: R("compass").right + 8, x1: right - 8, y0: top, y1: VH2 - 92 };
+      this._safe = { VW: VW2, VH: VH2, x0: Math.max(R("compass").right, R("hull").right) + 8, x1: right - 8, y0: top, y1: VH2 - 92 };
       return this._safe;
+    }
+    // ---------------------------------------------------------------- barra de vida del casco
+    // bajo la brújula: oliva -> bronce -> óxido según baja; parpadea por debajo de 25. Solo toca el
+    // DOM cuando cambia el número
+    syncHull() {
+      const h = Math.ceil(this.state.hull);
+      if (h === this.hullShown) return;
+      this.hullShown = h;
+      const b = this.el.hull, e = h / 100;
+      b.querySelector(".fill").style.width = h + "%";
+      b.querySelector(".fill").style.background = strengthColor(e);
+      b.querySelector(".num").textContent = `${h}/100`;
+      b.classList.toggle("low", h < 25);
     }
     // ---------------------------------------------------------------- al volver al juego
     // «Mientras no estabas: +24 Trigo en Tiro», unos segundos al abrir el juego
@@ -6210,6 +6757,7 @@ body {
       this.showSaveError();
       this.syncSailBtn();
       this.syncRowBtn();
+      this.syncHull();
       this.updatePort();
       this.missions.update(dt);
       this.compass.draw(this.ship);
@@ -6275,6 +6823,30 @@ body {
     onToggleSail: () => ui.toggleSail(),
     onStroke: () => ui.stroke()
   });
+  function shipwreck() {
+    const near = (a, b) => Math.hypot(a.port[0] - ship.x, a.port[1] - ship.y) - Math.hypot(b.port[0] - ship.x, b.port[1] - ship.y);
+    const c = [...land.ports].filter((p) => p.berths && p.berths.length).sort(near)[0];
+    const B = c.berths[0];
+    Object.assign(ship, {
+      mode: "docked",
+      port: c,
+      berth: B,
+      x: B.x,
+      y: B.y,
+      h: B.h,
+      desired: B.h,
+      v: 0,
+      dvx: 0,
+      dvy: 0,
+      sailUp: false,
+      reef: 0,
+      stow: 1,
+      yard: 1.4,
+      strokeT: Infinity
+    });
+    state.shipwreck(c.id);
+    ui.notice("¡Naufragio!", `Tu barco se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en la dársena.`);
+  }
   var last = performance.now();
   function frame(t) {
     const dt = Math.min(0.05, (t - last) / 1e3);
@@ -6285,7 +6857,11 @@ body {
     const px = ship.x, py = ship.y;
     ship.oars = 2 * Math.floor(state.crew / 2);
     ship.update(dt, wind);
-    if (ship.mode === "sail") land.collide(ship, px, py);
+    const v0 = Math.abs(ship.v), hit = ship.mode === "sail" && land.collide(ship, px, py);
+    const hz = Hull.step(dt, ship, land, hit, v0);
+    ship.hazard = hz;
+    if (state.damageHull(hz.damage)) shipwreck();
+    ship.speedMul = hz.slow * Hull.speedFactor(state.hull);
     sea.update(dt, cam, VW, VH, ship);
     cam.follow(ship, dt);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);

@@ -95,7 +95,10 @@ export class Sea {
     ctx.fillRect(0, 0, VW, VH);
     this.drawGusts(ctx, cam, VW, VH);
     // bajíos: agua clara junto a la costa y en los puertos (debajo de las olas)
-    if (this.land) this.land.drawShallows(ctx, cam, VW, VH);
+    if (this.land) {
+      this.land.drawShallows(ctx, cam, VW, VH);
+      this.land.hazards.drawUnder(ctx, cam, VW, VH, performance.now()); // arrecifes y bajos de arena
+    }
     this.drawStreaks(ctx, toS, z);
     ctx.lineCap = 'round';
     for (const p of this.waves) if (p.w) this.drawWave(ctx, toS, z, p);

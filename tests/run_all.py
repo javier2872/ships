@@ -26,8 +26,9 @@ from test_ciudad import test_ciudad
 from test_edificios import test_edificios
 from test_misiones import test_misiones
 from test_robustez import test_robustez
+from test_casco import test_casco
 
-SECTIONS = {'datos': test_datos, 'fisica': test_fisica, 'puertos': test_puertos, 'camara': test_camara, 'ui': test_ui, 'ciudad': test_ciudad, 'edificios': test_edificios, 'misiones': test_misiones, 'robustez': test_robustez}
+SECTIONS = {'datos': test_datos, 'fisica': test_fisica, 'puertos': test_puertos, 'camara': test_camara, 'ui': test_ui, 'ciudad': test_ciudad, 'edificios': test_edificios, 'misiones': test_misiones, 'robustez': test_robustez, 'casco': test_casco}
 
 if __name__ == '__main__':
     wanted = sys.argv[1:] or list(SECTIONS)

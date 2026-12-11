@@ -41,3 +41,17 @@ export function stopReason(r) {
   if (r.short.length) return `parado: falta ${r.short.map(i => Goods.name(i).toLowerCase()).join(' y ')}`;
   return r.full ? 'parado: almacén lleno' : r.broke ? 'parado: sin monedas' : '';
 }
+
+// color de una barra (fuerza de los remeros, casco): oliva (llena) -> bronce -> óxido rojizo (vacía)
+const STRENGTH = [
+  [154, 51, 36], // óxido rojizo
+  [154, 122, 62], // bronce
+  [95, 112, 52], // oliva
+];
+export function strengthColor(e) {
+  const t = Math.min(1, Math.max(0, e)) * 2,
+    i = Math.min(1, Math.floor(t)),
+    k = t - i;
+  const [a, b] = [STRENGTH[i], STRENGTH[i + 1]];
+  return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(',')})`;
+}
