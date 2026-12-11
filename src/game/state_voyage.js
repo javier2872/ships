@@ -1,14 +1,13 @@
 // Viajes con el capitán (métodos de GameState, se añaden en game/state.js): le pides una misión
 // aceptada y se lleva tu barco hasta el destino; tú esperas en el puerto de salida. Al llegar (con el
 // reloj real, también con el juego cerrado) la misión se cumple o falla según su experiencia y el
-// barco queda atracado en el destino (main.js lo coloca allí). Qué acepta cada capitán:
-//   aprendiz: transportes (la carga ya va a bordo);
-//   veterano: también encargos de llevar si la mercancía ya está en la bodega;
-//   maestro: también encargos de llevar sin la mercancía: la compra él en la ciudad que la produce
-//            más cerca (se cobra al pedírselo) y pasa por allí.
-// Los números, en game/balance.js (VOYAGE).
+// barco queda atracado en el destino (main.js lo coloca allí). La carga tiene que estar toda en el
+// barco o en tu almacén de la ciudad de salida (el capitán la sube al barco); si falta, no acepta.
+// Qué acepta cada capitán: el aprendiz, solo transportes; el veterano y el maestro, también
+// encargos de llevar. Los números, en game/balance.js (VOYAGE).
 import { BALANCE as B } from './balance.js';
 import { Missions } from './missions.js';
+import { Goods } from '../data/goods.js';
 
 const V = B.VOYAGE;
 
@@ -16,23 +15,18 @@ export const VoyageMethods = {
   cityById(id) {
     return this.cities.find(c => c.id === id);
   },
-  // ciudad que produce la mercancía, la más cerca de from (para que el maestro la compre)
-  producerFor(good, from) {
-    const f = this.cityById(from);
-    return this.cities.filter(c => (c.produce || []).includes(good)).sort((a, b) => Missions.km(f, a) - Missions.km(f, b))[0];
-  },
-
-  // ¿puede el capitán hacer esta misión saliendo de cityId? → { ok, why, mins, chance, via, buy, cost }
+  // ¿puede el capitán hacer esta misión saliendo de cityId? → { ok, why, mins, chance, load }
+  // (load = unidades que sube del almacén al barco)
   voyagePlan(missionId, cityId) {
     const m = this.active.find(a => a.id === missionId),
       lvl = this.captainLevel;
     const why = this.voyageBlock(m, cityId);
     if (why) return { ok: false, why };
-    const p = this.purchasePlan(m, cityId);
+    const p = this.cargoPlan(m, cityId);
     if (p.why) return { ok: false, why: p.why };
-    const mins = this.voyageMinutes(cityId, p.via, m.to);
+    const mins = this.voyageMinutes(cityId, m.to);
     if (this.t + mins * 60000 >= m.due) return { ok: false, why: `no llega a tiempo (tardaría ${mins} min)` };
-    return { ok: true, why: '', mins, chance: V.CHANCE[lvl], via: p.via ? p.via.id : null, buy: p.buy, cost: p.cost };
+    return { ok: true, why: '', mins, chance: V.CHANCE[lvl], load: p.load };
   },
   // por qué no puede salir (texto) o '' si puede
   voyageBlock(m, cityId) {
@@ -42,28 +36,21 @@ export const VoyageMethods = {
     if (m.to === cityId) return 'ya estás en el destino: entrégala tú';
     return '';
   },
-  // en un encargo de llevar: la mercancía que falta y, si el capitán es maestro, dónde la compra
-  // → { buy, via, cost, why }
-  purchasePlan(m, cityId) {
-    const buy = m.type === 'deliver' ? this.missing(m) : 0,
-      lvl = this.captainLevel,
-      out = { buy, via: null, cost: 0, why: '' };
-    if (!buy) return out;
-    if (lvl < 2) return { ...out, why: 'el aprendiz solo hace transportes' };
-    if (lvl < 3) return { ...out, why: 'el veterano necesita la carga a bordo' };
-    const via = this.producerFor(m.good, cityId);
-    if (!via) return { ...out, why: 'nadie produce esa mercancía' };
-    if (this.market(via.id).stock(m.good) < buy) return { ...out, why: `no hay bastante en ${via.name}` };
-    if (this.cargoFree < buy) return { ...out, why: 'no cabe en la bodega' };
-    const cost = this.costToBuy(via.id, m.good, buy);
-    if (this.money < cost) return { ...out, why: `necesitas ${cost} monedas para comprarla` };
-    return { buy, via, cost, why: '' };
+  // la carga: un transporte, toda a bordo; un encargo de llevar, en el barco o en tu almacén de esta
+  // ciudad (load = lo que hay que subir del almacén) → { load, why }
+  cargoPlan(m, cityId) {
+    const need = this.missing(m),
+      name = Goods.name(m.good).toLowerCase();
+    if (m.type === 'transport') return { load: 0, why: need ? 'falta la carga del transporte en el barco' : '' };
+    if (this.captainLevel < 2) return { load: 0, why: 'el aprendiz solo hace transportes' };
+    const load = Math.min(need, this.stored(cityId, m.good));
+    if (need > load) return { load: 0, why: `faltan ${need - load} de ${name} en el barco o en tu almacén de aquí` };
+    if (load > this.cargoFree) return { load: 0, why: 'no cabe en la bodega' };
+    return { load, why: '' };
   },
-  // minutos de viaje de from a to (pasando por via si hay que comprar), según el capitán
-  voyageMinutes(fromId, via, toId) {
-    const from = this.cityById(fromId),
-      to = this.cityById(toId);
-    const km = via ? Missions.km(from, via) + Missions.km(via, to) : Missions.km(from, to);
+  // minutos de viaje de from a to, según el capitán
+  voyageMinutes(fromId, toId) {
+    const km = Missions.km(this.cityById(fromId), this.cityById(toId));
     return Math.ceil((V.BASE_MIN + km / V.KM_PER_MIN) * V.SPEED[this.captainLevel]);
   },
 
@@ -72,14 +59,16 @@ export const VoyageMethods = {
     const p = this.voyagePlan(missionId, cityId);
     if (!p.ok) return false;
     const m = this.active.find(a => a.id === missionId);
-    if (p.buy) {
-      this.money -= p.cost;
-      this.markets[p.via].goods[m.good].stock -= p.buy;
-      this.addCargo(m.good, p.buy);
+    if (p.load) {
+      // sube la carga que falta desde tu almacén
+      const W = this.warehouses[cityId];
+      W[m.good] -= p.load;
+      if (!W[m.good]) delete W[m.good];
+      this.addCargo(m.good, p.load);
     }
     const ok = this.rand() < p.chance;
     const dmg = ok ? V.OK_DAMAGE[0] + this.rand() * (V.OK_DAMAGE[1] - V.OK_DAMAGE[0]) : V.FAIL_DAMAGE;
-    this.voyage = { id: m.id, from: cityId, to: m.to, via: p.via, start: this.t, end: this.t + p.mins * 60000, ok, dmg: Math.round(dmg) };
+    this.voyage = { id: m.id, from: cityId, to: m.to, via: null, start: this.t, end: this.t + p.mins * 60000, ok, dmg: Math.round(dmg) };
     this.seaS = 0;
     this.changed();
     return true;

@@ -46,6 +46,7 @@ export class Ship {
       pace: 1, // velocidad a remo según el ritmo (×0,6..×1,4)
       taps: [], // hora de los últimos toques de «Remar»
       energy: 1, // fuerza de los remeros: 1 descansados .. 0 agotados
+      mapPos: null, // lo pone main.js: de viaje con el capitán, dónde se dibuja en los mapas
       crewMul: 1, // lo pone main.js: con la moral de los marineros baja, reman más despacio
       speedMul: 1, // lo pone main.js: arrecifes, bajos de arena y casco dañado frenan el barco
       exhausted: false, // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME

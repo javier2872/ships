@@ -52,7 +52,7 @@ test('moral en puerto: sube PORT_RECOVER_PER_MIN por minuto hasta el tope del ca
   Crew.step(s, 60, { atSea: false, seaS: 0, pay: 'normal', lvl: 0 });
   near(s.morale, 50 + M.PORT_RECOVER_PER_MIN);
   const t = sailor(79);
-  Crew.step(t, 600, { atSea: false, seaS: 0, pay: 'normal', lvl: 0 });
+  Crew.step(t, 3600, { atSea: false, seaS: 0, pay: 'normal', lvl: 0 });
   assert.equal(t.morale, B.CAPTAINS[0].max);
   for (const lvl of [1, 2, 3]) {
     const u = sailor(0);
@@ -178,7 +178,7 @@ test('viaje: minutos exactos por nivel, probabilidad y daño al salir bien', () 
   const km = Missions.km(city('tiro'), city('sidon'));
   for (const lvl of [1, 2, 3]) {
     s.captain = captain(lvl);
-    assert.equal(s.voyageMinutes('tiro', null, 'sidon'), Math.ceil((B.VOYAGE.BASE_MIN + km / B.VOYAGE.KM_PER_MIN) * B.VOYAGE.SPEED[lvl]));
+    assert.equal(s.voyageMinutes('tiro', 'sidon'), Math.ceil((B.VOYAGE.BASE_MIN + km / B.VOYAGE.KM_PER_MIN) * B.VOYAGE.SPEED[lvl]));
   }
   s.captain = captain(2);
   s.active.push({
@@ -197,7 +197,7 @@ test('viaje: minutos exactos por nivel, probabilidad y daño al salir bien', () 
   s.addCargo('purpura', 5);
   const p = s.voyagePlan(900, 'tiro');
   assert.equal(p.chance, B.VOYAGE.CHANCE[2]);
-  assert.equal(p.buy, 0);
+  assert.equal(p.load, 0);
   withRand(0.5, () => assert.ok(s.startVoyage(900, 'tiro')));
   assert.equal(s.voyage.ok, true);
   assert.equal(s.voyage.dmg, Math.round(B.VOYAGE.OK_DAMAGE[0] + 0.5 * (B.VOYAGE.OK_DAMAGE[1] - B.VOYAGE.OK_DAMAGE[0])));
@@ -205,7 +205,7 @@ test('viaje: minutos exactos por nivel, probabilidad y daño al salir bien', () 
   assert.equal(s.seaS, 0);
 });
 
-test('viaje: con el azar justo en la probabilidad, falla; el maestro pasa por la ciudad productora', () => {
+test('viaje: con el azar justo en la probabilidad, falla con FAIL_DAMAGE', () => {
   const s = fresh();
   s.captain = captain(1);
   s.active.push({
@@ -225,26 +225,86 @@ test('viaje: con el azar justo en la probabilidad, falla; el maestro pasa por la
   withRand(B.VOYAGE.CHANCE[1], () => s.startVoyage(900, 'tiro'));
   assert.equal(s.voyage.ok, false);
   assert.equal(s.voyage.dmg, B.VOYAGE.FAIL_DAMAGE);
-  const t = fresh();
-  t.captain = captain(3);
-  t.active.push({
-    id: 901,
-    type: 'deliver',
+});
+
+test('viaje: sin toda la carga en el barco o el almacén, el capitán no acepta', () => {
+  const s = fresh();
+  s.captain = captain(3);
+  s.active.push({
+    id: 900,
+    type: 'transport',
     from: 'tiro',
-    to: 'tiro',
-    good: 'trigo',
+    to: 'sidon',
+    good: 'purpura',
     qty: 5,
     reward: 100,
     infl: 6,
     mins: 40,
-    offered: t.t,
-    due: t.t + 40 * 60000,
+    offered: s.t,
+    due: s.t + 40 * 60000,
   });
-  const q = t.voyagePlan(901, 'sidon');
-  const via = t.producerFor('trigo', 'sidon');
-  assert.equal(q.via, via.id);
-  assert.equal(q.cost, t.costToBuy(via.id, 'trigo', 5));
-  assert.equal(q.mins, t.voyageMinutes('sidon', via, 'tiro'));
+  s.addCargo('purpura', 4); // falta una del transporte
+  assert.equal(s.voyagePlan(900, 'tiro').why, 'falta la carga del transporte en el barco');
+  s.active = [
+    {
+      id: 901,
+      type: 'deliver',
+      from: 'sidon',
+      to: 'sidon',
+      good: 'trigo',
+      qty: 5,
+      reward: 100,
+      infl: 6,
+      mins: 40,
+      offered: s.t,
+      due: s.t + 40 * 60000,
+    },
+  ];
+  s.cargo = { trigo: 1 };
+  s.buyWarehouse('tiro');
+  s.warehouses.tiro.trigo = 3;
+  assert.equal(s.voyagePlan(901, 'tiro').why, 'faltan 1 de trigo en el barco o en tu almacén de aquí');
+  s.warehouses.tiro.trigo = 4;
+  assert.equal(s.voyagePlan(901, 'tiro').load, 4);
+  s.cargo = { trigo: 1, sal: s.constructor.CAPACITY - 2 }; // solo cabe 1 más
+  assert.equal(s.voyagePlan(901, 'tiro').why, 'no cabe en la bodega');
+});
+
+test('moral: sin capitán llega a 100; con un capitán poco experto baja poco a poco hasta su tope', () => {
+  const s = sailor(99);
+  Crew.step(s, 60, { atSea: false, seaS: 0, pay: 'normal', lvl: 0 });
+  assert.equal(s.morale, 100);
+  Crew.step(s, 60, { atSea: false, seaS: 0, pay: 'normal', lvl: 1 }); // aprendiz: tope 85
+  near(s.morale, 100 - M.OVER_TOP_PER_MIN);
+  Crew.step(s, 3600, { atSea: false, seaS: 0, pay: 'normal', lvl: 1 });
+  assert.equal(s.morale, B.CAPTAINS[1].max);
+  Crew.step(s, 3600, { atSea: false, seaS: 0, pay: 'normal', lvl: 3 }); // maestro: vuelve a subir
+  assert.equal(s.morale, B.CAPTAINS[3].max);
+});
+
+test('moral 0: se va de la tripulación (en puerto enseguida, en el mar al llegar), pero nunca quedan menos de CREW_MIN', () => {
+  const s = fresh();
+  s.captain = captain(3); // ni el maestro lo evita
+  s.sailors[0].morale = 0;
+  s.sailors[1].morale = 0;
+  const names = [s.sailors[0].name, s.sailors[1].name];
+  s.setAtSea(true);
+  s.advance(60);
+  assert.equal(s.crew, B.CREW_START); // en el mar no se van
+  s.arrive();
+  assert.equal(s.crew, B.CREW_START - 2);
+  assert.ok(names.every(n => !s.sailors.some(m => m.name === n)));
+  assert.deepEqual(s.crewGone.names.sort(), names.sort());
+  s.sailors[0].morale = 0;
+  s.setAtSea(false);
+  s.sailors[0].morale = 0;
+  s.crewStep(1);
+  assert.equal(s.crew, B.CREW_START - 3); // en puerto, enseguida
+  const t = fresh();
+  t.crew = B.CREW_MIN;
+  for (const m of t.sailors) m.morale = 0;
+  assert.deepEqual(t.arrive(), []); // con 8 no se va nadie
+  assert.equal(t.crew, B.CREW_MIN);
 });
 
 test('nombres heredados de JavaScript (toString, constructor…) no son armas, pagas ni mercancías', () => {

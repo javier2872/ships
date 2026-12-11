@@ -587,13 +587,19 @@ test('capitán: qué misiones acepta según su experiencia', () => {
   mission(s, { type: 'deliver', good: 'trigo', to: 'sidon' });
   assert.match(s.voyagePlan(900, 'tiro').why, /aprendiz/);
   withCaptain(s, 2);
-  assert.match(s.voyagePlan(900, 'tiro').why, /a bordo/); // veterano: con la carga en la bodega
+  assert.match(s.voyagePlan(900, 'tiro').why, /faltan 5 de trigo en el barco o en tu almacén/); // sin la carga no acepta
   s.addCargo('trigo', 5);
-  assert.ok(s.voyagePlan(900, 'tiro').ok);
+  assert.ok(s.voyagePlan(900, 'tiro').ok); // veterano: con la carga en la bodega
   s.cargo = {};
   withCaptain(s, 3);
-  const p = s.voyagePlan(900, 'tiro'); // maestro: la compra él donde la producen
-  assert.ok(p.ok && p.buy === 5 && p.via && p.cost > 0, JSON.stringify(p));
+  assert.equal(s.voyagePlan(900, 'tiro').ok, false); // el maestro tampoco la compra
+  s.buyWarehouse('tiro');
+  s.warehouses.tiro.trigo = 3;
+  s.addCargo('trigo', 2);
+  const p = s.voyagePlan(900, 'tiro'); // 2 en el barco + 3 en el almacén
+  assert.ok(p.ok && p.load === 3, JSON.stringify(p));
+  s.cargo = { trigo: 5 };
+  s.warehouses.tiro = {};
   assert.equal(s.voyagePlan(900, 'sidon').ok, false); // ya en el destino
   s.active[0].due = s.t + 60000;
   assert.match(s.voyagePlan(900, 'tiro').why, /a tiempo/);
@@ -641,16 +647,18 @@ test('viaje con el capitán: si sale mal, la misión falla y el casco vuelve da�
   });
 });
 
-test('viaje con el capitán: el maestro compra la mercancía; se guarda y acaba con el juego cerrado', () => {
+test('viaje con el capitán: sube la carga del almacén; se guarda y acaba con el juego cerrado', () => {
   withRand(0, () => {
     const s = fresh();
     withCaptain(s, 3);
     const m = mission(s, { type: 'deliver', good: 'trigo', to: 'sidon' });
-    const p = s.voyagePlan(m.id, 'tiro'),
-      money = s.money;
+    s.buyWarehouse('tiro');
+    s.warehouses.tiro.trigo = 7;
+    const money = s.money;
     assert.ok(s.startVoyage(m.id, 'tiro'));
-    assert.equal(s.money, money - p.cost);
+    assert.equal(s.money, money); // no compra nada
     assert.equal(s.have('trigo'), 5);
+    assert.equal(s.stored('tiro', 'trigo'), 2);
     s.save();
     const again = new GameState(CITIES, s.storage);
     assert.deepEqual(again.voyage, s.voyage);

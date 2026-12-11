@@ -131,12 +131,18 @@ def test_capitan(b):
       d.cityWin.close(); return out; }""")
     check('con el barco de viaje, Puerto, Mercado y Almacén no enseñan su carga (avisan de que no está)',
           all(r[t] == {'aviso': True, 'carga': False} for t in ['puerto', 'mercado', 'almacen']) and r['cabecera'], r)
+    pg.evaluate("() => { const s = window.__demo.state; s.advance((s.voyage.end - s.t) / 2000); }"); pg.wait_for_timeout(300)
+    r = pg.evaluate("""() => { const d = window.__demo, p = d.ship.mapPos, c = id => d.land.cities.find(c => c.id === id).port;
+      if (!p) return null; const a = c('tiro'), b = c('sidon'), f = Math.hypot(p.x - a[0], p.y - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+      return Math.round(f * 100) / 100; }""")
+    check('a mitad del viaje, el barco se ve en los mapas a mitad de camino entre Tiro y Sidón', r is not None and 0.4 <= r <= 0.6, r)
     pg.evaluate("() => { const s = window.__demo.state; s.advance((s.voyage.end - s.t) / 1000 + 1); }"); pg.wait_for_timeout(800)
     r = pg.evaluate("""() => { const d = window.__demo, s = d.state;
       return { puerto: d.ship.port.id, modo: d.ship.mode, misiones: s.active.length, panel: document.getElementById('voyage').classList.contains('on'),
         aviso: document.getElementById('away').textContent }; }""")
     check('al llegar, el barco está atracado en Sidón, la misión cumplida y sale el aviso',
           r['puerto'] == 'sidon' and r['modo'] == 'docked' and r['misiones'] == 0 and not r['panel'] and 'cumplido' in r['aviso'], r)
+    check('al llegar, el barco vuelve a dibujarse donde está', pg.evaluate("() => window.__demo.ship.mapPos") is None)
     check('[capitán] sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
     test_fecha_y_panel(b)

@@ -98,14 +98,31 @@ function shipwreck() {
   ui.notice('¡Naufragio!', `Tu barco se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en la dársena.`);
 }
 
-// ---- llegada a puerto: se acaba el tiempo seguido en el mar y los muy descontentos desertan
+// ---- llegada a puerto: se acaba el tiempo seguido en el mar; los de moral 0 se van y los muy
+// descontentos pueden desertar (el aviso lo pone crewGoneNotice)
 function arrive() {
-  const gone = state.arrive();
-  if (gone.length)
-    ui.notice(
-      gone.length === 1 ? 'Un marinero ha desertado' : `${gone.length} marineros han desertado`,
-      `${gone.join(', ')} ${gone.length === 1 ? 'se ha ido' : 'se han ido'} con sus armas. Mira la moral de la tripulación en la dársena.`,
-    );
+  state.arrive();
+}
+// aviso cuando alguien se va de la tripulación (al llegar a puerto o con la moral a 0 en puerto)
+let goneSeq = 0;
+function crewGoneNotice() {
+  const g = state.crewGone;
+  if (!g || g.seq === goneSeq) return;
+  goneSeq = g.seq;
+  ui.notice(
+    g.names.length === 1 ? 'Un marinero se ha ido' : `${g.names.length} marineros se han ido`,
+    `${g.names.join(', ')} ${g.names.length === 1 ? 'se ha ido' : 'se han ido'} con sus armas. Mira la moral de la tripulación en la dársena.`,
+  );
+}
+// durante un viaje con el capitán, dónde va el barco (para el minimapa y el mapa de la región):
+// en línea entre el puerto de salida y el de llegada, según lo que lleva de viaje
+function voyageMapPos() {
+  const v = state.voyage;
+  if (!v) return null;
+  const a = city(v.from).port,
+    b = city(v.to).port,
+    k = state.voyageProgress;
+  return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
 }
 
 // ---- viaje con el capitán: al acabar, el barco aparece atracado en el destino
@@ -132,6 +149,8 @@ function frame(t) {
   state.setAtSea(ship.mode !== 'docked' || !!state.voyage); // la moral de los marineros baja tras mucho rato en el mar
   state.update(); // tiempo real: usa el reloj, no dt
   voyageEnd();
+  crewGoneNotice();
+  ship.mapPos = voyageMapPos(); // de viaje: el barco se ve en los mapas por su ruta
   wind.update(dt);
   const px = ship.x,
     py = ship.y;

@@ -22,10 +22,10 @@ export const BALANCE = {
   },
   // capitán: se elige en la Dársena entre 3 candidatos de la ciudad (uno de cada nivel, cambian
   // cada 15 min). calm = cuánto frena las bajadas de moral; max = tope de moral de la tripulación.
-  // El nivel 0 es «sin capitán». wage = monedas cada WAGE_S (como los marineros); years = años de mar;
+  // El nivel 0 es «sin capitán» (la moral puede llegar a 100; un capitán poco experto la limita). wage = monedas cada WAGE_S (como los marineros); years = años de mar;
   // hull = parte del daño al casco que se nota (choques, roces, arrecifes y bajos): navega con más cuidado.
   CAPTAINS: [
-    { title: 'Sin capitán', calm: 0, max: 80, hull: 1 },
+    { title: 'Sin capitán', calm: 0, max: 100, hull: 1 },
     { title: 'Aprendiz', hire: 90, wage: 2, calm: 0.2, max: 85, hull: 0.85, years: [2, 4] },
     { title: 'Veterano', hire: 220, wage: 4, calm: 0.4, max: 95, hull: 0.7, years: [8, 14] },
     { title: 'Maestro', hire: 480, wage: 7, calm: 0.6, max: 100, hull: 0.5, years: [20, 30], noDesert: true },
@@ -51,6 +51,7 @@ export const BALANCE = {
     SEA_FREE_MIN: 15, // los primeros minutos seguidos en el mar no afectan…
     SEA_DROP_PER_MIN: 0.5, // …después, la moral baja esto por minuto
     PORT_RECOVER_PER_MIN: 2, // atracado se recupera esto por minuto (hasta el tope del capitán)
+    OVER_TOP_PER_MIN: 0.5, // por encima del tope (al contratar un capitán poco experto) baja esto por minuto hasta él
     UNPAID: 10, // cada paga sin cobrar (monedas a 0 o en negativo) quita esto de golpe
     SENS: [0.5, 2],
     MAX_CALM: 0.9, // el capitán nunca frena más del 90 % de una bajada
@@ -64,6 +65,8 @@ export const BALANCE = {
     ROW_SLOW: 0.9, // …al 90 %
     DESERT_BELOW: 25, // al atracar, los marineros con menos moral pueden desertar…
     DESERT_CHANCE: 0.5, // …con esta probabilidad cada uno (se llevan sus armas)
+    // con la moral a 0 el marinero se va de la tripulación (en puerto en ese momento; en el mar, al
+    // llegar), aunque haya capitán maestro. Nunca quedan menos de CREW_MIN.
   },
   WEAPONS: {
     // armamento: uno de cada por marinero como máximo; se revende a la mitad

@@ -233,10 +233,11 @@ export class RegionMap {
   drawShip(g) {
     const sh = this.getShip();
     if (!sh) return;
-    const [x, y] = this.toM(sh.x, sh.y);
+    const p = sh.mapPos || sh; // de viaje con el capitán, por su ruta
+    const [x, y] = this.toM(p.x, p.y);
     g.save();
     g.translate(x, y);
-    g.rotate(-sh.h);
+    g.rotate(-p.h);
     g.fillStyle = '#ffd34d';
     g.strokeStyle = '#3e2410';
     g.lineWidth = 1.5;

@@ -7,7 +7,8 @@
 //     atracado, sube PORT_RECOVER_PER_MIN por minuto;
 //   - la paga la sube o la baja un poco cada hora (PAY_LEVELS.*.moralePerHour); una paga sin
 //     cobrar la baja UNPAID de golpe;
-//   - el capitán frena las bajadas (calm) y marca el tope (max).
+//   - el capitán frena las bajadas (calm) y marca el tope (max); por encima del tope la moral baja
+//     poco a poco (OVER_TOP_PER_MIN). Sin capitán el tope es 100.
 // Cada marinero tiene su sensibilidad (sens.cap, sens.sea, sens.pay entre 0,5 y 2).
 import { Noise } from '../core/noise.js';
 import { BALANCE as B } from './balance.js';
@@ -95,6 +96,8 @@ export const Crew = {
     // la subida no pasa del tope; la bajada sí puede dejarla bajo él
     if (dm > 0) s.morale = Math.max(s.morale, Math.min(top, s.morale + dm));
     else s.morale = clamp(s.morale + dm, 0, 100);
+    // por encima del tope del capitán (un capitán poco experto recién contratado): baja poco a poco
+    if (s.morale > top) s.morale = Math.max(top, s.morale - (M.OVER_TOP_PER_MIN * d) / 60);
   },
 
   // una paga sin cobrar
@@ -127,8 +130,17 @@ export const Crew = {
     let text = out.join(', ').replace(/, ([^,]*)$/, ' y $1');
     text = text[0].toUpperCase() + text.slice(1) + '.';
     if (big[1] >= 1.4) text += ` ${care[big[0]][0].toUpperCase()}${care[big[0]].slice(1)}.`;
-    if (s.morale < M.DESERT_BELOW && !B.CAPTAINS[lvl].noDesert) text += ' Puede desertar en el próximo puerto.';
+    text += this.warning(s, lvl);
     return text;
+  },
+
+  // aviso al final de la ficha: tope del capitán, se va o puede desertar
+  warning(s, lvl) {
+    const top = B.CAPTAINS[lvl].max;
+    let w = s.morale > top ? ` Con este capitán su moral irá bajando hasta ${top}.` : '';
+    if (s.morale <= 0) w += ' Se irá de la tripulación en cuanto pise puerto.';
+    else if (s.morale < M.DESERT_BELOW && !B.CAPTAINS[lvl].noDesert) w += ' Puede desertar en el próximo puerto.';
+    return w;
   },
 
   // los 3 capitanes que se ofrecen en una ciudad (uno de cada nivel; cambian con slot)

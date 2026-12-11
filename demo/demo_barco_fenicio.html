@@ -2241,10 +2241,10 @@ body {
     },
     // capitán: se elige en la Dársena entre 3 candidatos de la ciudad (uno de cada nivel, cambian
     // cada 15 min). calm = cuánto frena las bajadas de moral; max = tope de moral de la tripulación.
-    // El nivel 0 es «sin capitán». wage = monedas cada WAGE_S (como los marineros); years = años de mar;
+    // El nivel 0 es «sin capitán» (la moral puede llegar a 100; un capitán poco experto la limita). wage = monedas cada WAGE_S (como los marineros); years = años de mar;
     // hull = parte del daño al casco que se nota (choques, roces, arrecifes y bajos): navega con más cuidado.
     CAPTAINS: [
-      { title: "Sin capitán", calm: 0, max: 80, hull: 1 },
+      { title: "Sin capitán", calm: 0, max: 100, hull: 1 },
       { title: "Aprendiz", hire: 90, wage: 2, calm: 0.2, max: 85, hull: 0.85, years: [2, 4] },
       { title: "Veterano", hire: 220, wage: 4, calm: 0.4, max: 95, hull: 0.7, years: [8, 14] },
       { title: "Maestro", hire: 480, wage: 7, calm: 0.6, max: 100, hull: 0.5, years: [20, 30], noDesert: true }
@@ -2274,6 +2274,8 @@ body {
       // …después, la moral baja esto por minuto
       PORT_RECOVER_PER_MIN: 2,
       // atracado se recupera esto por minuto (hasta el tope del capitán)
+      OVER_TOP_PER_MIN: 0.5,
+      // por encima del tope (al contratar un capitán poco experto) baja esto por minuto hasta él
       UNPAID: 10,
       // cada paga sin cobrar (monedas a 0 o en negativo) quita esto de golpe
       SENS: [0.5, 2],
@@ -2293,6 +2295,8 @@ body {
       // al atracar, los marineros con menos moral pueden desertar…
       DESERT_CHANCE: 0.5
       // …con esta probabilidad cada uno (se llevan sus armas)
+      // con la moral a 0 el marinero se va de la tripulación (en puerto en ese momento; en el mar, al
+      // llegar), aunque haya capitán maestro. Nunca quedan menos de CREW_MIN.
     },
     WEAPONS: {
       // armamento: uno de cada por marinero como máximo; se revende a la mitad
@@ -2524,6 +2528,8 @@ body {
         // hora de los últimos toques de «Remar»
         energy: 1,
         // fuerza de los remeros: 1 descansados .. 0 agotados
+        mapPos: null,
+        // lo pone main.js: de viaje con el capitán, dónde se dibuja en los mapas
         crewMul: 1,
         // lo pone main.js: con la moral de los marineros baja, reman más despacio
         speedMul: 1,
@@ -5221,7 +5227,8 @@ body {
       ctx2.strokeRect((cam2.x - vw / 2) * kx, (cam2.y - vh / 2) * ky, vw * kx, vh * ky);
       ctx2.fillStyle = "#ffd34d";
       ctx2.beginPath();
-      ctx2.arc(ship2.x * kx, ship2.y * ky, 3, 0, Math.PI * 2);
+      const p = ship2.mapPos || ship2;
+      ctx2.arc(p.x * kx, p.y * ky, 3, 0, Math.PI * 2);
       ctx2.fill();
     }
   };
@@ -5412,10 +5419,11 @@ body {
     drawShip(g) {
       const sh = this.getShip();
       if (!sh) return;
-      const [x, y] = this.toM(sh.x, sh.y);
+      const p = sh.mapPos || sh;
+      const [x, y] = this.toM(p.x, p.y);
       g.save();
       g.translate(x, y);
-      g.rotate(-sh.h);
+      g.rotate(-p.h);
       g.fillStyle = "#ffd34d";
       g.strokeStyle = "#3e2410";
       g.lineWidth = 1.5;
@@ -5758,6 +5766,7 @@ body {
       dm += (ph < 0 ? ph * keep : ph) * d / 3600;
       if (dm > 0) s.morale = Math.max(s.morale, Math.min(top, s.morale + dm));
       else s.morale = clamp(s.morale + dm, 0, 100);
+      if (s.morale > top) s.morale = Math.max(top, s.morale - M.OVER_TOP_PER_MIN * d / 60);
     },
     // una paga sin cobrar
     unpaid(s, lvl) {
@@ -5786,8 +5795,16 @@ body {
       let text = out.join(", ").replace(/, ([^,]*)$/, " y $1");
       text = text[0].toUpperCase() + text.slice(1) + ".";
       if (big[1] >= 1.4) text += ` ${care[big[0]][0].toUpperCase()}${care[big[0]].slice(1)}.`;
-      if (s.morale < M.DESERT_BELOW && !BALANCE.CAPTAINS[lvl].noDesert) text += " Puede desertar en el próximo puerto.";
+      text += this.warning(s, lvl);
       return text;
+    },
+    // aviso al final de la ficha: tope del capitán, se va o puede desertar
+    warning(s, lvl) {
+      const top = BALANCE.CAPTAINS[lvl].max;
+      let w = s.morale > top ? ` Con este capitán su moral irá bajando hasta ${top}.` : "";
+      if (s.morale <= 0) w += " Se irá de la tripulación en cuanto pise puerto.";
+      else if (s.morale < M.DESERT_BELOW && !BALANCE.CAPTAINS[lvl].noDesert) w += " Puede desertar en el próximo puerto.";
+      return w;
     },
     // los 3 capitanes que se ofrecen en una ciudad (uno de cada nivel; cambian con slot)
     captains(cityId, slot) {
@@ -6367,29 +6384,39 @@ body {
           for (const s of this.sailors) Crew.unpaid(s, this.captainLevel);
         } else this.unpaidCount = 0;
       }
+      if (!this.atSea)
+        this.reportGone(
+          this.leave((s) => s.morale <= 0),
+          "en el puerto"
+        );
       const ctx2 = { atSea: this.atSea, seaS: this.seaS, pay: this.payLevel, lvl: this.captainLevel };
       for (const s of this.sailors) Crew.step(s, d, ctx2);
     },
-    // el barco ha atracado: se acaba el tiempo seguido en el mar y los muy descontentos pueden
-    // desertar (se llevan sus armas; nunca por debajo de CREW_MIN). Devuelve los nombres.
+    // el barco ha atracado: se acaba el tiempo seguido en el mar; los que tienen la moral a 0 se van
+    // y los muy descontentos pueden desertar (se llevan sus armas; nunca por debajo de CREW_MIN).
+    // Devuelve los nombres.
     arrive() {
       this.seaS = 0;
       this.atSea = false;
-      const gone = [];
-      if (!BALANCE.CAPTAINS[this.captainLevel].noDesert)
-        for (let i = this.sailors.length - 1; i >= 0 && this.crew > BALANCE.CREW_MIN; i--) {
-          const s = this.sailors[i];
-          if (s.morale < M2.DESERT_BELOW && this.rand() < M2.DESERT_CHANCE) {
-            gone.push(s.name);
-            this.sailors.splice(i, 1);
-          }
-        }
-      if (gone.length) {
-        this.trimWeapons(false);
-        this.note(`${gone.join(", ")} ${gone.length === 1 ? "ha desertado" : "han desertado"} al llegar a puerto.`);
-      }
+      const gone = this.leave((s) => s.morale <= 0);
+      if (!BALANCE.CAPTAINS[this.captainLevel].noDesert) gone.push(...this.leave((s) => s.morale < M2.DESERT_BELOW && this.rand() < M2.DESERT_CHANCE));
+      this.reportGone(gone, "al llegar a puerto");
       this.changed();
       return gone;
+    },
+    // quita a los marineros que cumplen fn (mientras queden más de CREW_MIN); devuelve sus nombres
+    leave(fn) {
+      const gone = [];
+      for (let i = this.sailors.length - 1; i >= 0 && this.crew > BALANCE.CREW_MIN; i--)
+        if (fn(this.sailors[i])) gone.push(this.sailors.splice(i, 1)[0].name);
+      if (gone.length) this.trimWeapons(false);
+      return gone;
+    },
+    // apunta en el registro quién se ha ido y lo deja en crewGone para el aviso de main.js
+    reportGone(gone, where) {
+      if (!gone.length) return;
+      this.note(`${gone.join(", ")} ${gone.length === 1 ? "se ha ido" : "se han ido"} de la tripulación ${where}.`);
+      this.crewGone = { names: gone, seq: (this.crewGone ? this.crewGone.seq : 0) + 1 };
     },
     reasons(i) {
       return Crew.reasons(this.sailors[i], this);
@@ -6566,21 +6593,17 @@ body {
     cityById(id) {
       return this.cities.find((c) => c.id === id);
     },
-    // ciudad que produce la mercancía, la más cerca de from (para que el maestro la compre)
-    producerFor(good, from) {
-      const f = this.cityById(from);
-      return this.cities.filter((c) => (c.produce || []).includes(good)).sort((a, b) => Missions.km(f, a) - Missions.km(f, b))[0];
-    },
-    // ¿puede el capitán hacer esta misión saliendo de cityId? → { ok, why, mins, chance, via, buy, cost }
+    // ¿puede el capitán hacer esta misión saliendo de cityId? → { ok, why, mins, chance, load }
+    // (load = unidades que sube del almacén al barco)
     voyagePlan(missionId, cityId) {
       const m = this.active.find((a) => a.id === missionId), lvl = this.captainLevel;
       const why = this.voyageBlock(m, cityId);
       if (why) return { ok: false, why };
-      const p = this.purchasePlan(m, cityId);
+      const p = this.cargoPlan(m, cityId);
       if (p.why) return { ok: false, why: p.why };
-      const mins = this.voyageMinutes(cityId, p.via, m.to);
+      const mins = this.voyageMinutes(cityId, m.to);
       if (this.t + mins * 6e4 >= m.due) return { ok: false, why: `no llega a tiempo (tardaría ${mins} min)` };
-      return { ok: true, why: "", mins, chance: V.CHANCE[lvl], via: p.via ? p.via.id : null, buy: p.buy, cost: p.cost };
+      return { ok: true, why: "", mins, chance: V.CHANCE[lvl], load: p.load };
     },
     // por qué no puede salir (texto) o '' si puede
     voyageBlock(m, cityId) {
@@ -6590,25 +6613,20 @@ body {
       if (m.to === cityId) return "ya estás en el destino: entrégala tú";
       return "";
     },
-    // en un encargo de llevar: la mercancía que falta y, si el capitán es maestro, dónde la compra
-    // → { buy, via, cost, why }
-    purchasePlan(m, cityId) {
-      const buy = m.type === "deliver" ? this.missing(m) : 0, lvl = this.captainLevel, out = { buy, via: null, cost: 0, why: "" };
-      if (!buy) return out;
-      if (lvl < 2) return { ...out, why: "el aprendiz solo hace transportes" };
-      if (lvl < 3) return { ...out, why: "el veterano necesita la carga a bordo" };
-      const via = this.producerFor(m.good, cityId);
-      if (!via) return { ...out, why: "nadie produce esa mercancía" };
-      if (this.market(via.id).stock(m.good) < buy) return { ...out, why: `no hay bastante en ${via.name}` };
-      if (this.cargoFree < buy) return { ...out, why: "no cabe en la bodega" };
-      const cost = this.costToBuy(via.id, m.good, buy);
-      if (this.money < cost) return { ...out, why: `necesitas ${cost} monedas para comprarla` };
-      return { buy, via, cost, why: "" };
+    // la carga: un transporte, toda a bordo; un encargo de llevar, en el barco o en tu almacén de esta
+    // ciudad (load = lo que hay que subir del almacén) → { load, why }
+    cargoPlan(m, cityId) {
+      const need = this.missing(m), name = Goods.name(m.good).toLowerCase();
+      if (m.type === "transport") return { load: 0, why: need ? "falta la carga del transporte en el barco" : "" };
+      if (this.captainLevel < 2) return { load: 0, why: "el aprendiz solo hace transportes" };
+      const load = Math.min(need, this.stored(cityId, m.good));
+      if (need > load) return { load: 0, why: `faltan ${need - load} de ${name} en el barco o en tu almacén de aquí` };
+      if (load > this.cargoFree) return { load: 0, why: "no cabe en la bodega" };
+      return { load, why: "" };
     },
-    // minutos de viaje de from a to (pasando por via si hay que comprar), según el capitán
-    voyageMinutes(fromId, via, toId) {
-      const from = this.cityById(fromId), to = this.cityById(toId);
-      const km = via ? Missions.km(from, via) + Missions.km(via, to) : Missions.km(from, to);
+    // minutos de viaje de from a to, según el capitán
+    voyageMinutes(fromId, toId) {
+      const km = Missions.km(this.cityById(fromId), this.cityById(toId));
       return Math.ceil((V.BASE_MIN + km / V.KM_PER_MIN) * V.SPEED[this.captainLevel]);
     },
     // el capitán sale con tu barco. Devuelve false si no puede
@@ -6616,14 +6634,15 @@ body {
       const p = this.voyagePlan(missionId, cityId);
       if (!p.ok) return false;
       const m = this.active.find((a) => a.id === missionId);
-      if (p.buy) {
-        this.money -= p.cost;
-        this.markets[p.via].goods[m.good].stock -= p.buy;
-        this.addCargo(m.good, p.buy);
+      if (p.load) {
+        const W = this.warehouses[cityId];
+        W[m.good] -= p.load;
+        if (!W[m.good]) delete W[m.good];
+        this.addCargo(m.good, p.load);
       }
       const ok = this.rand() < p.chance;
       const dmg = ok ? V.OK_DAMAGE[0] + this.rand() * (V.OK_DAMAGE[1] - V.OK_DAMAGE[0]) : V.FAIL_DAMAGE;
-      this.voyage = { id: m.id, from: cityId, to: m.to, via: p.via, start: this.t, end: this.t + p.mins * 6e4, ok, dmg: Math.round(dmg) };
+      this.voyage = { id: m.id, from: cityId, to: m.to, via: null, start: this.t, end: this.t + p.mins * 6e4, ok, dmg: Math.round(dmg) };
       this.seaS = 0;
       this.changed();
       return true;
@@ -6701,6 +6720,8 @@ body {
         // segundos seguidos en el mar (0 al atracar)
         atSea: false,
         // lo pone main.js cada fotograma; la partida empieza atracada
+        crewGone: null,
+        // los últimos que se han ido { names, seq } (aviso en main.js)
         payS: s.payS,
         // segundos hasta el próximo día de paga
         unpaidCount: s.unpaidCount,
@@ -7102,7 +7123,7 @@ body {
     if (v && v.id === m.id)
       return `<div class="capRow"><small>${escapeHTML(s.captain.name)} la está haciendo con tu barco · llega en ${Math.max(0, Math.ceil((v.end - s.t) / 6e4))} min</small></div>`;
     const p = s.voyagePlan(m.id, c.id);
-    const info = p.ok ? `llega en ~${p.mins} min · éxito ${Math.round(p.chance * 100)} %${p.buy ? ` · compra ${p.buy} en ${s.cityName(p.via)} por ${p.cost} monedas` : ""}` : p.why;
+    const info = p.ok ? `llega en ~${p.mins} min · éxito ${Math.round(p.chance * 100)} %${p.load ? ` · sube ${p.load} de tu almacén` : ""}` : p.why;
     return `<div class="capRow"><small>${escapeHTML(info)}</small><button data-act="captain" data-id="${m.id}" ${p.ok ? "" : "disabled"}>Pedírselo al capitán</button></div>`;
   }
   var MissionsTab = {
@@ -7574,7 +7595,7 @@ body {
       const m = st.active.find((a) => a.id === v.id), cap = st.captain ? st.captain.name : "el capitán";
       const what = m ? `${m.qty} ${Goods.name(m.good)} a ${st.cityName(v.to)}` : st.cityName(v.to);
       this.voyageEl.innerHTML = `<b>Tu barco navega con el capitán ${escapeHTML(cap)}</b>
-      <span>Lleva ${escapeHTML(what)}${v.via ? ` (pasa por ${escapeHTML(st.cityName(v.via))} a comprarla)` : ""} · llega en ${left} min</span>
+      <span>Lleva ${escapeHTML(what)} · llega en ${left} min</span>
       <i><em style="width:${(st.voyageProgress * 100).toFixed(1)}%"></em></i>
       <small>Mientras tanto estás en ${escapeHTML(st.cityName(v.from))}: puedes entrar en la ciudad. Al llegar, tu barco quedará atracado en ${escapeHTML(st.cityName(v.to))}.</small>`;
     }
@@ -7723,12 +7744,23 @@ body {
     ui.notice("¡Naufragio!", `Tu barco se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en la dársena.`);
   }
   function arrive() {
-    const gone = state.arrive();
-    if (gone.length)
-      ui.notice(
-        gone.length === 1 ? "Un marinero ha desertado" : `${gone.length} marineros han desertado`,
-        `${gone.join(", ")} ${gone.length === 1 ? "se ha ido" : "se han ido"} con sus armas. Mira la moral de la tripulación en la dársena.`
-      );
+    state.arrive();
+  }
+  var goneSeq = 0;
+  function crewGoneNotice() {
+    const g = state.crewGone;
+    if (!g || g.seq === goneSeq) return;
+    goneSeq = g.seq;
+    ui.notice(
+      g.names.length === 1 ? "Un marinero se ha ido" : `${g.names.length} marineros se han ido`,
+      `${g.names.join(", ")} ${g.names.length === 1 ? "se ha ido" : "se han ido"} con sus armas. Mira la moral de la tripulación en la dársena.`
+    );
+  }
+  function voyageMapPos() {
+    const v = state.voyage;
+    if (!v) return null;
+    const a = city(v.from).port, b = city(v.to).port, k = state.voyageProgress;
+    return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
   }
   var voyageSeq = state.voyageResult ? state.voyageResult.seq : 0;
   function voyageEnd() {
@@ -7750,6 +7782,8 @@ body {
     state.setAtSea(ship.mode !== "docked" || !!state.voyage);
     state.update();
     voyageEnd();
+    crewGoneNotice();
+    ship.mapPos = voyageMapPos();
     wind.update(dt);
     const px = ship.x, py = ship.y;
     ship.oars = 2 * Math.floor(state.crew / 2);

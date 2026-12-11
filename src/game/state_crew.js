@@ -128,29 +128,40 @@ export const CrewMethods = {
         for (const s of this.sailors) Crew.unpaid(s, this.captainLevel);
       } else this.unpaidCount = 0;
     }
+    // en puerto, quien está a moral 0 se va en ese momento (en el mar, al llegar: arrive)
+    if (!this.atSea)
+      this.reportGone(
+        this.leave(s => s.morale <= 0),
+        'en el puerto',
+      );
     const ctx = { atSea: this.atSea, seaS: this.seaS, pay: this.payLevel, lvl: this.captainLevel };
     for (const s of this.sailors) Crew.step(s, d, ctx);
   },
-  // el barco ha atracado: se acaba el tiempo seguido en el mar y los muy descontentos pueden
-  // desertar (se llevan sus armas; nunca por debajo de CREW_MIN). Devuelve los nombres.
+  // el barco ha atracado: se acaba el tiempo seguido en el mar; los que tienen la moral a 0 se van
+  // y los muy descontentos pueden desertar (se llevan sus armas; nunca por debajo de CREW_MIN).
+  // Devuelve los nombres.
   arrive() {
     this.seaS = 0;
     this.atSea = false;
-    const gone = [];
-    if (!B.CAPTAINS[this.captainLevel].noDesert)
-      for (let i = this.sailors.length - 1; i >= 0 && this.crew > B.CREW_MIN; i--) {
-        const s = this.sailors[i];
-        if (s.morale < M.DESERT_BELOW && this.rand() < M.DESERT_CHANCE) {
-          gone.push(s.name);
-          this.sailors.splice(i, 1);
-        }
-      }
-    if (gone.length) {
-      this.trimWeapons(false);
-      this.note(`${gone.join(', ')} ${gone.length === 1 ? 'ha desertado' : 'han desertado'} al llegar a puerto.`);
-    }
+    const gone = this.leave(s => s.morale <= 0);
+    if (!B.CAPTAINS[this.captainLevel].noDesert) gone.push(...this.leave(s => s.morale < M.DESERT_BELOW && this.rand() < M.DESERT_CHANCE));
+    this.reportGone(gone, 'al llegar a puerto');
     this.changed();
     return gone;
+  },
+  // quita a los marineros que cumplen fn (mientras queden más de CREW_MIN); devuelve sus nombres
+  leave(fn) {
+    const gone = [];
+    for (let i = this.sailors.length - 1; i >= 0 && this.crew > B.CREW_MIN; i--)
+      if (fn(this.sailors[i])) gone.push(this.sailors.splice(i, 1)[0].name);
+    if (gone.length) this.trimWeapons(false);
+    return gone;
+  },
+  // apunta en el registro quién se ha ido y lo deja en crewGone para el aviso de main.js
+  reportGone(gone, where) {
+    if (!gone.length) return;
+    this.note(`${gone.join(', ')} ${gone.length === 1 ? 'se ha ido' : 'se han ido'} de la tripulación ${where}.`);
+    this.crewGone = { names: gone, seq: (this.crewGone ? this.crewGone.seq : 0) + 1 };
   },
   reasons(i) {
     return Crew.reasons(this.sailors[i], this);

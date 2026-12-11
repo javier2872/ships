@@ -95,7 +95,8 @@ export class Minimap {
     ctx.strokeRect((cam.x - vw / 2) * kx, (cam.y - vh / 2) * ky, vw * kx, vh * ky);
     ctx.fillStyle = '#ffd34d';
     ctx.beginPath();
-    ctx.arc(ship.x * kx, ship.y * ky, 3, 0, Math.PI * 2);
+    const p = ship.mapPos || ship; // de viaje con el capitán, por su ruta
+    ctx.arc(p.x * kx, p.y * ky, 3, 0, Math.PI * 2);
     ctx.fill();
   }
 }

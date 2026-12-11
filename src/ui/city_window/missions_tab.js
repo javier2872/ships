@@ -14,7 +14,7 @@ function captainRow(s, m, c) {
     return `<div class="capRow"><small>${escapeHTML(s.captain.name)} la está haciendo con tu barco · llega en ${Math.max(0, Math.ceil((v.end - s.t) / 60000))} min</small></div>`;
   const p = s.voyagePlan(m.id, c.id);
   const info = p.ok
-    ? `llega en ~${p.mins} min · éxito ${Math.round(p.chance * 100)} %${p.buy ? ` · compra ${p.buy} en ${s.cityName(p.via)} por ${p.cost} monedas` : ''}`
+    ? `llega en ~${p.mins} min · éxito ${Math.round(p.chance * 100)} %${p.load ? ` · sube ${p.load} de tu almacén` : ''}`
     : p.why;
   return `<div class="capRow"><small>${escapeHTML(info)}</small><button data-act="captain" data-id="${m.id}" ${p.ok ? '' : 'disabled'}>Pedírselo al capitán</button></div>`;
 }

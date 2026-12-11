@@ -231,7 +231,7 @@ export class UI {
       cap = st.captain ? st.captain.name : 'el capitán';
     const what = m ? `${m.qty} ${Goods.name(m.good)} a ${st.cityName(v.to)}` : st.cityName(v.to);
     this.voyageEl.innerHTML = `<b>Tu barco navega con el capitán ${escapeHTML(cap)}</b>
-      <span>Lleva ${escapeHTML(what)}${v.via ? ` (pasa por ${escapeHTML(st.cityName(v.via))} a comprarla)` : ''} · llega en ${left} min</span>
+      <span>Lleva ${escapeHTML(what)} · llega en ${left} min</span>
       <i><em style="width:${(st.voyageProgress * 100).toFixed(1)}%"></em></i>
       <small>Mientras tanto estás en ${escapeHTML(st.cityName(v.from))}: puedes entrar en la ciudad. Al llegar, tu barco quedará atracado en ${escapeHTML(st.cityName(v.to))}.</small>`;
   }
