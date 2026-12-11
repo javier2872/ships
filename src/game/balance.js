@@ -22,12 +22,13 @@ export const BALANCE = {
   },
   // capitán: se elige en la Dársena entre 3 candidatos de la ciudad (uno de cada nivel, cambian
   // cada 15 min). calm = cuánto frena las bajadas de moral; max = tope de moral de la tripulación.
-  // El nivel 0 es «sin capitán». wage = monedas cada WAGE_S (como los marineros); years = años de mar.
+  // El nivel 0 es «sin capitán». wage = monedas cada WAGE_S (como los marineros); years = años de mar;
+  // hull = parte del daño al casco que se nota (choques, roces, arrecifes y bajos): navega con más cuidado.
   CAPTAINS: [
-    { title: 'Sin capitán', calm: 0, max: 80 },
-    { title: 'Aprendiz', hire: 90, wage: 2, calm: 0.2, max: 85, years: [2, 4] },
-    { title: 'Veterano', hire: 220, wage: 4, calm: 0.4, max: 95, years: [8, 14] },
-    { title: 'Maestro', hire: 480, wage: 7, calm: 0.6, max: 100, years: [20, 30], noDesert: true },
+    { title: 'Sin capitán', calm: 0, max: 80, hull: 1 },
+    { title: 'Aprendiz', hire: 90, wage: 2, calm: 0.2, max: 85, hull: 0.85, years: [2, 4] },
+    { title: 'Veterano', hire: 220, wage: 4, calm: 0.4, max: 95, hull: 0.7, years: [8, 14] },
+    { title: 'Maestro', hire: 480, wage: 7, calm: 0.6, max: 100, hull: 0.5, years: [20, 30], noDesert: true },
   ],
   // moral de cada marinero (0-100). Depende de la paga, del tiempo seguido en el mar y del capitán.
   // A cada marinero le afectan con una sensibilidad propia (entre SENS[0] y SENS[1]), para que no

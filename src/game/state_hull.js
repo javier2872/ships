@@ -8,6 +8,7 @@ export const HullMethods = {
   // entero (los roces quitan décimas en cada fotograma)
   damageHull(n) {
     if (!(n > 0) || this.hull <= 0) return false;
+    n *= B.CAPTAINS[this.captainLevel].hull; // un capitán con experiencia navega con más cuidado
     const before = Math.ceil(this.hull);
     this.hull = Math.max(0, this.hull - n);
     if (Math.ceil(this.hull) !== before) this.changed();

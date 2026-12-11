@@ -38,7 +38,7 @@ function hireView(w) {
   const s = w.state,
     c = s.captain;
   const cap = c
-    ? `<div class="row" data-captain>${faceSVG(c.look, 'contento', 30, true)}<span class="nm"><span>${c.name} · ${B.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${c.years} años de mar · sueldo ${B.CAPTAINS[c.level].wage} cada 5 min</small></span>
+    ? `<div class="row" data-captain>${faceSVG(c.look, 'contento', 30, true)}<span class="nm"><span>${c.name} · ${B.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${c.years} años de mar · sueldo ${B.CAPTAINS[c.level].wage} cada 5 min · casco −${pct(1 - B.CAPTAINS[c.level].hull)} % de daño</small></span>
         <button data-act="captainFire">Despedir</button></div>`
     : `<div class="row" data-captain>${ic('marinero')}<span class="nm">Sin capitán<small>elige uno según su experiencia</small></span>
         <button data-act="captainPick">Elegir capitán</button></div>`;
@@ -61,7 +61,7 @@ function captainPicker(w) {
     .captainOffers(w.city.id)
     .map(c => {
       const C = B.CAPTAINS[c.level];
-      const eff = `La moral baja un ${pct(C.calm)} % más despacio · tope de moral ${C.max}${C.noDesert ? ' · nadie deserta' : ''}`;
+      const eff = `La moral baja un ${pct(C.calm)} % más despacio · tope de moral ${C.max}${C.noDesert ? ' · nadie deserta' : ''} · el casco se daña un ${pct(1 - C.hull)} % menos`;
       return `<div class="cand" data-level="${c.level}">${faceSVG(c.look, 'contento', 44, true)}<div class="nm"><span><b>${c.name}</b> · ${C.title} ${stars(c.level)}</span><small>${c.years} años de mar</small><small>${eff}</small></div>
         <div class="buy"><button data-act="captainHire" data-level="${c.level}" ${s.money >= C.hire ? '' : 'disabled'}>Contratar ${ic('moneda')}${C.hire}</button><small>sueldo ${C.wage} cada 5 min</small></div></div>`;
     })

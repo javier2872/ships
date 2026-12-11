@@ -557,3 +557,15 @@ test('guardado: los marineros, el capitán y la paga se guardan; una partida vie
   assert.equal(bad.captain, null);
   assert.equal(bad.payLevel, 'normal');
 });
+
+test('capitán: con más experiencia el casco se daña menos', () => {
+  const dmg = lvl => {
+    const s = fresh();
+    s.captain = lvl ? { name: 'X', level: lvl, years: 5, look: 1 } : null;
+    s.damageHull(20);
+    return B.HULL_MAX - s.hull;
+  };
+  assert.equal(dmg(0), 20);
+  for (const l of [1, 2, 3]) assert.ok(Math.abs(dmg(l) - 20 * B.CAPTAINS[l].hull) < 1e-9, l);
+  assert.ok(dmg(1) > dmg(2) && dmg(2) > dmg(3));
+});

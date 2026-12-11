@@ -2161,12 +2161,13 @@ body {
     },
     // capitán: se elige en la Dársena entre 3 candidatos de la ciudad (uno de cada nivel, cambian
     // cada 15 min). calm = cuánto frena las bajadas de moral; max = tope de moral de la tripulación.
-    // El nivel 0 es «sin capitán». wage = monedas cada WAGE_S (como los marineros); years = años de mar.
+    // El nivel 0 es «sin capitán». wage = monedas cada WAGE_S (como los marineros); years = años de mar;
+    // hull = parte del daño al casco que se nota (choques, roces, arrecifes y bajos): navega con más cuidado.
     CAPTAINS: [
-      { title: "Sin capitán", calm: 0, max: 80 },
-      { title: "Aprendiz", hire: 90, wage: 2, calm: 0.2, max: 85, years: [2, 4] },
-      { title: "Veterano", hire: 220, wage: 4, calm: 0.4, max: 95, years: [8, 14] },
-      { title: "Maestro", hire: 480, wage: 7, calm: 0.6, max: 100, years: [20, 30], noDesert: true }
+      { title: "Sin capitán", calm: 0, max: 80, hull: 1 },
+      { title: "Aprendiz", hire: 90, wage: 2, calm: 0.2, max: 85, hull: 0.85, years: [2, 4] },
+      { title: "Veterano", hire: 220, wage: 4, calm: 0.4, max: 95, hull: 0.7, years: [8, 14] },
+      { title: "Maestro", hire: 480, wage: 7, calm: 0.6, max: 100, hull: 0.5, years: [20, 30], noDesert: true }
     ],
     // moral de cada marinero (0-100). Depende de la paga, del tiempo seguido en el mar y del capitán.
     // A cada marinero le afectan con una sensibilidad propia (entre SENS[0] y SENS[1]), para que no
@@ -6364,6 +6365,7 @@ body {
     // entero (los roces quitan décimas en cada fotograma)
     damageHull(n) {
       if (!(n > 0) || this.hull <= 0) return false;
+      n *= BALANCE.CAPTAINS[this.captainLevel].hull;
       const before = Math.ceil(this.hull);
       this.hull = Math.max(0, this.hull - n);
       if (Math.ceil(this.hull) !== before) this.changed();
@@ -6656,7 +6658,7 @@ body {
   }
   function hireView(w) {
     const s = w.state, c = s.captain;
-    const cap = c ? `<div class="row" data-captain>${faceSVG(c.look, "contento", 30, true)}<span class="nm"><span>${c.name} · ${BALANCE.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${c.years} años de mar · sueldo ${BALANCE.CAPTAINS[c.level].wage} cada 5 min</small></span>
+    const cap = c ? `<div class="row" data-captain>${faceSVG(c.look, "contento", 30, true)}<span class="nm"><span>${c.name} · ${BALANCE.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${c.years} años de mar · sueldo ${BALANCE.CAPTAINS[c.level].wage} cada 5 min · casco −${pct(1 - BALANCE.CAPTAINS[c.level].hull)} % de daño</small></span>
         <button data-act="captainFire">Despedir</button></div>` : `<div class="row" data-captain>${iconImg("marinero")}<span class="nm">Sin capitán<small>elige uno según su experiencia</small></span>
         <button data-act="captainPick">Elegir capitán</button></div>`;
     const pay = Object.entries(BALANCE.PAY_LEVELS).map(([k, P]) => `<button data-act="pay" data-id="${k}" class="${k === s.payLevel ? "on" : "off"}">${P.name}</button>`).join("");
@@ -6672,7 +6674,7 @@ body {
     const s = w.state;
     const rows = s.captainOffers(w.city.id).map((c) => {
       const C2 = BALANCE.CAPTAINS[c.level];
-      const eff = `La moral baja un ${pct(C2.calm)} % más despacio · tope de moral ${C2.max}${C2.noDesert ? " · nadie deserta" : ""}`;
+      const eff = `La moral baja un ${pct(C2.calm)} % más despacio · tope de moral ${C2.max}${C2.noDesert ? " · nadie deserta" : ""} · el casco se daña un ${pct(1 - C2.hull)} % menos`;
       return `<div class="cand" data-level="${c.level}">${faceSVG(c.look, "contento", 44, true)}<div class="nm"><span><b>${c.name}</b> · ${C2.title} ${stars(c.level)}</span><small>${c.years} años de mar</small><small>${eff}</small></div>
         <div class="buy"><button data-act="captainHire" data-level="${c.level}" ${s.money >= C2.hire ? "" : "disabled"}>Contratar ${iconImg("moneda")}${C2.hire}</button><small>sueldo ${C2.wage} cada 5 min</small></div></div>`;
     }).join("");
