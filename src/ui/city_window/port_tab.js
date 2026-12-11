@@ -1,5 +1,5 @@
-// Pestaña Puerto: tu barco con su bodega (cada hueco, una unidad de carga), los marineros
-// (contratar / despedir) y el armamento (uno por marinero como máximo).
+// Pestaña Puerto: tu barco con su bodega (cada hueco, una unidad de carga) y el armamento (uno por
+// marinero como máximo). Los marineros se contratan y despiden en la Dársena (dock_tab.js).
 import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
 import { GameState, WEAPONS } from '../../game/state.js';
@@ -37,9 +37,8 @@ export const PortTab = {
         <h3>Bodega ${s.cargoUsed}/${G.CAPACITY}</h3><div class="hold">${slots}</div><div class="load">${list}</div></section>
       <section class="crewArms">
         <h3>Marineros</h3>
-        <div class="row" data-crew>${ic('marinero')}<span class="nm">${s.crew} marineros<small>mín. ${G.CREW_MIN} · máx. ${G.CREW_MAX} · sueldos ${Math.round((s.crew * G.WAGE * 3600) / G.WAGE_S)} monedas/hora jugando</small></span>
-          <button data-act="hire" ${s.crew < G.CREW_MAX && s.money >= G.HIRE_COST ? '' : 'disabled'}>Contratar ${ic('moneda')}${G.HIRE_COST}</button>
-          <button data-act="fire" ${s.crew > G.CREW_MIN ? '' : 'disabled'}>Despedir</button></div>
+        <div class="row" data-crew>${ic('marinero')}<span class="nm">${s.crew} marineros${s.captain ? ' y capitán' : ''}<small>moral media ${Math.round(s.moraleAvg)} · contrata, despide y elige capitán en la Dársena</small></span>
+          <button data-tab="darsena">Ir a la Dársena</button></div>
         <h3>Armamento</h3>${Object.entries(WEAPONS).map(wrow).join('')}
         <p class="hint">Las armas se revenden a mitad de precio. Servirán para defenderte de los piratas.</p>
       </section></div>`;
@@ -83,9 +82,6 @@ export const PortTab = {
 
   act(act, d, w) {
     const s = w.state;
-    if (act === 'hire') return s.hire() ? 'Has contratado a un marinero.' : 'No puedes contratar más marineros.';
-    if (act === 'fire')
-      return s.fire() ? 'Has despedido a un marinero.' : 'Necesitas al menos ' + GameState.CREW_MIN + ' marineros para navegar.';
     if (act === 'buyWeapon') return s.buyWeapon(d.id) ? 'Has comprado ' + WEAPONS[d.id].one + '.' : 'No puedes comprar más.';
     if (act === 'sellWeapon') return s.sellWeapon(d.id) ? 'Has vendido ' + WEAPONS[d.id].one + '.' : '';
     return '';

@@ -445,3 +445,115 @@ test('dársena: la madera sale de la bodega, luego del almacén y luego del merc
   s.money = 5;
   assert.match(s.repairPlan('berito').why, /monedas/);
 });
+
+// ---------------------------------------------------------------- tripulación: moral, capitán y paga
+test('marineros: cada uno con su nombre y su cara; se despide al más descontento', () => {
+  const s = fresh();
+  assert.equal(s.sailors.length, B.CREW_START);
+  assert.equal(new Set(s.sailors.map(m => m.name)).size, B.CREW_START); // sin nombres repetidos
+  assert.ok(new Set(s.sailors.map(m => m.look)).size > 1);
+  for (const m of s.sailors)
+    for (const k of ['cap', 'sea', 'pay']) assert.ok(m.sens[k] >= B.MORALE.SENS[0] && m.sens[k] <= B.MORALE.SENS[1]);
+  s.sailors[3].morale = 5;
+  const name = s.sailors[3].name;
+  assert.ok(s.fire());
+  assert.ok(!s.sailors.some(m => m.name === name));
+  s.money = 1000;
+  assert.ok(s.hire());
+  assert.equal(s.sailors.at(-1).morale, B.MORALE.START);
+});
+
+test('moral: baja tras mucho rato en el mar, se recupera en puerto y el capitán frena la bajada', () => {
+  const s = fresh(),
+    lose = (lvl, min) => {
+      const t = fresh();
+      t.captain = lvl ? { name: 'X', level: lvl, years: 5, look: 1 } : null;
+      for (const m of t.sailors) Object.assign(m, { morale: 70, sens: { cap: 1, sea: 1, pay: 1 } });
+      t.setAtSea(true);
+      t.advance(min * 60);
+      return 70 - t.sailors[0].morale;
+    };
+  assert.ok(lose(0, B.MORALE.SEA_FREE_MIN) < 0.01); // los primeros minutos no cuentan
+  const none = lose(0, B.MORALE.SEA_FREE_MIN + 20);
+  assert.ok(Math.abs(none - 20 * B.MORALE.SEA_DROP_PER_MIN) < 0.2, none);
+  assert.ok(Math.abs(lose(3, B.MORALE.SEA_FREE_MIN + 20) - none * (1 - B.CAPTAINS[3].calm)) < 0.2);
+  // en puerto se recupera hasta el tope (sin capitán, 80)
+  for (const m of s.sailors) m.morale = 30;
+  s.setAtSea(false);
+  s.advance(3600);
+  assert.ok(s.sailors.every(m => Math.abs(m.morale - B.CAPTAINS[0].max) < 0.01));
+  // y al atracar se acaba el tiempo seguido en el mar
+  s.seaS = 999;
+  s.arrive();
+  assert.equal(s.seaS, 0);
+});
+
+test('paga: cambia los sueldos y la moral; una paga sin cobrar la baja de golpe', () => {
+  const s = fresh();
+  const base = s.wagePerHour;
+  s.setPay('generosa');
+  assert.equal(s.wagePerHour, Math.round(base * B.PAY_LEVELS.generosa.k));
+  for (const m of s.sailors) Object.assign(m, { morale: 50, sens: { cap: 1, sea: 1, pay: 1 } });
+  s.setAtSea(true);
+  s.advance(600); // 10 min: menos de los libres en el mar
+  assert.ok(s.sailors[0].morale > 50);
+  s.setPay('baja');
+  s.money = 0;
+  const before = s.sailors[0].morale;
+  s.advance(B.WAGE_S);
+  assert.equal(s.unpaidCount, 1);
+  assert.ok(before - s.sailors[0].morale >= B.MORALE.UNPAID - 0.5);
+});
+
+test('capitán: 3 candidatos por ciudad (uno de cada nivel); contratar cobra y sube los sueldos', () => {
+  const s = fresh(),
+    offers = s.captainOffers('tiro');
+  assert.deepEqual(
+    offers.map(c => c.level),
+    [1, 2, 3],
+  );
+  const w0 = s.wagePerPeriod,
+    m0 = s.money;
+  assert.ok(s.hireCaptain('tiro', 2));
+  assert.equal(s.money, m0 - B.CAPTAINS[2].hire);
+  assert.equal(s.wagePerPeriod, w0 + B.CAPTAINS[2].wage);
+  assert.equal(s.hireCaptain('tiro', 3), false); // ya tienes uno
+  assert.ok(s.fireCaptain());
+  assert.equal(s.captain, null);
+});
+
+test('deserción: al atracar, los muy descontentos se van (nunca por debajo del mínimo); el maestro lo evita', () => {
+  const rand = GameState.rand;
+  GameState.rand = () => 0; // siempre desertan si pueden
+  const s = fresh();
+  s.weapons.lanzas = s.crew;
+  for (const m of s.sailors) m.morale = 10;
+  const gone = s.arrive();
+  assert.equal(gone.length, B.CREW_START - B.CREW_MIN);
+  assert.equal(s.crew, B.CREW_MIN);
+  assert.equal(s.weapons.lanzas, B.CREW_MIN); // se llevan sus armas
+  const t = fresh();
+  t.captain = { name: 'X', level: 3, years: 25, look: 1 };
+  for (const m of t.sailors) m.morale = 10;
+  assert.equal(t.arrive().length, 0);
+  GameState.rand = rand;
+});
+
+test('guardado: los marineros, el capitán y la paga se guardan; una partida vieja recibe marineros nuevos', () => {
+  const s = fresh();
+  s.sailors[0].morale = 33;
+  s.captain = { name: 'Hannón', level: 2, years: 10, look: 5 };
+  s.setPay('baja');
+  const again = new GameState(CITIES, s.storage);
+  assert.equal(again.sailors[0].morale, 33);
+  assert.equal(again.sailors[0].name, s.sailors[0].name);
+  assert.equal(again.captain.name, 'Hannón');
+  assert.equal(again.payLevel, 'baja');
+  const old = fresh({ last: clock, crew: 15, money: 10 });
+  assert.equal(old.crew, 15);
+  assert.ok(old.sailors.every(m => m.morale === B.MORALE.START));
+  const bad = fresh({ last: clock, sailors: [{ name: 3 }, null], captain: { level: 9 }, payLevel: 'toString' });
+  assert.equal(bad.crew, B.CREW_START);
+  assert.equal(bad.captain, null);
+  assert.equal(bad.payLevel, 'normal');
+});

@@ -83,8 +83,33 @@ def test_ciudad(b):
           post['money'] == pre['money'] + pre['value'] and post['telas'] == 0 and post['stock'] == pre['stock'] + 5, [pre, post])
     check('comprar telas en Tiro y venderlas en Aco da beneficio', post['money'] > 1000, post['money'])
 
-    # puerto: marineros y armamento
+    # dársena: tripulación (caras, moral, capitán, paga, contratar y despedir)
     pg.click('#cityWin [data-tab=puerto]'); pg.wait_for_timeout(200)
+    r = pg.evaluate("() => ({ hire: !!document.querySelector('#cityWin [data-act=hire]'), go: !!document.querySelector('#cityWin .row [data-tab=darsena]') })")
+    check('el Puerto ya no contrata: lleva a la Dársena', r == {'hire': False, 'go': True}, r)
+    pg.click('#cityWin .row [data-tab=darsena]'); pg.wait_for_timeout(200)
+    r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), s = window.__demo.state;
+      return { caras: w.querySelectorAll('.faces .sailor svg.face').length, crew: s.crew,
+        nombres: [...w.querySelectorAll('.faces .sailor small')].map(e => e.textContent).join() === s.sailors.map(m => m.name).join(),
+        ficha: !!w.querySelector('.sailorCard') }; }""")
+    check('la Dársena muestra la cara y el nombre de cada marinero y la ficha del más descontento', r['caras'] == r['crew'] and r['nombres'] and r['ficha'], r)
+    pg.evaluate("() => { window.__demo.state.sailors[2].morale = 10; }")
+    pg.click('#cityWin .faces .sailor[data-i="2"]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("""() => { const c = document.querySelector('#cityWin .sailorCard'), s = window.__demo.state;
+      return { nombre: c.textContent.includes(s.sailors[2].name), moral: c.textContent.includes('moral 10/100'), furioso: c.querySelector('circle').getAttribute('fill') }; }""")
+    check('tocar un marinero muestra su ficha con su moral (furioso, aro rojizo)', r['nombre'] and r['moral'] and r['furioso'] == 'rgb(154,51,36)', r)
+    pg.click('#cityWin [data-act=pay][data-id=generosa]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("() => ({ pay: window.__demo.state.payLevel, on: document.querySelector('#cityWin [data-act=pay].on').dataset.id })")
+    check('la paga se elige en la Dársena (generosa)', r == {'pay': 'generosa', 'on': 'generosa'}, r)
+    pg.click('#cityWin [data-act=pay][data-id=normal]'); pg.wait_for_timeout(100)
+    pg.click('#cityWin [data-act=captainPick]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("() => [...document.querySelectorAll('#cityWin .capPick .cand')].map(c => +c.dataset.level)")
+    check('elegir capitán: 3 candidatos, de aprendiz a maestro', r == [1, 2, 3], r)
+    m0 = pg.evaluate("() => window.__demo.state.money")
+    pg.click('#cityWin [data-act=captainHire][data-level="1"]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("() => ({ lvl: window.__demo.state.captainLevel, money: window.__demo.state.money, dlg: !!document.querySelector('#cityWin .capPick'), fire: !!document.querySelector('#cityWin [data-act=captainFire]') })")
+    check('contratar al aprendiz cuesta 90 y aparece como capitán', r == {'lvl': 1, 'money': m0 - 90, 'dlg': False, 'fire': True}, r)
+    pg.click('#cityWin [data-act=captainFire]'); pg.wait_for_timeout(100)
     m0 = pg.evaluate("() => window.__demo.state.money")
     pg.click('#cityWin [data-act=hire]'); pg.wait_for_timeout(100)
     st = pg.evaluate(WIN)
@@ -92,6 +117,7 @@ def test_ciudad(b):
     for _ in range(5): pg.click('#cityWin [data-act=fire]'); pg.wait_for_timeout(60)
     st = pg.evaluate(WIN); dis = pg.evaluate("() => document.querySelector('#cityWin [data-act=fire]').disabled")
     check('no se puede bajar de 8 marineros', st['crew'] == 8 and dis, [st['crew'], dis])
+    pg.click('#cityWin [data-tab=puerto]'); pg.wait_for_timeout(150)
     m0 = st['money']
     pg.click('#cityWin [data-act=buyWeapon][data-id=lanzas]'); pg.wait_for_timeout(100)
     st = pg.evaluate(WIN)

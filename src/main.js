@@ -107,6 +107,16 @@ function shipwreck() {
   ui.notice('¡Naufragio!', `Tu barco se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en la dársena.`);
 }
 
+// ---- llegada a puerto: se acaba el tiempo seguido en el mar y los muy descontentos desertan
+function arrive() {
+  const gone = state.arrive();
+  if (gone.length)
+    ui.notice(
+      gone.length === 1 ? 'Un marinero ha desertado' : `${gone.length} marineros han desertado`,
+      `${gone.join(', ')} ${gone.length === 1 ? 'se ha ido' : 'se han ido'} con sus armas. Mira la moral de la tripulación en la dársena.`,
+    );
+}
+
 // ---- bucle principal
 let last = performance.now();
 function frame(t) {
@@ -114,12 +124,16 @@ function frame(t) {
   last = t;
   input.update();
 
+  state.setAtSea(ship.mode !== 'docked'); // la moral de los marineros baja tras mucho rato en el mar
   state.update(); // tiempo real: usa el reloj, no dt
   wind.update(dt);
   const px = ship.x,
     py = ship.y;
   ship.oars = 2 * Math.floor(state.crew / 2); // un remo por marinero, siempre par
+  ship.crewMul = state.rowMorale; // con la moral baja se rema más despacio
+  const mode0 = ship.mode;
   ship.update(dt, wind);
+  if (mode0 === 'docking' && ship.mode === 'docked') arrive();
   const v0 = Math.abs(ship.v),
     hit = ship.mode === 'sail' && land.collide(ship, px, py);
   // casco: choques, roces, arrecifes y bajos; el sitio y un casco dañado frenan el barco

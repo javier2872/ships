@@ -5,6 +5,7 @@
 // Lo usa game/state.js (constructor y save()).
 import { Goods } from '../data/goods.js';
 import { BALANCE as B } from './balance.js';
+import { Crew } from './crew.js';
 
 export const SAVE_KEY = 'ships.partida.v1';
 export const BACKUP_KEY = 'ships.partida.v1.copia'; // la partida anterior, por si la última se guarda mal
@@ -47,6 +48,47 @@ function validMission(m, cityIds) {
   );
 }
 
+// marineros guardados (o los de una partida vieja, que solo guardaba cuántos había)
+function validSailor(x) {
+  return (
+    isObj(x) &&
+    typeof x.name === 'string' &&
+    x.name.length < 40 &&
+    Number.isFinite(x.look) &&
+    Number.isFinite(x.morale) &&
+    isObj(x.sens) &&
+    ['cap', 'sea', 'pay'].every(k => Number.isFinite(x.sens[k]))
+  );
+}
+function crewOf(s) {
+  let sailorSeq = int(s.sailorSeq, 1, 1);
+  const sailors = (Array.isArray(s.sailors) ? s.sailors.filter(validSailor) : []).slice(0, B.CREW_MAX).map(x => ({
+    name: x.name,
+    look: Math.floor(num(x.look, 0, 0, 1e6)),
+    morale: num(x.morale, B.MORALE.START, 0, 100),
+    sens: Object.fromEntries(['cap', 'sea', 'pay'].map(k => [k, num(x.sens[k], 1, B.MORALE.SENS[0], B.MORALE.SENS[1])])),
+  }));
+  const want = sailors.length ? Math.max(B.CREW_MIN, sailors.length) : int(s.crew, B.CREW_START, B.CREW_MIN, B.CREW_MAX);
+  while (sailors.length < want)
+    sailors.push(
+      Crew.sailor(
+        sailorSeq++,
+        sailors.map(x => x.name),
+      ),
+    );
+  return { sailors, sailorSeq };
+}
+function validCaptain(c) {
+  return (
+    isObj(c) &&
+    typeof c.name === 'string' &&
+    c.name.length < 40 &&
+    [1, 2, 3].includes(c.level) &&
+    Number.isFinite(c.years) &&
+    Number.isFinite(c.look)
+  );
+}
+
 // ---------------------------------------------------------------- leer
 // Si la partida está dañada (JSON roto), se usa la copia anterior; si tampoco sirve, partida nueva.
 function parse(storage, key) {
@@ -71,7 +113,8 @@ export function sanitize(s, cities, now) {
     good = id => Goods.LIST[id] !== undefined;
   const isNew = !isObj(s);
   if (isNew) s = {};
-  const crew = int(s.crew, B.CREW_START, B.CREW_MIN, B.CREW_MAX);
+  const { sailors, sailorSeq } = crewOf(s);
+  const crew = sailors.length;
   const weapons = {};
   for (const w of Object.keys(B.WEAPONS)) weapons[w] = int((s.weapons || {})[w], 0, 0, crew);
   const missions = list => (Array.isArray(list) ? list.filter(m => validMission(m, cityIds)) : []);
@@ -84,7 +127,14 @@ export function sanitize(s, cities, now) {
     last: Number.isFinite(s.last) ? s.last : null,
     money: int(s.money, B.START_MONEY, -1e6), // negativo = deuda
     hull: num(s.hull, B.HULL_MAX, 1, B.HULL_MAX), // vida del casco
-    crew,
+    crew, // = sailors.length (state.crew es un getter)
+    sailors,
+    sailorSeq,
+    captain: validCaptain(s.captain) ? s.captain : null,
+    payLevel: Object.hasOwn(B.PAY_LEVELS, s.payLevel) ? s.payLevel : 'normal',
+    seaS: num(s.seaS, 0, 0, 1e7),
+    payS: num(s.payS, 0, 0, B.WAGE_S),
+    unpaidCount: int(s.unpaidCount, 0, 0, 1000),
     weapons,
     cargo: counts(s.cargo, good),
     wageAcc: num(s.wageAcc, 0, 0, 1),
@@ -120,6 +170,13 @@ export function serialize(st) {
     money: st.money,
     hull: st.hull,
     crew: st.crew,
+    sailors: st.sailors,
+    sailorSeq: st.sailorSeq,
+    captain: st.captain,
+    payLevel: st.payLevel,
+    seaS: st.seaS,
+    payS: st.payS,
+    unpaidCount: st.unpaidCount,
     weapons: st.weapons,
     cargo: st.cargo,
     wageAcc: st.wageAcc,

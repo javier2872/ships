@@ -54,11 +54,11 @@ export class ProfilePanel {
     let prod = 0;
     for (const bs of Object.values(s.buildings))
       for (const [id, n] of Object.entries(bs)) prod += n * Buildings.forGood(id).perHour * Goods.price(id);
-    const wages = Math.round((s.crew * GameState.WAGE * 3600) / GameState.WAGE_S);
+    const wages = s.wagePerHour; // marineros (según la paga) y capitán
     const arms = Object.entries(WEAPONS)
       .map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`)
       .join(', ');
-    const ship = `<div class="m"><b>Gaulo fenicio</b><small>${this.where()} · bodega ${s.cargoUsed}/${GameState.CAPACITY}<br>${s.crew} marineros · ${arms}</small></div>`;
+    const ship = `<div class="m"><b>Gaulo fenicio</b><small>${this.where()} · bodega ${s.cargoUsed}/${GameState.CAPACITY}<br>${s.crew} marineros${s.captain ? ' y capitán' : ''} · ${arms}</small></div>`;
     const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
     const props =
       this.land.cities

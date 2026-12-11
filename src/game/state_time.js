@@ -58,7 +58,7 @@ export const TimeMethods = {
       const d = Math.min(left, B.SIM_STEP_S);
       left -= d;
       this.t += d * 1000;
-      if (playing) this.wageAcc = this.pay(this.wageAcc + (this.crew * B.WAGE * d) / B.WAGE_S);
+      if (playing) this.crewStep(d); // sueldos, pagas sin cobrar y moral de los marineros
       this.upkeepAcc = this.pay(this.upkeepAcc + (this.upkeep() * d) / 3600);
       this.produce(d, made);
       for (const m of Object.values(this.markets)) m.tick(d);

@@ -1093,6 +1093,164 @@ body {
 #cityWin .hullBar .fill {
   height: 100%;
 }
+
+/* pestaña Dársena: tripulación (caras, ficha del marinero, paga y elegir capitán) */
+#cityWin .faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 4px 0;
+}
+#cityWin .sailor {
+  width: 62px;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 2px 0;
+  color: #5a3d1e;
+  font:
+    10px Georgia,
+    serif;
+}
+#cityWin .sailor.on {
+  border-color: #b08f3c;
+  background: rgba(255, 255, 255, 0.45);
+}
+#cityWin .sailor small {
+  max-width: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#cityWin .sailorCard {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: #f6ecd4;
+  border: 1px solid #b08f3c;
+  border-radius: 8px;
+  padding: 6px 8px;
+  margin-top: 4px;
+  font-size: 15px;
+}
+#cityWin .sailorCard .face {
+  flex: none;
+}
+#cityWin .sailorCard small {
+  display: block;
+  font-size: 13px;
+  margin-top: 2px;
+}
+#cityWin .row > .face {
+  flex: none;
+}
+#cityWin .stars {
+  color: #b08f3c;
+  letter-spacing: 1px;
+}
+#cityWin .stars i {
+  color: #d8c9a6;
+  font-style: normal;
+}
+#cityWin .payBtns {
+  display: flex;
+  gap: 4px;
+}
+#cityWin .row .payBtns button.off {
+  background: #b98fc4;
+}
+#cityWin .row .payBtns button.on {
+  outline: 3px solid #e9c46a;
+}
+#cityWin .capPick {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(30, 20, 10, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+#cityWin .capPick .dlg {
+  background: #f3e7c9;
+  border: 3px solid #5a3518;
+  border-radius: 14px;
+  width: min(720px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 10px 14px;
+}
+#cityWin .capPick .dh {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 19px;
+  color: #7b2d8e;
+}
+#cityWin .capPick .dh button {
+  font-size: 20px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: #5a3518;
+  color: #f6ecd4;
+}
+#cityWin .cand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid #b08f3c;
+  border-radius: 10px;
+  padding: 6px 10px;
+  margin-top: 6px;
+  background: #fbf4e2;
+}
+#cityWin .cand .face {
+  flex: none;
+}
+#cityWin .cand .buy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+#cityWin .cand .buy small {
+  font-size: 12px;
+  opacity: 0.75;
+}
+#cityWin .cand button {
+  font:
+    bold 14px Georgia,
+    serif;
+  color: #f6ecd4;
+  background: #7b2d8e;
+  border: 2px solid #f1e4c8;
+  border-radius: 10px;
+  min-height: 42px;
+  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+#cityWin .cand button:disabled {
+  opacity: 0.35;
+}
+#cityWin .row[data-crew],
+#cityWin .row[data-pay] {
+  flex-wrap: wrap;
+}
+#cityWin .row[data-crew] .nm,
+#cityWin .row[data-pay] .nm {
+  min-width: 150px;
+}
 </style>
 </head>
 <body>
@@ -1995,6 +2153,53 @@ body {
     // sueldo de cada marinero: WAGE monedas…
     WAGE_S: 300,
     // …cada 5 minutos, solo mientras juegas
+    // paga de los marineros (la elige el jugador en la Dársena): multiplica el sueldo y mueve la moral
+    PAY_LEVELS: {
+      baja: { name: "Baja", k: 0.6, moralePerHour: -3 },
+      normal: { name: "Normal", k: 1, moralePerHour: 0 },
+      generosa: { name: "Generosa", k: 1.5, moralePerHour: 3 }
+    },
+    // capitán: se elige en la Dársena entre 3 candidatos de la ciudad (uno de cada nivel, cambian
+    // cada 15 min). calm = cuánto frena las bajadas de moral; max = tope de moral de la tripulación.
+    // El nivel 0 es «sin capitán». wage = monedas cada WAGE_S (como los marineros); years = años de mar.
+    CAPTAINS: [
+      { title: "Sin capitán", calm: 0, max: 80 },
+      { title: "Aprendiz", hire: 90, wage: 2, calm: 0.2, max: 85, years: [2, 4] },
+      { title: "Veterano", hire: 220, wage: 4, calm: 0.4, max: 95, years: [8, 14] },
+      { title: "Maestro", hire: 480, wage: 7, calm: 0.6, max: 100, years: [20, 30], noDesert: true }
+    ],
+    // moral de cada marinero (0-100). Depende de la paga, del tiempo seguido en el mar y del capitán.
+    // A cada marinero le afectan con una sensibilidad propia (entre SENS[0] y SENS[1]), para que no
+    // estén todos igual. Solo cambia mientras juegas.
+    MORALE: {
+      START: 75,
+      // los recién contratados
+      SEA_FREE_MIN: 15,
+      // los primeros minutos seguidos en el mar no afectan…
+      SEA_DROP_PER_MIN: 0.5,
+      // …después, la moral baja esto por minuto
+      PORT_RECOVER_PER_MIN: 2,
+      // atracado se recupera esto por minuto (hasta el tope del capitán)
+      UNPAID: 10,
+      // cada paga sin cobrar (monedas a 0 o en negativo) quita esto de golpe
+      SENS: [0.5, 2],
+      MAX_CALM: 0.9,
+      // el capitán nunca frena más del 90 % de una bajada
+      MOODS: [
+        [70, "contento"],
+        [45, "tranquilo"],
+        [25, "triste"],
+        [0, "furioso"]
+      ],
+      SLOW_BELOW: 50,
+      // con la moral media por debajo, reman más despacio…
+      ROW_SLOW: 0.9,
+      // …al 90 %
+      DESERT_BELOW: 25,
+      // al atracar, los marineros con menos moral pueden desertar…
+      DESERT_CHANCE: 0.5
+      // …con esta probabilidad cada uno (se llevan sus armas)
+    },
     WEAPONS: {
       // armamento: uno de cada por marinero como máximo; se revende a la mitad
       lanzas: { name: "Lanzas", one: "una lanza", price: 15 },
@@ -2225,6 +2430,8 @@ body {
         // hora de los últimos toques de «Remar»
         energy: 1,
         // fuerza de los remeros: 1 descansados .. 0 agotados
+        crewMul: 1,
+        // lo pone main.js: con la moral de los marineros baja, reman más despacio
         speedMul: 1,
         // lo pone main.js: arrecifes, bajos de arena y casco dañado frenan el barco
         exhausted: false,
@@ -2259,19 +2466,19 @@ body {
     // sin nadie al timón el barco se deja llevar: va girando hasta tener el viento por la popa
     // (solo con la vela izada: con la vela recogida el viento no lo orienta)
     driftWithWind(dt, w) {
-      const { clamp, wrap, smoothstep } = MathX;
+      const { clamp: clamp2, wrap, smoothstep } = MathX;
       this.idle += dt;
       this.adrift = this.sailUp ? smoothstep(_Ship.IDLE_TIME, _Ship.IDLE_TIME + 3, this.idle) : 0;
       if (this.adrift > 0) {
         const toWind = wrap(w.dir - this.desired);
-        this.desired = wrap(this.desired + clamp(toWind, -1, 1) * 0.25 * this.adrift * dt);
+        this.desired = wrap(this.desired + clamp2(toWind, -1, 1) * 0.25 * this.adrift * dt);
       }
     }
     // timón: gira hacia el rumbo deseado; gobierna mejor cuanto más rápido va.
     // Con la vela arriada se vira a remo: una banda rema hacia delante y la otra cía.
     // Devuelve si la vela está arriada.
     helm(dt) {
-      const { clamp, wrap, approach } = MathX;
+      const { clamp: clamp2, wrap, approach } = MathX;
       const dh = wrap(this.desired - this.h);
       const furled = this.reef < 0.55;
       const turning = Math.abs(dh) > 0.03;
@@ -2285,22 +2492,22 @@ body {
         this.rowPhase = (this.rowPhase + dt * 0.85) % 1;
       }
       if (turning) this.rowDir = Math.sign(dh);
-      let turnRate = furled ? 0.32 * this.rowK : BALANCE.SAIL_TURN_MIN + (BALANCE.SAIL_TURN_MAX - BALANCE.SAIL_TURN_MIN) * clamp(this.v / _Ship.BASE, 0, 1);
+      let turnRate = furled ? 0.32 * this.rowK : BALANCE.SAIL_TURN_MIN + (BALANCE.SAIL_TURN_MAX - BALANCE.SAIL_TURN_MIN) * clamp2(this.v / _Ship.BASE, 0, 1);
       if (this.rowing) turnRate = Math.max(turnRate, BALANCE.ROW_TURN);
-      this.h = wrap(this.h + clamp(dh, -turnRate * dt, turnRate * dt));
+      this.h = wrap(this.h + clamp2(dh, -turnRate * dt, turnRate * dt));
       return furled;
     }
     // vela izada o arriada (se recoge poco a poco), verga y forma de la vela. Devuelve cuánto
     // empuja la vela (0 arriada .. 1 izada)
     trimSail(dt, w, rel, c) {
-      const { clamp, smoothstep, approach } = MathX;
+      const { clamp: clamp2, smoothstep, approach } = MathX;
       this.reef = approach(this.reef, this.sailUp ? 1 : 0.12, dt, 1.2);
       const sailEff = (this.reef - 0.12) / 0.88;
       let n = rel;
       if (n > Math.PI / 2) n -= Math.PI;
       if (n < -Math.PI / 2) n += Math.PI;
-      const yardT = this.sailUp ? clamp(n, -1.05, 1.05) : 0;
-      this.yard += clamp(yardT - this.yard, -0.6 * dt, 0.6 * dt);
+      const yardT = this.sailUp ? clamp2(n, -1.05, 1.05) : 0;
+      this.yard += clamp2(yardT - this.yard, -0.6 * dt, 0.6 * dt);
       const into = Math.cos(rel - this.yard);
       const against = smoothstep(-0.15, -0.6, c);
       this.luff = approach(this.luff, w.s * against * sailEff, dt, 0.8);
@@ -2313,7 +2520,7 @@ body {
     updateSpeed(dt, w, rel, c, sailEff, furled) {
       this.factor = Math.max(_Ship.MIN_FACTOR, 1 + w.s * c);
       const sailTarget = _Ship.BASE * this.factor * sailEff;
-      const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) * this.pace * this.strength : 0;
+      const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) * this.pace * this.strength * this.crewMul : 0;
       const target = Math.max(sailTarget, rowTarget) * this.speedMul;
       const glide = furled && this.strokeT < this.strokeLen + 8;
       let tau = 2.5;
@@ -2464,7 +2671,7 @@ body {
       return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
     }
     maneuver(dt, w) {
-      const { clamp, wrap, approach } = MathX;
+      const { clamp: clamp2, wrap, approach } = MathX;
       const B = this.berth;
       if (!B || (this.mode === "docking" || this.mode === "undocking") && !this.path) {
         Object.assign(this, { mode: "sail", berth: null, path: null, v: 0, desired: this.h });
@@ -2479,7 +2686,7 @@ body {
       else {
         this.x = approach(this.x, B.x, dt, 0.6);
         this.y = approach(this.y, B.y, dt, 0.6);
-        this.h = wrap(this.h + clamp(wrap(B.h - this.h), -0.5 * dt, 0.5 * dt));
+        this.h = wrap(this.h + clamp2(wrap(B.h - this.h), -0.5 * dt, 0.5 * dt));
         this.v = 0;
       }
       this.dvx = this.dvy = 0;
@@ -2497,15 +2704,15 @@ body {
     // atracando o zarpando: recorre la trayectoria a remo (frena al llegar). Devuelve 1 si rema
     // hacia delante (atracar) o -1 si cía (zarpar, con la proa hacia tierra)
     followPath(dt, B) {
-      const { clamp, wrap, approach } = MathX;
+      const { clamp: clamp2, wrap, approach } = MathX;
       const P = this.path, left = P.total - this.ps, docking = this.mode === "docking";
-      const target = clamp(left * 0.43, 5.2, docking ? 61 : 34);
+      const target = clamp2(left * 0.43, 5.2, docking ? 61 : 34);
       this.v = approach(Math.abs(this.v), target, dt, 0.8);
       this.ps = Math.min(P.total, this.ps + this.v * dt);
       const q = _Ship.pathAt(P, this.ps);
       this.x = q.x;
       this.y = q.y;
-      this.h = wrap(this.h + clamp(wrap((docking ? q.h : B.h) - this.h), -1.2 * dt, 1.2 * dt));
+      this.h = wrap(this.h + clamp2(wrap((docking ? q.h : B.h) - this.h), -1.2 * dt, 1.2 * dt));
       if (left < 1) {
         if (docking) {
           this.mode = "docked";
@@ -4965,12 +5172,12 @@ body {
       this.DPR = DPR2;
       this.cv.width = VW2 * DPR2;
       this.cv.height = VH2 * DPR2;
-      const cs = this.land.cities, M = this.land.map;
+      const cs = this.land.cities, M3 = this.land.map;
       const ys = cs.map((c) => c.y), xs = cs.map((c) => c.x);
       this.y0 = Math.max(0, Math.min(...ys) - 800);
-      this.y1 = Math.min(M.h, Math.max(...ys) + 700);
+      this.y1 = Math.min(M3.h, Math.max(...ys) + 700);
       this.x0 = 0;
-      this.x1 = Math.min(M.w, Math.max(...xs) + 1600);
+      this.x1 = Math.min(M3.w, Math.max(...xs) + 1600);
       this.insets = _RegionMap.safeInsets();
       this.panelW = this.hasPanel ? Math.round(MathX.clamp(VW2 * 0.28, 200, 300)) : 0;
       const I = this.insets, top = 8 + I.top, bottom = 26 + I.bottom, left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0), right = VW2 - 12 - I.right;
@@ -4985,8 +5192,8 @@ body {
         this.x0 = this.x1 - need;
       } else {
         s = availW / (this.x1 - this.x0);
-        const want = (VH2 - top - bottom) / s, M2 = this.land.map;
-        this.y1 = Math.min(M2.h, this.y0 + want);
+        const want = (VH2 - top - bottom) / s, M4 = this.land.map;
+        this.y1 = Math.min(M4.h, this.y0 + want);
         this.y0 = Math.max(0, this.y1 - want);
       }
       this.s = s;
@@ -5357,6 +5564,123 @@ body {
     }
   };
 
+  // src/game/crew.js
+  var M = BALANCE.MORALE;
+  var NAMES2 = [
+    "Abdmelqart",
+    "Bodashtart",
+    "Hiram",
+    "Magón",
+    "Eshmunazar",
+    "Baalyaton",
+    "Gerashtart",
+    "Azemilk",
+    "Yehawmilk",
+    "Milkpilles",
+    "Bodmelqart",
+    "Abibaal",
+    "Ahiram",
+    "Ittobaal",
+    "Abdeshmun",
+    "Baalshillek",
+    "Shipitbaal",
+    "Elibaal",
+    "Yatonbaal",
+    "Adonibaal",
+    "Himilk",
+    "Hannón",
+    "Asdrúbal",
+    "Amílcar",
+    "Bomílcar",
+    "Gisgón",
+    "Abdosir",
+    "Batnoam",
+    "Zakarbaal",
+    "Mattan",
+    "Pumayyaton",
+    "Baalazor"
+  ];
+  var CAPTAIN_NAMES = ["Abibaal", "Hannón", "Ahiram", "Mattan", "Himilk", "Gisgón", "Bodashtart", "Ittobaal", "Zakarbaal", "Adonibaal"];
+  var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  var sens = (r) => +(M.SENS[0] * Math.pow(M.SENS[1] / M.SENS[0], r())).toFixed(2);
+  var Crew = {
+    NAMES: NAMES2,
+    // marinero nuevo con la semilla seq (nombre que no se repita si se puede)
+    sailor(seq, taken = []) {
+      const r = Noise.rng(seq * 7919 + 17);
+      const free = NAMES2.filter((n) => !taken.includes(n)), pool = free.length ? free : NAMES2;
+      return {
+        name: pool[Math.floor(r() * pool.length)],
+        look: Math.floor(r() * 1e6),
+        // cara: piel, pelo, barba y gorro
+        morale: M.START,
+        sens: { cap: sens(r), sea: sens(r), pay: sens(r) }
+      };
+    },
+    // estado de ánimo para la cara y los textos
+    mood(morale) {
+      return M.MOODS.find(([min]) => morale >= min)[1];
+    },
+    // cuánto le calma el capitán de nivel lvl (0..MAX_CALM)
+    calm(s, lvl) {
+      return Math.min(M.MAX_CALM, BALANCE.CAPTAINS[lvl].calm * s.sens.cap);
+    },
+    // pasan d segundos jugando. ctx = { atSea, seaS (segundos seguidos en el mar), pay, lvl }
+    step(s, d, ctx2) {
+      const top = BALANCE.CAPTAINS[ctx2.lvl].max, keep = 1 - this.calm(s, ctx2.lvl);
+      let dm = 0;
+      if (ctx2.atSea) {
+        const over = Math.min(d, Math.max(0, ctx2.seaS - M.SEA_FREE_MIN * 60));
+        dm -= M.SEA_DROP_PER_MIN * over / 60 * s.sens.sea * keep;
+      } else dm += M.PORT_RECOVER_PER_MIN * d / 60;
+      const ph = BALANCE.PAY_LEVELS[ctx2.pay].moralePerHour * s.sens.pay;
+      dm += (ph < 0 ? ph * keep : ph) * d / 3600;
+      if (dm > 0) s.morale = Math.max(s.morale, Math.min(top, s.morale + dm));
+      else s.morale = clamp(s.morale + dm, 0, 100);
+    },
+    // una paga sin cobrar
+    unpaid(s, lvl) {
+      s.morale = clamp(s.morale - M.UNPAID * s.sens.pay * (1 - this.calm(s, lvl)), 0, 100);
+    },
+    // por qué está así (frase para la ficha del marinero). st = la partida
+    reasons(s, st) {
+      const out = [], seaMin = Math.floor(st.seaS / 60), lvl = st.captainLevel;
+      if (st.atSea) out.push(seaMin >= M.SEA_FREE_MIN ? `lleva ${seaMin} min en el mar sin pisar puerto` : "acaba de salir a navegar");
+      else out.push("descansa en el puerto");
+      if (st.unpaidCount) out.push(`no cobra desde hace ${st.unpaidCount} ${st.unpaidCount === 1 ? "paga" : "pagas"}`);
+      else if (st.payLevel === "baja") out.push("la paga es baja");
+      else if (st.payLevel === "generosa") out.push("la paga es generosa");
+      const c = this.calm(s, lvl);
+      if (!lvl) out.push("no hay capitán que le calme");
+      else
+        out.push(
+          `el capitán (${BALANCE.CAPTAINS[lvl].title.toLowerCase()}) ${c >= 0.5 ? "le calma mucho" : c >= 0.25 ? "le calma" : "apenas le calma"}`
+        );
+      const big = Object.entries(s.sens).sort((a, b) => b[1] - a[1])[0];
+      const care = {
+        cap: lvl ? "confía mucho en el capitán" : "un buen capitán le calmaría mucho",
+        sea: "lleva mal pasar mucho tiempo en el mar",
+        pay: "le importa mucho la paga"
+      };
+      let text = out.join(", ").replace(/, ([^,]*)$/, " y $1");
+      text = text[0].toUpperCase() + text.slice(1) + ".";
+      if (big[1] >= 1.4) text += ` ${care[big[0]][0].toUpperCase()}${care[big[0]].slice(1)}.`;
+      if (s.morale < M.DESERT_BELOW && !BALANCE.CAPTAINS[lvl].noDesert) text += " Puede desertar en el próximo puerto.";
+      return text;
+    },
+    // los 3 capitanes que se ofrecen en una ciudad (uno de cada nivel; cambian con slot)
+    captains(cityId, slot) {
+      let h = slot * 131;
+      for (const ch of cityId) h = h * 31 + ch.charCodeAt(0) >>> 0;
+      const r = Noise.rng(h);
+      const names = [...CAPTAIN_NAMES];
+      return [1, 2, 3].map((level) => {
+        const C2 = BALANCE.CAPTAINS[level], name = names.splice(Math.floor(r() * names.length), 1)[0];
+        return { name, level, years: C2.years[0] + Math.floor(r() * (C2.years[1] - C2.years[0] + 1)), look: Math.floor(r() * 1e6) };
+      });
+    }
+  };
+
   // src/game/save.js
   var SAVE_KEY = "ships.partida.v1";
   var BACKUP_KEY = "ships.partida.v1.copia";
@@ -5380,6 +5704,30 @@ body {
   function validMission(m, cityIds) {
     return isObj(m) && Number.isFinite(m.id) && (m.type === "deliver" || m.type === "transport") && cityIds.has(m.from) && cityIds.has(m.to) && Goods.LIST[m.good] !== void 0 && Number.isInteger(m.qty) && m.qty > 0 && Number.isFinite(m.mins) && m.mins > 0 && Number.isFinite(m.offered) && Number.isFinite(m.due) && Number.isFinite(m.reward) && Number.isFinite(m.infl);
   }
+  function validSailor(x) {
+    return isObj(x) && typeof x.name === "string" && x.name.length < 40 && Number.isFinite(x.look) && Number.isFinite(x.morale) && isObj(x.sens) && ["cap", "sea", "pay"].every((k) => Number.isFinite(x.sens[k]));
+  }
+  function crewOf(s) {
+    let sailorSeq = int(s.sailorSeq, 1, 1);
+    const sailors = (Array.isArray(s.sailors) ? s.sailors.filter(validSailor) : []).slice(0, BALANCE.CREW_MAX).map((x) => ({
+      name: x.name,
+      look: Math.floor(num(x.look, 0, 0, 1e6)),
+      morale: num(x.morale, BALANCE.MORALE.START, 0, 100),
+      sens: Object.fromEntries(["cap", "sea", "pay"].map((k) => [k, num(x.sens[k], 1, BALANCE.MORALE.SENS[0], BALANCE.MORALE.SENS[1])]))
+    }));
+    const want = sailors.length ? Math.max(BALANCE.CREW_MIN, sailors.length) : int(s.crew, BALANCE.CREW_START, BALANCE.CREW_MIN, BALANCE.CREW_MAX);
+    while (sailors.length < want)
+      sailors.push(
+        Crew.sailor(
+          sailorSeq++,
+          sailors.map((x) => x.name)
+        )
+      );
+    return { sailors, sailorSeq };
+  }
+  function validCaptain(c) {
+    return isObj(c) && typeof c.name === "string" && c.name.length < 40 && [1, 2, 3].includes(c.level) && Number.isFinite(c.years) && Number.isFinite(c.look);
+  }
   function parse(storage, key) {
     try {
       const raw = storage.getItem(key);
@@ -5399,7 +5747,8 @@ body {
     const cityIds = new Set(cities.map((c) => c.id)), good = (id) => Goods.LIST[id] !== void 0;
     const isNew = !isObj(s);
     if (isNew) s = {};
-    const crew = int(s.crew, BALANCE.CREW_START, BALANCE.CREW_MIN, BALANCE.CREW_MAX);
+    const { sailors, sailorSeq } = crewOf(s);
+    const crew = sailors.length;
     const weapons = {};
     for (const w of Object.keys(BALANCE.WEAPONS)) weapons[w] = int((s.weapons || {})[w], 0, 0, crew);
     const missions = (list) => Array.isArray(list) ? list.filter((m) => validMission(m, cityIds)) : [];
@@ -5415,6 +5764,14 @@ body {
       hull: num(s.hull, BALANCE.HULL_MAX, 1, BALANCE.HULL_MAX),
       // vida del casco
       crew,
+      // = sailors.length (state.crew es un getter)
+      sailors,
+      sailorSeq,
+      captain: validCaptain(s.captain) ? s.captain : null,
+      payLevel: Object.hasOwn(BALANCE.PAY_LEVELS, s.payLevel) ? s.payLevel : "normal",
+      seaS: num(s.seaS, 0, 0, 1e7),
+      payS: num(s.payS, 0, 0, BALANCE.WAGE_S),
+      unpaidCount: int(s.unpaidCount, 0, 0, 1e3),
       weapons,
       cargo: counts(s.cargo, good),
       wageAcc: num(s.wageAcc, 0, 0, 1),
@@ -5448,6 +5805,13 @@ body {
       money: st.money,
       hull: st.hull,
       crew: st.crew,
+      sailors: st.sailors,
+      sailorSeq: st.sailorSeq,
+      captain: st.captain,
+      payLevel: st.payLevel,
+      seaS: st.seaS,
+      payS: st.payS,
+      unpaidCount: st.unpaidCount,
       weapons: st.weapons,
       cargo: st.cargo,
       wageAcc: st.wageAcc,
@@ -5527,7 +5891,7 @@ body {
         const d = Math.min(left, BALANCE.SIM_STEP_S);
         left -= d;
         this.t += d * 1e3;
-        if (playing) this.wageAcc = this.pay(this.wageAcc + this.crew * BALANCE.WAGE * d / BALANCE.WAGE_S);
+        if (playing) this.crewStep(d);
         this.upkeepAcc = this.pay(this.upkeepAcc + this.upkeep() * d / 3600);
         this.produce(d, made);
         for (const m of Object.values(this.markets)) m.tick(d);
@@ -5699,8 +6063,8 @@ body {
           const n = this.produceOne(cityId, id, bs[id], sec, free, rep);
           if (n <= 0) continue;
           free += Buildings.forGood(id).inputs.length * n - n;
-          const M = made[cityId] || (made[cityId] = {});
-          M[id] = (M[id] || 0) + n;
+          const M3 = made[cityId] || (made[cityId] = {});
+          M3[id] = (M3[id] || 0) + n;
         }
         this.lastReport[cityId] = rep;
       }
@@ -5757,25 +6121,151 @@ body {
   };
 
   // src/game/state_crew.js
+  var M2 = BALANCE.MORALE;
   var CrewMethods = {
+    // ---------------------------------------------------------------- marineros
+    get crew() {
+      return this.sailors.length;
+    },
+    // cambia el número de marineros sin cobrar (pruebas y partidas viejas)
+    set crew(n) {
+      n = Math.max(BALANCE.CREW_MIN, Math.min(BALANCE.CREW_MAX, Math.floor(n)));
+      while (this.sailors.length < n) this.addSailor();
+      this.sailors.length = n;
+      this.trimWeapons(false);
+    },
+    addSailor() {
+      const s = Crew.sailor(
+        this.sailorSeq++,
+        this.sailors.map((x) => x.name)
+      );
+      this.sailors.push(s);
+      return s;
+    },
+    // sobran armas (hay menos marineros): se revenden a mitad de precio, o se las llevan (desertores)
+    trimWeapons(sell = true) {
+      for (const w of Object.keys(this.weapons)) {
+        const extra = Math.max(0, this.weapons[w] - this.crew);
+        this.weapons[w] -= extra;
+        if (sell) this.money += extra * Math.floor(BALANCE.WEAPONS[w].price / 2);
+      }
+    },
     hire() {
       if (this.crew >= BALANCE.CREW_MAX || this.money < BALANCE.HIRE_COST) return false;
-      this.crew++;
+      this.addSailor();
       this.money -= BALANCE.HIRE_COST;
       this.changed();
       return true;
     },
-    fire() {
-      if (this.crew <= BALANCE.CREW_MIN) return false;
-      this.crew--;
-      for (const w of Object.keys(this.weapons)) {
-        const extra = Math.max(0, this.weapons[w] - this.crew);
-        this.weapons[w] -= extra;
-        this.money += extra * Math.floor(BALANCE.WEAPONS[w].price / 2);
-      }
+    // despide al marinero con menos moral (o al indicado)
+    fire(i = this.unhappiest()) {
+      if (this.crew <= BALANCE.CREW_MIN || !this.sailors[i]) return false;
+      this.sailors.splice(i, 1);
+      this.trimWeapons();
       this.changed();
       return true;
     },
+    unhappiest() {
+      let k = 0;
+      this.sailors.forEach((s, i) => {
+        if (s.morale < this.sailors[k].morale) k = i;
+      });
+      return k;
+    },
+    // moral media (0-100) y cuántos hay de cada ánimo
+    get moraleAvg() {
+      return this.sailors.reduce((a, s) => a + s.morale, 0) / Math.max(1, this.crew);
+    },
+    moods() {
+      const out = { contento: 0, tranquilo: 0, triste: 0, furioso: 0 };
+      for (const s of this.sailors) out[Crew.mood(s.morale)]++;
+      return out;
+    },
+    // con la moral baja se rema más despacio (lo usa main.js)
+    get rowMorale() {
+      return this.moraleAvg < M2.SLOW_BELOW ? M2.ROW_SLOW : 1;
+    },
+    // ---------------------------------------------------------------- paga y capitán
+    get captainLevel() {
+      return this.captain ? this.captain.level : 0;
+    },
+    setPay(level) {
+      if (!BALANCE.PAY_LEVELS[level] || level === this.payLevel) return false;
+      this.payLevel = level;
+      this.changed();
+      return true;
+    },
+    // sueldos cada WAGE_S segundos: marineros (según la paga) + capitán
+    get wagePerPeriod() {
+      return this.crew * BALANCE.WAGE * BALANCE.PAY_LEVELS[this.payLevel].k + (this.captain ? BALANCE.CAPTAINS[this.captain.level].wage : 0);
+    },
+    get wagePerHour() {
+      return Math.round(this.wagePerPeriod * 3600 / BALANCE.WAGE_S);
+    },
+    // los 3 candidatos a capitán de esta ciudad (cambian cada 15 min)
+    captainOffers(cityId) {
+      return Crew.captains(cityId, Missions.slot(this.t));
+    },
+    hireCaptain(cityId, level) {
+      const c = this.captainOffers(cityId).find((x) => x.level === +level), C2 = BALANCE.CAPTAINS[+level];
+      if (!c || this.captain || this.money < C2.hire) return false;
+      this.captain = c;
+      this.money -= C2.hire;
+      this.changed();
+      return true;
+    },
+    fireCaptain() {
+      if (!this.captain) return false;
+      this.captain = null;
+      this.changed();
+      return true;
+    },
+    // ---------------------------------------------------------------- moral con el tiempo
+    // dónde está el barco (main.js, cada fotograma): en el mar cuenta el tiempo seguido navegando
+    setAtSea(atSea) {
+      this.atSea = atSea;
+    },
+    // d segundos jugando (desde simulate): sueldos, pagas sin cobrar y moral
+    crewStep(d) {
+      if (this.atSea) this.seaS += d;
+      this.wageAcc = this.pay(this.wageAcc + this.wagePerPeriod * d / BALANCE.WAGE_S);
+      this.payS += d;
+      while (this.payS >= BALANCE.WAGE_S) {
+        this.payS -= BALANCE.WAGE_S;
+        if (this.money <= 0) {
+          this.unpaidCount++;
+          for (const s of this.sailors) Crew.unpaid(s, this.captainLevel);
+        } else this.unpaidCount = 0;
+      }
+      const ctx2 = { atSea: this.atSea, seaS: this.seaS, pay: this.payLevel, lvl: this.captainLevel };
+      for (const s of this.sailors) Crew.step(s, d, ctx2);
+    },
+    // el barco ha atracado: se acaba el tiempo seguido en el mar y los muy descontentos pueden
+    // desertar (se llevan sus armas; nunca por debajo de CREW_MIN). Devuelve los nombres.
+    arrive() {
+      this.seaS = 0;
+      this.atSea = false;
+      const gone = [];
+      if (!BALANCE.CAPTAINS[this.captainLevel].noDesert)
+        for (let i = this.sailors.length - 1; i >= 0 && this.crew > BALANCE.CREW_MIN; i--) {
+          const s = this.sailors[i];
+          if (s.morale < M2.DESERT_BELOW && /** @type {any} */
+          this.constructor.rand() < M2.DESERT_CHANCE) {
+            gone.push(s.name);
+            this.sailors.splice(i, 1);
+          }
+        }
+      if (gone.length) {
+        this.trimWeapons(false);
+        this.note(`${gone.join(", ")} ${gone.length === 1 ? "ha desertado" : "han desertado"} al llegar a puerto.`);
+      }
+      this.changed();
+      return gone;
+    },
+    reasons(i) {
+      return Crew.reasons(this.sailors[i], this);
+    },
+    // ---------------------------------------------------------------- armas
     buyWeapon(w) {
       const W = BALANCE.WEAPONS[w];
       if (!W || this.weapons[w] >= this.crew || this.money < W.price) return false;
@@ -5885,6 +6375,7 @@ body {
       for (const m of this.active.filter((a) => a.type === "transport")) this.failMission(m, " por el naufragio");
       this.cargo = {};
       this.hull = BALANCE.SHIPWRECK_HULL;
+      this.seaS = 0;
       this.note(`¡Naufragio! Has perdido la carga. Te rescatan en ${this.cityName(cityId)} con el casco a ${BALANCE.SHIPWRECK_HULL}.`);
       this.changed();
     },
@@ -5951,6 +6442,8 @@ body {
     static WAGE_S = BALANCE.WAGE_S;
     static now = () => Date.now();
     // reloj (las pruebas pueden cambiarlo)
+    static rand = () => Math.random();
+    // azar de las deserciones (las pruebas pueden cambiarlo)
     constructor(cities, storage = _GameState.storage()) {
       const self = (
         /** @type {any} */
@@ -5967,7 +6460,22 @@ body {
         money: s.money,
         hull: s.hull,
         // vida del casco (0-100)
-        crew: s.crew,
+        sailors: s.sailors,
+        // cada marinero: { name, look, morale, sens } (game/crew.js)
+        sailorSeq: s.sailorSeq,
+        // semilla del próximo marinero
+        captain: s.captain,
+        // { name, level, years, look } o null
+        payLevel: s.payLevel,
+        // 'baja' | 'normal' | 'generosa'
+        seaS: s.seaS,
+        // segundos seguidos en el mar (0 al atracar)
+        atSea: false,
+        // lo pone main.js cada fotograma; la partida empieza atracada
+        payS: s.payS,
+        // segundos hasta el próximo día de paga
+        unpaidCount: s.unpaidCount,
+        // pagas seguidas sin cobrar
         weapons: s.weapons,
         cargo: s.cargo,
         wageAcc: s.wageAcc,
@@ -6050,9 +6558,8 @@ body {
         <h3>Bodega ${s.cargoUsed}/${G.CAPACITY}</h3><div class="hold">${slots}</div><div class="load">${list}</div></section>
       <section class="crewArms">
         <h3>Marineros</h3>
-        <div class="row" data-crew>${iconImg("marinero")}<span class="nm">${s.crew} marineros<small>mín. ${G.CREW_MIN} · máx. ${G.CREW_MAX} · sueldos ${Math.round(s.crew * G.WAGE * 3600 / G.WAGE_S)} monedas/hora jugando</small></span>
-          <button data-act="hire" ${s.crew < G.CREW_MAX && s.money >= G.HIRE_COST ? "" : "disabled"}>Contratar ${iconImg("moneda")}${G.HIRE_COST}</button>
-          <button data-act="fire" ${s.crew > G.CREW_MIN ? "" : "disabled"}>Despedir</button></div>
+        <div class="row" data-crew>${iconImg("marinero")}<span class="nm">${s.crew} marineros${s.captain ? " y capitán" : ""}<small>moral media ${Math.round(s.moraleAvg)} · contrata, despide y elige capitán en la Dársena</small></span>
+          <button data-tab="darsena">Ir a la Dársena</button></div>
         <h3>Armamento</h3>${Object.entries(WEAPONS).map(wrow).join("")}
         <p class="hint">Las armas se revenden a mitad de precio. Servirán para defenderte de los piratas.</p>
       </section></div>`;
@@ -6091,16 +6598,87 @@ body {
     },
     act(act, d, w) {
       const s = w.state;
-      if (act === "hire") return s.hire() ? "Has contratado a un marinero." : "No puedes contratar más marineros.";
-      if (act === "fire")
-        return s.fire() ? "Has despedido a un marinero." : "Necesitas al menos " + GameState.CREW_MIN + " marineros para navegar.";
       if (act === "buyWeapon") return s.buyWeapon(d.id) ? "Has comprado " + WEAPONS[d.id].one + "." : "No puedes comprar más.";
       if (act === "sellWeapon") return s.sellWeapon(d.id) ? "Has vendido " + WEAPONS[d.id].one + "." : "";
       return "";
     }
   };
 
+  // src/ui/faces.js
+  var MOOD_COLOR = {
+    contento: "rgb(95,112,52)",
+    // oliva
+    tranquilo: "rgb(128,128,70)",
+    triste: "rgb(154,122,62)",
+    // bronce
+    furioso: "rgb(154,51,36)"
+    // óxido rojizo
+  };
+  var MOUTH = {
+    contento: "M10 19 Q16 25 22 19",
+    tranquilo: "M11 21 L21 21",
+    triste: "M10 23 Q16 18 22 23",
+    furioso: "M10 24 Q16 18 22 24"
+  };
+  var SKIN = ["#e0b386", "#d9a877", "#c18a5a", "#a87148"];
+  var HAIR = ["#3a2416", "#1f140c", "#5a3a1e", "#6b5a48"];
+  function traits(look) {
+    const pick = (n, k) => Math.floor(look / k) % n;
+    return { skin: SKIN[pick(4, 1)], hair: HAIR[pick(4, 4)], top: 2 + pick(4, 16) * 1.5, beard: pick(3, 64) };
+  }
+  function faceSVG(look, mood, size = 30, hat = false) {
+    const t = traits(look);
+    const brows = mood === "furioso" ? '<path d="M8 10 L14 13 M24 10 L18 13" stroke="#2a1a10" stroke-width="2.2" stroke-linecap="round"/>' : mood === "triste" ? '<path d="M9 12 L14 10 M23 12 L18 10" stroke="#2a1a10" stroke-width="1.8" stroke-linecap="round"/>' : "";
+    const tear = mood === "triste" ? '<path d="M22 16 q1.5 3 0 4 q-1.5 -1 0 -4" fill="#7fb7d6"/>' : "";
+    const beard = [
+      "",
+      `<path d="M8 20 Q16 32 24 20 Q16 26 8 20" fill="${t.hair}"/>`,
+      `<path d="M7 18 Q16 36 25 18 Q16 27 7 18" fill="${t.hair}"/>`
+    ][t.beard];
+    const hair = hat ? '<path d="M6 14 Q16 -4 26 14 Q16 10 6 14" fill="#7b2d8e"/><path d="M6 14 Q16 10 26 14" stroke="#e9c46a" stroke-width="1.4" fill="none"/>' : `<path d="M5.5 14 Q16 ${t.top} 26.5 14 Q16 8 5.5 14" fill="${t.hair}"/>`;
+    return `<svg class="face" viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="${MOOD_COLOR[mood]}"/><circle cx="16" cy="17" r="11" fill="${t.skin}"/>${hair}${beard}${brows}<circle cx="12" cy="15" r="1.6" fill="#2a1a10"/><circle cx="20" cy="15" r="1.6" fill="#2a1a10"/>${tear}<path d="${MOUTH[mood]}" stroke="#2a1a10" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`;
+  }
+
   // src/ui/city_window/dock_tab.js
+  var stars = (n) => `<span class="stars">${"★".repeat(n)}<i>${"★".repeat(3 - n)}</i></span>`;
+  var pct = (x) => Math.round(x * 100);
+  var plural = (n, one) => n === 1 ? one : one.replace(/o$/, "os").replace(/e$/, "es");
+  function crewView(w) {
+    const s = w.state, sel = Math.min(w.sailorSel ?? s.unhappiest(), s.crew - 1);
+    const faces = s.sailors.map(
+      (m2, i) => `<button class="sailor${i === sel ? " on" : ""}" data-act="sailor" data-i="${i}" aria-label="${m2.name}">${faceSVG(m2.look, Crew.mood(m2.morale))}<small>${m2.name}</small></button>`
+    ).join("");
+    const count = Object.entries(s.moods()).filter(([, n]) => n).map(([k, n]) => `<b style="color:${MOOD_COLOR[k]}">${n} ${plural(n, k)}</b>`).join(" · ");
+    const m = s.sailors[sel];
+    return `<h3>Tripulación</h3><div class="faces">${faces}</div>
+    <p class="hint">${count}. Moral media ${Math.round(s.moraleAvg)}${s.moraleAvg < BALANCE.MORALE.SLOW_BELOW ? ": reman más despacio" : ""}. Toca a un marinero para ver por qué está así.</p>
+    <div class="sailorCard">${faceSVG(m.look, Crew.mood(m.morale), 40)}<div><b>${m.name}</b> · moral ${Math.round(m.morale)}/100<small>${s.reasons(sel)}</small></div></div>`;
+  }
+  function hireView(w) {
+    const s = w.state, c = s.captain;
+    const cap = c ? `<div class="row" data-captain>${faceSVG(c.look, "contento", 30, true)}<span class="nm"><span>${c.name} · ${BALANCE.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${c.years} años de mar · sueldo ${BALANCE.CAPTAINS[c.level].wage} cada 5 min</small></span>
+        <button data-act="captainFire">Despedir</button></div>` : `<div class="row" data-captain>${iconImg("marinero")}<span class="nm">Sin capitán<small>elige uno según su experiencia</small></span>
+        <button data-act="captainPick">Elegir capitán</button></div>`;
+    const pay = Object.entries(BALANCE.PAY_LEVELS).map(([k, P]) => `<button data-act="pay" data-id="${k}" class="${k === s.payLevel ? "on" : "off"}">${P.name}</button>`).join("");
+    const payText = { baja: "menos contentos", normal: "ni suben ni bajan", generosa: "más contentos" }[s.payLevel];
+    return `<h3>Contratar y despedir</h3>${cap}
+    <div class="row" data-crew>${iconImg("marinero")}<span class="nm">${s.crew} marineros<small>de ${BALANCE.CREW_MIN} a ${BALANCE.CREW_MAX} · se despide al más descontento</small></span>
+      <button data-act="hire" ${s.crew < BALANCE.CREW_MAX && s.money >= BALANCE.HIRE_COST ? "" : "disabled"}>Contratar ${iconImg("moneda")}${BALANCE.HIRE_COST}</button>
+      <button data-act="fire" ${s.crew > BALANCE.CREW_MIN ? "" : "disabled"}>Despedir</button></div>
+    <div class="row" data-pay>${iconImg("moneda")}<span class="nm">Paga de los marineros<small>${BALANCE.PAY_LEVELS[s.payLevel].name.toLowerCase()}: sueldos ${s.wagePerHour} monedas/hora jugando · ${payText}</small></span>
+      <span class="payBtns">${pay}</span></div>`;
+  }
+  function captainPicker(w) {
+    const s = w.state;
+    const rows = s.captainOffers(w.city.id).map((c) => {
+      const C2 = BALANCE.CAPTAINS[c.level];
+      const eff = `La moral baja un ${pct(C2.calm)} % más despacio · tope de moral ${C2.max}${C2.noDesert ? " · nadie deserta" : ""}`;
+      return `<div class="cand" data-level="${c.level}">${faceSVG(c.look, "contento", 44, true)}<div class="nm"><span><b>${c.name}</b> · ${C2.title} ${stars(c.level)}</span><small>${c.years} años de mar</small><small>${eff}</small></div>
+        <div class="buy"><button data-act="captainHire" data-level="${c.level}" ${s.money >= C2.hire ? "" : "disabled"}>Contratar ${iconImg("moneda")}${C2.hire}</button><small>sueldo ${C2.wage} cada 5 min</small></div></div>`;
+    }).join("");
+    return `<div class="capPick"><div class="dlg"><div class="dh"><b>Elegir capitán en ${w.city.name}</b><button data-act="captainClose" aria-label="Cerrar">✕</button></div>
+    <p class="hint">Cuanta más experiencia, más tranquila tiene a la tripulación, pero cobra más. Los candidatos cambian cada 15 min.</p>${rows}</div></div>`;
+  }
   function damageText(h) {
     if (h >= 100) return "El casco está perfecto.";
     if (h >= 75) return "Algunos arañazos y tablas rozadas: nada grave.";
@@ -6122,8 +6700,8 @@ body {
       <section class="ship"><canvas class="shipPic"></canvas>
         <h3>Estado del casco</h3>
         <div class="hullBar"><div class="track"><div class="fill" style="width:${h}%;background:${strengthColor(h / 100)}"></div></div><b>${h}/100</b></div>
-        <p class="hint">${damageText(h)}</p></section>
-      <section class="crewArms">
+        <p class="hint">${damageText(h)}</p>${crewView(w)}</section>
+      <section class="crewArms">${hireView(w)}
         <h3>Reparar en la dársena</h3>
         ${row3(plan10, `Reparar ${Math.min(BALANCE.REPAIR_PER_WOOD, s.hullMissing)} puntos`, 10)}
         ${row3(planAll, `Reparar todo (${s.hullMissing} puntos)`, "all")}
@@ -6132,13 +6710,42 @@ body {
         <div class="row">${goodImg("madera")}<span class="nm">En tu almacén de ${w.city.name}: ${src.warehouse}<small>después</small></span></div>
         <div class="row">${goodImg("madera")}<span class="nm">${src.sells ? `En el mercado: ${src.market}` : "El mercado no vende madera"}<small>${src.sells ? "si falta, se compra" : "la madera se compra en Berito"}</small></span></div>
         <p class="hint">Cada madera repara ${BALANCE.REPAIR_PER_WOOD} puntos; la mano de obra cuesta ${BALANCE.REPAIR_COINS * 10} monedas por cada ${BALANCE.REPAIR_PER_WOOD}.</p>
-      </section></div>`;
+      </section></div>${w.captainPick ? captainPicker(w) : ""}`;
     },
     after: (body, w) => PortTab.after(body, w),
     act(act, d, w) {
-      if (act !== "repair") return "";
-      const n = w.state.repair(w.city.id, +d.pts);
-      return n ? `Casco reparado: +${n} puntos.` : "No se ha podido reparar.";
+      const s = w.state;
+      switch (act) {
+        case "repair": {
+          const n = s.repair(w.city.id, +d.pts);
+          return n ? `Casco reparado: +${n} puntos.` : "No se ha podido reparar.";
+        }
+        case "sailor":
+          w.sailorSel = +d.i;
+          return "";
+        case "hire":
+          return s.hire() ? `Has contratado a ${s.sailors[s.crew - 1].name}.` : "No puedes contratar más marineros.";
+        case "fire": {
+          const name = s.sailors[s.unhappiest()].name;
+          w.sailorSel = null;
+          return s.fire() ? `Has despedido a ${name}.` : `Necesitas al menos ${BALANCE.CREW_MIN} marineros para navegar.`;
+        }
+        case "pay":
+          s.setPay(d.id);
+          return "";
+        case "captainPick":
+        case "captainClose":
+          w.captainPick = act === "captainPick";
+          return "";
+        case "captainHire":
+          w.captainPick = false;
+          return s.hireCaptain(w.city.id, +d.level) ? `${s.captain.name} es tu capitán.` : "No puedes contratar a ese capitán.";
+        case "captainFire": {
+          const name = s.captain && s.captain.name;
+          return s.fireCaptain() ? `Has despedido al capitán ${name}.` : "";
+        }
+      }
+      return "";
     }
   };
 
@@ -6353,6 +6960,8 @@ body {
     show(tabId) {
       this.tabId = this.city && this.tabs.some((t) => t.id === tabId) ? tabId : "puerto";
       this.note = "";
+      this.captainPick = false;
+      this.sailorSel = null;
       this.render();
       this.$(".body").scrollTop = 0;
     }
@@ -6478,9 +7087,9 @@ body {
       let prod = 0;
       for (const bs of Object.values(s.buildings))
         for (const [id, n] of Object.entries(bs)) prod += n * Buildings.forGood(id).perHour * Goods.price(id);
-      const wages = Math.round(s.crew * GameState.WAGE * 3600 / GameState.WAGE_S);
+      const wages = s.wagePerHour;
       const arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
-      const ship2 = `<div class="m"><b>Gaulo fenicio</b><small>${this.where()} · bodega ${s.cargoUsed}/${GameState.CAPACITY}<br>${s.crew} marineros · ${arms}</small></div>`;
+      const ship2 = `<div class="m"><b>Gaulo fenicio</b><small>${this.where()} · bodega ${s.cargoUsed}/${GameState.CAPACITY}<br>${s.crew} marineros${s.captain ? " y capitán" : ""} · ${arms}</small></div>`;
       const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
       const props = this.land.cities.filter((c) => s.hasWarehouse(c.id)).map((c) => {
         const bs = Object.entries(s.buildings[c.id] || {});
@@ -6847,16 +7456,28 @@ body {
     state.shipwreck(c.id);
     ui.notice("¡Naufragio!", `Tu barco se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en la dársena.`);
   }
+  function arrive() {
+    const gone = state.arrive();
+    if (gone.length)
+      ui.notice(
+        gone.length === 1 ? "Un marinero ha desertado" : `${gone.length} marineros han desertado`,
+        `${gone.join(", ")} ${gone.length === 1 ? "se ha ido" : "se han ido"} con sus armas. Mira la moral de la tripulación en la dársena.`
+      );
+  }
   var last = performance.now();
   function frame(t) {
     const dt = Math.min(0.05, (t - last) / 1e3);
     last = t;
     input.update();
+    state.setAtSea(ship.mode !== "docked");
     state.update();
     wind.update(dt);
     const px = ship.x, py = ship.y;
     ship.oars = 2 * Math.floor(state.crew / 2);
+    ship.crewMul = state.rowMorale;
+    const mode0 = ship.mode;
     ship.update(dt, wind);
+    if (mode0 === "docking" && ship.mode === "docked") arrive();
     const v0 = Math.abs(ship.v), hit = ship.mode === "sail" && land.collide(ship, px, py);
     const hz = Hull.step(dt, ship, land, hit, v0);
     ship.hazard = hz;

@@ -69,12 +69,13 @@ src/                        código del juego (módulos ES: import / export)
                             bajíos), cities.js (edificios, muelles, amarraderos), labels.js (etiquetas), collision.js
   ship/                     physics.js (timón, velocidad, vela, remos, atraque), model3d.js (barco 3D en tiempo real)
   game/                     balance.js (TODOS los números del juego), state.js (la partida) repartida en
-                            state_time.js, state_trade.js, state_production.js, state_crew.js, state_missions.js;
-                            save.js (leer, comprobar y guardar), market.js (precios), missions.js (encargos)
+                            state_time.js, state_trade.js, state_production.js, state_crew.js, state_missions.js,
+                            state_hull.js; crew.js (moral de los marineros y capitanes), save.js (leer, comprobar
+                            y guardar), market.js (precios), missions.js (encargos)
   ui/                       hud.js (botones, aviso de puerto, Atracar/Zarpar), city_card.js (ficha de ciudad),
                             minimap.js, compass.js (brújula), region_map.js (mapa de la región), profile_panel.js
-                            (Tu casa comercial), missions_panel.js, format.js (textos comunes), icons.js,
-                            city_window/ (ventana de la ciudad: Puerto, Ciudad, Mercado, Misiones, Almacén)
+                            (Tu casa comercial), missions_panel.js, format.js (textos comunes), icons.js, faces.js (caras),
+                            city_window/ (ventana de la ciudad: Puerto, Dársena, Ciudad, Mercado, Misiones, Almacén)
 tools/
   build/build.mjs           monta el juego con esbuild en un solo HTML (demo/ y www/)
   map/build_map.py          generador del mapa (datos del juego + docs/mapa_fenicia.svg)

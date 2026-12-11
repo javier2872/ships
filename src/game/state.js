@@ -6,7 +6,7 @@
 //   state_time.js       paso del tiempo real, juego cerrado o en segundo plano
 //   state_trade.js      bodega, comprar y vender
 //   state_production.js almacenes, edificios y producción
-//   state_crew.js       marineros y armas
+//   state_crew.js       marineros (moral), capitán, paga y armas
 //   state_missions.js   influencia, aceptar / entregar / vencer misiones, registro
 //   state_hull.js       casco: daños, naufragio y reparación
 //   save.js             leer, comprobar y escribir la partida guardada
@@ -36,6 +36,7 @@ export class GameState {
   static WAGE = B.WAGE;
   static WAGE_S = B.WAGE_S;
   static now = () => Date.now(); // reloj (las pruebas pueden cambiarlo)
+  static rand = () => Math.random(); // azar de las deserciones (las pruebas pueden cambiarlo)
 
   constructor(cities, storage = GameState.storage()) {
     // los métodos de los mixins (state_time.js…) se añaden a la clase al final de este fichero:
@@ -51,7 +52,14 @@ export class GameState {
     Object.assign(this, {
       money: s.money,
       hull: s.hull, // vida del casco (0-100)
-      crew: s.crew,
+      sailors: s.sailors, // cada marinero: { name, look, morale, sens } (game/crew.js)
+      sailorSeq: s.sailorSeq, // semilla del próximo marinero
+      captain: s.captain, // { name, level, years, look } o null
+      payLevel: s.payLevel, // 'baja' | 'normal' | 'generosa'
+      seaS: s.seaS, // segundos seguidos en el mar (0 al atracar)
+      atSea: false, // lo pone main.js cada fotograma; la partida empieza atracada
+      payS: s.payS, // segundos hasta el próximo día de paga
+      unpaidCount: s.unpaidCount, // pagas seguidas sin cobrar
       weapons: s.weapons,
       cargo: s.cargo,
       wageAcc: s.wageAcc,

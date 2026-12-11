@@ -14,6 +14,43 @@ export const BALANCE = {
   HIRE_COST: 25, // contratar a un marinero
   WAGE: 1, // sueldo de cada marinero: WAGE monedas…
   WAGE_S: 300, // …cada 5 minutos, solo mientras juegas
+  // paga de los marineros (la elige el jugador en la Dársena): multiplica el sueldo y mueve la moral
+  PAY_LEVELS: {
+    baja: { name: 'Baja', k: 0.6, moralePerHour: -3 },
+    normal: { name: 'Normal', k: 1, moralePerHour: 0 },
+    generosa: { name: 'Generosa', k: 1.5, moralePerHour: 3 },
+  },
+  // capitán: se elige en la Dársena entre 3 candidatos de la ciudad (uno de cada nivel, cambian
+  // cada 15 min). calm = cuánto frena las bajadas de moral; max = tope de moral de la tripulación.
+  // El nivel 0 es «sin capitán». wage = monedas cada WAGE_S (como los marineros); years = años de mar.
+  CAPTAINS: [
+    { title: 'Sin capitán', calm: 0, max: 80 },
+    { title: 'Aprendiz', hire: 90, wage: 2, calm: 0.2, max: 85, years: [2, 4] },
+    { title: 'Veterano', hire: 220, wage: 4, calm: 0.4, max: 95, years: [8, 14] },
+    { title: 'Maestro', hire: 480, wage: 7, calm: 0.6, max: 100, years: [20, 30], noDesert: true },
+  ],
+  // moral de cada marinero (0-100). Depende de la paga, del tiempo seguido en el mar y del capitán.
+  // A cada marinero le afectan con una sensibilidad propia (entre SENS[0] y SENS[1]), para que no
+  // estén todos igual. Solo cambia mientras juegas.
+  MORALE: {
+    START: 75, // los recién contratados
+    SEA_FREE_MIN: 15, // los primeros minutos seguidos en el mar no afectan…
+    SEA_DROP_PER_MIN: 0.5, // …después, la moral baja esto por minuto
+    PORT_RECOVER_PER_MIN: 2, // atracado se recupera esto por minuto (hasta el tope del capitán)
+    UNPAID: 10, // cada paga sin cobrar (monedas a 0 o en negativo) quita esto de golpe
+    SENS: [0.5, 2],
+    MAX_CALM: 0.9, // el capitán nunca frena más del 90 % de una bajada
+    MOODS: [
+      [70, 'contento'],
+      [45, 'tranquilo'],
+      [25, 'triste'],
+      [0, 'furioso'],
+    ],
+    SLOW_BELOW: 50, // con la moral media por debajo, reman más despacio…
+    ROW_SLOW: 0.9, // …al 90 %
+    DESERT_BELOW: 25, // al atracar, los marineros con menos moral pueden desertar…
+    DESERT_CHANCE: 0.5, // …con esta probabilidad cada uno (se llevan sus armas)
+  },
   WEAPONS: {
     // armamento: uno de cada por marinero como máximo; se revende a la mitad
     lanzas: { name: 'Lanzas', one: 'una lanza', price: 15 },

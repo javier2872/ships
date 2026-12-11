@@ -1,5 +1,6 @@
 // Ventana de la ciudad: se abre cuando el barco está atracado (botón «Entrar en …» o tocando el
-// nombre de la ciudad). Tiene pestañas: Puerto (tu barco: bodega, marineros y armamento),
+// nombre de la ciudad). Tiene pestañas: Puerto (tu barco: bodega y armamento), Dársena (casco,
+// reparación y tripulación),
 // Ciudad (comprar almacén y construir edificios), Mercado (comprar lo que produce y vender lo
 // que necesita), Misiones (encargos e influencia) y Almacén (solo si tienes almacén en esa ciudad).
 import { Icons } from '../icons.js';
@@ -68,6 +69,8 @@ export class CityWindow {
   show(tabId) {
     this.tabId = this.city && this.tabs.some(t => t.id === tabId) ? tabId : 'puerto';
     this.note = '';
+    this.captainPick = false; // Dársena: ventana para elegir capitán
+    this.sailorSel = null; // Dársena: marinero elegido (null = el más descontento)
     this.render();
     this.$('.body').scrollTop = 0;
   }

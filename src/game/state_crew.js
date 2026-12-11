@@ -1,28 +1,162 @@
 // Tripulación y armamento del barco (métodos de GameState, se añaden en game/state.js).
-// Marineros entre CREW_MIN y CREW_MAX; como mucho un arma de cada tipo por marinero; las armas
-// se revenden a la mitad. Los números, en game/balance.js.
+// Marineros entre CREW_MIN y CREW_MAX, cada uno con su nombre, su cara y su moral (game/crew.js);
+// el capitán (opcional, se elige en la Dársena según su experiencia) y la paga (baja, normal o
+// generosa). Como mucho un arma de cada tipo por marinero; las armas se revenden a la mitad.
+// Los números, en game/balance.js.
 import { BALANCE as B } from './balance.js';
+import { Crew } from './crew.js';
+import { Missions } from './missions.js';
+
+const M = B.MORALE;
 
 export const CrewMethods = {
+  // ---------------------------------------------------------------- marineros
+  get crew() {
+    return this.sailors.length;
+  },
+  // cambia el número de marineros sin cobrar (pruebas y partidas viejas)
+  set crew(n) {
+    n = Math.max(B.CREW_MIN, Math.min(B.CREW_MAX, Math.floor(n)));
+    while (this.sailors.length < n) this.addSailor();
+    this.sailors.length = n;
+    this.trimWeapons(false);
+  },
+  addSailor() {
+    const s = Crew.sailor(
+      this.sailorSeq++,
+      this.sailors.map(x => x.name),
+    );
+    this.sailors.push(s);
+    return s;
+  },
+  // sobran armas (hay menos marineros): se revenden a mitad de precio, o se las llevan (desertores)
+  trimWeapons(sell = true) {
+    for (const w of Object.keys(this.weapons)) {
+      const extra = Math.max(0, this.weapons[w] - this.crew);
+      this.weapons[w] -= extra;
+      if (sell) this.money += extra * Math.floor(B.WEAPONS[w].price / 2);
+    }
+  },
   hire() {
     if (this.crew >= B.CREW_MAX || this.money < B.HIRE_COST) return false;
-    this.crew++;
+    this.addSailor();
     this.money -= B.HIRE_COST;
     this.changed();
     return true;
   },
-  fire() {
-    if (this.crew <= B.CREW_MIN) return false;
-    this.crew--;
-    for (const w of Object.keys(this.weapons)) {
-      // sobran armas: se revenden a mitad de precio
-      const extra = Math.max(0, this.weapons[w] - this.crew);
-      this.weapons[w] -= extra;
-      this.money += extra * Math.floor(B.WEAPONS[w].price / 2);
-    }
+  // despide al marinero con menos moral (o al indicado)
+  fire(i = this.unhappiest()) {
+    if (this.crew <= B.CREW_MIN || !this.sailors[i]) return false;
+    this.sailors.splice(i, 1);
+    this.trimWeapons();
     this.changed();
     return true;
   },
+  unhappiest() {
+    let k = 0;
+    this.sailors.forEach((s, i) => {
+      if (s.morale < this.sailors[k].morale) k = i;
+    });
+    return k;
+  },
+  // moral media (0-100) y cuántos hay de cada ánimo
+  get moraleAvg() {
+    return this.sailors.reduce((a, s) => a + s.morale, 0) / Math.max(1, this.crew);
+  },
+  moods() {
+    const out = { contento: 0, tranquilo: 0, triste: 0, furioso: 0 };
+    for (const s of this.sailors) out[Crew.mood(s.morale)]++;
+    return out;
+  },
+  // con la moral baja se rema más despacio (lo usa main.js)
+  get rowMorale() {
+    return this.moraleAvg < M.SLOW_BELOW ? M.ROW_SLOW : 1;
+  },
+
+  // ---------------------------------------------------------------- paga y capitán
+  get captainLevel() {
+    return this.captain ? this.captain.level : 0;
+  },
+  setPay(level) {
+    if (!B.PAY_LEVELS[level] || level === this.payLevel) return false;
+    this.payLevel = level;
+    this.changed();
+    return true;
+  },
+  // sueldos cada WAGE_S segundos: marineros (según la paga) + capitán
+  get wagePerPeriod() {
+    return this.crew * B.WAGE * B.PAY_LEVELS[this.payLevel].k + (this.captain ? B.CAPTAINS[this.captain.level].wage : 0);
+  },
+  get wagePerHour() {
+    return Math.round((this.wagePerPeriod * 3600) / B.WAGE_S);
+  },
+  // los 3 candidatos a capitán de esta ciudad (cambian cada 15 min)
+  captainOffers(cityId) {
+    return Crew.captains(cityId, Missions.slot(this.t));
+  },
+  hireCaptain(cityId, level) {
+    const c = this.captainOffers(cityId).find(x => x.level === +level),
+      C = B.CAPTAINS[+level];
+    if (!c || this.captain || this.money < C.hire) return false;
+    this.captain = c;
+    this.money -= C.hire;
+    this.changed();
+    return true;
+  },
+  fireCaptain() {
+    if (!this.captain) return false;
+    this.captain = null;
+    this.changed();
+    return true;
+  },
+
+  // ---------------------------------------------------------------- moral con el tiempo
+  // dónde está el barco (main.js, cada fotograma): en el mar cuenta el tiempo seguido navegando
+  setAtSea(atSea) {
+    this.atSea = atSea;
+  },
+  // d segundos jugando (desde simulate): sueldos, pagas sin cobrar y moral
+  crewStep(d) {
+    if (this.atSea) this.seaS += d;
+    // día de paga cada WAGE_S: si no hay monedas, es una paga sin cobrar
+    this.wageAcc = this.pay(this.wageAcc + (this.wagePerPeriod * d) / B.WAGE_S);
+    this.payS += d;
+    while (this.payS >= B.WAGE_S) {
+      this.payS -= B.WAGE_S;
+      if (this.money <= 0) {
+        this.unpaidCount++;
+        for (const s of this.sailors) Crew.unpaid(s, this.captainLevel);
+      } else this.unpaidCount = 0;
+    }
+    const ctx = { atSea: this.atSea, seaS: this.seaS, pay: this.payLevel, lvl: this.captainLevel };
+    for (const s of this.sailors) Crew.step(s, d, ctx);
+  },
+  // el barco ha atracado: se acaba el tiempo seguido en el mar y los muy descontentos pueden
+  // desertar (se llevan sus armas; nunca por debajo de CREW_MIN). Devuelve los nombres.
+  arrive() {
+    this.seaS = 0;
+    this.atSea = false;
+    const gone = [];
+    if (!B.CAPTAINS[this.captainLevel].noDesert)
+      for (let i = this.sailors.length - 1; i >= 0 && this.crew > B.CREW_MIN; i--) {
+        const s = this.sailors[i];
+        if (s.morale < M.DESERT_BELOW && /** @type {any} */ (this.constructor).rand() < M.DESERT_CHANCE) {
+          gone.push(s.name);
+          this.sailors.splice(i, 1);
+        }
+      }
+    if (gone.length) {
+      this.trimWeapons(false);
+      this.note(`${gone.join(', ')} ${gone.length === 1 ? 'ha desertado' : 'han desertado'} al llegar a puerto.`);
+    }
+    this.changed();
+    return gone;
+  },
+  reasons(i) {
+    return Crew.reasons(this.sailors[i], this);
+  },
+
+  // ---------------------------------------------------------------- armas
   buyWeapon(w) {
     const W = B.WEAPONS[w];
     if (!W || this.weapons[w] >= this.crew || this.money < W.price) return false;
