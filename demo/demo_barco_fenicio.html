@@ -5549,9 +5549,18 @@ body {
   var coin = (cls = "") => `<img${cls ? ` class="${cls}"` : ""} src="${Icons.dataURL("moneda")}" alt="">`;
   var lock = `<svg class="lock" viewBox="0 0 12 14" aria-label="bloqueado"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="#5a3518" stroke-width="1.6"/><rect x="1" y="6" width="10" height="7.5" rx="1.5" fill="#b8862b" stroke="#5a3518" stroke-width="1"/></svg>`;
   var held = (s, id, label = "Tienes") => {
+    if (s.voyage) return "";
     const k = s.locked(id);
     return `${label} ${s.have(id)}${k ? ` · ${lock}${Math.min(k, s.have(id))} de misión` : ""}`;
   };
+  var shipAway = (s) => {
+    const v = s.voyage;
+    if (!v) return "";
+    const cap = s.captain ? ` ${escapeHTML(s.captain.name)}` : "";
+    const left = Math.max(0, Math.ceil((v.end - s.t) / 6e4));
+    return `<p class="hint away">Tu barco está de viaje con el capitán${cap} hacia ${escapeHTML(s.cityName(v.to))} (llega en ${left} min): su carga no está aquí.</p>`;
+  };
+  var holdText = (s, cap) => s.voyage ? `Barco: de viaje hacia ${escapeHTML(s.cityName(s.voyage.to))}` : `Bodega ${s.cargoUsed}/${cap}`;
   var money = (m) => `<span class="${m < 0 ? "debt" : ""}">${m < 0 ? "−" + -m : m}</span>`;
   var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   var escapeHTML = (v) => String(v).replace(/[&<>"']/g, (ch) => ESC[ch]);
@@ -6748,7 +6757,7 @@ body {
       <button data-act="sellWeapon" data-id="${k}" ${s.weapons[k] > 0 ? "" : "disabled"}>Vender</button></div>`;
       return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>
-        <h3>Bodega ${s.cargoUsed}/${G.CAPACITY}</h3><div class="hold">${slots}</div><div class="load">${list}</div></section>
+        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${s.cargoUsed}/${G.CAPACITY}</h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
       <section class="crewArms">
         <h3>Marineros</h3>
         <div class="row" data-crew>${iconImg("marinero")}<span class="nm">${s.crew} marineros${s.captain ? " y capitán" : ""}<small>moral media ${Math.round(s.moraleAvg)} · contrata, despide y elige capitán en la Dársena</small></span>
@@ -6849,8 +6858,8 @@ body {
   }
   function hireView(w) {
     const s = w.state, c = s.captain;
-    const cap = c ? `<div class="row" data-captain>${faceSVG(c.look, "contento", 30, true)}<span class="nm"><span>${c.name} · ${BALANCE.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${c.years} años de mar · sueldo ${BALANCE.CAPTAINS[c.level].wage} cada 5 min · casco −${pct(1 - BALANCE.CAPTAINS[c.level].hull)} % de daño</small></span>
-        <button data-act="captainFire">Despedir</button></div>` : `<div class="row" data-captain>${iconImg("marinero")}<span class="nm">Sin capitán<small>elige uno según su experiencia</small></span>
+    const cap = c ? `<div class="row" data-captain>${faceSVG(c.look, "contento", 30, true)}<span class="nm"><span>${c.name} · ${BALANCE.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${s.voyage ? "de viaje con tu barco · " : ""}${c.years} años de mar · sueldo ${BALANCE.CAPTAINS[c.level].wage} cada 5 min · casco −${pct(1 - BALANCE.CAPTAINS[c.level].hull)} % de daño</small></span>
+        <button data-act="captainFire" ${s.voyage ? 'disabled title="Está de viaje con tu barco"' : ""}>Despedir</button></div>` : `<div class="row" data-captain>${iconImg("marinero")}<span class="nm">Sin capitán<small>elige uno según su experiencia</small></span>
         <button data-act="captainPick">Elegir capitán</button></div>`;
     const pay = Object.entries(BALANCE.PAY_LEVELS).map(([k, P]) => `<button data-act="pay" data-id="${k}" class="${k === s.payLevel ? "on" : "off"}">${P.name}</button>`).join("");
     const payText = { baja: "menos contentos", normal: "ni suben ni bajan", generosa: "más contentos" }[s.payLevel];
@@ -6951,7 +6960,7 @@ body {
     const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
     const btns = mode === "buy" ? btn(1, "+1") + btn(5, "+5") : btn(1, "−1") + btn(999, "Todo");
     return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · ${held(s, id)}</small></span>
+    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)}${s.voyage ? "" : " · " + held(s, id)}</small></span>
     <span class="pr">${coin2()}${price}</span>${btns}</div>`;
   }
   var MarketTab = {
@@ -6959,7 +6968,7 @@ body {
       const m = w.state.markets[w.city.id], bonus = Math.round(w.state.bonus(w.city.id) * 100);
       return `${bonus ? `<p class="hint top">Por tu influencia en ${w.city.name}: compras un ${bonus} % más barato y vendes un ${bonus} % más caro.</p>` : ""}<div class="market">
       <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${m.produce.map((id) => row(w, id, "buy")).join("")}</section>
-      <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${m.needs.map((id) => row(w, id, "sell")).join("")}</section>
+      <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${shipAway(w.state)}${m.needs.map((id) => row(w, id, "sell")).join("")}</section>
     </div>`;
     },
     act(act, d, w) {
@@ -7022,7 +7031,7 @@ body {
     const can = mode === "toShip" ? s.maxToShip(cid, id) : s.maxToWarehouse(cid, id);
     const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
     return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)} · ${held(s, id, "Barco")}</small></span>${btn(1, "+1")}${btn(5, "+5")}${btn(999, "Todo")}</div>`;
+    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)}${s.voyage ? "" : " · " + held(s, id, "Barco")}</small></span>${btn(1, "+1")}${btn(5, "+5")}${btn(999, "Todo")}</div>`;
   }
   var WarehouseTab = {
     render(w) {
@@ -7033,10 +7042,10 @@ body {
         const k = decimal(Math.round(n * B.perHour * 10) / 10);
         return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map((i) => k + " " + Goods.name(i).toLowerCase()).join(" + ")})` : ""}`;
       }).join(" · ");
-      return `<p class="hint top">Almacén ${s.storedUsed(cid)}/${cap} · Bodega del barco ${s.cargoUsed}/${s.constructor.CAPACITY}${prod ? ` · Cada hora: ${prod}` : ""}</p>
+      return `<p class="hint top">Almacén ${s.storedUsed(cid)}/${cap} · ${s.voyage ? holdText(s) : `Bodega del barco ${s.cargoUsed}/${s.constructor.CAPACITY}`}${prod ? ` · Cada hora: ${prod}` : ""}</p>
     <div class="market">
       <section class="buy"><h3>Cargar en el barco</h3>${inWh.map((id) => row2(w, id, "toShip")).join("") || '<p class="hint">El almacén está vacío.</p>'}</section>
-      <section class="sell"><h3>Dejar en el almacén</h3>${inShip.map((id) => row2(w, id, "toWarehouse")).join("") || '<p class="hint">La bodega del barco está vacía.</p>'}</section>
+      <section class="sell"><h3>Dejar en el almacén</h3>${shipAway(s) || inShip.map((id) => row2(w, id, "toWarehouse")).join("") || '<p class="hint">La bodega del barco está vacía.</p>'}</section>
     </div>`;
     },
     act(act, d, w) {
@@ -7174,7 +7183,7 @@ body {
     renderHead() {
       const s = this.state;
       this.$(".title").textContent = this.city.name;
-      this.$(".info").innerHTML = `<span class="money"><img src="${Icons.dataURL("moneda")}" alt="">${money(s.money)}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
+      this.$(".info").innerHTML = `<span class="money"><img src="${Icons.dataURL("moneda")}" alt="">${money(s.money)}</span> · ${holdText(s, s.constructor.CAPACITY)} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
     }
     render() {
       if (!this.city) return;

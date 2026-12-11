@@ -123,6 +123,14 @@ def test_capitan(b):
         compra: s.maxBuy('tiro', 'purpura') }; }""")
     check('mientras viaja: panel con el viaje, sin «Zarpar», se puede entrar en la ciudad y no se compra',
           r == {'viaje': True, 'panel': True, 'zarpar': False, 'entrar': True, 'compra': 0}, r)
+    r = pg.evaluate("""() => { const d = window.__demo, s = d.state; s.buyWarehouse('tiro'); s.addCargo('telas', 4);
+      d.cityWin.open(d.ship.port, 'puerto'); const out = {};
+      for (const t of ['puerto', 'mercado', 'almacen']) { d.cityWin.show(t); const w = document.getElementById('cityWin');
+        out[t] = { aviso: !!w.querySelector('.hint.away'), carga: !!w.querySelector('.hold, [data-act=toWarehouse]') || /Tienes|Barco \\d/.test(w.textContent) }; }
+      out.cabecera = document.querySelector('#cityWin').textContent.includes('Barco: de viaje hacia Sidón');
+      d.cityWin.close(); return out; }""")
+    check('con el barco de viaje, Puerto, Mercado y Almacén no enseñan su carga (avisan de que no está)',
+          all(r[t] == {'aviso': True, 'carga': False} for t in ['puerto', 'mercado', 'almacen']) and r['cabecera'], r)
     pg.evaluate("() => { const s = window.__demo.state; s.advance((s.voyage.end - s.t) / 1000 + 1); }"); pg.wait_for_timeout(800)
     r = pg.evaluate("""() => { const d = window.__demo, s = d.state;
       return { puerto: d.ship.port.id, modo: d.ship.mode, misiones: s.active.length, panel: document.getElementById('voyage').classList.contains('on'),

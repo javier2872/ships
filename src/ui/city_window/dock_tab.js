@@ -38,8 +38,8 @@ function hireView(w) {
   const s = w.state,
     c = s.captain;
   const cap = c
-    ? `<div class="row" data-captain>${faceSVG(c.look, 'contento', 30, true)}<span class="nm"><span>${c.name} · ${B.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${c.years} años de mar · sueldo ${B.CAPTAINS[c.level].wage} cada 5 min · casco −${pct(1 - B.CAPTAINS[c.level].hull)} % de daño</small></span>
-        <button data-act="captainFire">Despedir</button></div>`
+    ? `<div class="row" data-captain>${faceSVG(c.look, 'contento', 30, true)}<span class="nm"><span>${c.name} · ${B.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${s.voyage ? 'de viaje con tu barco · ' : ''}${c.years} años de mar · sueldo ${B.CAPTAINS[c.level].wage} cada 5 min · casco −${pct(1 - B.CAPTAINS[c.level].hull)} % de daño</small></span>
+        <button data-act="captainFire" ${s.voyage ? 'disabled title="Está de viaje con tu barco"' : ''}>Despedir</button></div>`
     : `<div class="row" data-captain>${ic('marinero')}<span class="nm">Sin capitán<small>elige uno según su experiencia</small></span>
         <button data-act="captainPick">Elegir capitán</button></div>`;
   const pay = Object.entries(B.PAY_LEVELS)

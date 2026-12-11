@@ -4,7 +4,7 @@
 // Ciudad (comprar almacén y construir edificios), Mercado (comprar lo que produce y vender lo
 // que necesita), Misiones (encargos e influencia) y Almacén (solo si tienes almacén en esa ciudad).
 import { Icons } from '../icons.js';
-import { money } from '../format.js';
+import { money, holdText } from '../format.js';
 import { PortTab } from './port_tab.js';
 import { DockTab } from './dock_tab.js';
 import { MarketTab } from './market_tab.js';
@@ -79,7 +79,7 @@ export class CityWindow {
     const s = this.state;
     this.$('.title').textContent = this.city.name;
     this.$('.info').innerHTML =
-      `<span class="money"><img src="${Icons.dataURL('moneda')}" alt="">${money(s.money)}</span> · Bodega ${s.cargoUsed}/${s.constructor.CAPACITY} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
+      `<span class="money"><img src="${Icons.dataURL('moneda')}" alt="">${money(s.money)}</span> · ${holdText(s, s.constructor.CAPACITY)} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
   }
   render() {
     if (!this.city) return;

@@ -13,9 +13,22 @@ export const coin = (cls = '') => `<img${cls ? ` class="${cls}"` : ''} src="${Ic
 export const lock = `<svg class="lock" viewBox="0 0 12 14" aria-label="bloqueado"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="#5a3518" stroke-width="1.6"/><rect x="1" y="6" width="10" height="7.5" rx="1.5" fill="#b8862b" stroke="#5a3518" stroke-width="1"/></svg>`;
 // lo que tienes de una mercancía, con lo bloqueado por misiones: «Tienes 5 · 5 🔒 de misión»
 export const held = (s, id, label = 'Tienes') => {
+  if (s.voyage) return ''; // el barco no está: no se enseña su carga
   const k = s.locked(id);
   return `${label} ${s.have(id)}${k ? ` · ${lock}${Math.min(k, s.have(id))} de misión` : ''}`;
 };
+// con el barco de viaje con el capitán, su carga no está en la ciudad: aviso en lugar de la bodega
+// («Tu barco está de viaje con el capitán Mattan hacia Sidón (llega en 9 min): su carga no está aquí.»)
+export const shipAway = s => {
+  const v = s.voyage;
+  if (!v) return '';
+  const cap = s.captain ? ` ${escapeHTML(s.captain.name)}` : '';
+  const left = Math.max(0, Math.ceil((v.end - s.t) / 60000));
+  return `<p class="hint away">Tu barco está de viaje con el capitán${cap} hacia ${escapeHTML(s.cityName(v.to))} (llega en ${left} min): su carga no está aquí.</p>`;
+};
+// en la cabecera y en las listas: «Bodega 12/40» o «Barco: de viaje hacia Sidón»
+export const holdText = (s, cap) =>
+  s.voyage ? `Barco: de viaje hacia ${escapeHTML(s.cityName(s.voyage.to))}` : `Bodega ${s.cargoUsed}/${cap}`;
 // monedas, en rojo si hay deuda
 export const money = m => `<span class="${m < 0 ? 'debt' : ''}">${m < 0 ? '−' + -m : m}</span>`;
 // texto seguro dentro de HTML (para todo lo que venga de la partida guardada o de los datos)

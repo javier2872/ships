@@ -3,7 +3,7 @@
 import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
 import { GameState, WEAPONS } from '../../game/state.js';
-import { iconImg as ic, lock } from '../format.js';
+import { iconImg as ic, lock, shipAway } from '../format.js';
 
 export const PortTab = {
   render(w) {
@@ -34,7 +34,7 @@ export const PortTab = {
       <button data-act="sellWeapon" data-id="${k}" ${s.weapons[k] > 0 ? '' : 'disabled'}>Vender</button></div>`;
     return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>
-        <h3>Bodega ${s.cargoUsed}/${G.CAPACITY}</h3><div class="hold">${slots}</div><div class="load">${list}</div></section>
+        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${s.cargoUsed}/${G.CAPACITY}</h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
       <section class="crewArms">
         <h3>Marineros</h3>
         <div class="row" data-crew>${ic('marinero')}<span class="nm">${s.crew} marineros${s.captain ? ' y capitán' : ''}<small>moral media ${Math.round(s.moraleAvg)} · contrata, despide y elige capitán en la Dársena</small></span>

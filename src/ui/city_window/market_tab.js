@@ -1,7 +1,7 @@
 // Pestaña Mercado: comprar lo que produce la ciudad (barato) y vender lo que necesita (caro).
 // Cada unidad cambia las existencias de la ciudad y por tanto el precio de la siguiente.
 import { Goods } from '../../data/goods.js';
-import { coin as coinImg, held } from '../format.js';
+import { coin as coinImg, held, shipAway } from '../format.js';
 
 const coin = () => coinImg('c');
 
@@ -14,7 +14,7 @@ function row(w, id, mode) {
   const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? '' : 'disabled'}>${label}</button>`;
   const btns = mode === 'buy' ? btn(1, '+1') + btn(5, '+5') : btn(1, '−1') + btn(999, 'Todo');
   return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · ${held(s, id)}</small></span>
+    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)}${s.voyage ? '' : ' · ' + held(s, id)}</small></span>
     <span class="pr">${coin()}${price}</span>${btns}</div>`;
 }
 
@@ -24,7 +24,7 @@ export const MarketTab = {
       bonus = Math.round(w.state.bonus(w.city.id) * 100);
     return `${bonus ? `<p class="hint top">Por tu influencia en ${w.city.name}: compras un ${bonus} % más barato y vendes un ${bonus} % más caro.</p>` : ''}<div class="market">
       <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${m.produce.map(id => row(w, id, 'buy')).join('')}</section>
-      <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${m.needs.map(id => row(w, id, 'sell')).join('')}</section>
+      <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${shipAway(w.state)}${m.needs.map(id => row(w, id, 'sell')).join('')}</section>
     </div>`;
   },
   act(act, d, w) {
