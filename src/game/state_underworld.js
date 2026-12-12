@@ -120,9 +120,6 @@ export const UnderworldMethods = {
   diceWait() {
     return Math.max(0, Math.ceil((this.diceT + U.DICE_MIN * MIN - this.t) / MIN));
   },
-  cheer(n) {
-    for (const s of this.sailors) s.morale = Math.min(100, s.morale + n);
-  },
   buyRound() {
     if (this.roundWait() || this.money < this.roundCost) return false;
     this.money -= this.roundCost;

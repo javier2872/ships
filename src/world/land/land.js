@@ -40,8 +40,11 @@ export class Land {
     for (const isl of map.islands) for (let i = 0; i < isl.length; i++) this.coastSegs.push([isl[i], isl[(i + 1) % isl.length]]);
     this.buildMask();
     this.buildSeaDist();
-    this.buildTexture();
-    this.cities = map.cities.map(c => Object.assign({}, c, this.makeCity(c)));
+    // los métodos de terrain.js, cities.js… se añaden al prototipo (Object.assign al final del
+    // fichero) y TypeScript no los ve: se llaman a través de `self`
+    const self = /** @type {any} */ (this);
+    self.buildTexture();
+    this.cities = map.cities.map(c => Object.assign({}, c, self.makeCity(c)));
     this.ports = this.cities.filter(c => c.port);
     this.hazards = new Hazards(this); // rocas, arrecifes, islotes y bajos de arena
   }
@@ -125,6 +128,7 @@ export class Land {
 
   // ---------------------------------------------------------------- dibujo
   draw(ctx, cam, VW, VH, t) {
+    const self = /** @type {any} */ (this); // métodos y texturas de los otros ficheros de land/
     const z = cam.z,
       SE = ShipModel.SE;
     const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
@@ -150,13 +154,13 @@ export class Land {
     ctx.clip('nonzero');
     const o = toS(0, 0);
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(this.tex, o[0], o[1], this.tex.width * this.TC * z, this.tex.height * this.TC * SE * z);
-    if (!this.detailPat) this.detailPat = ctx.createPattern(this.detail, 'repeat');
+    ctx.drawImage(self.tex, o[0], o[1], self.tex.width * self.TC * z, self.tex.height * self.TC * SE * z);
+    if (!this.detailPat) this.detailPat = ctx.createPattern(self.detail, 'repeat');
     const k = 2.6 * z; // 1 px de la trama = 2,6 u
     this.detailPat.setTransform(new DOMMatrix([k, 0, 0, k * SE, o[0], o[1]]));
     ctx.fillStyle = this.detailPat;
     ctx.fillRect(0, 0, VW, VH);
-    this.drawPeaks(ctx, toS, cam, VW, VH, z);
+    self.drawPeaks(ctx, toS, cam, VW, VH, z);
     ctx.restore();
     // playa
     path();
@@ -165,16 +169,16 @@ export class Land {
     ctx.stroke();
     ctx.restore();
     this.hazards.drawSolid(ctx, cam, VW, VH); // islotes y rocas
-    this.drawMapLabels(ctx, toS, VW, VH);
+    self.drawMapLabels(ctx, toS, VW, VH);
 
     // ciudades visibles
     const mx = VW / 2 / z + 500,
       my = VH / 2 / (z * SE) + 500;
     for (const c of this.cities) {
       if (Math.abs(c.x - cam.x) > mx || Math.abs(c.y - cam.y) > my) continue;
-      if (c.id === 'tiro') this.drawWalls(ctx, toS, z);
-      if (c.pier) this.drawPier(ctx, c.pier, toS, z, SE);
-      for (const q of c.buildings) this.drawBuilding(ctx, q, toS, z, SE);
+      if (c.id === 'tiro') self.drawWalls(ctx, toS, z);
+      if (c.pier) self.drawPier(ctx, c.pier, toS, z, SE);
+      for (const q of c.buildings) self.drawBuilding(ctx, q, toS, z, SE);
     }
   }
 

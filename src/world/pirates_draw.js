@@ -52,7 +52,7 @@ function shipState(p, t) {
     rowK: 1,
     rowDir: 1,
     rowMode: 1,
-    rowPhase: ((p.rowT || 0) / 1.1) % 1,
+    rowPhase: (p.rowT / 1.1) % 1,
     moor: null,
     stow: 0,
     oars: T.oars,
@@ -185,7 +185,7 @@ export function drawPirates(ctx, { cam, VW, VH, t, ship }, pirates) {
     const [sx, sy] = scr(p.x, p.y);
     if (sx < -300 || sx > VW + 300 || sy < -300 || sy > VH + 300) continue;
     ctx.save();
-    if (p.mode === 'sinking') ctx.globalAlpha = Math.max(0, 1 - p.sinkT / 3);
+    if (p.mode === 'sinking') ctx.globalAlpha = Math.max(0, 1 - p.sinkT / B.PIRATES.SINK_S);
     ShipModel.render(ctx, sx, sy, z, shipState(p, t / 1000));
     ctx.restore();
     if (p.mode !== 'sinking' && p.mode !== 'board') drawLabel(ctx, p, sx, sy - 75 * z - 44, VW);

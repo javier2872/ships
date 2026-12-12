@@ -97,11 +97,29 @@ const input = new Input({
   onStroke: () => ui.stroke(),
 });
 
+// ---- llevar el barco a un puerto (naufragio, motín, fin del viaje, barco destruido): cierra la
+// ventana de la ciudad, lo deja atracado y centra la cámara
+function relocate(c) {
+  if (ui.cityWin.isOpen) ui.cityWin.close();
+  dockAt(c);
+  cam.x = ship.x;
+  cam.y = ship.y;
+}
+// avisos de cosas que pasan en la partida (GameState deja un resultado con un número `seq` que
+// cambia cada vez): `get()` lee el resultado y `show(r)` lo enseña una sola vez
+function watcher(get, show, seq = 0) {
+  return () => {
+    const r = get();
+    if (!r || r.seq === seq) return;
+    seq = r.seq;
+    show(r);
+  };
+}
+
 // ---- naufragio: te rescatan en el puerto más cercano, atracado
 function shipwreck() {
-  const near = (a, b) => Math.hypot(a.port[0] - ship.x, a.port[1] - ship.y) - Math.hypot(b.port[0] - ship.x, b.port[1] - ship.y);
-  const c = [...land.ports].filter(p => p.berths && p.berths.length).sort(near)[0];
-  dockAt(c);
+  const c = land.berthNear(ship.x, ship.y);
+  relocate(c);
   state.shipwreck(c.id);
   ui.notice(
     '¡Naufragio!',
@@ -109,22 +127,23 @@ function shipwreck() {
   );
 }
 
-// ---- piratas: avisos y consecuencias de lo que pasa en el combate
+// ---- piratas: avisos y consecuencias de lo que pasa en el combate (eventos de pirates.update)
 const cap = w => w[0].toUpperCase() + w.slice(1);
-function pirateEvent(e) {
-  const T = e.p && pirates.T[e.p.type];
-  if (e.type === 'seen') ui.notice('¡Piratas!', `${cap(T.un)} ${T.name.toLowerCase()} te ha visto. Huye a un puerto o defiéndete.`);
-  else if (e.type === 'flee')
-    ui.notice('Los piratas se retiran', `${cap(T.el)} ${T.name.toLowerCase()} no se atreve a seguirte hasta el puerto.`);
-  else if (e.type === 'sunk') {
+const PIRATE_EVENTS = {
+  seen: (e, T) => ui.notice('¡Piratas!', `${cap(T.un)} ${T.name.toLowerCase()} te ha visto. Huye a un puerto o defiéndete.`),
+  flee: (e, T) => ui.notice('Los piratas se retiran', `${cap(T.el)} ${T.name.toLowerCase()} no se atreve a seguirte hasta el puerto.`),
+  sunk: (e, T) => {
     const loot = state.pirateSunk(e.p.type, e.city && e.city.id);
     ui.notice('¡Pirata hundido!', `Has hundido ${T.un} ${T.name.toLowerCase()}: +${loot} monedas de botín y tus marineros lo celebran.`);
-  } else if (e.type === 'hit' && e.killed.length) ui.notice('¡Bajas!', `Las flechas piratas han matado a ${e.killed.join(', ')}.`);
-  else if (e.type === 'ram')
-    ui.notice('¡Embestida!', `${cap(T.el)} ${T.name.toLowerCase()} te ha embestido con el espolón: −${e.dmg} de casco.`);
-  else if (e.type === 'board') ui.notice('¡Abordaje!', 'Los piratas te han enganchado con garfios y saltan a tu cubierta. ¡A las armas!');
-  else if (e.type === 'boarded') ui.notice(e.win ? '¡Abordaje rechazado!' : 'Te han abordado', boardText(e));
-  else if (e.type === 'destroyed') shipDestroyed();
+  },
+  hit: e => e.killed.length && ui.notice('¡Bajas!', `Las flechas piratas han matado a ${e.killed.join(', ')}.`),
+  ram: (e, T) => ui.notice('¡Embestida!', `${cap(T.el)} ${T.name.toLowerCase()} te ha embestido con el espolón: −${e.dmg} de casco.`),
+  board: () => ui.notice('¡Abordaje!', 'Los piratas te han enganchado con garfios y saltan a tu cubierta. ¡A las armas!'),
+  boarded: e => ui.notice(e.win ? '¡Abordaje rechazado!' : 'Te han abordado', boardText(e)),
+  destroyed: () => shipDestroyed(),
+};
+function pirateEvent(e) {
+  PIRATE_EVENTS[e.type](e, e.p && pirates.T[e.p.type]);
 }
 // resultado del abordaje: fuerzas, bajas y lo que se han llevado (o el botín)
 function boardText(e) {
@@ -139,43 +158,38 @@ function shipDestroyed() {
   const name = state.shipName;
   state.shipDestroyed();
   pirates.reset();
-  ui.cityWin.close();
-  dockAt(city('tiro'));
-  cam.x = ship.x;
-  cam.y = ship.y;
+  relocate(city('tiro'));
   ui.notice('¡Tu barco ha sido destruido!', `Los piratas han hundido el «${name}». Vuelves a Tiro con un gaulo pequeño.`);
 }
 
-// ---- llegada a puerto: se acaba el tiempo seguido en el mar; los de moral 0 se van y los muy
-// descontentos pueden desertar (el aviso lo pone crewGoneNotice)
-function arrive() {
-  state.arrive();
-}
-// aviso cuando alguien se va de la tripulación (al llegar a puerto o con la moral a 0 en puerto)
-let goneSeq = 0;
-function crewGoneNotice() {
-  const g = state.crewGone;
-  if (!g || g.seq === goneSeq) return;
-  goneSeq = g.seq;
-  ui.notice(
-    g.names.length === 1 ? 'Un marinero se ha ido' : `${g.names.length} marineros se han ido`,
-    `${g.names.join(', ')} ${g.names.length === 1 ? 'se ha ido' : 'se han ido'} con sus armas. Mira la moral de la tripulación en la pestaña Tripulación.`,
-  );
-}
+// ---- avisos de la tripulación: alguien se va (al llegar a puerto o con la moral a 0 en puerto)
+const crewGoneNotice = watcher(
+  () => state.crewGone,
+  g =>
+    ui.notice(
+      g.names.length === 1 ? 'Un marinero se ha ido' : `${g.names.length} marineros se han ido`,
+      `${g.names.join(', ')} ${g.names.length === 1 ? 'se ha ido' : 'se han ido'} con sus armas. Mira la moral de la tripulación en la pestaña Tripulación.`,
+    ),
+);
 // motín: aviso y, si se ha perdido la partida, el barco vuelve a Tiro como al empezar
-let mutinySeq = 0;
-function mutinyNotice() {
-  const r = state.mutinyResult;
-  if (!r || r.seq === mutinySeq) return;
-  mutinySeq = r.seq;
-  if (r.lost) {
-    if (ui.cityWin.isOpen) ui.cityWin.close();
-    dockAt(city('tiro'));
-    cam.x = ship.x;
-    cam.y = ship.y;
-  }
-  ui.notice(r.lost ? '¡Motín! Lo has perdido todo' : '¡Motín a bordo!', r.text);
-}
+const mutinyNotice = watcher(
+  () => state.mutinyResult,
+  r => {
+    if (r.lost) relocate(city('tiro'));
+    ui.notice(r.lost ? '¡Motín! Lo has perdido todo' : '¡Motín a bordo!', r.text);
+  },
+);
+// viaje con el capitán: al acabar, el barco aparece atracado en el destino
+const voyageEnd = watcher(
+  () => state.voyageResult,
+  r => {
+    relocate(city(r.to));
+    ui.notice(r.ok ? 'Misión cumplida por el capitán' : 'El capitán ha vuelto sin cumplir', r.text);
+  },
+  state.voyageResult ? state.voyageResult.seq : 0,
+);
+if (state.voyageResult) setTimeout(() => ui.notice('Mientras no estabas', state.voyageResult.text), 500);
+
 // durante un viaje con el capitán, dónde va el barco (para el minimapa y el mapa de la región):
 // en línea entre el puerto de salida y el de llegada, según lo que lleva de viaje
 function voyageMapPos() {
@@ -187,34 +201,37 @@ function voyageMapPos() {
   return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
 }
 
-// ---- viaje con el capitán: al acabar, el barco aparece atracado en el destino
-let voyageSeq = state.voyageResult ? state.voyageResult.seq : 0;
-function voyageEnd() {
-  const r = state.voyageResult;
-  if (!r || r.seq === voyageSeq) return;
-  voyageSeq = r.seq;
-  if (ui.cityWin.isOpen) ui.cityWin.close();
-  dockAt(city(r.to));
-  cam.x = ship.x;
-  cam.y = ship.y;
-  ui.notice(r.ok ? 'Misión cumplida por el capitán' : 'El capitán ha vuelto sin cumplir', r.text);
-}
-if (state.voyageResult) setTimeout(() => ui.notice('Mientras no estabas', state.voyageResult.text), 500);
-
-// ---- bucle principal
+// ---- bucle principal: cada fotograma, la partida, el barco y los piratas avanzan y se dibuja
 let last = performance.now();
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000);
   last = t;
   input.update();
-
+  stepGame();
+  wind.update(dt);
+  stepShip(dt);
+  for (const e of pirates.update(dt, ship, state)) pirateEvent(e);
+  if (pirates.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED; // enganchado por los piratas
+  sea.update(dt, cam, VW, VH, ship);
+  cam.follow(ship, dt);
+  draw(t);
+  ui.update(dt, VW, VH);
+  ui.minimap.pirates = pirates.list;
+  combat.update();
+  requestAnimationFrame(frame);
+}
+// la partida en tiempo real (usa el reloj, no dt) y sus avisos
+function stepGame() {
   state.setAtSea(ship.mode !== 'docked' || !!state.voyage); // la moral de los marineros baja tras mucho rato en el mar
-  state.update(); // tiempo real: usa el reloj, no dt
+  state.update();
   voyageEnd();
   crewGoneNotice();
   mutinyNotice();
   ship.mapPos = voyageMapPos(); // de viaje: el barco se ve en los mapas por su ruta
-  wind.update(dt);
+}
+// el barco: lo que pone la partida (remos, largo, defensas, moral), la física, la llegada a
+// puerto y el casco (choques, roces, arrecifes y bajos; el sitio y un casco dañado lo frenan)
+function stepShip(dt) {
   const px = ship.x,
     py = ship.y;
   ship.oars = 2 * Math.floor(state.crew / 2); // un remo por marinero, siempre par
@@ -226,33 +243,28 @@ function frame(t) {
   ship.update(dt, wind);
   state.setRowing(ship.mode === 'sail' && ship.stroking, ship.pace); // remar mucho seguido baja la moral
   if (ship.exhausted && !tired0) state.rowersExhausted();
-  if (mode0 === 'docking' && ship.mode === 'docked') arrive();
+  // al atracar se acaba el tiempo seguido en el mar; los de moral 0 se van y los muy descontentos
+  // pueden desertar (el aviso lo pone crewGoneNotice)
+  if (mode0 === 'docking' && ship.mode === 'docked') state.arrive();
   const v0 = Math.abs(ship.v),
     hit = ship.mode === 'sail' && land.collide(ship, px, py);
-  // casco: choques, roces, arrecifes y bajos; el sitio y un casco dañado frenan el barco
   const hz = Hull.step(dt, ship, land, hit, v0);
   ship.hazard = hz;
   if (state.damageHull(hz.damage)) shipwreck();
   ship.burning = state.burnT > 0;
-  for (const e of pirates.update(dt, ship, state)) pirateEvent(e);
   ship.speedMul = hz.slow * Hull.speedFactor(state.hull) * state.shipSpeedK; // + forro de plomo
-  if (pirates.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED; // enganchado por los piratas
-  sea.update(dt, cam, VW, VH, ship);
-  cam.follow(ship, dt);
-
+}
+// el mar, la tierra, tu barco (no está si va de viaje con el capitán), los piratas y los nombres
+function draw(t) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   sea.draw(ctx, cam, VW, VH);
   land.draw(ctx, cam, VW, VH, t);
   const z = cam.z,
     sx = (ship.x - cam.x) * z + VW / 2,
     sy = (ship.y - cam.y) * SE * z + VH / 2;
-  if (!state.voyage) ShipModel.render(ctx, sx, sy, z, ship.renderState()); // de viaje con el capitán no está
+  if (!state.voyage) ShipModel.render(ctx, sx, sy, z, ship.renderState());
   drawPirates(ctx, { cam, VW, VH, t, ship }, pirates);
   land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === 'sail' ? null : ship.port, safe: ui.safeRect(VW, VH) });
-  ui.update(dt, VW, VH);
-  ui.minimap.pirates = pirates.list;
-  combat.update();
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 

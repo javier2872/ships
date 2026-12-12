@@ -94,12 +94,14 @@ export const LabelMethods = {
     const L = Math.hypot(dx, dy) || 1;
     dx /= L;
     dy /= L; // hacia tierra
+    /** @returns {[number, number]} */
     const place = (ux, uy) => {
       const k = 12 + (Math.abs(ux) * bw) / 2 + (Math.abs(uy) * bh) / 2;
       return [ux * k, uy * k];
     };
     // primero las 5 posiciones pegadas al muelle; si ninguna cabe, se prueban más lejos y en más
     // direcciones (cada 30°), siempre a la misma distancia fija del muelle
+    /** @type {[number, number][]} */
     const cands = [place(dx, dy), place(-dy, dx), place(dy, -dx), place(0, -1), place(0, 1)];
     for (const extra of [30, 70, 120, 180])
       for (let a = 0; a < 12; a++) {

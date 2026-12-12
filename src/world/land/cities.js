@@ -3,7 +3,10 @@
 // Métodos de Land (se añaden a la clase en land.js).
 import { BALANCE } from '../../game/balance.js';
 import { Noise } from '../../core/noise.js';
+import { MathX } from '../../core/math.js';
 import { ShipModel } from '../../ship/model3d.js';
+const portPos = c => c.port;
+
 export const CityMethods = {
   makeCity(c) {
     const r = Noise.rng(c.id.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7));
@@ -174,16 +177,16 @@ export const CityMethods = {
 
   // puerto más cercano dentro del radio
   portNear(x, y, radius = BALANCE.PORT_NOTICE_R) {
-    let best = null,
-      bd = radius;
-    for (const c of this.ports) {
-      const d = Math.hypot(c.port[0] - x, c.port[1] - y);
-      if (d < bd) {
-        bd = d;
-        best = c;
-      }
-    }
-    return best;
+    return MathX.nearest(this.ports, x, y, portPos, radius).item;
+  },
+  // el puerto más cercano donde se puede atracar (con amarraderos), a cualquier distancia
+  berthNear(x, y) {
+    return MathX.nearest(
+      this.ports.filter(c => c.berths && c.berths.length),
+      x,
+      y,
+      portPos,
+    ).item;
   },
 };
 

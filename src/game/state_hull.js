@@ -19,9 +19,7 @@ export const HullMethods = {
   // naufragio: se pierde toda la carga (los transportes fallan con su deuda) y te rescatan en el
   // puerto cityId con el casco a SHIPWRECK_HULL
   shipwreck(cityId) {
-    for (const m of this.active.filter(a => a.type === 'transport')) this.failMission(m, ' por el naufragio');
-    this.cargo = {};
-    this.fireArrows = 0;
+    this.loseCargo(' por el naufragio');
     this.hull = B.SHIPWRECK_HULL;
     this.seaS = 0; // en tierra, rescatados
     this.note(`¡Naufragio! Has perdido la carga. Te rescatan en ${this.cityName(cityId)} con el casco a ${B.SHIPWRECK_HULL}.`);

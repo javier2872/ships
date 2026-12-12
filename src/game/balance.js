@@ -150,6 +150,27 @@ export const BALANCE = {
     REPEL_LOOT_K: 0.5, // si los rechazas, huyen y dejan la mitad del botín
     WIN_MORALE: 10, // hundir un pirata alegra a la tripulación
     WIN_INFLUENCE: 5, // e influencia en el puerto más cercano
+    // cómo navegan (world/pirates.js)
+    SPAWN_SEA_DIST: 150, // aparecen a más de esta distancia de la costa
+    TURN: 1.2, // giro máximo (rad/s, radianes por segundo)
+    ACCEL_TAU: 2, // inercia de la velocidad (s)
+    LAND_SLOW: 0.3, // si van a tocar tierra, frenan a este factor
+    AVOID_LOOK: 150, // miran este trecho por delante para esquivar tierra
+    AVOID_SEA_DIST: 60, // y buscan un rumbo con al menos esta distancia a la costa
+    AVOID_TURNS: [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2, Math.PI], // rumbos que prueban (rad)
+    WAYPOINT_DIST: 500, // patrullando, cada punto nuevo a esta distancia
+    WAYPOINT_REACHED: 60, // y lo dan por alcanzado a menos de esta
+    GONE_FLEE: 1600, // huyendo, desaparecen a esta distancia de ti
+    GONE_PATROL: 2500, // patrullando, a esta
+    SIDE_K: 0.7, // lanzándose a por ti, a menos de BOARD_DIST × SIDE_K se ponen a tu costado
+    SIDE_SPEED_MIN: 8, // a tu costado van al menos a esta velocidad
+    ALONGSIDE: 62, // abordando, pegados a tu costado a esta distancia del centro
+    STICK_K: 0.2, // cuánto se acercan cada fotograma a ese sitio (0..1)
+    RAM_ANGLE: 0.6, // embisten si te tienen de frente (± rad)
+    RAM_SLOW: 0.3, // tras embestir frenan a este factor
+    SINK_S: 3, // segundos hundiéndose antes de desaparecer
+    SINK_SHOWN_S: 1.5, // los botones de combate siguen visibles este rato tras hundirlo
+    VOLLEY_SHOWN: 6, // flechas dibujadas como mucho por andanada
   },
   CREW_START: 8, // marineros al empezar (el gaulo pequeño)
   CREW_MIN: 8, // mínimo para gobernar el barco

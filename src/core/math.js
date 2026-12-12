@@ -11,4 +11,16 @@ export const MathX = {
     return t * t * (3 - 2 * t);
   },
   approach: (v, target, dt, tau) => v + (target - v) * (1 - Math.exp(-dt / tau)),
+  // el elemento de `list` más cercano a (x, y), a menos de `max` → { item, d } (item null si no hay);
+  // `at(o)` da su posición [x, y]
+  nearest(list, x, y, at = o => [o.x, o.y], max = Infinity) {
+    let item = null,
+      d = max;
+    for (const o of list) {
+      const [ox, oy] = at(o),
+        k = Math.hypot(ox - x, oy - y);
+      if (k < d) [item, d] = [o, k];
+    }
+    return { item, d };
+  },
 };

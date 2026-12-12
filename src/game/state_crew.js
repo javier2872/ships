@@ -21,6 +21,10 @@ export const CrewMethods = {
     this.sailors.length = n;
     this.trimWeapons(false);
   },
+  // sube la moral de toda la tripulación n puntos (ronda de vino, dados, victorias)
+  cheer(n) {
+    for (const s of this.sailors) s.morale = Math.min(100, s.morale + n);
+  },
   addSailor() {
     const s = Crew.sailor(
       this.sailorSeq++,

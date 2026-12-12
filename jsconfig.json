@@ -6,7 +6,7 @@
     "target": "es2022",
     "module": "es2022",
     "moduleResolution": "bundler",
-    "lib": ["es2022", "dom"]
+    "lib": ["es2023", "dom"]
   },
-  "include": ["src/game/**/*.js", "src/data/**/*.js", "src/core/**/*.js"]
+  "include": ["src/game/**/*.js", "src/data/**/*.js", "src/core/**/*.js", "src/world/**/*.js", "src/ship/**/*.js"]
 }

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { Pirates } from '../../src/world/pirates.js';
+import { MathX } from '../../src/core/math.js';
 import { fresh, withRand } from './helpers.mjs';
 
 const P = B.PIRATES;
@@ -197,4 +198,118 @@ test('abordaje: fuerza con lanzas, escudos y capitán; si pierdes se llevan toda
   assert.equal(s.money, m0 + Math.round(P.TYPES.lembos.loot * P.REPEL_LOOT_K));
   assert.deepEqual(s.cargo, { vino: 3 }, 'si ganas no te roban nada');
   assert.equal(win.theirLoss, Math.round(8 * P.LOSS.lose));
+});
+
+test('el más cercano (MathX.nearest), el pirata al que disparas y el puerto más cercano', () => {
+  const pts = [
+    { x: 10, y: 0 },
+    { x: 3, y: 4 },
+    { x: -20, y: 0 },
+  ];
+  assert.deepEqual(MathX.nearest(pts, 0, 0), { item: pts[1], d: 5 });
+  assert.deepEqual(
+    MathX.nearest(pts, 0, 0, o => [o.x, o.y], 4),
+    { item: null, d: 4 },
+  ); // nada a menos de 4
+  assert.equal(MathX.nearest([], 0, 0).item, null);
+  const pr = new Pirates({
+    ports: [
+      { id: 'a', port: [0, 0] },
+      { id: 'b', port: [1000, 0] },
+    ],
+    inside: () => false,
+    seaDist: () => 1000,
+  });
+  assert.equal(pr.nearestPort(700, 0).id, 'b');
+  assert.equal(pr.portDist(700, 0), 300);
+  const near = pr.add('lembos', 100, 0),
+    far = pr.add('lembos', 400, 0);
+  assert.equal(pr.target({ x: 0, y: 0 }).p, near);
+  near.mode = 'sinking'; // al que se hunde ya no se le dispara
+  assert.deepEqual(pr.target({ x: 0, y: 0 }), { p: far, d: 400 });
+});
+
+test('perder la carga (loseCargo) y animar a la tripulación (cheer)', () => {
+  const s = fresh();
+  s.active.push({
+    id: 901,
+    type: 'transport',
+    from: 'tiro',
+    to: 'sidon',
+    good: 'purpura',
+    qty: 5,
+    reward: 100,
+    infl: 6,
+    mins: 40,
+    offered: s.t,
+    due: s.t + 40 * 60000,
+  });
+  s.addCargo('purpura', 5);
+  s.addCargo('vino', 3);
+  s.fireArrows = 20;
+  const money = s.money;
+  assert.deepEqual(s.loseCargo(' (prueba)'), { purpura: 5, vino: 3, fuego: 20 });
+  assert.deepEqual(s.cargo, {});
+  assert.equal(s.fireArrows, 0);
+  assert.equal(s.active.length, 0); // el transporte falla…
+  assert.ok(s.money < money); // …con su deuda
+  for (const [i, m] of [95, 40].entries()) s.sailors[i].morale = m;
+  s.cheer(10);
+  assert.equal(s.sailors[0].morale, 100); // nunca más de 100
+  assert.equal(s.sailors[1].morale, 50);
+});
+
+test('combate con números exactos: andanadas, sus flechas, fuego, abordaje y barco destruido', () => {
+  const s = fresh();
+  s.crew = 10;
+  Object.assign(s.weapons, { arcos: 6, lanzas: 4, escudos: 3 });
+  s.fireArrows = 5;
+  assert.deepEqual(
+    ['flechas', 'fuego', 'lanzas', 'otra'].map(k => s.volleySize(k)),
+    [6, 5, 4, 0],
+  );
+  // tus andanadas: daño exacto, lo que se gasta y si prende (azar fijo)
+  withRand(0.99, () =>
+    assert.deepEqual(s.shoot('flechas'), { n: 6, damage: 6 * P.DAMAGE.flechas, kills: Math.floor(6 * P.KILL.flechas), ignite: false }),
+  );
+  assert.equal(s.fireArrows, 5); // las flechas normales no gastan las de fuego
+  withRand(0, () => assert.equal(s.shoot('fuego').ignite, true));
+  assert.equal(s.fireArrows, 0);
+  withRand(0.99, () => assert.equal(s.shoot('lanzas').damage, 4 * P.DAMAGE.lanzas));
+  assert.equal(s.weapons.lanzas, 0);
+  withRand(0.99, () => assert.equal(s.roll(2.3), 2)); // 2,3 → 2 o 3 (3 con probabilidad 0,3)
+  withRand(0.2, () => assert.equal(s.roll(2.3), 3));
+  // sus flechas: casco exacto, con escudos la mitad; el fuego prende sin pieles
+  s.hull = 100;
+  withRand(0.99, () => assert.deepEqual(s.takeVolley(10, false), { killed: [], destroyed: false }));
+  assert.equal(s.hull, 100 - 10 * P.HIT_HULL);
+  s.defenses.escudos = true;
+  s.hull = 100;
+  withRand(0.99, () => s.takeVolley(10, false));
+  assert.equal(s.hull, 100 - 10 * P.HIT_HULL * P.SHIELDS_K);
+  withRand(P.IGNITE - 0.01, () => s.takeVolley(1, true));
+  assert.equal(s.burnT, P.BURN_S);
+  s.hull = 100;
+  assert.equal(s.burnStep(1), false);
+  assert.equal(s.burnT, P.BURN_S - 1);
+  assert.equal(s.hull, 100 - P.BURN_DPS);
+  // bajas: las armas que sobran caen al mar
+  s.weapons.arcos = 10;
+  withRand(0, () => assert.equal(s.killSailors(3).length, 3));
+  assert.equal(s.crew, 7);
+  assert.equal(s.weapons.arcos, 7);
+  // abordaje: fuerza exacta y, con la misma fuerza, ganas tú
+  s.weapons.lanzas = 2;
+  s.captain = null;
+  assert.equal(s.boardStrength, 7 + P.STRENGTH.lanzas * 2 + P.STRENGTH.escudos * 3);
+  const crew = s.boardStrength / P.PIRATE_STR.lembos;
+  const r = withRand(0.5, () => s.board('lembos', crew)); // suerte 0,5 → ×1 a los dos
+  assert.equal(r.mine, r.theirs);
+  assert.equal(r.win, true);
+  assert.equal(r.loot, Math.round(P.TYPES.lembos.loot * P.REPEL_LOOT_K));
+  // barco destruido con más marineros que los del gaulo pequeño: se queda con CREW_MIN
+  s.crew = 15;
+  s.shipDestroyed();
+  assert.equal(s.crew, B.CREW_MIN);
+  assert.equal(s.shipLevel, 1);
 });

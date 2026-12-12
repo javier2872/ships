@@ -73,6 +73,16 @@ export const MissionMethods = {
         (debt ? ` y debes ${debt} monedas por la carga${why ? '' : ' (ya es tuya)'}.` : '.'),
     );
   },
+  // pierdes toda la carga del barco (naufragio, piratas): los transportes fallan con su deuda y
+  // también se pierden las flechas de fuego → lo que llevabas (con las flechas en `fuego`)
+  loseCargo(why) {
+    for (const m of this.active.filter(a => a.type === 'transport')) this.failMission(m, why);
+    const lost = { ...this.cargo };
+    if (this.fireArrows) lost.fuego = this.fireArrows;
+    this.cargo = {};
+    this.fireArrows = 0;
+    return lost;
+  },
   expireMissions() {
     const late = this.active.filter(m => this.t > m.due);
     if (!late.length) return;

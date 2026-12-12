@@ -67,7 +67,7 @@ export const CombatMethods = {
     const T = P.TYPES[type];
     this.money += T.loot;
     if (cityId) this.addInfluence(cityId, P.WIN_INFLUENCE);
-    for (const s of this.sailors) s.morale = Math.min(100, s.morale + P.WIN_MORALE);
+    this.cheer(P.WIN_MORALE);
     this.note(`Has hundido ${T.un} ${T.name.toLowerCase()}: +${T.loot} monedas de botín.`);
     this.changed();
     return T.loot;
@@ -98,28 +98,18 @@ export const CombatMethods = {
     if (win) {
       loot = Math.round(P.TYPES[type].loot * P.REPEL_LOOT_K);
       this.money += loot;
-      for (const s of this.sailors) s.morale = Math.min(100, s.morale + P.WIN_MORALE);
-    } else stolen = this.robbed();
+      this.cheer(P.WIN_MORALE);
+    } else stolen = this.loseCargo(' (te la robaron los piratas)');
     this.note(win ? `Habéis rechazado el abordaje: +${loot} monedas.` : 'Los piratas te han abordado y se han llevado toda la carga.');
     this.changed();
     return { win, mine, theirs, lost, theirLoss, stolen, loot };
   },
-  // los piratas se llevan toda la carga → lo que se han llevado
-  robbed() {
-    for (const m of this.active.filter(a => a.type === 'transport')) this.failMission(m, ' (te la robaron los piratas)');
-    const stolen = { ...this.cargo };
-    if (this.fireArrows) stolen.fuego = this.fireArrows;
-    this.cargo = {};
-    this.fireArrows = 0;
-    return stolen;
-  },
-
   // los piratas han destruido tu barco: vuelves a Tiro con el gaulo pequeño (8 marineros, sin
   // defensas, sin armas y sin carga); conservas las monedas, el capitán, los almacenes y los edificios
   shipDestroyed() {
-    for (const m of this.active.filter(a => a.type === 'transport')) this.failMission(m, ' (los piratas hundieron tu barco)');
+    this.loseCargo(' (los piratas hundieron tu barco)');
     const name = this.shipName;
-    Object.assign(this, { cargo: {}, fireArrows: 0, burnT: 0, shipLevel: 1, hull: B.HULL_MAX, seaS: 0 });
+    Object.assign(this, { burnT: 0, shipLevel: 1, hull: B.HULL_MAX, seaS: 0 });
     this.defenses = { escudos: false, pieles: false, plomo: false };
     for (const w of Object.keys(this.weapons)) this.weapons[w] = 0;
     if (this.crew > B.CREW_MIN) this.sailors.length = B.CREW_MIN;

@@ -11,6 +11,8 @@ export class Wind {
     this.t = Math.random() * 1000;
     this.dir = Math.random() * Math.PI * 2;
     this.base = 0.5; // fuerza general 0..1
+    /** @type {((x: number, y: number) => number) | null} */
+    this.shelter = null; // abrigo de la costa (lo pone main.js: land.shelter)
     this.ox = 0;
     this.oy = 0;
     this.GUST_SCALE = 1300; // tamaño de las rachas pequeñas (unidades de mundo)

@@ -1,19 +1,32 @@
 // Los barcos piratas en el mar: aparecen lejos de los puertos (su nivel según el tamaño de tu
 // barco), patrullan, te persiguen si te ven, se quedan a tiro de flecha y disparan; al rato se
 // lanzan a por ti, te embisten con el espolón (las hemiolias) y te abordan; se retiran si te
-// refugias en un puerto. Modos de cada pirata: patrol → chase → close → board → flee (o sinking). También tus andanadas (flechas, fuego y lanzas) contra el pirata más
-// cercano, los incendios y las flechas que vuelan (solo para el dibujo). Lo que toca a tu partida
-// (casco, marineros, munición, botín) lo hace GameState (game/state_combat.js). Se dibujan en
-// pirates_draw.js. Los piratas no se guardan: al volver a abrir el juego, el mar está despejado.
+// refugias en un puerto.
+// Modos de cada pirata: patrol → chase → close → board → flee (o sinking, al hundirse).
+// También tus andanadas (flechas, fuego y lanzas) contra el pirata más cercano, los incendios y
+// las flechas que vuelan (solo para el dibujo). Lo que toca a tu partida (casco, marineros,
+// munición, botín) lo hace GameState (game/state_combat.js). Se dibujan en pirates_draw.js.
+// Los piratas no se guardan: al volver a abrir el juego, el mar está despejado.
+// Números en game/balance.js (PIRATES).
 import { BALANCE as B } from '../game/balance.js';
+import { MathX } from '../core/math.js';
 
 const P = B.PIRATES;
 const TYPE_IDS = Object.keys(P.TYPES);
-const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const angDiff = (a, b) => MathX.wrap(a - b);
+const portPos = c => c.port;
+// rumbo de (x0, y0) a (x1, y1) (y crece hacia el sur)
+const headingTo = (x0, y0, x1, y1) => Math.atan2(-(y1 - y0), x1 - x0);
 
 export class Pirates {
   constructor(land, rand = Math.random) {
-    Object.assign(this, { land, rand, list: [], shots: [], seq: 0 });
+    this.land = land;
+    this.rand = rand; // azar (las pruebas lo fijan)
+    /** @type {any[]} */
+    this.list = []; // los piratas en el mar
+    /** @type {any[]} */
+    this.shots = []; // flechas y lanzas en vuelo (dibujo)
+    this.seq = 0; // para dar un id a cada pirata
     this.cool = { flechas: 0, fuego: 0, lanzas: 0 }; // recarga de tus andanadas (s)
     this.next = this.delay();
   }
@@ -23,16 +36,10 @@ export class Pirates {
   }
   // distancia al puerto más cercano
   portDist(x, y) {
-    return Math.min(...this.land.ports.map(c => Math.hypot(x - c.port[0], y - c.port[1])));
+    return MathX.nearest(this.land.ports, x, y, portPos).d;
   }
   nearestPort(x, y) {
-    let best = null,
-      d0 = Infinity;
-    for (const c of this.land.ports) {
-      const d = Math.hypot(x - c.port[0], y - c.port[1]);
-      if (d < d0) [best, d0] = [c, d];
-    }
-    return best;
+    return MathX.nearest(this.land.ports, x, y, portPos).item;
   }
   // tipo de pirata según el nivel de tu barco
   pickType(level) {
@@ -47,8 +54,8 @@ export class Pirates {
       const a = this.rand() * Math.PI * 2,
         x = ship.x + Math.cos(a) * P.SPAWN_DIST,
         y = ship.y + Math.sin(a) * P.SPAWN_DIST;
-      if (this.land.inside(x, y) || this.land.seaDist(x, y) < 150 || this.portDist(x, y) < P.PORT_SAFE) continue;
-      return this.add(type, x, y, Math.atan2(-(ship.y - y), ship.x - x));
+      if (this.land.inside(x, y) || this.land.seaDist(x, y) < P.SPAWN_SEA_DIST || this.portDist(x, y) < P.PORT_SAFE) continue;
+      return this.add(type, x, y, headingTo(x, y, ship.x, ship.y));
     }
     return null;
   }
@@ -59,21 +66,26 @@ export class Pirates {
       type,
       x,
       y,
-      h,
-      v: 0,
-      mode: 'patrol',
+      h, // rumbo (rad)
+      v: 0, // velocidad (u/s)
+      mode: 'patrol', // patrol | chase | close | board | flee | sinking
+      wp: { x, y }, // punto de patrulla
       hull: T.hull,
       crew: T.crew,
-      reload: P.RELOAD.pirate,
-      burnT: 0,
-      sinkT: 0,
+      reload: P.RELOAD.pirate, // segundos para su próxima andanada
+      volleys: 0, // andanadas disparadas (la gran hemiolia, una de cada dos con fuego)
+      burnT: 0, // segundos que le quedan ardiendo
+      sinkT: 0, // segundos hundiéndose
       chaseT: 0, // segundos persiguiéndote (al rato se lanzan a por ti)
       hold: 0, // segundos pegado a ti (para engancharte)
       boardT: 0, // segundos de lucha en cubierta
-      rammed: false,
+      side: 0, // abordando: a qué costado tuyo (1 o −1; 0 = sin elegir)
+      rammed: false, // ya te ha embestido en esta carga
+      robbed: false, // huye tras robarte
       ramFx: 0, // salpicadura de la embestida (dibujo)
+      rowT: 0, // reloj de los remos (dibujo)
+      gone: false, // ya no está (se quita de la lista)
     };
-    p.wp = { x, y };
     this.list.push(p);
     return p;
   }
@@ -86,7 +98,9 @@ export class Pirates {
   }
 
   // ---------------------------------------------------------------- cada fotograma
-  // → eventos: { type: 'seen' | 'flee' | 'sunk' | 'hit' | 'destroyed', p, … }
+  // → eventos { type, p, … }: 'seen' (te ha visto), 'flee' (se retira), 'hit' (su andanada: fire,
+  // killed), 'ram' (embestida: dmg), 'board' (te enganchan), 'boarded' (resultado del abordaje:
+  // lo de state.board), 'sunk' (lo has hundido: city) o 'destroyed' (tu barco hundido, sin p si fue el fuego)
   update(dt, ship, state) {
     const events = [];
     for (const k in this.cool) this.cool[k] = Math.max(0, this.cool[k] - dt);
@@ -104,7 +118,7 @@ export class Pirates {
   }
   step(p, dt, ctx) {
     if (p.mode === 'sinking') {
-      if ((p.sinkT += dt) > 3) p.gone = true;
+      if ((p.sinkT += dt) > P.SINK_S) p.gone = true;
       return;
     }
     if (p.burnT > 0) {
@@ -136,68 +150,69 @@ export class Pirates {
   }
   // patrulla (puntos al azar) y se va si está muy lejos o ya ha huido
   wander(p, d) {
-    if ((p.mode === 'flee' && d > 1600) || (p.mode === 'patrol' && d > 2500)) p.gone = true;
-    if (p.mode === 'patrol' && Math.hypot(p.wp.x - p.x, p.wp.y - p.y) < 60) {
+    if ((p.mode === 'flee' && d > P.GONE_FLEE) || (p.mode === 'patrol' && d > P.GONE_PATROL)) p.gone = true;
+    if (p.mode === 'patrol' && Math.hypot(p.wp.x - p.x, p.wp.y - p.y) < P.WAYPOINT_REACHED) {
       const a = this.rand() * Math.PI * 2;
-      p.wp = { x: p.x + Math.cos(a) * 500, y: p.y + Math.sin(a) * 500 };
+      p.wp = { x: p.x + Math.cos(a) * P.WAYPOINT_DIST, y: p.y + Math.sin(a) * P.WAYPOINT_DIST };
     }
   }
   // rumbo y velocidad: hacia el punto de patrulla, hacia ti (y a tu alrededor a tiro de flecha) o lejos
   move(p, dt, d, T, ship) {
-    let want, speed;
-    const toYou = Math.atan2(-(ship.y - p.y), ship.x - p.x);
     if (p.mode === 'board') return this.stickTo(p, ship);
-    if (p.mode === 'close') {
-      const near = d < P.BOARD_DIST * 0.7; // ya encima: se pone a tu costado
-      want = near ? toYou + Math.PI / 2 : toYou; // directo a ti, más deprisa
-      speed = near ? Math.max(ship.v || 0, 8) : T.speed * P.CLOSE_SPEED_K;
-    } else if (p.mode === 'chase') {
-      want = d > P.KEEP ? toYou : toYou + (d < P.KEEP * 0.7 ? Math.PI * 0.75 : Math.PI / 2); // a tiro, da vueltas a tu alrededor
-      speed = T.speed;
-    } else if (p.mode === 'flee') {
-      want = toYou + Math.PI;
-      speed = T.speed;
-    } else {
-      want = Math.atan2(-(p.wp.y - p.y), p.wp.x - p.x);
-      speed = P.PATROL_SPEED;
-    }
-    want = this.clear(p, want);
-    p.h += Math.max(-1.2 * dt, Math.min(1.2 * dt, angDiff(want, p.h)));
-    p.v += (speed - p.v) * Math.min(1, dt / 2);
+    const { want, speed } = this.course(p, d, T, ship);
+    const turn = P.TURN * dt;
+    p.h += MathX.clamp(angDiff(this.clear(p, want), p.h), -turn, turn);
+    p.v += (speed - p.v) * Math.min(1, dt / P.ACCEL_TAU);
     const nx = p.x + Math.cos(p.h) * p.v * dt,
       ny = p.y - Math.sin(p.h) * p.v * dt;
     if (!this.land.inside(nx, ny)) [p.x, p.y] = [nx, ny];
-    else p.v *= 0.3;
-    p.rowT = (p.rowT || 0) + dt;
+    else p.v *= P.LAND_SLOW;
+    p.rowT += dt;
   }
-  // el rumbo más parecido a `want` que no lleva a tierra en los próximos 150 u
+  // rumbo y velocidad que quiere según su modo → { want, speed }
+  course(p, d, T, ship) {
+    const toYou = headingTo(p.x, p.y, ship.x, ship.y);
+    if (p.mode === 'close') {
+      const near = d < P.BOARD_DIST * P.SIDE_K; // ya encima: se pone a tu costado
+      if (near) return { want: toYou + Math.PI / 2, speed: Math.max(ship.v || 0, P.SIDE_SPEED_MIN) };
+      return { want: toYou, speed: T.speed * P.CLOSE_SPEED_K }; // directo a ti, más deprisa
+    }
+    if (p.mode === 'chase') {
+      const around = d < P.KEEP * 0.7 ? Math.PI * 0.75 : Math.PI / 2; // a tiro, da vueltas a tu alrededor
+      return { want: d > P.KEEP ? toYou : toYou + around, speed: T.speed };
+    }
+    if (p.mode === 'flee') return { want: toYou + Math.PI, speed: T.speed };
+    return { want: headingTo(p.x, p.y, p.wp.x, p.wp.y), speed: P.PATROL_SPEED };
+  }
+  // el rumbo más parecido a `want` que no lleva a tierra en los próximos AVOID_LOOK u
   clear(p, want) {
-    for (const da of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2, Math.PI]) {
+    for (const da of P.AVOID_TURNS) {
       const a = want + da,
-        x = p.x + Math.cos(a) * 150,
-        y = p.y - Math.sin(a) * 150;
-      if (!this.land.inside(x, y) && this.land.seaDist(x, y) > 60) return a;
+        x = p.x + Math.cos(a) * P.AVOID_LOOK,
+        y = p.y - Math.sin(a) * P.AVOID_LOOK;
+      if (!this.land.inside(x, y) && this.land.seaDist(x, y) > P.AVOID_SEA_DIST) return a;
     }
     return want;
   }
   // abordando: pegado a tu costado
   stickTo(p, ship) {
-    if (!p.side) p.side = Math.sign(Math.sin(Math.atan2(-(p.y - ship.y), p.x - ship.x) - ship.h)) || 1;
-    const a = ship.h + (p.side * Math.PI) / 2;
-    p.x += (ship.x + Math.cos(a) * 62 - p.x) * 0.2;
-    p.y += (ship.y - Math.sin(a) * 62 - p.y) * 0.2;
-    p.h += angDiff(ship.h, p.h) * 0.2;
+    if (!p.side) p.side = Math.sign(Math.sin(headingTo(ship.x, ship.y, p.x, p.y) - ship.h)) || 1;
+    const a = ship.h + (p.side * Math.PI) / 2,
+      k = P.STICK_K;
+    p.x += (ship.x + Math.cos(a) * P.ALONGSIDE - p.x) * k;
+    p.y += (ship.y - Math.sin(a) * P.ALONGSIDE - p.y) * k;
+    p.h += angDiff(ship.h, p.h) * k;
     p.v = ship.v || 0;
   }
   // lanzándose a por ti: las hemiolias te embisten con el espolón y, si se quedan pegadas
   // BOARD_HOLD s, te enganchan con garfios
   closeIn(p, dt, d, { ship, state, events }) {
     const ram = P.RAM[p.type],
-      facing = Math.abs(angDiff(Math.atan2(-(ship.y - p.y), ship.x - p.x), p.h)) < 0.6;
+      facing = Math.abs(angDiff(headingTo(p.x, p.y, ship.x, ship.y), p.h)) < P.RAM_ANGLE;
     if (ram && !p.rammed && d < P.RAM_DIST && facing) {
       p.rammed = true;
       p.ramFx = 1;
-      p.v *= 0.3;
+      p.v *= P.RAM_SLOW;
       const sunk = state.rammed(ram);
       events.push({ type: 'ram', p, dmg: ram });
       if (sunk) return events.push({ type: 'destroyed', p });
@@ -225,10 +240,10 @@ export class Pirates {
   fireAt(p, dt, d, T, { ship, state, events }) {
     if ((p.reload -= dt) > 0 || d > P.ARROW_RANGE) return;
     p.reload = P.RELOAD.pirate;
-    const fire = T.fire && (p.volleys = (p.volleys || 0) + 1) % 2 === 0;
+    const fire = T.fire && ++p.volleys % 2 === 0;
     const n = this.archers(p);
     if (!n) return;
-    this.shots.push({ x0: p.x, y0: p.y, x1: ship.x, y1: ship.y, t: 0, dur: 0.9, fire, n: Math.min(6, n) });
+    this.shots.push({ x0: p.x, y0: p.y, x1: ship.x, y1: ship.y, t: 0, dur: 0.9, fire, n: Math.min(P.VOLLEY_SHOWN, n) });
     const r = state.takeVolley(n, fire);
     events.push({ type: 'hit', p, fire, killed: r.killed });
     if (r.destroyed) events.push({ type: 'destroyed', p });
@@ -242,19 +257,17 @@ export class Pirates {
   // ---------------------------------------------------------------- tus andanadas
   // el pirata al que disparas: el más cercano que no se está hundiendo
   target(ship) {
-    let best = null,
-      d0 = Infinity;
-    for (const p of this.list) {
-      if (p.mode === 'sinking') continue;
-      const d = Math.hypot(p.x - ship.x, p.y - ship.y);
-      if (d < d0) [best, d0] = [p, d];
-    }
-    return best ? { p: best, d: d0 } : null;
+    const { item, d } = MathX.nearest(
+      this.list.filter(p => p.mode !== 'sinking'),
+      ship.x,
+      ship.y,
+    );
+    return item ? { p: item, d } : null;
   }
   // ¿hay un pirata persiguiéndote? (para enseñar los botones de combate)
   engaged() {
     const fighting = ['chase', 'close', 'board'];
-    return this.list.some(p => fighting.includes(p.mode) || (p.mode === 'sinking' && p.sinkT < 1.5));
+    return this.list.some(p => fighting.includes(p.mode) || (p.mode === 'sinking' && p.sinkT < P.SINK_SHOWN_S));
   }
   range(kind) {
     return kind === 'lanzas' ? P.SPEAR_RANGE : P.ARROW_RANGE;
@@ -291,7 +304,7 @@ export class Pirates {
       dur: kind === 'lanzas' ? 0.6 : 0.9,
       fire: kind === 'fuego',
       spear: kind === 'lanzas',
-      n: Math.min(6, r.n),
+      n: Math.min(P.VOLLEY_SHOWN, r.n),
     });
     return { ...r, p };
   }

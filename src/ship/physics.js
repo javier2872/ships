@@ -9,56 +9,60 @@ export class Ship {
   static FURLED_MAX_DRIFT = 1.1; // deriva máxima con la vela arriada y temporal (≈ 0,1 nudos)
 
   constructor(x, y) {
-    Object.assign(this, {
-      x,
-      y,
-      h: 0,
-      desired: 0,
-      v: 0,
-      sailUp: true,
-      yard: 0,
-      fill: 0,
-      bsign: 1,
-      luff: 0,
-      flap: 0,
-      reef: 1,
-      heel: 0,
-      rollOsc: 0,
-      pitchOsc: 0,
-      bobZ: 0,
-      t: 0,
-      factor: 1,
-      rel: 0,
-      wind: { dir: 0, s: 0, vx: 0, vy: 0 },
-      sternTrail: 0,
-      idle: 0,
-      adrift: 0,
-      dvx: 0,
-      dvy: 0,
-      groundSpeed: 0,
-      rowK: 0,
-      rowDir: 1,
-      rowPhase: 0,
-      rowMode: 0,
-      oars: 12,
-      strokeT: Infinity, // remos (los pone main.js según los marineros) y tiempo desde la última palada
-      strokeLen: B.STROKE_S, // lo que dura la palada actual (según el ritmo)
-      pace: 1, // velocidad a remo según el ritmo (×0,6..×1,4)
-      taps: [], // hora de los últimos toques de «Remar»
-      energy: 1, // fuerza de los remeros: 1 descansados .. 0 agotados
-      mapPos: null, // lo pone main.js: de viaje con el capitán, dónde se dibuja en los mapas
-      crewMul: 1, // lo pone main.js: con la moral de los marineros baja, reman más despacio
-      speedMul: 1, // lo pone main.js: arrecifes, bajos de arena y casco dañado frenan el barco
-      len: 1, // lo pone main.js: largo del barco según su nivel (1 = 120 u); los choques lo usan
-      gear: {}, // lo pone main.js: defensas que se dibujan (escudos, pieles, plomo)
-      burning: false, // lo pone main.js: tu barco arde (flechas de fuego de los piratas)
-      exhausted: false, // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
-      mode: 'sail',
-      berth: null,
-      port: null,
-      stage: 0,
-      stow: 0,
-    });
+    this.x = x;
+    this.y = y;
+    this.h = 0;
+    this.desired = 0;
+    this.v = 0;
+    this.sailUp = true;
+    this.yard = 0;
+    this.fill = 0;
+    this.bsign = 1;
+    this.luff = 0;
+    this.flap = 0;
+    this.reef = 1;
+    this.heel = 0;
+    this.rollOsc = 0;
+    this.pitchOsc = 0;
+    this.bobZ = 0;
+    this.t = 0;
+    this.factor = 1;
+    this.rel = 0;
+    /** @type {{ dir: number, s: number, vx: number, vy: number }} */
+    this.wind = { dir: 0, s: 0, vx: 0, vy: 0 };
+    this.sternTrail = 0;
+    this.idle = 0;
+    this.adrift = 0;
+    this.dvx = 0;
+    this.dvy = 0;
+    this.groundSpeed = 0;
+    this.rowK = 0;
+    this.rowDir = 1;
+    this.rowPhase = 0;
+    this.rowMode = 0;
+    this.oars = 12;
+    this.strokeT = Infinity; // remos (los pone main.js según los marineros) y tiempo desde la última palada
+    this.strokeLen = B.STROKE_S; // lo que dura la palada actual (según el ritmo)
+    this.pace = 1; // velocidad a remo según el ritmo (×0,6..×1,4)
+    /** @type {number[]} */
+    this.taps = []; // hora de los últimos toques de «Remar»
+    this.energy = 1; // fuerza de los remeros: 1 descansados .. 0 agotados
+    /** @type {{ x: number, y: number, h: number } | null} */
+    this.mapPos = null; // lo pone main.js: de viaje con el capitán, dónde se dibuja en los mapas
+    this.crewMul = 1; // lo pone main.js: con la moral de los marineros baja, reman más despacio
+    this.speedMul = 1; // lo pone main.js: arrecifes, bajos de arena y casco dañado frenan el barco
+    this.len = 1; // lo pone main.js: largo del barco según su nivel (1 = 120 u); los choques lo usan
+    /** @type {{ escudos?: boolean, pieles?: boolean, plomo?: boolean }} */
+    this.gear = {}; // lo pone main.js: defensas que se dibujan (escudos, pieles, plomo)
+    this.burning = false; // lo pone main.js: tu barco arde (flechas de fuego de los piratas)
+    this.exhausted = false; // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
+    this.mode = 'sail';
+    /** @type {any} */
+    this.berth = null;
+    /** @type {any} */
+    this.port = null;
+    this.stage = 0;
+    this.stow = 0;
   }
 
   get fwd() {

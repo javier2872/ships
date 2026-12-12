@@ -23,10 +23,17 @@ flowchart LR
 En cada fotograma, `main.js` hace siempre lo mismo y en este orden:
 
 1. Lee los controles.
-2. Hace avanzar la partida con el reloj real (`state.update()`).
-3. Actualiza el viento y el barco, y comprueba los choques.
-4. Mueve las olas y la cámara.
-5. Dibuja, por este orden: el mar, la tierra, el barco, las etiquetas y la interfaz.
+2. Hace avanzar la partida con el reloj real (`stepGame`: `state.update()` y sus avisos).
+3. Actualiza el viento y el barco, y comprueba los choques y el casco (`stepShip`).
+4. Mueve los piratas (`pirates.update`, que devuelve eventos; `pirateEvent` busca su aviso en la
+   tabla `PIRATE_EVENTS`).
+5. Mueve las olas y la cámara.
+6. Dibuja (`draw`), por este orden: el mar, la tierra, el barco, los piratas y las etiquetas; luego
+   la interfaz.
+
+Cuando la partida deja un resultado (alguien se va, motín, fin de un viaje), `main.js` lo avisa una
+sola vez con `watcher` (cada resultado lleva un número `seq`). Para llevar el barco a un puerto
+(naufragio, motín, fin del viaje, barco destruido) se usa siempre `relocate(ciudad)`.
 
 La interfaz no mueve nada del mundo. Lo que hace es leer la partida (`GameState`) y llamar a sus
 métodos (comprar, construir, aceptar…). Cada cambio guarda la partida y avisa a quien escuche
@@ -73,7 +80,9 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 | Vida del casco, naufragio y reparación | `game/state_hull.js` (`damageHull`, `shipwreck`, `repairPlan`, `repair`) |
 | Pestaña Muelle (bodega; cargar y descargar con tu almacén) | `ui/city_window/port_tab.js` y `ui/city_window/warehouse_tab.js` (`WarehouseView`) |
 | Pestaña Astillero (tu barco: nombre y ampliar; casco, reparación, defensas, armamento y flechas de fuego) | `ui/city_window/dock_tab.js` |
-| Piratas: aparecer, IA, disparos, incendio, hundirse, tus andanadas | `world/pirates.js` (`Pirates`); dibujo en `world/pirates_draw.js`; en la partida `game/state_combat.js`; números en `game/balance.js` (`PIRATES`) |
+| Piratas: aparecer, IA, disparos, incendio, hundirse, tus andanadas, embestida y abordaje | `world/pirates.js` (`Pirates`: `think`, `course`, `closeIn`, `boarding`); dibujo en `world/pirates_draw.js`; en la partida `game/state_combat.js` (`shoot`, `takeVolley`, `board`); números en `game/balance.js` (`PIRATES`, también cómo navegan) |
+| Perder la carga (naufragio, piratas) y animar a la tripulación | `game/state_missions.js` (`loseCargo`), `game/state_crew.js` (`cheer`) |
+| El más cercano (puerto, pirata) | `core/math.js` (`MathX.nearest`); `Land.portNear` y `Land.berthNear` en `world/land/cities.js` |
 | Botones de combate (Flechas, Fuego, Lanzas) | `ui/combat_bar.js` (`CombatBar`), en `main.js` |
 | Niveles del barco (marineros, bodega, largo), ampliar, nombre, defensas y flechas de fuego | `game/state_ship.js`; números en `game/balance.js` (`SHIP`) |
 | Largo del barco y defensas en el dibujo | `ship/model3d.js` (`st.len`, `gear`, `st.lead`); los choques con el largo en `world/land/collision.js` y `ship/hull.js` |
@@ -130,8 +139,11 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 - **Comprobaciones**:
   - `npm run lint`: ESLint (revisión automática del código).
   - `npm run format:check`: el formato de Prettier.
-  - `npm run typecheck`: tipos de la lógica (`game/`, `data/`, `core/`) con TypeScript sobre el
-    JavaScript (`jsconfig.json`), sin cambiar el código.
+  - `npm run typecheck`: tipos de la lógica (`game/`, `data/`, `core/`) y del mundo y el barco
+    (`world/`, `ship/`) con TypeScript sobre el JavaScript (`jsconfig.json`), sin cambiar el
+    código. Los campos de cada clase se declaran en su constructor uno a uno (no con
+    `Object.assign(this, …)`, que TypeScript no ve); los métodos que se añaden con mixins se
+    llaman a través de `self` (`any`).
   - `npm run test:unit`: lógica del juego, sin navegador, en segundos.
   - `python3 tests/run_all.py`: el juego entero en Chromium, en 5 tamaños de pantalla.
   - `npm run test:mutation`: pruebas de mutación (Stryker) de la lógica: cambia el código a
@@ -147,7 +159,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 |---|---|---|
 | `core/camera.js` | `core/math.js` | `main.js` |
 | `core/input.js` | `core/view.js` | `main.js` |
-| `core/math.js` | — | `core/camera.js`, `game/market.js`, `main.js`, `ship/physics.js`, `ui/region_map.js`, `world/hazards.js`, `world/land/collision.js`, `world/land/land.js`, `world/land/routes.js`, `world/land/terrain.js`, `world/sea.js`, `world/wind.js` |
+| `core/math.js` | — | `core/camera.js`, `game/market.js`, `main.js`, `ship/physics.js`, `ui/region_map.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/collision.js`, `world/land/land.js`, `world/land/routes.js`, `world/land/terrain.js`, `world/pirates.js`, `world/sea.js`, `world/wind.js` |
 | `core/mixin.js` | — | `game/state.js` |
 | `core/noise.js` | — | `game/crew.js`, `game/market.js`, `game/missions.js`, `game/state_underworld.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/terrain.js`, `world/wind.js` |
 | `core/view.js` | — | `core/input.js`, `ship/model3d.js` |
@@ -197,13 +209,13 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `ui/profile_panel.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `game/state.js`, `ui/format.js` | `ui/hud.js` |
 | `ui/region_map.js` | `data/goods.js`, `core/math.js`, `ui/icons.js` | `ui/hud.js` |
 | `world/hazards.js` | `core/noise.js`, `core/math.js`, `game/balance.js`, `ship/model3d.js` | `world/land/land.js` |
-| `world/land/cities.js` | `game/balance.js`, `core/noise.js`, `ship/model3d.js` | `world/land/land.js` |
+| `world/land/cities.js` | `game/balance.js`, `core/noise.js`, `core/math.js`, `ship/model3d.js` | `world/land/land.js` |
 | `world/land/collision.js` | `core/math.js` | `world/land/land.js` |
 | `world/land/labels.js` | `ship/model3d.js`, `ui/icons.js`, `ui/button_icons.js` | `world/land/land.js` |
 | `world/land/land.js` | `core/math.js`, `ship/model3d.js`, `world/land/terrain.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/collision.js`, `world/land/routes.js`, `world/hazards.js` | `main.js` |
 | `world/land/routes.js` | `core/math.js`, `game/balance.js`, `ship/physics.js` | `world/land/land.js` |
 | `world/land/terrain.js` | `core/math.js`, `core/noise.js`, `ship/model3d.js` | `world/land/land.js` |
-| `world/pirates.js` | `game/balance.js` | `main.js` |
+| `world/pirates.js` | `game/balance.js`, `core/math.js` | `main.js` |
 | `world/pirates_draw.js` | `ship/model3d.js`, `game/balance.js` | `main.js` |
 | `world/sea.js` | `core/math.js`, `ship/physics.js`, `ship/model3d.js` | `main.js` |
 | `world/wind.js` | `core/noise.js`, `core/math.js` | `main.js` |
