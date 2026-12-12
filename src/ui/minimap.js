@@ -93,6 +93,13 @@ export class Minimap {
       vh = VH / (cam.z * SE); // lo que se ve
     ctx.strokeStyle = '#fff';
     ctx.strokeRect((cam.x - vw / 2) * kx, (cam.y - vh / 2) * ky, vw * kx, vh * ky);
+    ctx.fillStyle = '#c0392b'; // piratas
+    for (const q of this.pirates || []) {
+      if (q.mode === 'sinking') continue;
+      ctx.beginPath();
+      ctx.arc(q.x * kx, q.y * ky, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.fillStyle = '#ffd34d';
     ctx.beginPath();
     const p = ship.mapPos || ship; // de viaje con el capitán, por su ruta

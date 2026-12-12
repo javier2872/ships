@@ -62,7 +62,9 @@ function validSailor(x) {
 function shipOf(s, crew, now) {
   const S = B.SHIP,
     good = id => Goods.has(id);
-  const space = Goods.space(counts(s.cargo, good)) + int(s.fireArrows, 0, 0, 1e4) * S.FIRE_ARROWS.space;
+  // flechas de fuego: antes se guardaban cajas (fireArrows), ahora flechas sueltas (fireArrowsN)
+  const arrows = Number.isFinite(s.fireArrowsN) ? int(s.fireArrowsN, 0, 0, 1e5) : int(s.fireArrows, 0, 0, 1e4) * S.FIRE_ARROWS.per;
+  const space = Goods.space(counts(s.cargo, good)) + Math.ceil(arrows / S.FIRE_ARROWS.per) * S.FIRE_ARROWS.space;
   const name = typeof s.shipName === 'string' ? s.shipName.replace(/\s+/g, ' ').trim().slice(0, S.NAME_MAX) : '';
   const defenses = {};
   for (const id of Object.keys(S.DEFENSES)) defenses[id] = isObj(s.defenses) && s.defenses[id] === true;
@@ -70,7 +72,7 @@ function shipOf(s, crew, now) {
     shipLevel: levelFor(s.shipLevel, crew, space),
     shipName: name || S.NAMES[Math.abs(Math.floor(now / 1000)) % S.NAMES.length],
     defenses,
-    fireArrows: int(s.fireArrows, 0, 0, 1e4),
+    fireArrows: arrows,
   };
 }
 
@@ -82,7 +84,8 @@ function crewOf(s) {
     morale: num(x.morale, B.MORALE.START, 0, 100),
     sens: Object.fromEntries(['cap', 'sea', 'pay', 'row'].map(k => [k, num(x.sens[k], 1, B.MORALE.SENS[0], B.MORALE.SENS[1])])), // row: 1 en partidas de antes
   }));
-  const want = sailors.length ? Math.max(B.CREW_MIN, sailors.length) : int(s.crew, B.CREW_START, B.CREW_MIN, B.CREW_MAX);
+  // con los que haya (tras un combate pueden ser menos de CREW_MIN); sin lista, el número de antes
+  const want = sailors.length ? sailors.length : int(s.crew, B.CREW_START, B.CREW_MIN, B.CREW_MAX);
   while (sailors.length < want)
     sailors.push(
       Crew.sailor(
@@ -232,7 +235,7 @@ export function serialize(st) {
     shipLevel: st.shipLevel,
     shipName: st.shipName,
     defenses: st.defenses,
-    fireArrows: st.fireArrows,
+    fireArrowsN: st.fireArrows,
     loan: st.loan,
     smuggleTaken: st.smuggleTaken,
     roundT: st.roundT,

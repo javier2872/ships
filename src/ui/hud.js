@@ -16,7 +16,7 @@ import { escapeHTML, strengthColor } from './format.js';
 // botón que responde al apretar (pointerdown), no al soltar: así funciona aunque otro dedo esté en
 // el joystick (con dos dedos en la pantalla, Android no genera «click»). Un click sin pointerdown
 // (teclado, pruebas) también vale; el click que sigue a un pointerdown se ignora.
-function press(el, fn) {
+export function press(el, fn) {
   let downT = -1e9;
   el.addEventListener('pointerdown', e => {
     e.preventDefault();

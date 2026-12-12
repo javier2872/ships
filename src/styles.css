@@ -1426,3 +1426,59 @@ body {
   height: 18px;
   vertical-align: middle;
 }
+
+/* combate con piratas: botones redondos encima de la vela, con cuántos quedan y el anillo de recarga */
+#combat {
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 74px);
+  display: none;
+  gap: 14px;
+  z-index: 6;
+}
+#combat.on {
+  display: flex;
+}
+#combat button {
+  --p: 100%;
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid #5a3518;
+  color: #5a3518;
+  background: conic-gradient(#f3e7c9 0 var(--p), rgba(90, 53, 24, 0.35) var(--p) 100%);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  touch-action: manipulation;
+}
+#combat button.fuego {
+  color: #7a2a12;
+  background: conic-gradient(#f6d9b8 0 var(--p), rgba(122, 42, 18, 0.35) var(--p) 100%);
+}
+#combat button.off {
+  opacity: 0.5;
+  filter: grayscale(0.6);
+}
+#combat .ci {
+  width: 30px;
+  height: 30px;
+}
+#combat b {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  background: #5a3518;
+  color: #f3e7c9;
+  border-radius: 12px;
+  padding: 1px 7px;
+  font:
+    bold 14px Georgia,
+    serif;
+}
+#combat .fuego b {
+  background: #7a2a12;
+}

@@ -11,7 +11,10 @@ import { Land } from './world/land/land.js';
 import { Ship } from './ship/physics.js';
 import { ShipModel } from './ship/model3d.js';
 import { Hull } from './ship/hull.js';
-import { UI } from './ui/hud.js';
+import { UI, press } from './ui/hud.js';
+import { CombatBar } from './ui/combat_bar.js';
+import { Pirates } from './world/pirates.js';
+import { drawPirates } from './world/pirates_draw.js';
 import { GameState } from './game/state.js';
 import { Buildings } from './data/buildings.js';
 
@@ -78,6 +81,10 @@ dockAt(city(state.voyage ? state.voyage.from : state.voyageResult ? state.voyage
 // ---- cámara, interfaz y controles
 const cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
 const ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: f => cam.zoomBy(f), state });
+// piratas: aparecen, te persiguen y disparan (world/pirates.js); botones de combate encima de la vela
+const pirates = new Pirates(land);
+const combat = new CombatBar(document.getElementById('combat'), { state, ship, pirates, press });
+ui.minimap.pirates = pirates.list;
 const input = new Input({
   canvas: cv,
   stick: document.getElementById('stick'),
@@ -99,6 +106,31 @@ function shipwreck() {
     '¡Naufragio!',
     `El «${state.shipName}» se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en el astillero.`,
   );
+}
+
+// ---- piratas: avisos y consecuencias de lo que pasa en el combate
+const cap = w => w[0].toUpperCase() + w.slice(1);
+function pirateEvent(e) {
+  const T = e.p && pirates.T[e.p.type];
+  if (e.type === 'seen') ui.notice('¡Piratas!', `${cap(T.un)} ${T.name.toLowerCase()} te ha visto. Huye a un puerto o defiéndete.`);
+  else if (e.type === 'flee')
+    ui.notice('Los piratas se retiran', `${cap(T.el)} ${T.name.toLowerCase()} no se atreve a seguirte hasta el puerto.`);
+  else if (e.type === 'sunk') {
+    const loot = state.pirateSunk(e.p.type, e.city && e.city.id);
+    ui.notice('¡Pirata hundido!', `Has hundido ${T.un} ${T.name.toLowerCase()}: +${loot} monedas de botín y tus marineros lo celebran.`);
+  } else if (e.type === 'hit' && e.killed.length) ui.notice('¡Bajas!', `Las flechas piratas han matado a ${e.killed.join(', ')}.`);
+  else if (e.type === 'destroyed') shipDestroyed();
+}
+// los piratas hunden tu barco: vuelves a Tiro con el gaulo pequeño
+function shipDestroyed() {
+  const name = state.shipName;
+  state.shipDestroyed();
+  pirates.reset();
+  ui.cityWin.close();
+  dockAt(city('tiro'));
+  cam.x = ship.x;
+  cam.y = ship.y;
+  ui.notice('¡Tu barco ha sido destruido!', `Los piratas han hundido el «${name}». Vuelves a Tiro con un gaulo pequeño.`);
 }
 
 // ---- llegada a puerto: se acaba el tiempo seguido en el mar; los de moral 0 se van y los muy
@@ -188,6 +220,8 @@ function frame(t) {
   const hz = Hull.step(dt, ship, land, hit, v0);
   ship.hazard = hz;
   if (state.damageHull(hz.damage)) shipwreck();
+  ship.burning = state.burnT > 0;
+  for (const e of pirates.update(dt, ship, state)) pirateEvent(e);
   ship.speedMul = hz.slow * Hull.speedFactor(state.hull) * state.shipSpeedK; // + forro de plomo
   sea.update(dt, cam, VW, VH, ship);
   cam.follow(ship, dt);
@@ -199,8 +233,11 @@ function frame(t) {
     sx = (ship.x - cam.x) * z + VW / 2,
     sy = (ship.y - cam.y) * SE * z + VH / 2;
   if (!state.voyage) ShipModel.render(ctx, sx, sy, z, ship.renderState()); // de viaje con el capitán no está
+  drawPirates(ctx, { cam, VW, VH, t }, pirates);
   land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === 'sail' ? null : ship.port, safe: ui.safeRect(VW, VH) });
   ui.update(dt, VW, VH);
+  ui.minimap.pirates = pirates.list;
+  combat.update();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -219,6 +256,7 @@ if (SHIPS_TESTS)
     state,
     regionMap: ui.regionMap,
     cityWin: ui.cityWin,
+    pirates,
     MAP,
     Goods,
     Buildings,

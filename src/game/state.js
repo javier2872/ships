@@ -9,6 +9,7 @@
 //   state_crew.js       marineros (moral), capitán, paga y armas
 //   state_missions.js   influencia, aceptar / entregar / vencer misiones, registro
 //   state_hull.js       casco: daños, naufragio y reparación
+//   state_combat.js     combate con piratas: tus andanadas, sus flechas, incendio, botín y barco destruido
 //   state_ship.js       el barco: nivel (marineros, bodega, largo), nombre, defensas y flechas de fuego
 //   save.js             leer, comprobar y escribir la partida guardada
 //   balance.js          todos los números del juego
@@ -27,6 +28,7 @@ import { HullMethods } from './state_hull.js';
 import { VoyageMethods } from './state_voyage.js';
 import { UnderworldMethods } from './state_underworld.js';
 import { ShipMethods } from './state_ship.js';
+import { CombatMethods } from './state_combat.js';
 
 export const WEAPONS = B.WEAPONS;
 
@@ -58,7 +60,8 @@ export class GameState {
       shipLevel: s.shipLevel, // nivel del barco 1-4 (state_ship.js)
       shipName: s.shipName,
       defenses: s.defenses, // { escudos, pieles, plomo }: true si la tienes
-      fireArrows: s.fireArrows, // cajas de flechas de fuego
+      fireArrows: s.fireArrows, // flechas de fuego (se compran por cajas de SHIP.FIRE_ARROWS.per)
+      burnT: 0, // segundos que le quedan ardiendo a tu barco (flechas de fuego de los piratas)
       voyage: s.voyage, // viaje con el capitán { id, from, to, via, start, end, ok, dmg } o null (state_voyage.js)
       voyageResult: null, // cómo acabó el último viaje { to, ok, text, seq } (lo lee main.js)
       sailors: s.sailors, // cada marinero: { name, look, morale, sens } (game/crew.js)
@@ -144,4 +147,5 @@ mixin(
   VoyageMethods,
   UnderworldMethods,
   ShipMethods,
+  CombatMethods,
 );

@@ -23,9 +23,12 @@ export const ShipMethods = {
   get shipSpeedK() {
     return this.defenses.plomo ? S.DEFENSES.plomo.speed : 1;
   },
-  // espacio que ocupan las flechas de fuego en la bodega
+  // espacio que ocupan las flechas de fuego en la bodega (cada caja empezada ocupa FIRE_ARROWS.space)
   get arrowSpace() {
-    return this.fireArrows * S.FIRE_ARROWS.space;
+    return this.arrowBoxes * S.FIRE_ARROWS.space;
+  },
+  get arrowBoxes() {
+    return Math.ceil(this.fireArrows / S.FIRE_ARROWS.per);
   },
 
   // ---------------------------------------------------------------- materiales (madera, cuero, aceite)
@@ -120,7 +123,8 @@ export const ShipMethods = {
   },
 
   // ---------------------------------------------------------------- flechas de fuego (por cajas)
-  // cuántas cajas caben en la bodega
+  // cuántas cajas más caben en la bodega (state.fireArrows cuenta flechas sueltas)
+  // (cada caja nueva ocupa FIRE_ARROWS.space, aunque haya otra empezada)
   get arrowRoom() {
     return Math.max(0, Math.floor((this.cargoFree + 1e-9) / S.FIRE_ARROWS.space));
   },
@@ -133,7 +137,7 @@ export const ShipMethods = {
     const p = this.arrowPlan(cityId, n);
     if (!p.ok) return false;
     this.payPlan(cityId, p, S.FIRE_ARROWS.price * n);
-    this.fireArrows += n;
+    this.fireArrows += n * S.FIRE_ARROWS.per;
     this.changed();
     return true;
   },

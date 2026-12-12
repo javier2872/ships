@@ -57,17 +57,17 @@ def test_barco(b):
     m0 = pg.evaluate("() => window.__demo.state.money")
     pg.click('#cityWin [data-act=arrows]'); pg.wait_for_timeout(100)
     r = pg.evaluate("() => { const s = window.__demo.state; return { cajas: s.fireArrows, aceite: s.cargo.aceite, espacio: s.cargoUsed, monedas: s.money }; }")
-    check('flechas de fuego: una caja cuesta 60 monedas y 1 de aceite, y ocupa ½ en la bodega',
-          r['cajas'] == 1 and r['aceite'] == 1 and r['espacio'] == 1 * 1.5 + 0.5 and r['monedas'] == m0 - 60, r)
+    check('flechas de fuego: una caja de 20 cuesta 60 monedas y 1 de aceite, y ocupa ½ en la bodega',
+          r['cajas'] == 20 and r['aceite'] == 1 and r['espacio'] == 1 * 1.5 + 0.5 and r['monedas'] == m0 - 60, r)
     pg.evaluate("() => { const d = window.__demo; d.cityWin.show('muelle'); }")
     r = pg.evaluate("() => document.querySelector('#cityWin .load').textContent")
-    check('la bodega del Muelle enseña las cajas de flechas de fuego', 'Flechas de fuego 1 caja' in r, r)
+    check('la bodega del Muelle enseña las cajas de flechas de fuego', 'Flechas de fuego 20 (1 caja' in r, r)
 
     # se guarda
     pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
     r = pg.evaluate("() => { const s = window.__demo.state; return { nivel: s.shipLevel, nombre: s.shipName, def: { ...s.defenses }, cajas: s.fireArrows }; }")
     check('el nivel, el nombre, las defensas y las flechas se guardan con la partida',
-          r == {'nivel': 2, 'nombre': 'Melqart <b>', 'def': {'escudos': True, 'pieles': True, 'plomo': True}, 'cajas': 1}, r)
+          r == {'nivel': 2, 'nombre': 'Melqart <b>', 'def': {'escudos': True, 'pieles': True, 'plomo': True}, 'cajas': 20}, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 

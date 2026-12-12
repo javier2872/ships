@@ -1,0 +1,144 @@
+// Dibujo de los piratas (world/pirates.js): sus barcos con el modelo de ship/model3d.js pero con el
+// casco y la vela oscuros, roda sencilla y espolón (sin la cabeza de caballo fenicia), ardiendo si
+// les has prendido fuego y hundiéndose al final; su rótulo con el nombre, las estrellas y la vida
+// del casco, y las flechas y lanzas que vuelan entre los barcos.
+import { ShipModel } from '../ship/model3d.js';
+import { BALANCE as B } from '../game/balance.js';
+
+const SE = ShipModel.SE;
+// colores de los piratas: casco, borda, cubierta y escudos oscuros
+const PAL = {
+  '178,50,42': [38, 30, 26],
+  '150,98,52': [84, 60, 42],
+  '190,140,88': [112, 84, 58],
+  '190,145,92': [118, 92, 64],
+  '217,180,74': [128, 104, 70],
+  '47,95,138': [96, 40, 32],
+  '#5a3518': '#20140c',
+  '#7a4a22': '#2a1c12',
+};
+// vela de cada tipo: parda (lembos), negra y roja (hemiolia), negra y roja sangre (gran hemiolia)
+const SAILS = {
+  lembos: [
+    [120, 98, 72],
+    [150, 128, 96],
+  ],
+  hemiolia: [
+    [30, 26, 24],
+    [120, 34, 28],
+  ],
+  gran: [
+    [22, 18, 16],
+    [150, 24, 20],
+  ],
+};
+
+function shipState(p, t) {
+  const T = B.PIRATES.TYPES[p.type],
+    [sailA, sailB] = SAILS[p.type],
+    sink = p.mode === 'sinking' ? p.sinkT : 0;
+  return {
+    h: p.h,
+    heel: sink * 0.15,
+    pitch: 0,
+    bob: -sink * 6,
+    yard: 0.3,
+    fill: 0.7,
+    bsign: 1,
+    luff: 0,
+    flap: t * 3,
+    reef: p.mode === 'patrol' ? 0.4 : 0,
+    speed01: Math.min(1, p.v / 110),
+    rowK: 1,
+    rowDir: 1,
+    rowMode: 1,
+    rowPhase: ((p.rowT || 0) / 1.1) % 1,
+    moor: null,
+    stow: 0,
+    oars: T.oars,
+    len: T.len,
+    shields: p.type !== 'lembos',
+    ram: p.type !== 'lembos',
+    stem: true,
+    pal: PAL,
+    sailA,
+    sailB,
+    fire: p.burnT > 0 || sink ? 3 : 0,
+    fireT: t,
+  };
+}
+
+// rótulo sobre el barco: nombre, estrellas y vida del casco (y «¡ARDE!»)
+function drawLabel(ctx, p, x, y, VW) {
+  const T = B.PIRATES.TYPES[p.type],
+    w = 150;
+  x = Math.max(w / 2 + 8, Math.min(VW - w / 2 - 8, x)); // dentro de la pantalla
+  y = Math.max(8, y);
+  ctx.save();
+  ctx.fillStyle = 'rgba(32,22,16,.88)';
+  ctx.strokeStyle = '#9a3324';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, y, w, 40, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#f3e7c9';
+  ctx.font = 'bold 13px Georgia, serif';
+  ctx.fillText(`${T.name} ${'★'.repeat(T.stars)}`, x - w / 2 + 8, y + 16);
+  ctx.fillStyle = '#4a3a2c';
+  ctx.fillRect(x - w / 2 + 8, y + 24, w - 16, 8);
+  ctx.fillStyle = '#b0482c';
+  ctx.fillRect(x - w / 2 + 8, y + 24, ((w - 16) * Math.max(0, p.hull)) / T.hull, 8);
+  if (p.burnT > 0) {
+    ctx.fillStyle = '#ffcf6a';
+    ctx.font = 'bold 9px Georgia, serif';
+    ctx.fillText('¡ARDE!', x + w / 2 - 44, y + 32);
+  }
+  ctx.restore();
+}
+
+// flechas (y lanzas) en el aire: una curva de un barco a otro
+function drawShots(ctx, shots, scr, z) {
+  for (const s of shots) {
+    const a = scr(s.x0, s.y0),
+      b = scr(s.x1, s.y1);
+    for (let i = 0; i < s.n; i++) {
+      const k = Math.min(1, s.t / s.dur + i * 0.04),
+        lift = Math.sin(Math.PI * k) * 50 * z;
+      const at = q => [
+        a[0] + (b[0] - a[0]) * q + (i - s.n / 2) * 4 * z,
+        a[1] + (b[1] - a[1]) * q - Math.sin(Math.PI * q) * 50 * z - 20 * z,
+      ];
+      const [x, y] = at(k),
+        [x2, y2] = at(Math.max(0, k - (s.spear ? 0.08 : 0.05)));
+      ctx.strokeStyle = '#3a2410';
+      ctx.lineWidth = s.spear ? 2.2 : 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      if (s.fire) {
+        ctx.fillStyle = 'rgba(255,150,40,.95)';
+        ctx.beginPath();
+        ctx.arc(x, y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (lift < 0) break;
+    }
+  }
+}
+
+export function drawPirates(ctx, { cam, VW, VH, t }, pirates) {
+  const z = cam.z,
+    scr = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
+  for (const p of pirates.list) {
+    const [sx, sy] = scr(p.x, p.y);
+    if (sx < -300 || sx > VW + 300 || sy < -300 || sy > VH + 300) continue;
+    ctx.save();
+    if (p.mode === 'sinking') ctx.globalAlpha = Math.max(0, 1 - p.sinkT / 3);
+    ShipModel.render(ctx, sx, sy, z, shipState(p, t / 1000));
+    ctx.restore();
+    if (p.mode !== 'sinking') drawLabel(ctx, p, sx, sy - 75 * z - 44, VW);
+  }
+  drawShots(ctx, pirates.shots, scr, z);
+}

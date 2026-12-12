@@ -48,8 +48,90 @@ export const BALANCE = {
         what: 'Planchas de plomo bajo el agua: el casco se daña un 30 % menos, pero vas un 5 % más lento.',
       },
     },
-    // flechas de fuego para los arcos de tus marineros: se compran por cajas y ocupan bodega
+    // flechas de fuego para los arcos de tus marineros: se compran por cajas de `per` y ocupan
+    // bodega (`space` por caja empezada); state.fireArrows cuenta flechas sueltas
     FIRE_ARROWS: { per: 20, price: 60, goods: { aceite: 1 }, space: 0.5, damage: 2, normal: 1, ignite: 0.2 },
+  },
+  // piratas (world/pirates.js, game/state_combat.js). Distancias en u (100 u = 1 km)
+  PIRATES: {
+    // tipos: casco, marineros, arqueros, largo y remos del dibujo, velocidad (u/s; tu barco va a 55
+    // de través y hasta 110 con viento a favor), a qué distancia te ve, si lanza fuego, botín;
+    // un / el: artículos para los avisos
+    TYPES: {
+      lembos: {
+        name: 'Lembos pirata',
+        un: 'un',
+        el: 'el',
+        stars: 1,
+        hull: 40,
+        crew: 10,
+        archers: 6,
+        len: 0.75,
+        oars: 8,
+        speed: 62,
+        sight: 450,
+        fire: false,
+        loot: 120,
+      },
+      hemiolia: {
+        name: 'Hemiolia pirata',
+        un: 'una',
+        el: 'la',
+        stars: 2,
+        hull: 70,
+        crew: 16,
+        archers: 9,
+        len: 1,
+        oars: 14,
+        speed: 58,
+        sight: 550,
+        fire: false,
+        loot: 300,
+      },
+      gran: {
+        name: 'Gran hemiolia',
+        un: 'una',
+        el: 'la',
+        stars: 3,
+        hull: 100,
+        crew: 24,
+        archers: 12,
+        len: 1.25,
+        oars: 20,
+        speed: 56,
+        sight: 650,
+        fire: true,
+        loot: 600,
+      },
+    },
+    // probabilidad de cada tipo según el nivel de tu barco (lembos, hemiolia, gran hemiolia)
+    BY_LEVEL: [
+      [1, 0, 0],
+      [0.6, 0.4, 0],
+      [0.1, 0.65, 0.25],
+      [0, 0.25, 0.75],
+    ],
+    SPAWN_EVERY: [90, 150], // segundos navegando entre un pirata y el siguiente (al azar)
+    SPAWN_DIST: 750, // aparece a esta distancia de ti, fuera de la vista
+    PORT_SAFE: 800, // cerca de un puerto no aparecen y los que te persiguen se retiran
+    LOSE_K: 2, // te pierden de vista a sight × LOSE_K
+    KEEP: 210, // se quedan a esta distancia para disparar (sin abordaje todavía)
+    PATROL_SPEED: 28,
+    ARROW_RANGE: 280, // alcance de las flechas (las tuyas y las suyas)
+    SPEAR_RANGE: 120, // alcance de las lanzas (solo tuyas; cada lanza se usa una vez)
+    RELOAD: { flechas: 4, fuego: 5, lanzas: 6, pirate: 5 }, // segundos entre andanadas
+    DAMAGE: { flechas: 1, fuego: 2, lanzas: 3 }, // daño al casco por flecha o lanza
+    KILL: { flechas: 0.04, fuego: 0.04, lanzas: 0.12 }, // marineros piratas que mata cada una
+    // sus flechas: daño a tu casco y marineros muertos por arquero; los escudos en la borda reducen
+    // las bajas y el daño; las pieles mojadas evitan que tu barco arda
+    HIT_HULL: 0.8,
+    HIT_KILL: 0.03,
+    SHIELDS_K: 0.5,
+    IGNITE: 0.25, // probabilidad de incendiar con una andanada de fuego (la tuya usa FIRE_ARROWS.ignite)
+    BURN_S: 8, // un barco incendiado arde estos segundos
+    BURN_DPS: 2, // y pierde esta vida de casco por segundo
+    WIN_MORALE: 10, // hundir un pirata alegra a la tripulación
+    WIN_INFLUENCE: 5, // e influencia en el puerto más cercano
   },
   CREW_START: 8, // marineros al empezar (el gaulo pequeño)
   CREW_MIN: 8, // mínimo para gobernar el barco

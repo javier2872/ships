@@ -87,7 +87,7 @@ function arrowsRow(w) {
   const s = w.state,
     F = SH.FIRE_ARROWS,
     p = s.arrowPlan(w.city.id, 1);
-  return `<div class="row" data-arrows>${ICON.fuego}<span class="nm">Flechas de fuego · ${s.fireArrows} ${s.fireArrows === 1 ? 'caja' : 'cajas'}<small>caja de ${F.per}: ${F.price} monedas + 1 aceite · daño ${F.damage} (las normales, ${F.normal}) · incendian el barco enemigo un ${Math.round(F.ignite * 100)} % de las veces · solo con arcos · cada caja ocupa ${decimal(F.space)}${p.ok ? '' : `<br>${p.why}`}</small></span>
+  return `<div class="row" data-arrows>${ICON.fuego}<span class="nm">Flechas de fuego · ${s.fireArrows}<small>caja de ${F.per}: ${F.price} monedas + 1 aceite · daño ${F.damage} (las normales, ${F.normal}) · incendian el barco enemigo un ${Math.round(F.ignite * 100)} % de las veces · solo con arcos · cada caja ocupa ${decimal(F.space)}${p.ok ? '' : `<br>${p.why}`}</small></span>
     ${coinBtn('arrows', 'Comprar caja', p)}</div>`;
 }
 

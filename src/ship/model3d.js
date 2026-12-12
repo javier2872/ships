@@ -15,6 +15,7 @@ export const ShipModel = (() => {
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const LIGHT = norm([-0.45, -0.35, 0.82]);
+  const NO_PAL = {};
   const CAM = [0, -CE, SE]; // hacia la cámara
   const L = 60,
     W = 17;
@@ -36,8 +37,9 @@ export const ShipModel = (() => {
   // ---------------------------------------------------------------- geometría estática
   const P = [],
     SUB = [];
-  const poly = (p, c, o = {}) => P.push(Object.assign({ k: 'poly', p, c }, o));
-  const line = (a, b, col, w, o = {}) => P.push(Object.assign({ k: 'line', a, b, col, w }, o));
+  let TAG = null; // pieza que solo se dibuja si st[TAG] (cabeza de caballo, roda pirata, espolón)
+  const poly = (p, c, o = {}) => P.push(Object.assign({ k: 'poly', p, c }, TAG ? { gear: TAG } : {}, o));
+  const line = (a, b, col, w, o = {}) => P.push(Object.assign({ k: 'line', a, b, col, w }, TAG ? { gear: TAG } : {}, o));
   const polyline = (pts, col, w, o) => {
     for (let i = 0; i < pts.length - 1; i++) line(pts[i], pts[i + 1], col, w, o);
   };
@@ -178,6 +180,7 @@ export const ShipModel = (() => {
       bias: -0.45,
     });
   }
+  TAG = 'horse'; // tu barco fenicio (los piratas no la llevan)
   // roda con cabeza de caballo
   polyline(
     [
@@ -233,6 +236,33 @@ export const ShipModel = (() => {
       { cull: true, bias: -0.45 },
     );
   }
+  TAG = null;
+  // barcos piratas: roda sencilla y espolón de bronce en la línea de flotación
+  TAG = 'stem';
+  polyline(
+    [
+      [L - 1, 0, zg(L)],
+      [L + 4, 0, 20],
+      [L + 3, 0, 25],
+      [L - 1, 0, 27],
+    ],
+    '#2a1c12',
+    3.6,
+    { bias: -0.2 },
+  );
+  TAG = 'ram';
+  for (const s of [1, -1]) {
+    poly(
+      [
+        [L + 16, 0, 1],
+        [L - 3, s * 4.5, 3.5],
+        [L - 3, s * 3, -1.5],
+      ],
+      [168, 132, 62],
+      { two: true, stroke: '#5a4520', sw: 0.6, bias: -0.6 },
+    );
+  }
+  TAG = null;
   // codaste en voluta
   polyline(
     [
@@ -270,10 +300,13 @@ export const ShipModel = (() => {
   // se ordenan por profundidad y se pintan al final (algoritmo del pintor).
   function render(ctx, cx, cy, zoom, st) {
     const F = scene(ctx, cx, cy, zoom, st);
+    const pal = st.pal || NO_PAL; // los piratas cambian los colores (casco y escudos oscuros)
     for (const q of P) {
-      if (q.gear && !st[q.gear]) continue; // escudos, pieles y plomo: solo si los tienes
-      if (q.k === 'poly') F.addPoly(q, q.p.map(F.Tw));
-      else F.addLine(F.Tw(q.a), F.Tw(q.b), q.col, q.w, q.bias || 0, q.op || 1);
+      if (q.gear && !st[q.gear]) continue; // escudos, pieles, plomo, cabeza de caballo…: solo si los hay
+      if (q.k === 'poly') {
+        const c = pal[q.c.join()];
+        F.addPoly(c ? Object.assign({}, q, { c }) : q, q.p.map(F.Tw));
+      } else F.addLine(F.Tw(q.a), F.Tw(q.b), pal[q.col] || q.col, q.w, q.bias || 0, q.op || 1);
     }
     ctx.save(); // capa del agua: siempre debajo del barco
     drawWaterline(F);
@@ -284,6 +317,35 @@ export const ShipModel = (() => {
     addSail(F);
     addMoorings(F);
     paint(ctx, F.items);
+    if (st.fire) drawFire(F);
+  }
+
+  // barco incendiado (st.fire = cuántos fuegos, st.fireT = tiempo para que parpadeen): llamas
+  // sobre la cubierta y humo
+  function drawFire({ ctx, zoom, st, Tw, proj }) {
+    const t = st.fireT || 0;
+    for (const [i, x] of [-30, -12, 8, 26, 40].entries()) {
+      if (i >= st.fire) break;
+      const b = proj(Tw([x, (i % 2 ? 1 : -1) * 4, zg(x) - 2]));
+      for (let k = 0; k < 3; k++) drawFlame(ctx, b, zoom, { t, i, k });
+      for (let k = 0; k < 4; k++) {
+        ctx.fillStyle = `rgba(60,55,50,${0.35 - k * 0.07})`;
+        ctx.beginPath();
+        ctx.arc(b[0] + (k * 6 + 3) * zoom, b[1] - (24 + k * 12) * zoom, (5 + k * 3) * zoom, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  const FLAME = ['rgba(255,120,30,.85)', 'rgba(255,190,60,.9)', 'rgba(255,245,180,.95)'];
+  function drawFlame(ctx, b, zoom, { t, i, k }) {
+    const hgt = (14 + 6 * Math.sin(t * 9 + i * 2 + k)) * zoom * (1 - k * 0.25),
+      wid = (5 - k) * zoom;
+    ctx.fillStyle = FLAME[k];
+    ctx.beginPath();
+    ctx.moveTo(b[0] - wid, b[1]);
+    ctx.quadraticCurveTo(b[0] - wid * 1.1, b[1] - hgt * 0.55, b[0] + Math.sin(t * 7 + i) * 2 * zoom, b[1] - hgt);
+    ctx.quadraticCurveTo(b[0] + wid * 1.1, b[1] - hgt * 0.55, b[0] + wid, b[1]);
+    ctx.fill();
   }
 
   // transformaciones del fotograma (escora -> cabeceo -> rumbo, oleaje y proyección) y piezas
@@ -496,7 +558,7 @@ export const ShipModel = (() => {
       for (let j = 0; j <= NR; j++) grid[ii].push(Ts(sp_(ii, j)));
     }
     for (let ii = 0; ii < NC; ii++) {
-      const col = ii % 2 === 0 ? SAILRED : CREAM;
+      const col = ii % 2 === 0 ? st.sailA || SAILRED : st.sailB || CREAM; // vela a rayas (la de los piratas, oscura)
       for (let j = 0; j < NR; j++)
         addPoly({ c: col, two: true, sw: 0.6 }, [grid[ii][j], grid[ii + 1][j], grid[ii + 1][j + 1], grid[ii][j + 1]]);
     }

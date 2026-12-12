@@ -51,6 +51,7 @@ export class Ship {
       speedMul: 1, // lo pone main.js: arrecifes, bajos de arena y casco dañado frenan el barco
       len: 1, // lo pone main.js: largo del barco según su nivel (1 = 120 u); los choques lo usan
       gear: {}, // lo pone main.js: defensas que se dibujan (escudos, pieles, plomo)
+      burning: false, // lo pone main.js: tu barco arde (flechas de fuego de los piratas)
       exhausted: false, // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
       mode: 'sail',
       berth: null,
@@ -412,6 +413,9 @@ export class Ship {
       stow: this.stow,
       oars: this.oars,
       len: this.len, // largo del barco según su nivel (lo pone main.js)
+      horse: true, // roda con cabeza de caballo (los piratas no la llevan)
+      fire: this.burning ? 3 : 0, // ardiendo por las flechas de fuego de los piratas (lo pone main.js)
+      fireT: performance.now() / 1000,
       shields: this.gear.escudos, // defensas que se ven (lo pone main.js)
       hides: this.gear.pieles,
       lead: this.gear.plomo,

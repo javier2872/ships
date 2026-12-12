@@ -39,7 +39,7 @@ export const PortTab = {
         })
         .join('') +
         (s.fireArrows
-          ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} ${s.fireArrows === 1 ? 'caja' : 'cajas'} <small>(ocupa ${decimal(s.arrowSpace)})</small></span>`
+          ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} <small>(${s.arrowBoxes} ${s.arrowBoxes === 1 ? 'caja' : 'cajas'}, ocupa ${decimal(s.arrowSpace)})</small></span>`
           : '') || '<span class="ld empty">La bodega está vacía</span>';
     return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>

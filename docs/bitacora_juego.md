@@ -32,7 +32,7 @@ Al empezar se elige uno de tres caminos:
 | Fenicios | Barco mercante/de guerra con proa de cabeza de caballo (*hippos*), popa en voluta, vela cuadrada a rayas rojas y blancas, cofa, escudos en la borda (si los compras), ojos pintados en la proa, un remo por marinero y dos timones. Cuatro tamaños, del gaulo pequeño al gran gaulo (ver «Tu barco») | ✅ |
 | Griegos | Trirreme con espolón | 📋 |
 | Egipcios | Barco egipcio | 📋 |
-| Piratas | Barco pirata | 📋 |
+| Piratas | Lembos (barca ligera), hemiolia y gran hemiolia: casco y vela oscuros, roda sencilla y espolón de bronce (sin la cabeza de caballo fenicia) | ✅ |
 
 ## 4. El mapa ✅
 
@@ -280,7 +280,25 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 - **Flechas de fuego** (cajas de 20: 60 monedas + 1 de aceite; cada caja ocupa ½ en la bodega): estopa con aceite en la punta. Hacen el doble de daño que las normales (2 frente a 1) y pueden incendiar el barco enemigo (un 20 % de las veces). Solo con arcos. Se usarán cuando haya combate con piratas.
 - **Sin catapultas**: no existían en esta época (la primera es del 399 a.C., en Siracusa) y un mercante no las llevaba; tampoco espolón, que era de los barcos de guerra.
 
-### 5.7 Casco, obstáculos y naufragio ✅
+### 5.7 Piratas y combate ✅ (primera entrega)
+
+![Combate con una hemiolia pirata: le has prendido fuego](img/piratas_combate.png)
+
+- **Tres barcos piratas**, de los que usaban los piratas de la época:
+  - **Lembos pirata** ★: barca ligera y rápida, vela parda, 8 remos, casco 40. Flechas normales.
+  - **Hemiolia pirata** ★★: el barco pirata típico del siglo IV a.C., vela negra y roja, 14 remos, escudos y espolón, casco 70. Flechas normales.
+  - **Gran hemiolia** ★★★: la del jefe pirata, más larga, 20 remos, casco 100. Flechas normales y **de fuego** (una andanada de cada dos).
+- **Su nivel depende del tamaño de tu barco**: con el gaulo pequeño solo salen lembos; con el gaulo, lembos y hemiolias; con el gaulo grande, sobre todo hemiolias y alguna gran hemiolia; con el gran gaulo, sobre todo grandes hemiolias.
+- **Aparecen** cada minuto y medio o dos y medio navegando, en mar abierto y nunca cerca de un puerto. Patrullan y, si te ven (el lembos a ~4,5 km, la gran hemiolia a ~6,5 km), te **persiguen** con el aviso «¡Piratas!». Van a remo a velocidad constante: con buen viento a favor puedes escapar; si te refugias junto a un puerto, se retiran. Te pierden de vista al doble de distancia.
+- **Disparan** cada 5 s cuando estás a tiro (~2,8 km en el juego): dañan tu casco y **matan marineros** (los **escudos en la borda** reducen a la mitad el daño y las bajas). El fuego de la gran hemiolia **incendia tu barco** (arde 8 s y pierde casco), salvo que tengas **pieles mojadas**. Puedes quedarte con menos de 8 marineros: remas más despacio y en puerto tendrás que contratar.
+- **Botones de combate** (redondos, encima de la vela, solo cuando te persigue un pirata): **Flechas** (dispara un marinero por arco; daño 1 cada flecha; recarga 4 s), **Fuego** (gasta flechas de fuego; daño 2 y prende el barco pirata un 20 % de las veces; recarga 5 s) y **Lanzas** (solo a poca distancia, ~1,2 km; daño 3 y matan más; **cada lanza se usa una vez**; recarga 6 s). Cada botón dice cuántos te quedan y tiene un anillo que se llena mientras recarga; se apaga si no tienes con qué o si el pirata está lejos. Disparan al pirata más cercano.
+- **Barco ardiendo**: llamas y humo sobre la cubierta; pierde 2 de casco por segundo durante 8 s.
+- **Hundir un pirata**: botín (lembos 120, hemiolia 300, gran hemiolia 600 monedas), +5 de influencia en el puerto más cercano y +10 de moral a la tripulación.
+- **Si te hunden** (en combate): vuelves **atracado en Tiro con un gaulo pequeño** (8 marineros, sin defensas, sin armas y sin carga; los transportes fallan con su deuda). Conservas las monedas, el capitán, los almacenes y los edificios. Chocar con rocas sigue siendo un naufragio normal (no pierdes el barco).
+- Los piratas se ven en el minimapa como puntos rojos. No se guardan: al volver a abrir el juego, el mar está despejado.
+- **Segunda entrega** (planificada): abordaje (te roban toda la carga; tus lanzas y escudos cuentan) y el espolón.
+
+### 5.8 Casco, obstáculos y naufragio ✅
 - **Barra de vida del casco** (0-100) bajo la brújula, como en los juegos de rol: icono del casco, barra con marcas cada 25 % y el número. Pasa de **oliva** a **bronce** y **óxido** según baja, y parpadea por debajo de 25.
 - **Daños**:
   - **Chocar** con la costa, un muelle, una roca o un islote quita 5 + 15 × la velocidad (a velocidad normal, unos 20 puntos; casi parado, unos 5). El mismo golpe no cuenta dos veces en 1 s.
@@ -352,7 +370,8 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 
 ## 12. Planificado 📋
 
-- Barcos de otras facciones (trirreme griega, barco egipcio, pirata).
+- Barcos de otras facciones (trirreme griega, barco egipcio).
+- Piratas, segunda entrega: abordaje (te roban toda la carga) y espolón.
 - Ampliar el mapa: Biblos y Dor, después Chipre, Egipto y Grecia, con las ciudades de cada civilización.
 - Misiones de escolta y contra piratas cuando haya combate; que la influencia permita construir más o desbloquee encargos mejores.
 - Que las ciudades dejen de fabricar un producto si les faltan sus materias primas.
@@ -394,6 +413,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 | 2026-12-10 | **Remar a ritmo**: cuanto más deprisa se toca «Remar», más rápido va el barco (×0,6 a ×1,4) y remando gira mucho mejor (~32°/s, sin deriva). Iconos nuevos, generales de barco antiguo: noray con el cabo enrollado para atracar, cabo desenrollándose para zarpar y ancla clásica en el aviso del puerto y en el mapa |
 | 2026-12-10 | **Remeros que se cansan** (barra oliva → óxido en el botón Remar; agotados reman a la mitad). Más diferencia según los marineros (8 remando rápido no alcanzan a 20 a ritmo normal). Con la vela izada se gira peor que a remo. Arreglo: la vela, Atracar/Zarpar, Entrar y el zoom funcionan con otro dedo en el joystick |
 | 2026-12-10 | Cansancio más lento (la barra baja cada ~10 paladas rápidas), **descanso activo** (a ritmo normal o lento se recuperan remando) y con la barra vacía los remeros dejan de remar hasta recuperar el 30 % |
+| 2026-12-13 | **Piratas (primera entrega)**: lembos, hemiolia y gran hemiolia según el tamaño de tu barco; te ven, te persiguen y disparan (matan marineros; fuego que incendia); botones redondos de Flechas, Fuego y Lanzas con su recarga; los barcos arden; botín al hundirlos; si te hunden vuelves a Tiro con el gaulo pequeño. Las flechas de fuego se cuentan una a una (se compran por cajas de 20) |
 | 2026-12-12 | **Tu barco**: cuatro tamaños (gaulo pequeño, gaulo, gaulo grande y gran gaulo) con más marineros, bodega y largo, que se amplían en el Astillero con monedas y madera; nombre del barco; defensas de la época (escudos en la borda, pieles mojadas y forro de plomo) y flechas de fuego. La partida empieza con el gaulo pequeño. Época del juego: hacia el 350-333 a.C. |
 | 2026-12-12 | **Pestañas de la ciudad ordenadas por su función**: Muelle (cargar y descargar, con tu almacén), Astillero (antes Dársena: casco, reparación y armamento), Tripulación (nueva: marineros, capitán y paga), Mercado, Ciudad, Misiones y Bajos fondos; cada una dice para qué sirve. La pestaña Almacén se integra en el Muelle |
 | 2026-12-11 | **Espacio, motín y bajos fondos**: cada mercancía ocupa según su tamaño (bodega 60, almacén 150); con 8 marineros y la moral media por debajo de 10 se amotinan al llegar a puerto y se lo llevan todo (si no hay nada, se empieza de cero); nueva pestaña **Bajos fondos** con prestamista, perista, contrabando y rondas de vino y dados |

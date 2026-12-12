@@ -105,7 +105,7 @@ test('flechas de fuego: por cajas, con aceite, ocupan bodega y se pierden en un 
   assert.equal(s.buyArrows('tiro', 1), false, 'sin aceite');
   s.cargo = { aceite: 3 };
   assert.ok(s.buyArrows('tiro', 2));
-  assert.equal(s.fireArrows, 2);
+  assert.equal(s.fireArrows, 40); // 2 cajas de 20 flechas
   assert.equal(s.cargo.aceite, 1);
   assert.equal(s.money, 1000 - 120);
   assert.equal(s.cargoUsed, 1.5 + 2 * 0.5);
