@@ -130,6 +130,24 @@ export const BALANCE = {
     IGNITE: 0.25, // probabilidad de incendiar con una andanada de fuego (la tuya usa FIRE_ARROWS.ignite)
     BURN_S: 8, // un barco incendiado arde estos segundos
     BURN_DPS: 2, // y pierde esta vida de casco por segundo
+    // segunda entrega: tras disparar un rato (CLOSE_AFTER s) se lanzan a por ti; las hemiolias te
+    // embisten con el espolón (RAM: daño al casco, a menos de RAM_DIST) y todos intentan abordarte:
+    // si se quedan a menos de BOARD_DIST durante BOARD_HOLD s, te enganchan y luchan BOARD_S s
+    CLOSE_AFTER: { lembos: 8, hemiolia: 14, gran: 20 },
+    CLOSE_SPEED_K: 1.15,
+    RAM: { hemiolia: 18, gran: 26 },
+    RAM_DIST: 75,
+    BOARD_DIST: 85,
+    BOARD_HOLD: 2,
+    BOARD_S: 4,
+    GRAPPLED_SPEED: 0.1, // enganchado, tu barco casi no se mueve
+    // fuerza en el abordaje: cada marinero 1, más STRENGTH por lanza y escudo que te queden y por
+    // nivel de capitán; cada pirata vale PIRATE_STR[tipo]; la suerte cambia cada fuerza ±LUCK
+    STRENGTH: { lanzas: 0.5, escudos: 0.5, captain: 2 },
+    PIRATE_STR: { lembos: 1, hemiolia: 1.1, gran: 1.25 },
+    LUCK: 0.25,
+    LOSS: { win: 0.15, lose: 0.4 }, // marineros que pierde quien gana y quien pierde
+    REPEL_LOOT_K: 0.5, // si los rechazas, huyen y dejan la mitad del botín
     WIN_MORALE: 10, // hundir un pirata alegra a la tripulación
     WIN_INFLUENCE: 5, // e influencia en el puerto más cercano
   },

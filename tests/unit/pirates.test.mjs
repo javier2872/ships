@@ -149,3 +149,52 @@ test('hundir un pirata da botín, influencia y moral; si te hunden vuelves con e
   assert.deepEqual(s.defenses, { escudos: false, pieles: false, plomo: false });
   assert.equal(s.hull, B.HULL_MAX);
 });
+
+test('segunda entrega: se lanzan a por ti, embisten (las hemiolias) y te abordan si se quedan pegados', () => {
+  const s = fresh(),
+    pr = new Pirates(sea([0, 0]), () => 0.5),
+    ship = atSea(5000, 0);
+  s.shipLevel = 2;
+  s.crew = 12;
+  const p = pr.add('hemiolia', 5000 + P.KEEP, 0, Math.PI);
+  p.mode = 'chase';
+  p.chaseT = P.CLOSE_AFTER.hemiolia - 0.05;
+  pr.update(0.1, ship, s);
+  assert.equal(p.mode, 'close', 'tras CLOSE_AFTER s se lanza a por ti');
+  p.x = 5000 + P.RAM_DIST - 5;
+  p.h = Math.PI; // mirando hacia ti
+  const ev = pr.update(0.01, ship, s);
+  assert.ok(ev.some(e => e.type === 'ram' && e.dmg === P.RAM.hemiolia));
+  assert.equal(s.hull, 100 - P.RAM.hemiolia);
+  assert.equal(pr.update(0.01, ship, s).filter(e => e.type === 'ram').length, 0, 'una embestida por carga');
+  for (let t = 0; t < P.BOARD_HOLD + 0.2; t += 0.1) pr.update(0.1, ship, s);
+  assert.equal(p.mode, 'board');
+  assert.ok(pr.grappled);
+  const lembos = new Pirates(sea([0, 0]), () => 0.5).add('lembos', 0, 0);
+  assert.equal(P.RAM[lembos.type], undefined, 'el lembos no tiene espolón');
+});
+
+test('abordaje: fuerza con lanzas, escudos y capitán; si pierdes se llevan toda la carga, si ganas huyen con botín', () => {
+  const s = fresh();
+  s.shipLevel = 2;
+  s.crew = 12;
+  s.weapons.lanzas = 4;
+  s.weapons.escudos = 6;
+  assert.equal(s.boardStrength, 12 + 4 * 0.5 + 6 * 0.5);
+  s.cargo = { purpura: 10 };
+  s.fireArrows = 20;
+  const lose = withRand(0.5, () => s.board('gran', 24)); // 17 contra 30
+  assert.equal(lose.win, false);
+  assert.deepEqual(lose.stolen, { purpura: 10, fuego: 20 });
+  assert.deepEqual(s.cargo, {});
+  assert.equal(s.fireArrows, 0);
+  assert.equal(lose.lost.length, Math.round(12 * P.LOSS.lose));
+  s.crew = 12;
+  s.cargo = { vino: 3 };
+  const m0 = s.money;
+  const win = withRand(0.5, () => s.board('lembos', 8));
+  assert.equal(win.win, true);
+  assert.equal(s.money, m0 + Math.round(P.TYPES.lembos.loot * P.REPEL_LOOT_K));
+  assert.deepEqual(s.cargo, { vino: 3 }, 'si ganas no te roban nada');
+  assert.equal(win.theirLoss, Math.round(8 * P.LOSS.lose));
+});

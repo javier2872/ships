@@ -73,6 +73,47 @@ export const CombatMethods = {
     return T.loot;
   },
 
+  // embestida con el espolón: daño al casco → true si te hunden
+  rammed(dmg) {
+    return this.damageHull(dmg);
+  },
+  // tu fuerza en un abordaje: marineros + lanzas y escudos que te quedan + capitán
+  get boardStrength() {
+    const S = P.STRENGTH,
+      c = this.crew;
+    return c + S.lanzas * Math.min(this.weapons.lanzas, c) + S.escudos * Math.min(this.weapons.escudos, c) + S.captain * this.captainLevel;
+  },
+  // abordaje contra `crew` piratas de tipo `type` → { win, mine, theirs, lost, theirLoss, stolen }
+  // Si ganas, huyen y dejan la mitad del botín; si pierdes, se llevan toda la carga (también las
+  // flechas de fuego; los transportes fallan con su deuda). Los dos bandos pierden marineros.
+  board(type, crew) {
+    const luck = () => 1 + P.LUCK * (2 * this.rand() - 1);
+    const mine = this.boardStrength * luck(),
+      theirs = crew * P.PIRATE_STR[type] * luck(),
+      win = mine >= theirs;
+    const lost = this.killSailors(Math.round(this.crew * P.LOSS[win ? 'win' : 'lose']));
+    const theirLoss = Math.round(crew * P.LOSS[win ? 'lose' : 'win']);
+    let stolen = {},
+      loot = 0;
+    if (win) {
+      loot = Math.round(P.TYPES[type].loot * P.REPEL_LOOT_K);
+      this.money += loot;
+      for (const s of this.sailors) s.morale = Math.min(100, s.morale + P.WIN_MORALE);
+    } else stolen = this.robbed();
+    this.note(win ? `Habéis rechazado el abordaje: +${loot} monedas.` : 'Los piratas te han abordado y se han llevado toda la carga.');
+    this.changed();
+    return { win, mine, theirs, lost, theirLoss, stolen, loot };
+  },
+  // los piratas se llevan toda la carga → lo que se han llevado
+  robbed() {
+    for (const m of this.active.filter(a => a.type === 'transport')) this.failMission(m, ' (te la robaron los piratas)');
+    const stolen = { ...this.cargo };
+    if (this.fireArrows) stolen.fuego = this.fireArrows;
+    this.cargo = {};
+    this.fireArrows = 0;
+    return stolen;
+  },
+
   // los piratas han destruido tu barco: vuelves a Tiro con el gaulo pequeño (8 marineros, sin
   // defensas, sin armas y sin carga); conservas las monedas, el capitán, los almacenes y los edificios
   shipDestroyed() {

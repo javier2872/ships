@@ -16,6 +16,7 @@ import { CombatBar } from './ui/combat_bar.js';
 import { Pirates } from './world/pirates.js';
 import { drawPirates } from './world/pirates_draw.js';
 import { GameState } from './game/state.js';
+import { BALANCE } from './game/balance.js';
 import { Buildings } from './data/buildings.js';
 
 const SE = ShipModel.SE;
@@ -119,7 +120,19 @@ function pirateEvent(e) {
     const loot = state.pirateSunk(e.p.type, e.city && e.city.id);
     ui.notice('¡Pirata hundido!', `Has hundido ${T.un} ${T.name.toLowerCase()}: +${loot} monedas de botín y tus marineros lo celebran.`);
   } else if (e.type === 'hit' && e.killed.length) ui.notice('¡Bajas!', `Las flechas piratas han matado a ${e.killed.join(', ')}.`);
+  else if (e.type === 'ram')
+    ui.notice('¡Embestida!', `${cap(T.el)} ${T.name.toLowerCase()} te ha embestido con el espolón: −${e.dmg} de casco.`);
+  else if (e.type === 'board') ui.notice('¡Abordaje!', 'Los piratas te han enganchado con garfios y saltan a tu cubierta. ¡A las armas!');
+  else if (e.type === 'boarded') ui.notice(e.win ? '¡Abordaje rechazado!' : 'Te han abordado', boardText(e));
   else if (e.type === 'destroyed') shipDestroyed();
+}
+// resultado del abordaje: fuerzas, bajas y lo que se han llevado (o el botín)
+function boardText(e) {
+  const fuerzas = `Tu tripulación (${Math.round(e.mine)}) contra los piratas (${Math.round(e.theirs)}).`,
+    bajas = e.lost.length ? ` Han caído ${e.lost.length} de los tuyos.` : '';
+  if (e.win) return `${fuerzas}${bajas} Huyen y dejan ${e.loot} monedas.`;
+  const n = Object.keys(e.stolen).length;
+  return `${fuerzas}${bajas} ${n ? 'Se han llevado toda la carga.' : 'No llevabas carga que robar.'}`;
 }
 // los piratas hunden tu barco: vuelves a Tiro con el gaulo pequeño
 function shipDestroyed() {
@@ -223,6 +236,7 @@ function frame(t) {
   ship.burning = state.burnT > 0;
   for (const e of pirates.update(dt, ship, state)) pirateEvent(e);
   ship.speedMul = hz.slow * Hull.speedFactor(state.hull) * state.shipSpeedK; // + forro de plomo
+  if (pirates.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED; // enganchado por los piratas
   sea.update(dt, cam, VW, VH, ship);
   cam.follow(ship, dt);
 
@@ -233,7 +247,7 @@ function frame(t) {
     sx = (ship.x - cam.x) * z + VW / 2,
     sy = (ship.y - cam.y) * SE * z + VH / 2;
   if (!state.voyage) ShipModel.render(ctx, sx, sy, z, ship.renderState()); // de viaje con el capitán no está
-  drawPirates(ctx, { cam, VW, VH, t }, pirates);
+  drawPirates(ctx, { cam, VW, VH, t, ship }, pirates);
   land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === 'sail' ? null : ship.port, safe: ui.safeRect(VW, VH) });
   ui.update(dt, VW, VH);
   ui.minimap.pirates = pirates.list;

@@ -128,7 +128,57 @@ function drawShots(ctx, shots, scr, z) {
   }
 }
 
-export function drawPirates(ctx, { cam, VW, VH, t }, pirates) {
+// abordaje: garfios y cabos entre los dos barcos, y la lucha en cubierta (barra de progreso)
+function drawBoarding(ctx, p, a, b, z) {
+  ctx.save();
+  ctx.strokeStyle = '#3a2a18';
+  ctx.lineWidth = 1.6;
+  for (const k of [-30, 0, 30]) {
+    ctx.beginPath();
+    ctx.moveTo(a[0] + k * z, a[1] - 14 * z);
+    ctx.quadraticCurveTo((a[0] + b[0]) / 2 + k * z, (a[1] + b[1]) / 2 - 4 * z, b[0] + k * z, b[1] - 14 * z);
+    ctx.stroke();
+  }
+  // destellos de la lucha (bronce que choca)
+  const t = performance.now() / 120;
+  ctx.fillStyle = 'rgba(255,230,150,.9)';
+  for (let i = 0; i < 4; i++) {
+    const x = (a[0] + b[0]) / 2 + Math.sin(t + i * 2.1) * 26 * z,
+      y = (a[1] + b[1]) / 2 - 18 * z + Math.cos(t * 1.3 + i) * 8 * z;
+    ctx.beginPath();
+    ctx.arc(x, y, 2.2 + (i % 2), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const w = 120,
+    x = (a[0] + b[0]) / 2 - w / 2,
+    y = Math.min(a[1], b[1]) - 70 * z - 20;
+  ctx.fillStyle = 'rgba(32,22,16,.88)';
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, 30, 8);
+  ctx.fill();
+  ctx.fillStyle = '#f3e7c9';
+  ctx.font = 'bold 12px Georgia, serif';
+  ctx.fillText('¡Abordaje!', x + 8, y + 13);
+  ctx.fillStyle = '#4a3a2c';
+  ctx.fillRect(x + 8, y + 18, w - 16, 6);
+  ctx.fillStyle = '#d9b44a';
+  ctx.fillRect(x + 8, y + 18, ((w - 16) * p.boardT) / B.PIRATES.BOARD_S, 6);
+  ctx.restore();
+}
+// embestida: salpicadura blanca donde ha golpeado el espolón
+function drawRam(ctx, p, at, z) {
+  ctx.save();
+  ctx.strokeStyle = `rgba(255,255,255,${p.ramFx})`;
+  ctx.lineWidth = 2.5;
+  for (const r of [14, 24, 34]) {
+    ctx.beginPath();
+    ctx.ellipse(at[0], at[1], r * z * (1.5 - p.ramFx * 0.5), r * z * 0.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function drawPirates(ctx, { cam, VW, VH, t, ship }, pirates) {
   const z = cam.z,
     scr = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
   for (const p of pirates.list) {
@@ -138,7 +188,9 @@ export function drawPirates(ctx, { cam, VW, VH, t }, pirates) {
     if (p.mode === 'sinking') ctx.globalAlpha = Math.max(0, 1 - p.sinkT / 3);
     ShipModel.render(ctx, sx, sy, z, shipState(p, t / 1000));
     ctx.restore();
-    if (p.mode !== 'sinking') drawLabel(ctx, p, sx, sy - 75 * z - 44, VW);
+    if (p.mode !== 'sinking' && p.mode !== 'board') drawLabel(ctx, p, sx, sy - 75 * z - 44, VW);
+    if (p.mode === 'board' && ship) drawBoarding(ctx, p, [sx, sy], scr(ship.x, ship.y), z);
+    if (p.ramFx > 0 && ship) drawRam(ctx, p, scr((p.x + ship.x) / 2, (p.y + ship.y) / 2), z);
   }
   drawShots(ctx, pirates.shots, scr, z);
 }

@@ -1,4 +1,4 @@
-"""Piratas: te ven y te persiguen, botones de combate (flechas, fuego y lanzas) con su recarga,
+"""Piratas: te ven y te persiguen, se lanzan a por ti, te embisten y te abordan, botones de combate (flechas, fuego y lanzas) con su recarga,
 el pirata arde y se hunde (botín), se retiran si atracas y, si te hunden, vuelves a Tiro con el
 gaulo pequeño."""
 from helpers import check, open_page
@@ -58,6 +58,22 @@ def test_piratas(b):
     pg.wait_for_timeout(300)
     r = pg.evaluate("() => ({ modo: window.__demo.pirates.list[0].mode, aviso: document.getElementById('away').textContent })")
     check('si te refugias junto a un puerto, el lembos deja de perseguirte y se retira', r0 == 'chase' and r['modo'] == 'flee' and 'se atreve' in r['aviso'], [r0, r])
+
+    # segunda entrega: se lanza a por ti, te embiste con el espolón y te aborda
+    pg.evaluate(SEA)
+    pg.evaluate("""() => { const d = window.__demo, s = d.state; s.cargo = { purpura: 10 }; s.weapons.lanzas = 0; s.weapons.escudos = 0; s.hull = 100; s.changed();
+      d.state.constructor.rand = () => 0.5; const p = d.pirates.add('gran', d.ship.x + 240, d.ship.y, Math.PI); p.mode = 'chase'; p.chaseT = 99; }""")
+    r = pg.evaluate("""async () => { const d = window.__demo, out = { modes: [] }, sleep = ms => new Promise(r => setTimeout(r, ms));
+      for (let i = 0; i < 60; i++) { await sleep(200); const p = d.pirates.list[0]; if (!p) break;
+        if (out.modes.at(-1) !== p.mode) out.modes.push(p.mode);
+        if (p.mode === 'board' && out.lenta === undefined) { await sleep(300); out.lenta = Math.abs(d.ship.v) < 6; out.cartel = document.getElementById('away').textContent; }
+        if (p.mode === 'flee') break; }
+      d.state.constructor.rand = Math.random;
+      return { ...out, casco: Math.round(d.state.hull), carga: d.state.cargo, aviso: document.getElementById('away').textContent }; }""")
+    check('la gran hemiolia se lanza a por ti, te embiste (−26 de casco), te engancha y te aborda; enganchado no te mueves',
+          r['modes'][:3] == ['close', 'board', 'flee'] and r['casco'] <= 100 - 26 and r['lenta'] and 'garfios' in r['cartel'], r)
+    check('pierdes el abordaje (sin lanzas ni escudos contra 24 piratas): se llevan toda la carga',
+          r['carga'] == {} and 'Te han abordado' in r['aviso'] and 'toda la carga' in r['aviso'], r)
 
     # te hunden: vuelves a Tiro con el gaulo pequeño
     pg.evaluate(SEA)
