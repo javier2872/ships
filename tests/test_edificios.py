@@ -20,12 +20,12 @@ def test_edificios(b):
                bloqueados: [...w.querySelectorAll('[data-act=build]')].every(b => b.disabled), sinAlmacen: s.build(c, 'plata'),
                tabs: [...w.querySelectorAll('.tabs [data-tab]')].map(b => b.dataset.tab) }; }""")
     check('la pestaña Ciudad ofrece un edificio por cada mercancía que produce Sidón', r['edificios'] == r['produce'], r)
-    check('sin almacén no se puede construir y no hay pestaña Almacén', r['bloqueados'] and r['sinAlmacen'] is False and 'almacen' not in r['tabs'], r)
+    check('sin almacén no se puede construir', r['bloqueados'] and r['sinAlmacen'] is False, r)
 
     m0 = pg.evaluate("() => window.__demo.state.money")
     pg.click('#cityWin [data-act=warehouse]'); pg.wait_for_timeout(150)
     st = pg.evaluate(ST)
-    check('comprar el almacén cuesta 400 monedas y aparece la pestaña Almacén', st['money'] == m0 - 400 and 'sidon' in st['wh'] and st['tabs'][-1] == 'almacen', st)
+    check('comprar el almacén cuesta 400 monedas y lleva a cargar en el Muelle', st['money'] == m0 - 400 and 'sidon' in st['wh'] and bool(pg.evaluate("() => document.querySelector('#cityWin [data-warehouse] [data-tab=muelle]')")), st)
 
     m0 = st['money']
     pg.click('#cityWin [data-act=build][data-id=plata]'); pg.wait_for_timeout(150)
@@ -58,7 +58,7 @@ def test_edificios(b):
 
     # mover entre barco y almacén con los botones
     pg.evaluate("() => { const s = window.__demo.state, W = s.warehouses.sidon; for (const k in W) delete W[k]; W.plata = 150; s.cargo = { lana: 7 }; s.changed(); }")
-    pg.click('#cityWin .tabs [data-tab=almacen]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin .tabs [data-tab=muelle]'); pg.wait_for_timeout(150)
     pg.click('#cityWin [data-act=toWarehouse][data-id=lana][data-n="999"]'); pg.wait_for_timeout(100)
     pg.click('#cityWin [data-act=toShip][data-id=plata][data-n="999"]'); pg.wait_for_timeout(100)
     st = pg.evaluate(ST)

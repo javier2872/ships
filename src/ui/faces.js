@@ -1,6 +1,6 @@
 // Caras de los marineros y capitanes (SVG pequeño): cada uno con su piel, pelo y barba,
 // sacados de su número `look` (los capitanes, con gorro púrpura), y el gesto y el color del aro según su ánimo (game/crew.js).
-// Las usa la pestaña Dársena (ui/city_window/dock_tab.js).
+// Las usa la pestaña Tripulación (ui/city_window/crew_tab.js).
 
 export const MOOD_COLOR = {
   contento: 'rgb(95,112,52)', // oliva

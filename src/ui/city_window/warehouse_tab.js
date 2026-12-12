@@ -1,8 +1,8 @@
-// Pestaña Almacén (solo si tienes almacén en la ciudad): lo que guardas y lo que producen tus
-// edificios. Se carga en el barco o se descarga del barco al almacén.
+// Tu almacén en la ciudad, dentro de la pestaña Muelle (port_tab.js): lo que guardas y lo que
+// producen tus edificios. Se carga en el barco o se descarga del barco al almacén.
 import { Goods } from '../../data/goods.js';
 import { Buildings } from '../../data/buildings.js';
-import { decimal, held, holdText, shipAway } from '../format.js';
+import { decimal, held, shipAway } from '../format.js';
 
 function row(w, id, mode) {
   const s = w.state,
@@ -13,7 +13,8 @@ function row(w, id, mode) {
     <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)}${s.voyage ? '' : ' · ' + held(s, id, 'Barco')}</small></span>${btn(1, '+1')}${btn(5, '+5')}${btn(999, 'Todo')}</div>`;
 }
 
-export const WarehouseTab = {
+export const WarehouseView = {
+  capacity: Buildings.WAREHOUSE.capacity,
   render(w) {
     const s = w.state,
       cid = w.city.id,
@@ -27,11 +28,10 @@ export const WarehouseTab = {
         return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map(i => k + ' ' + Goods.name(i).toLowerCase()).join(' + ')})` : ''}`;
       })
       .join(' · ');
-    return `<p class="hint top">Almacén ${decimal(s.storedUsed(cid))}/${cap} · ${s.voyage ? holdText(s) : `Bodega del barco ${decimal(s.cargoUsed)}/${s.constructor.CAPACITY}`}${prod ? ` · Cada hora: ${prod}` : ''}</p>
-    <div class="market">
-      <section class="buy"><h3>Cargar en el barco</h3>${inWh.map(id => row(w, id, 'toShip')).join('') || '<p class="hint">El almacén está vacío.</p>'}</section>
-      <section class="sell"><h3>Dejar en el almacén</h3>${shipAway(s) || inShip.map(id => row(w, id, 'toWarehouse')).join('') || '<p class="hint">La bodega del barco está vacía.</p>'}</section>
-    </div>`;
+    return `<h3>Tu almacén en ${w.city.name} <small>${decimal(s.storedUsed(cid))}/${cap} de espacio</small></h3>
+      ${prod ? `<p class="hint">Cada hora: ${prod}</p>` : ''}
+      <h4>Cargar en el barco</h4>${inWh.map(id => row(w, id, 'toShip')).join('') || '<p class="hint">El almacén está vacío.</p>'}
+      <h4>Dejar en el almacén</h4>${shipAway(s) || inShip.map(id => row(w, id, 'toWarehouse')).join('') || '<p class="hint">La bodega del barco está vacía.</p>'}`;
   },
   act(act, d, w) {
     const s = w.state,

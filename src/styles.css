@@ -1063,7 +1063,7 @@ body {
   }
 }
 
-/* pestaña Dársena: barra del casco */
+/* pestaña Astillero: barra del casco */
 #cityWin .hullBar {
   display: flex;
   align-items: center;
@@ -1082,7 +1082,7 @@ body {
   height: 100%;
 }
 
-/* pestaña Dársena: tripulación (caras, ficha del marinero, paga y elegir capitán) */
+/* pestaña Tripulación (caras, ficha del marinero, paga y elegir capitán) */
 #cityWin .faces {
   display: flex;
   flex-wrap: wrap;
@@ -1372,4 +1372,22 @@ body {
   border-radius: 4px;
   padding: 0 5px;
   font-size: 0.85em;
+}
+
+/* primera línea de cada pestaña de la ciudad: para qué sirve */
+#cityWin p.intro {
+  margin: 0 4px 8px;
+  font-size: 15px;
+  color: #5a3518;
+}
+#cityWin p.intro b {
+  color: #3b2414;
+}
+/* Muelle: subtítulos del almacén (cargar / dejar) */
+#cityWin .wh h4 {
+  margin: 10px 2px 2px;
+  font:
+    bold 14px Georgia,
+    serif;
+  color: #5a3518;
 }

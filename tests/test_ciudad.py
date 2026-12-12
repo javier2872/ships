@@ -38,8 +38,10 @@ def test_ciudad(b):
     check('atracado aparece el botón «Entrar en Tiro»', txt == 'Entrar en Tiro', txt)
     pg.click('#enterCity'); pg.wait_for_timeout(300)
     st = pg.evaluate(WIN)
-    check('«Entrar en Tiro» abre la ventana de Tiro con Puerto, Dársena, Ciudad, Mercado, Misiones y Bajos fondos (empieza en Puerto)',
-          st['on'] and st['title'] == 'Tiro' and st['tabs'] == ['Puerto', 'Dársena', 'Ciudad', 'Mercado', 'Misiones', 'Bajos fondos'] and st['tab'] == 'puerto', st)
+    check('«Entrar en Tiro» abre la ventana de Tiro con Muelle, Astillero, Tripulación, Mercado, Ciudad, Misiones y Bajos fondos (empieza en Muelle)',
+          st['on'] and st['title'] == 'Tiro' and st['tabs'] == ['Muelle', 'Astillero', 'Tripulación', 'Mercado', 'Ciudad', 'Misiones', 'Bajos fondos'] and st['tab'] == 'muelle', st)
+    r = pg.evaluate("() => document.querySelector('#cityWin .body .intro').textContent")
+    check('cada pestaña dice para qué sirve en su primera línea («Muelle: carga y descarga tu barco»)', r == 'Muelle: carga y descarga tu barco', r)
     pg.click('#cityWin .x'); pg.wait_for_timeout(200)
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}; await sleep(300);
       const L = d.land.labelRects.find(r => r.c.id === 'tiro'); d.ui.tapAt((L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2); await sleep(200);
@@ -83,16 +85,16 @@ def test_ciudad(b):
           post['money'] == pre['money'] + pre['value'] and post['telas'] == 0 and post['stock'] == pre['stock'] + 5, [pre, post])
     check('comprar telas en Tiro y venderlas en Aco da beneficio', post['money'] > 1000, post['money'])
 
-    # dársena: tripulación (caras, moral, capitán, paga, contratar y despedir)
-    pg.click('#cityWin [data-tab=puerto]'); pg.wait_for_timeout(200)
-    r = pg.evaluate("() => ({ hire: !!document.querySelector('#cityWin [data-act=hire]'), go: !!document.querySelector('#cityWin .row [data-tab=darsena]') })")
-    check('el Puerto ya no contrata: lleva a la Dársena', r == {'hire': False, 'go': True}, r)
-    pg.click('#cityWin .row [data-tab=darsena]'); pg.wait_for_timeout(200)
+    # tripulación (caras, moral, capitán, paga, contratar y despedir)
+    pg.click('#cityWin [data-tab=muelle]'); pg.wait_for_timeout(200)
+    r = pg.evaluate("() => ({ hire: !!document.querySelector('#cityWin [data-act=hire]'), armas: !!document.querySelector('#cityWin [data-act=buyWeapon]'), ciudad: !!document.querySelector('#cityWin .wh [data-tab=ciudad]') })")
+    check('el Muelle es solo carga: sin contratar ni armas, y sin almacén lleva a Ciudad', r == {'hire': False, 'armas': False, 'ciudad': True}, r)
+    pg.click('#cityWin .tabs [data-tab=tripulacion]'); pg.wait_for_timeout(200)
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), s = window.__demo.state;
       return { caras: w.querySelectorAll('.faces .sailor svg.face').length, crew: s.crew,
         nombres: [...w.querySelectorAll('.faces .sailor small')].map(e => e.textContent).join() === s.sailors.map(m => m.name).join(),
         ficha: !!w.querySelector('.sailorCard') }; }""")
-    check('la Dársena muestra la cara y el nombre de cada marinero y la ficha del más descontento', r['caras'] == r['crew'] and r['nombres'] and r['ficha'], r)
+    check('Tripulación muestra la cara y el nombre de cada marinero y la ficha del más descontento', r['caras'] == r['crew'] and r['nombres'] and r['ficha'], r)
     pg.evaluate("() => { window.__demo.state.sailors[2].morale = 10; }")
     pg.click('#cityWin .faces .sailor[data-i="2"]'); pg.wait_for_timeout(150)
     r = pg.evaluate("""() => { const c = document.querySelector('#cityWin .sailorCard'), s = window.__demo.state;
@@ -100,7 +102,7 @@ def test_ciudad(b):
     check('tocar un marinero muestra su ficha con su moral (furioso, aro rojizo)', r['nombre'] and r['moral'] and r['furioso'] == 'rgb(154,51,36)', r)
     pg.click('#cityWin [data-act=pay][data-id=generosa]'); pg.wait_for_timeout(150)
     r = pg.evaluate("() => ({ pay: window.__demo.state.payLevel, on: document.querySelector('#cityWin [data-act=pay].on').dataset.id })")
-    check('la paga se elige en la Dársena (generosa)', r == {'pay': 'generosa', 'on': 'generosa'}, r)
+    check('la paga se elige en Tripulación (generosa)', r == {'pay': 'generosa', 'on': 'generosa'}, r)
     pg.click('#cityWin [data-act=pay][data-id=normal]'); pg.wait_for_timeout(100)
     pg.click('#cityWin [data-act=captainPick]'); pg.wait_for_timeout(150)
     r = pg.evaluate("() => [...document.querySelectorAll('#cityWin .capPick .cand')].map(c => +c.dataset.level)")
@@ -117,7 +119,7 @@ def test_ciudad(b):
     for _ in range(5): pg.click('#cityWin [data-act=fire]'); pg.wait_for_timeout(60)
     st = pg.evaluate(WIN); dis = pg.evaluate("() => document.querySelector('#cityWin [data-act=fire]').disabled")
     check('no se puede bajar de 8 marineros', st['crew'] == 8 and dis, [st['crew'], dis])
-    pg.click('#cityWin [data-tab=puerto]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin [data-tab=astillero]'); pg.wait_for_timeout(150)
     m0 = st['money']
     pg.click('#cityWin [data-act=buyWeapon][data-id=lanzas]'); pg.wait_for_timeout(100)
     st = pg.evaluate(WIN)
@@ -131,7 +133,7 @@ def test_ciudad(b):
     pg.evaluate("() => { window.__demo.state.buy('aco', 'trigo', 3); }")
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin');
       return { llenos: w.querySelectorAll('.hold .slot.full').length, huecos: w.querySelectorAll('.hold .slot').length, dibujo: w.querySelector('.shipPic').width > 0 }; }""")
-    pg.click('#cityWin [data-tab=puerto]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin [data-tab=muelle]'); pg.wait_for_timeout(150)
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin');
       return { llenos: w.querySelectorAll('.hold .slot.full').length, huecos: w.querySelectorAll('.hold .slot').length, dibujo: w.querySelector('.shipPic').width > 0 }; }""")
     check('la bodega muestra 60 de espacio: 3 de trigo (2 cada uno) llenan 6 huecos, y el dibujo del barco', r == {'llenos': 6, 'huecos': 60, 'dibujo': True}, r)
@@ -172,12 +174,12 @@ def test_ciudad(b):
     check('aceptar el contrabando de los piratas: sale en Misiones marcado «Contrabando»', r == {'activa': True, 'marca': True}, r)
     pg.evaluate("() => { const s = window.__demo.state; s.active = s.active.filter(m => !m.smuggle); s.cargo = {}; s.changed(); }")
 
-    # motín: con 8 marineros y la moral media < 20, aviso en la Dársena
+    # motín: con 8 marineros y la moral media < 20, aviso en Tripulación
     r = pg.evaluate("""() => { const s = window.__demo.state, saved = s.sailors.map(x => ({ ...x })); while (s.crew > 8) s.fire();
-      for (const x of s.sailors) x.morale = 15; s.changed(); document.querySelector('#cityWin [data-tab=darsena]').click();
+      for (const x of s.sailors) x.morale = 15; s.changed(); document.querySelector('#cityWin [data-tab=tripulacion]').click();
       const t = (document.querySelector('#cityWin .mutiny') || {}).textContent || '';
       s.sailors = saved; s.changed(); return t; }""")
-    check('con 8 marineros y la moral media por debajo de 20 la Dársena avisa del motín', 'motín' in r.lower(), r)
+    check('con 8 marineros y la moral media por debajo de 20 Tripulación avisa del motín', 'motín' in r.lower(), r)
 
     # partida guardada
     before = pg.evaluate(WIN)
@@ -200,7 +202,7 @@ def test_ciudad(b):
         pg.evaluate("() => { const s = window.__demo.state; s.money = 5000; s.buyWarehouse('sidon'); s.cargo = { lana: 3, sal: 2 }; }")
         pg.click('#enterCity'); pg.wait_for_timeout(250)
         bad = []
-        for tab in ['puerto', 'ciudad', 'mercado', 'misiones', 'almacen']:
+        for tab in ['muelle', 'astillero', 'tripulacion', 'mercado', 'ciudad', 'misiones', 'bajos']:
             pg.click(f'#cityWin .tabs [data-tab={tab}]'); pg.wait_for_timeout(150)
             r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), q = s => w.querySelector(s).getBoundingClientRect();
               const x = q('.x'), tabs = [...w.querySelectorAll('.tabs [data-tab]')].map(b => b.getBoundingClientRect()), body = q('.body');

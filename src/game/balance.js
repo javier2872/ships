@@ -14,13 +14,13 @@ export const BALANCE = {
   HIRE_COST: 25, // contratar a un marinero
   WAGE: 1, // sueldo de cada marinero: WAGE monedas…
   WAGE_S: 300, // …cada 5 minutos, solo mientras juegas
-  // paga de los marineros (la elige el jugador en la Dársena): multiplica el sueldo y mueve la moral
+  // paga de los marineros (la elige el jugador en la pestaña Tripulación): multiplica el sueldo y mueve la moral
   PAY_LEVELS: {
     baja: { name: 'Baja', k: 0.6, moralePerHour: -3 },
     normal: { name: 'Normal', k: 1, moralePerHour: 0 },
     generosa: { name: 'Generosa', k: 1.5, moralePerHour: 3 },
   },
-  // capitán: se elige en la Dársena entre 3 candidatos de la ciudad (uno de cada nivel, cambian
+  // capitán: se elige en la pestaña Tripulación entre 3 candidatos de la ciudad (uno de cada nivel, cambian
   // cada 15 min). calm = cuánto frena las bajadas de moral; max = tope de moral de la tripulación.
   // El nivel 0 es «sin capitán» (la moral puede llegar a 100; un capitán poco experto la limita). wage = monedas cada WAGE_S (como los marineros); years = años de mar;
   // hull = parte del daño al casco que se nota (choques, roces, arrecifes y bajos): navega con más cuidado.
@@ -97,7 +97,7 @@ export const BALANCE = {
     // motín: con solo CREW_MIN marineros (ya no se puede ir nadie) y la moral media por debajo de
     // MUTINY_BELOW, al llegar a puerto se lo llevan todo (carga, lo de tus almacenes y tus edificios)
     // y su moral sube a MUTINY_AFTER; si no tienes nada, pierdes la partida y empiezas de cero.
-    // Por debajo de MUTINY_WARN se avisa en la Dársena.
+    // Por debajo de MUTINY_WARN se avisa en la pestaña Tripulación.
     MUTINY_BELOW: 10,
     MUTINY_WARN: 20,
     MUTINY_AFTER: 50,

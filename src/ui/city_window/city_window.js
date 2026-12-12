@@ -1,33 +1,33 @@
-// Ventana de la ciudad: se abre cuando el barco está atracado (botón «Entrar en …» o tocando el
-// nombre de la ciudad). Tiene pestañas: Puerto (tu barco: bodega y armamento), Dársena (casco,
-// reparación y tripulación),
-// Ciudad (comprar almacén y construir edificios), Mercado (comprar lo que produce y vender lo
-// que necesita), Misiones (encargos e influencia) y Almacén (solo si tienes almacén en esa ciudad).
+// Ventana de la ciudad: se abre cuando el barco está atracado (botón «Entrar en …»). Cada pestaña
+// responde a una pregunta y lo dice en su primera línea (intro): Muelle (cargar y descargar: bodega
+// y tu almacén), Astillero (el barco: casco, reparación y armamento), Tripulación (marineros,
+// capitán y paga), Mercado (comprar y vender con la ciudad), Ciudad (almacén y edificios),
+// Misiones (encargos e influencia) y Bajos fondos (prestamista, perista, piratas y ronda).
 import { Icons } from '../icons.js';
 import { money, holdText } from '../format.js';
 import { PortTab } from './port_tab.js';
 import { DockTab } from './dock_tab.js';
 import { MarketTab } from './market_tab.js';
 import { BuildTab } from './build_tab.js';
-import { WarehouseTab } from './warehouse_tab.js';
+import { CrewTab } from './crew_tab.js';
 import { UnderworldTab } from './underworld_tab.js';
 import { MissionsTab } from './missions_tab.js';
 
 export class CityWindow {
   static TABS = [
-    { id: 'puerto', name: 'Puerto', tab: PortTab },
-    { id: 'darsena', name: 'Dársena', tab: DockTab },
-    { id: 'ciudad', name: 'Ciudad', tab: BuildTab },
-    { id: 'mercado', name: 'Mercado', tab: MarketTab },
-    { id: 'misiones', name: 'Misiones', tab: MissionsTab },
-    { id: 'bajos', name: 'Bajos fondos', tab: UnderworldTab, dark: true },
-    { id: 'almacen', name: 'Almacén', tab: WarehouseTab, visible: w => w.state.hasWarehouse(w.city.id) },
+    { id: 'muelle', name: 'Muelle', tab: PortTab, intro: 'carga y descarga tu barco' },
+    { id: 'astillero', name: 'Astillero', tab: DockTab, intro: 'repara y arma tu barco' },
+    { id: 'tripulacion', name: 'Tripulación', tab: CrewTab, intro: 'tu capitán y tus marineros' },
+    { id: 'mercado', name: 'Mercado', tab: MarketTab, intro: w => `compra lo que produce ${w.city.name} y vende lo que necesita` },
+    { id: 'ciudad', name: 'Ciudad', tab: BuildTab, intro: w => `tu almacén y tus edificios en ${w.city.name}` },
+    { id: 'misiones', name: 'Misiones', tab: MissionsTab, intro: 'encargos de la ciudad e influencia' },
+    { id: 'bajos', name: 'Bajos fondos', tab: UnderworldTab, dark: true, intro: 'préstamos, perista, piratas y ronda para la tripulación' },
   ];
 
   constructor(el, { state, getShip }) {
     Object.assign(this, { el, state, getShip });
     this.city = null;
-    this.tabId = 'puerto';
+    this.tabId = 'muelle';
     this.note = '';
     el.innerHTML = `<div class="head"><b class="title"></b><span class="info"></span><button class="x" aria-label="Cerrar">✕</button></div>
       <div class="tabs"></div>
@@ -55,8 +55,11 @@ export class CityWindow {
   get tabs() {
     return CityWindow.TABS.filter(t => !t.visible || t.visible(this));
   }
+  get tabInfo() {
+    return this.tabs.find(t => t.id === this.tabId) || this.tabs[0];
+  }
   get tab() {
-    return (this.tabs.find(t => t.id === this.tabId) || this.tabs[0]).tab;
+    return this.tabInfo.tab;
   }
 
   open(city, tabId = this.tabId) {
@@ -69,10 +72,10 @@ export class CityWindow {
     this.el.classList.remove('on');
   }
   show(tabId) {
-    this.tabId = this.city && this.tabs.some(t => t.id === tabId) ? tabId : 'puerto';
+    this.tabId = this.city && this.tabs.some(t => t.id === tabId) ? tabId : 'muelle';
     this.note = '';
-    this.captainPick = false; // Dársena: ventana para elegir capitán
-    this.sailorSel = null; // Dársena: marinero elegido (null = el más descontento)
+    this.captainPick = false; // Tripulación: ventana para elegir capitán
+    this.sailorSel = null; // Tripulación: marinero elegido (null = el más descontento)
     this.render();
     this.$('.body').scrollTop = 0;
   }
@@ -91,7 +94,10 @@ export class CityWindow {
       .join('');
     const body = this.$('.body'),
       top = body.scrollTop;
-    body.innerHTML = this.tab.render(this) + (this.note ? `<div class="note">${this.note}</div>` : '');
+    const T = this.tabInfo,
+      intro = typeof T.intro === 'function' ? T.intro(this) : T.intro;
+    body.innerHTML =
+      `<p class="intro"><b>${T.name}</b>: ${intro}</p>` + this.tab.render(this) + (this.note ? `<div class="note">${this.note}</div>` : '');
     body.scrollTop = top;
     if (this.tab.after) this.tab.after(body, this);
   }

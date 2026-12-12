@@ -1,4 +1,4 @@
-// El casco del barco (su vida, 0-100): daños, naufragio y reparación en la dársena.
+// El casco del barco (su vida, 0-100): daños, naufragio y reparación en el astillero.
 // Métodos de GameState (se añaden en game/state.js). Los daños los calcula ship/hull.js en cada
 // fotograma; los números están en game/balance.js.
 import { BALANCE as B } from './balance.js';
@@ -26,7 +26,7 @@ export const HullMethods = {
     this.changed();
   },
 
-  // ---------------------------------------------------------------- reparar en la dársena
+  // ---------------------------------------------------------------- reparar en el astillero
   get hullMissing() {
     return Math.max(0, Math.ceil(B.HULL_MAX - this.hull));
   },

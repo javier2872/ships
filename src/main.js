@@ -95,7 +95,7 @@ function shipwreck() {
   const c = [...land.ports].filter(p => p.berths && p.berths.length).sort(near)[0];
   dockAt(c);
   state.shipwreck(c.id);
-  ui.notice('¡Naufragio!', `Tu barco se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en la dársena.`);
+  ui.notice('¡Naufragio!', `Tu barco se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en el astillero.`);
 }
 
 // ---- llegada a puerto: se acaba el tiempo seguido en el mar; los de moral 0 se van y los muy
@@ -111,7 +111,7 @@ function crewGoneNotice() {
   goneSeq = g.seq;
   ui.notice(
     g.names.length === 1 ? 'Un marinero se ha ido' : `${g.names.length} marineros se han ido`,
-    `${g.names.join(', ')} ${g.names.length === 1 ? 'se ha ido' : 'se han ido'} con sus armas. Mira la moral de la tripulación en la dársena.`,
+    `${g.names.join(', ')} ${g.names.length === 1 ? 'se ha ido' : 'se han ido'} con sus armas. Mira la moral de la tripulación en la pestaña Tripulación.`,
   );
 }
 // motín: aviso y, si se ha perdido la partida, el barco vuelve a Tiro como al empezar

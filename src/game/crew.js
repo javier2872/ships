@@ -117,7 +117,7 @@ export const Crew = {
     s.morale = clamp(s.morale - M.UNPAID * s.sens.pay * (1 - this.calm(s, lvl)), 0, 100);
   },
 
-  // lo que dice el marinero (ficha de la Dársena) → { quote, facts, warning }
+  // lo que dice el marinero (ficha de la pestaña Tripulación) → { quote, facts, warning }
   //   quote: su frase, según lo que más le pesa y su ánimo (game/sayings.js);
   //   facts: los datos en corto («42 min en el mar · remando sin parar · paga baja · sin capitán»);
   //   warning: aviso en rojo (tope del capitán, se va o puede desertar).

@@ -1,4 +1,4 @@
-// Lo que dicen los marineros (en la ficha de la Dársena): una frase con gracia según lo que más les
+// Lo que dicen los marineros (en la ficha de la pestaña Tripulación): una frase con gracia según lo que más les
 // pesa y su ánimo. game/crew.js elige el motivo; aquí están las frases. {cap} es el nombre del
 // capitán. Cada marinero dice siempre la misma de las tres (según su cara, `look`), para que no
 // cambie cada vez que se abre la ficha, pero no todos dicen la misma.

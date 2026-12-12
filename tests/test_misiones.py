@@ -74,7 +74,7 @@ def test_misiones(b):
       s.cargo.purpura = 7; d.cityWin.open(d.land.cities.find(c => c.id === 'aczib'), 'mercado');
       const row = document.querySelector('#cityWin [data-good=purpura]');
       const out = { maxSell: s.maxSell('aczib', 'purpura'), txt: row.textContent, lock: !!row.querySelector('.lock') };
-      d.cityWin.open(d.land.cities.find(c => c.id === 'tiro'), 'puerto');
+      d.cityWin.open(d.land.cities.find(c => c.id === 'tiro'), 'muelle');
       out.slots = document.querySelectorAll('#cityWin .slot.locked').length; return out; }""")
     check('la carga de un transporte va bloqueada: solo se venden las 2 libres, con candado en el mercado y 3 huecos con candado en la bodega (5 de púrpura ocupan 2,5)',
           r['maxSell'] == 2 and '5 de misión' in r['txt'] and r['lock'] and r['slots'] == 3, r)
@@ -124,13 +124,13 @@ def test_capitan(b):
     check('mientras viaja: panel con el viaje, sin «Zarpar», se puede entrar en la ciudad y no se compra',
           r == {'viaje': True, 'panel': True, 'zarpar': False, 'entrar': True, 'compra': 0}, r)
     r = pg.evaluate("""() => { const d = window.__demo, s = d.state; s.buyWarehouse('tiro'); s.addCargo('telas', 4);
-      d.cityWin.open(d.ship.port, 'puerto'); const out = {};
-      for (const t of ['puerto', 'mercado', 'almacen']) { d.cityWin.show(t); const w = document.getElementById('cityWin');
+      d.cityWin.open(d.ship.port, 'muelle'); const out = {};
+      for (const t of ['muelle', 'mercado']) { d.cityWin.show(t); const w = document.getElementById('cityWin');
         out[t] = { aviso: !!w.querySelector('.hint.away'), carga: !!w.querySelector('.hold, [data-act=toWarehouse]') || /Tienes|Barco \\d/.test(w.textContent) }; }
       out.cabecera = document.querySelector('#cityWin').textContent.includes('Barco: de viaje hacia Sidón');
       d.cityWin.close(); return out; }""")
-    check('con el barco de viaje, Puerto, Mercado y Almacén no enseñan su carga (avisan de que no está)',
-          all(r[t] == {'aviso': True, 'carga': False} for t in ['puerto', 'mercado', 'almacen']) and r['cabecera'], r)
+    check('con el barco de viaje, el Muelle (bodega y almacén) y el Mercado no enseñan su carga (avisan de que no está)',
+          all(r[t] == {'aviso': True, 'carga': False} for t in ['muelle', 'mercado']) and r['cabecera'], r)
     pg.evaluate("() => { const s = window.__demo.state; s.advance((s.voyage.end - s.t) / 2000); }"); pg.wait_for_timeout(300)
     r = pg.evaluate("""() => { const d = window.__demo, p = d.ship.mapPos, c = id => d.land.cities.find(c => c.id === id).port;
       if (!p) return null; const a = c('tiro'), b = c('sidon'), f = Math.hypot(p.x - a[0], p.y - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1]);

@@ -76,7 +76,7 @@ src/                        código del juego (módulos ES: import / export)
   ui/                       hud.js (botones, aviso de puerto, Atracar/Zarpar), city_card.js (ficha de ciudad),
                             minimap.js, compass.js (brújula), region_map.js (mapa de la región), profile_panel.js
                             (Tu casa comercial), missions_panel.js, format.js (textos comunes), icons.js, faces.js (caras),
-                            city_window/ (ventana de la ciudad: Puerto, Dársena, Ciudad, Mercado, Misiones, Almacén)
+                            city_window/ (ventana de la ciudad: Muelle, Astillero, Tripulación, Mercado, Ciudad, Misiones, Bajos fondos)
 tools/
   build/build.mjs           monta el juego con esbuild en un solo HTML (demo/ y www/)
   map/build_map.py          generador del mapa (datos del juego + docs/mapa_fenicia.svg)
@@ -103,7 +103,7 @@ mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar e
 - «Atracar» / «Zarpar» (abajo en el centro, junto a un puerto).
 - «Remar» (junto a la vela, con la vela arriada): una palada por toque, o tecla R; cuanto más deprisa, más rápido y mejor gira.
 - Ficha de una ciudad (lo que produce y necesita, tu influencia, edificios y almacén): tocándola en el mapa de la región o el panel de recursos bajo el aviso del puerto.
-- Atracado: «Entrar en …» abre la ventana de la ciudad: Puerto (bodega, marineros, armamento), Ciudad (almacén y edificios propios), Mercado (comprar y vender), Misiones (encargos e influencia), Bajos fondos (préstamos, perista, contrabando y rondas) y Almacén (cargar y descargar el barco).
+- Atracado: «Entrar en …» abre la ventana de la ciudad: Muelle (bodega; cargar y descargar con tu almacén), Astillero (casco, reparación y armamento), Tripulación (marineros, capitán y paga), Ciudad (almacén y edificios propios), Mercado (comprar y vender), Misiones (encargos e influencia) y Bajos fondos (préstamos, perista, contrabando y rondas). Cada pestaña dice en su primera línea para qué sirve.
 
 ## Pruebas automáticas
 Requisitos: **Node.js 26** (LTS, la misma versión que usa GitHub) y Python 3 con Playwright (`pip install playwright` y `python -m playwright install chromium`).

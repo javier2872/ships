@@ -11,9 +11,9 @@ export const BuildTab = {
       WH = Buildings.WAREHOUSE,
       has = s.hasWarehouse(c.id);
     const wh = has
-      ? `<div class="row" data-warehouse>${gi('ceramica')}<span class="nm">Tu almacén en ${c.name}<small>${s.storedUsed(c.id)}/${WH.capacity} ocupado · mantenimiento ${WH.upkeep} monedas/hora</small></span>
-           <button data-tab="almacen">Abrir</button></div>`
-      : `<div class="row" data-warehouse>${gi('ceramica')}<span class="nm">Almacén<small>Guarda hasta ${WH.capacity} mercancías en ${c.name}. Hace falta para tener edificios: lo que producen va aquí. Mantenimiento ${WH.upkeep} monedas/hora.</small></span>
+      ? `<div class="row" data-warehouse>${gi('ceramica')}<span class="nm">Tu almacén en ${c.name}<small>${decimal(s.storedUsed(c.id))}/${WH.capacity} de espacio ocupado · mantenimiento ${WH.upkeep} monedas/hora</small></span>
+           <button data-tab="muelle">Cargar en el Muelle</button></div>`
+      : `<div class="row" data-warehouse>${gi('ceramica')}<span class="nm">Almacén<small>Guarda hasta ${WH.capacity} de espacio en ${c.name}. Hace falta para tener edificios: lo que producen va aquí. Mantenimiento ${WH.upkeep} monedas/hora.</small></span>
            <button data-act="warehouse" ${s.money >= WH.cost ? '' : 'disabled'}>Comprar ${coin()}${WH.cost}</button></div>`;
     const rep = s.lastReport[c.id] || {};
     const row = B => {

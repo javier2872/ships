@@ -1,6 +1,6 @@
 // Tripulación y armamento del barco (métodos de GameState, se añaden en game/state.js).
 // Marineros entre CREW_MIN y CREW_MAX, cada uno con su nombre, su cara y su moral (game/crew.js);
-// el capitán (opcional, se elige en la Dársena según su experiencia) y la paga (baja, normal o
+// el capitán (opcional, se elige en la pestaña Tripulación según su experiencia) y la paga (baja, normal o
 // generosa). Como mucho un arma de cada tipo por marinero; las armas se revenden a la mitad.
 // Los números, en game/balance.js.
 import { BALANCE as B } from './balance.js';

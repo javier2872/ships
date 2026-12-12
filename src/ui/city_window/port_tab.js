@@ -1,10 +1,12 @@
-// Pestaña Puerto: tu barco con su bodega (cada hueco, un espacio; cada mercancía ocupa según su
-// tamaño, Goods.size) y el armamento (uno por
-// marinero como máximo). Los marineros se contratan y despiden en la Dársena (dock_tab.js).
+// Pestaña Muelle: donde se carga y descarga el barco. A la izquierda, tu barco con su bodega (cada
+// hueco, un espacio; cada mercancía ocupa según su tamaño, Goods.size); a la derecha, tu almacén
+// en la ciudad para cargar y descargar (warehouse_tab.js) o, si no lo tienes, cómo conseguirlo.
+// El armamento está en el Astillero (dock_tab.js) y los marineros en Tripulación (crew_tab.js).
 import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
-import { GameState, WEAPONS } from '../../game/state.js';
-import { iconImg as ic, lock, shipAway, decimal } from '../format.js';
+import { GameState } from '../../game/state.js';
+import { lock, shipAway, decimal } from '../format.js';
+import { WarehouseView } from './warehouse_tab.js';
 
 export const PortTab = {
   render(w) {
@@ -35,22 +37,15 @@ export const PortTab = {
           return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ''}</span>`;
         })
         .join('') || '<span class="ld empty">La bodega está vacía</span>';
-    const wrow = ([
-      k,
-      W,
-    ]) => `<div class="row" data-weapon="${k}">${ic(k)}<span class="nm">${W.name}<small>${s.weapons[k]} de ${s.crew} marineros</small></span>
-      <button data-act="buyWeapon" data-id="${k}" ${s.weapons[k] < s.crew && s.money >= W.price ? '' : 'disabled'}>Comprar ${ic('moneda')}${W.price}</button>
-      <button data-act="sellWeapon" data-id="${k}" ${s.weapons[k] > 0 ? '' : 'disabled'}>Vender</button></div>`;
     return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>
         ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${G.CAPACITY} <small>de espacio</small></h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
-      <section class="crewArms">
-        <h3>Marineros</h3>
-        <div class="row" data-crew>${ic('marinero')}<span class="nm">${s.crew} marineros${s.captain ? ' y capitán' : ''}<small>moral media ${Math.round(s.moraleAvg)} · contrata, despide y elige capitán en la Dársena</small></span>
-          <button data-tab="darsena">Ir a la Dársena</button></div>
-        <h3>Armamento</h3>${Object.entries(WEAPONS).map(wrow).join('')}
-        <p class="hint">Las armas se revenden a mitad de precio. Servirán para defenderte de los piratas.</p>
-      </section></div>`;
+      <section class="crewArms wh">${
+        s.hasWarehouse(w.city.id)
+          ? WarehouseView.render(w)
+          : `<h3>Tu almacén en ${w.city.name}</h3><p class="hint">No tienes almacén en ${w.city.name}. Cómpralo en la pestaña Ciudad para guardar mercancía, construir edificios y cargarla aquí en el barco.</p>
+        <div class="row"><span class="nm">Almacén en ${w.city.name}<small>guarda hasta ${WarehouseView.capacity} de espacio</small></span><button data-tab="ciudad">Ir a Ciudad</button></div>`
+      }</section></div>`;
   },
 
   // dibujo del barco atracado, visto de lado y un poco desde arriba
@@ -90,9 +85,6 @@ export const PortTab = {
   },
 
   act(act, d, w) {
-    const s = w.state;
-    if (act === 'buyWeapon') return s.buyWeapon(d.id) ? 'Has comprado ' + WEAPONS[d.id].one + '.' : 'No puedes comprar más.';
-    if (act === 'sellWeapon') return s.sellWeapon(d.id) ? 'Has vendido ' + WEAPONS[d.id].one + '.' : '';
-    return '';
+    return WarehouseView.act(act, d, w);
   },
 };

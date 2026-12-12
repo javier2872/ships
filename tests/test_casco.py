@@ -1,6 +1,6 @@
 """
 Casco: la barra de vida, los daños (choques, roces con la orilla, arrecifes y bajos de arena), los
-obstáculos del mar (rocas, arrecifes, islotes y bajos), el naufragio y la reparación en la dársena.
+obstáculos del mar (rocas, arrecifes, islotes y bajos), el naufragio y la reparación en el astillero.
 """
 from helpers import check, open_page, FIX_WIND, SLEEP
 
@@ -11,7 +11,7 @@ PLACE = """(x, y, h, v, sailUp) => { const d = window.__demo, s = d.ship;
 
 
 def test_casco(b):
-    print('\n[casco] barra de vida, obstáculos, daños, naufragio y dársena')
+    print('\n[casco] barra de vida, obstáculos, daños, naufragio y astillero')
     pg = open_page(b)
     js = lambda body: pg.evaluate(f"async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, place = {PLACE}; {body} }}")
 
@@ -67,15 +67,15 @@ def test_casco(b):
     r = js("""const st = d.state, W = d.cityWin, city = id => d.land.cities.find(c => c.id === id);
       const dockAt = c => { const B = c.berths[0]; Object.assign(d.ship, { mode: 'docked', port: c, berth: B, x: B.x, y: B.y, h: B.h }); };
       st.cargo = {}; st.money = 1000; st.hull = 40;
-      dockAt(city('tiro')); W.open(city('tiro'), 'darsena'); await sleep(200);
-      const tiro = { tab: !!document.querySelector('#cityWin [data-tab=darsena].on'), off: document.querySelector('#cityWin [data-act=repair]').disabled,
+      dockAt(city('tiro')); W.open(city('tiro'), 'astillero'); await sleep(200);
+      const tiro = { tab: !!document.querySelector('#cityWin [data-tab=astillero].on'), off: document.querySelector('#cityWin [data-act=repair]').disabled,
                      txt: document.querySelector('#cityWin [data-repair]').textContent };
-      dockAt(city('berito')); W.open(city('berito'), 'darsena'); await sleep(200);
+      dockAt(city('berito')); W.open(city('berito'), 'astillero'); await sleep(200);
       document.querySelector('#cityWin [data-repair="10"] button').click(); await sleep(100);
       const h10 = st.hull; document.querySelector('#cityWin [data-repair=all] button').click(); await sleep(100);
       const pic = document.querySelector('#cityWin .dock .shipPic');
       return { tiro, h10, hAll: st.hull, money: st.money, pic: !!pic && pic.width > 0, bar: document.querySelector('#cityWin .hullBar b').textContent };""")
-    check('dársena en Tiro sin madera: no se puede reparar y explica por qué', r['tiro']['tab'] and r['tiro']['off'] and 'madera' in r['tiro']['txt'], r['tiro'])
-    check('dársena en Berito: se compra la madera y se repara 10 y luego todo (con el dibujo del barco)',
+    check('astillero en Tiro sin madera: no se puede reparar y explica por qué', r['tiro']['tab'] and r['tiro']['off'] and 'madera' in r['tiro']['txt'], r['tiro'])
+    check('astillero en Berito: se compra la madera y se repara 10 y luego todo (con el dibujo del barco)',
           r['h10'] == 50 and r['hAll'] == 100 and r['money'] < 1000 and r['pic'] and r['bar'] == '100/100', r)
     pg.close()
