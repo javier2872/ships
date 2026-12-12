@@ -9,6 +9,7 @@ export const HullMethods = {
   damageHull(n) {
     if (!(n > 0) || this.hull <= 0) return false;
     n *= B.CAPTAINS[this.captainLevel].hull; // un capitán con experiencia navega con más cuidado
+    if (this.defenses.plomo) n *= B.SHIP.DEFENSES.plomo.hull; // forro de plomo
     const before = Math.ceil(this.hull);
     this.hull = Math.max(0, this.hull - n);
     if (Math.ceil(this.hull) !== before) this.changed();
@@ -20,6 +21,7 @@ export const HullMethods = {
   shipwreck(cityId) {
     for (const m of this.active.filter(a => a.type === 'transport')) this.failMission(m, ' por el naufragio');
     this.cargo = {};
+    this.fireArrows = 0;
     this.hull = B.SHIPWRECK_HULL;
     this.seaS = 0; // en tierra, rescatados
     this.note(`¡Naufragio! Has perdido la carga. Te rescatan en ${this.cityName(cityId)} con el casco a ${B.SHIPWRECK_HULL}.`);

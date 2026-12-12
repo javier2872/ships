@@ -13,7 +13,7 @@ Todas las características del juego están descritas en la **[bitácora del jue
 
 ## Estado actual
 
-- **Mapa real de la costa de Fenicia** (c. 800-600 a.C.): Tiro como isla y las ciudades de Sarepta, Aczib, Sidón, Aco y Berito, con puertos, aviso al llegar y costa con colisión. Delante de cada nombre, la letra fenicia **alef**. La partida empieza atracada en Tiro.
+- **Mapa real de la costa de Fenicia** (c. 350-333 a.C.): Tiro como isla y las ciudades de Sarepta, Aczib, Sidón, Aco y Berito, con puertos, aviso al llegar y costa con colisión. Delante de cada nombre, la letra fenicia **alef**. La partida empieza atracada en Tiro.
 - **Relieve y profundidad**: montañas del Líbano en perspectiva (con nieve) y monte Carmelo; agua clara junto a la costa y bahías poco profundas en los puertos.
 - **Mercancías y cadenas de producción**: 11 materias primas (entre ellas la **púrpura** de Tiro) y 5 productos elaborados (p. ej. telas ← lana + púrpura, herramientas ← hierro + madera). Tocando el nombre de una ciudad se abre su ficha: lo que produce y necesita, su tamaño, tu influencia, tus edificios y tu almacén.
 - **Ciudad, mercado, edificios y misiones**: atracado, «Entrar en …» abre la ventana de la ciudad (puerto, mercado, construir, misiones y almacén).
@@ -26,6 +26,7 @@ Todas las características del juego están descritas en la **[bitácora del jue
 - **Mar vivo**: olas y borreguitos que siguen al viento local, escora, cabeceo y estela según el viento y la velocidad.
 - **Brújula** arriba a la izquierda (tu barco, flecha del viento y nudos), minimapa arriba a la derecha con la costa, las ciudades y el viento, cámara siempre fija en el barco y zoom con dos dedos.
 - **Tiempo real, sin fin**: no hay fecha; los mercados se recuperan en ~15 min, tus edificios producen por hora (también con el juego cerrado, hasta llenar el almacén) y las misiones tienen plazos de 10-40 min. Bajo el zoom, un panel desplegable con tus misiones y el tiempo que queda.
+- **Tu barco**: del gaulo pequeño (8 marineros, bodega 40) al gran gaulo (20 marineros, bodega 100), ampliándolo en el Astillero con monedas y madera; con nombre propio, defensas de la época (escudos en la borda, pieles mojadas, forro de plomo) y flechas de fuego.
 - **Bajos fondos** en cada ciudad: prestamista, perista, contrabando con los piratas y rondas de vino y dados para la tripulación. Cada mercancía ocupa según su tamaño (bodega 60, almacén 150) y, con la tripulación al mínimo y furiosa, hay **motín**.
 - **Mapa de la región** (tocando el minimapa): a la izquierda, **Tu casa comercial** (monedas, producción y gastos por hora, tu barco, tus almacenes y edificios y tus misiones); a pantalla completa, toda la costa con las ciudades y lo que produce y necesita cada una.
 

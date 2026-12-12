@@ -4,14 +4,12 @@
 // El armamento está en el Astillero (dock_tab.js) y los marineros en Tripulación (crew_tab.js).
 import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
-import { GameState } from '../../game/state.js';
-import { lock, shipAway, decimal } from '../format.js';
+import { lock, shipAway, decimal, fireArrowIcon } from '../format.js';
 import { WarehouseView } from './warehouse_tab.js';
 
 export const PortTab = {
   render(w) {
-    const s = w.state,
-      G = GameState;
+    const s = w.state;
     // cada hueco, un espacio (½ ánfora, 3 un tronco…); los de la carga de una misión llevan candado
     const units = [];
     let room = 0;
@@ -25,10 +23,13 @@ export const PortTab = {
       fill(id, (n - k) * Goods.size(id), false);
       fill(id, k * Goods.size(id), true);
     }
-    const slots = Array.from({ length: G.CAPACITY }, (_, i) =>
-      units[i]
-        ? `<span class="slot full${units[i][1] ? ' locked' : ''}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ''}</span>`
-        : '<span class="slot"></span>',
+    if (s.fireArrows) fill('fuego', s.arrowSpace, false); // cajas de flechas de fuego
+    const slots = Array.from({ length: s.capacity }, (_, i) =>
+      units[i] && units[i][0] === 'fuego'
+        ? `<span class="slot full">${fireArrowIcon}</span>`
+        : units[i]
+          ? `<span class="slot full${units[i][1] ? ' locked' : ''}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ''}</span>`
+          : '<span class="slot"></span>',
     ).join('');
     const list =
       Object.entries(s.cargo)
@@ -36,10 +37,13 @@ export const PortTab = {
           const k = Math.min(n, s.locked(id));
           return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ''}</span>`;
         })
-        .join('') || '<span class="ld empty">La bodega está vacía</span>';
+        .join('') +
+        (s.fireArrows
+          ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} ${s.fireArrows === 1 ? 'caja' : 'cajas'} <small>(ocupa ${decimal(s.arrowSpace)})</small></span>`
+          : '') || '<span class="ld empty">La bodega está vacía</span>';
     return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>
-        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${G.CAPACITY} <small>de espacio</small></h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
+        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${s.capacity} <small>de espacio</small></h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
       <section class="crewArms wh">${
         s.hasWarehouse(w.city.id)
           ? WarehouseView.render(w)
@@ -67,7 +71,7 @@ export const PortTab = {
     g.fillStyle = sea;
     g.fillRect(0, H * 0.62, W, H * 0.38);
     const ship = w.getShip(),
-      z = Math.min(W / 150, H / 85);
+      z = Math.min(W / (150 * Math.max(1, w.state.shipLen)), H / 85); // el gran gaulo es más largo
     const st = Object.assign(ship.renderState(), {
       h: Math.PI + 0.25,
       heel: 0,
@@ -80,6 +84,10 @@ export const PortTab = {
       yard: 1.4,
       fill: 0,
       reef: 0.12,
+      len: w.state.shipLen,
+      shields: w.state.defenses.escudos,
+      hides: w.state.defenses.pieles,
+      lead: w.state.defenses.plomo,
     });
     ShipModel.render(g, W / 2, H * 0.7, z, st);
   },

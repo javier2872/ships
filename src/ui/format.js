@@ -33,6 +33,9 @@ export const holdText = (s, cap) =>
 export const money = m => `<span class="${m < 0 ? 'debt' : ''}">${m < 0 ? '−' + -m : m}</span>`;
 // texto seguro dentro de HTML (para todo lo que venga de la partida guardada o de los datos)
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+// icono de las flechas de fuego (Astillero y bodega)
+export const fireArrowIcon = `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${'<path d="M4 26 L22 8" stroke="#5a3518" stroke-width="2"/><path d="M22 8 L27 4 L25 10 Z" fill="#7a7a7a"/><path d="M5 25 L2 30 M5 25 L8 28" stroke="#5a3518" stroke-width="1.5"/><path d="M19 12 Q24 4 28 10 Q30 15 24 16 Q21 16 19 12 Z" fill="#e0722a"/><path d="M21 12 Q24 8 26 11 Q27 14 24 14 Z" fill="#f6c24a"/>'}</svg>`;
+
 export const escapeHTML = v => String(v).replace(/[&<>"']/g, ch => ESC[ch]);
 export const decimal = x => String(x).replace('.', ','); // 5.9 → «5,9»
 

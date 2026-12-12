@@ -17,7 +17,8 @@ export const Hull = {
     }
     const k = Math.min(1.5, Math.abs(ship.v) / Ship.BASE),
       [fx, fy] = ship.fwd;
-    const pts = [0, 50, -50].map(d => [ship.x + fx * d, ship.y + fy * d]);
+    const half = 50 * (ship.len || 1); // medio largo según el nivel del barco
+    const pts = [0, half, -half].map(d => [ship.x + fx * d, ship.y + fy * d]);
     const hz = land.hazards;
     const zone = pts.map(([x, y]) => hz.zoneAt(x, y)).find(Boolean) || null;
     out.zone = zone;

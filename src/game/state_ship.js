@@ -1,0 +1,148 @@
+// Tu barco (métodos de GameState, se añaden en game/state.js): su nivel (gaulo pequeño … gran gaulo:
+// marineros como máximo, bodega y largo), ampliarlo con monedas y madera, su nombre, las defensas
+// (escudos en la borda, pieles mojadas y forro de plomo) y las flechas de fuego. Los números están
+// en game/balance.js (SHIP).
+import { BALANCE as B } from './balance.js';
+
+const S = B.SHIP;
+
+export const ShipMethods = {
+  get shipInfo() {
+    return S.LEVELS[this.shipLevel - 1];
+  },
+  get capacity() {
+    return this.shipInfo.capacity;
+  },
+  get crewMax() {
+    return this.shipInfo.crew;
+  },
+  get shipLen() {
+    return this.shipInfo.len;
+  },
+  // freno por el peso del forro de plomo (lo usa main.js)
+  get shipSpeedK() {
+    return this.defenses.plomo ? S.DEFENSES.plomo.speed : 1;
+  },
+  // espacio que ocupan las flechas de fuego en la bodega
+  get arrowSpace() {
+    return this.fireArrows * S.FIRE_ARROWS.space;
+  },
+
+  // ---------------------------------------------------------------- materiales (madera, cuero, aceite)
+  // de dónde sale una mercancía en esta ciudad: tu bodega (la libre), tu almacén y el mercado (solo
+  // si la ciudad la produce)
+  goodSources(cityId, id) {
+    const m = this.market(cityId),
+      sells = !!(m && m.goods[id] && m.goods[id].kind === 'produce');
+    return { cargo: this.free(id), warehouse: (this.warehouses[cityId] || {})[id] || 0, market: sells ? m.stock(id) : 0, sells };
+  },
+  // cómo sacar `need` de id: { cargo, warehouse, buy, buyCost, ok }
+  materialPlan(cityId, id, need) {
+    const src = this.goodSources(cityId, id);
+    const cargo = Math.min(need, src.cargo),
+      warehouse = Math.min(need - cargo, src.warehouse),
+      buy = need - cargo - warehouse;
+    const ok = buy <= src.market;
+    return { id, need, cargo, warehouse, buy, buyCost: buy && ok ? this.costToBuy(cityId, id, buy) : 0, ok, sells: src.sells };
+  },
+  takeMaterial(cityId, p) {
+    if (p.cargo) this.addCargo(p.id, -p.cargo);
+    if (p.warehouse) {
+      const W = this.warehouses[cityId];
+      W[p.id] -= p.warehouse;
+      if (!W[p.id]) delete W[p.id];
+    }
+    if (p.buy) this.markets[cityId].goods[p.id].stock -= p.buy;
+    this.money -= p.buyCost;
+  },
+  // todas las mercancías de goods ({ madera: 10 }) × n, más `coins` monedas
+  // → { mats, cost (total en monedas), ok, why }
+  purchasePlanFor(cityId, goods, coins, n = 1) {
+    const mats = Object.entries(goods || {}).map(([id, k]) => this.materialPlan(cityId, id, k * n));
+    const cost = coins + mats.reduce((a, p) => a + p.buyCost, 0);
+    const lack = mats.find(p => !p.ok);
+    let why = '';
+    if (this.voyage) why = 'Tu barco está de viaje con el capitán.';
+    else if (lack)
+      why = `Te falta ${lack.id}: llévalo en la bodega o en tu almacén${lack.sells ? ' (el mercado no tiene bastante)' : ' o ve a una ciudad que lo produzca'}.`;
+    else if (cost > this.money) why = 'No tienes monedas suficientes.';
+    return { mats, cost, ok: !why, why };
+  },
+  payPlan(cityId, plan, coins) {
+    for (const p of plan.mats) this.takeMaterial(cityId, p);
+    this.money -= coins;
+  },
+
+  // ---------------------------------------------------------------- ampliar el barco
+  // el siguiente nivel y lo que cuesta, o null si ya es el más grande
+  upgradePlan(cityId) {
+    const next = S.LEVELS[this.shipLevel];
+    if (!next) return null;
+    return { next, level: this.shipLevel + 1, ...this.purchasePlanFor(cityId, { madera: next.wood }, next.cost) };
+  },
+  upgradeShip(cityId) {
+    const p = this.upgradePlan(cityId);
+    if (!p || !p.ok) return false;
+    this.payPlan(cityId, p, p.next.cost);
+    this.shipLevel = p.level;
+    this.note(`Has ampliado tu barco: ahora es un ${p.next.name.toLowerCase()} (${p.next.crew} marineros, bodega ${p.next.capacity}).`);
+    this.changed();
+    return true;
+  },
+
+  // ---------------------------------------------------------------- nombre
+  // devuelve el nombre puesto, o '' si no vale (vacío o demasiado largo se recorta)
+  renameShip(name) {
+    const n = String(name ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, S.NAME_MAX);
+    if (!n) return '';
+    this.shipName = n;
+    this.changed();
+    return n;
+  },
+
+  // ---------------------------------------------------------------- defensas
+  defensePlan(cityId, id) {
+    const D = S.DEFENSES[id];
+    if (!Object.hasOwn(S.DEFENSES, id)) return null;
+    if (this.defenses[id]) return { ok: false, why: 'Ya la tienes.', cost: 0, mats: [] };
+    return this.purchasePlanFor(cityId, D.goods, D.price);
+  },
+  buyDefense(cityId, id) {
+    const p = this.defensePlan(cityId, id);
+    if (!p || !p.ok) return false;
+    this.payPlan(cityId, p, S.DEFENSES[id].price);
+    this.defenses = { ...this.defenses, [id]: true };
+    this.changed();
+    return true;
+  },
+
+  // ---------------------------------------------------------------- flechas de fuego (por cajas)
+  // cuántas cajas caben en la bodega
+  get arrowRoom() {
+    return Math.max(0, Math.floor((this.cargoFree + 1e-9) / S.FIRE_ARROWS.space));
+  },
+  arrowPlan(cityId, n = 1) {
+    const p = this.purchasePlanFor(cityId, S.FIRE_ARROWS.goods, S.FIRE_ARROWS.price * n, n);
+    if (p.ok && n > this.arrowRoom) return { ...p, ok: false, why: 'No caben en la bodega.' };
+    return p;
+  },
+  buyArrows(cityId, n = 1) {
+    const p = this.arrowPlan(cityId, n);
+    if (!p.ok) return false;
+    this.payPlan(cityId, p, S.FIRE_ARROWS.price * n);
+    this.fireArrows += n;
+    this.changed();
+    return true;
+  },
+};
+
+// nivel del barco para una partida: el guardado o, en partidas de antes de los niveles, el más
+// pequeño en el que caben sus marineros y su carga (para no perder nada)
+export function levelFor(saved, crew, space) {
+  if (Number.isInteger(saved) && saved >= 1 && saved <= S.LEVELS.length) return saved;
+  const i = S.LEVELS.findIndex(L => L.crew >= crew && L.capacity >= space);
+  return i < 0 ? S.LEVELS.length : i + 1;
+}

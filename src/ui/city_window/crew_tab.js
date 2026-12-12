@@ -52,8 +52,8 @@ function hireView(w) {
     .join('');
   const payText = { baja: 'menos contentos', normal: 'ni suben ni bajan', generosa: 'más contentos' }[s.payLevel];
   return `<h3>Capitán, marineros y paga</h3>${cap}
-    <div class="row" data-crew>${ic('marinero')}<span class="nm">${s.crew} marineros<small>de ${B.CREW_MIN} a ${B.CREW_MAX} · se despide al más descontento</small></span>
-      <button data-act="hire" ${s.crew < B.CREW_MAX && s.money >= B.HIRE_COST ? '' : 'disabled'}>Contratar ${ic('moneda')}${B.HIRE_COST}</button>
+    <div class="row" data-crew>${ic('marinero')}<span class="nm">${s.crew} marineros<small>de ${B.CREW_MIN} a ${s.crewMax}${s.crew >= s.crewMax && s.crewMax < B.CREW_MAX ? ' (los bancos de tu barco: amplíalo en el Astillero)' : ''} · se despide al más descontento</small></span>
+      <button data-act="hire" ${s.crew < s.crewMax && s.money >= B.HIRE_COST ? '' : 'disabled'}>Contratar ${ic('moneda')}${B.HIRE_COST}</button>
       <button data-act="fire" ${s.crew > B.CREW_MIN ? '' : 'disabled'}>Despedir</button></div>
     <div class="row" data-pay>${ic('moneda')}<span class="nm">Paga de los marineros<small>${B.PAY_LEVELS[s.payLevel].name.toLowerCase()}: sueldos ${s.wagePerHour} monedas/hora jugando · ${payText}</small></span>
       <span class="payBtns">${pay}</span></div>`;

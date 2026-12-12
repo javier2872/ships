@@ -21,7 +21,8 @@ test('espacio: cada mercancía ocupa según su tamaño', () => {
     'todas tienen tamaño',
   );
   const s = fresh();
-  assert.equal(B.CAPACITY, 60);
+  s.shipLevel = 2; // gaulo: bodega de 60
+  assert.equal(s.capacity, 60);
   assert.equal(B.WAREHOUSE.capacity, 150);
   assert.equal(s.fitsInShip('madera'), 20);
   assert.equal(s.fitsInShip('plata'), 120);

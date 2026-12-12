@@ -7,8 +7,51 @@
 export const BALANCE = {
   // ---------------------------------------------------------------- partida y barco
   START_MONEY: 1000, // monedas al empezar
-  CAPACITY: 60, // espacio de la bodega del barco (cada mercancía ocupa según su tamaño: Goods.SIZE; antes 40 huecos)
-  CREW_START: 12, // marineros al empezar
+  // el barco: niveles que se compran en el Astillero (state_ship.js). Cada nivel da más bancos de
+  // remo (marineros como máximo), más bodega (espacio: cada mercancía ocupa según su tamaño,
+  // Goods.SIZE) y un casco más largo (len: 1 = 120 u). Ampliar cuesta monedas y madera (la madera
+  // sale de la bodega, del almacén de la ciudad o del mercado, como al reparar).
+  SHIP: {
+    LEVELS: [
+      { name: 'Gaulo pequeño', crew: 8, capacity: 40, len: 0.85, cost: 0, wood: 0 },
+      { name: 'Gaulo', crew: 12, capacity: 60, len: 1, cost: 600, wood: 10 },
+      { name: 'Gaulo grande', crew: 16, capacity: 80, len: 1.15, cost: 1500, wood: 20 },
+      { name: 'Gran gaulo', crew: 20, capacity: 100, len: 1.3, cost: 3000, wood: 30 },
+    ],
+    // nombres fenicios para un barco nuevo (luego se puede cambiar; como mucho NAME_MAX letras)
+    NAMES: [
+      'Hija de Tiro',
+      'Estrella de Astarté',
+      'Melqart',
+      'Elisa',
+      'Púrpura del Mar',
+      'Ojo de Eshmún',
+      'Caballo de Yam',
+      'Viento de Biblos',
+    ],
+    NAME_MAX: 24,
+    // defensas de los mercantes de la época (se compran una vez y se ven en el barco). Las de
+    // combate (escudos, pieles) servirán cuando haya piratas; el forro de plomo ya protege el casco
+    DEFENSES: {
+      escudos: { name: 'Escudos en la borda', price: 150, what: 'Contra flechas y piedras: menos bajas cuando haya piratas.' },
+      pieles: {
+        name: 'Pieles mojadas',
+        price: 200,
+        goods: { cuero: 10 },
+        what: 'Cueros empapados contra las flechas de fuego: tu barco no arde cuando haya piratas.',
+      },
+      plomo: {
+        name: 'Forro de plomo',
+        price: 600,
+        hull: 0.7, // el casco se daña un 30 % menos
+        speed: 0.95, // pero el barco va un 5 % más lento por el peso
+        what: 'Planchas de plomo bajo el agua: el casco se daña un 30 % menos, pero vas un 5 % más lento.',
+      },
+    },
+    // flechas de fuego para los arcos de tus marineros: se compran por cajas y ocupan bodega
+    FIRE_ARROWS: { per: 20, price: 60, goods: { aceite: 1 }, space: 0.5, damage: 2, normal: 1, ignite: 0.2 },
+  },
+  CREW_START: 8, // marineros al empezar (el gaulo pequeño)
   CREW_MIN: 8, // mínimo para gobernar el barco
   CREW_MAX: 20,
   HIRE_COST: 25, // contratar a un marinero

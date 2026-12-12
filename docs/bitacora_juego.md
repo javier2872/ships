@@ -13,7 +13,7 @@ Leyenda: ✅ hecho · 🛠️ en desarrollo · 📋 planificado
 |---|---|
 | **Género** | Navegación, comercio y combate naval en 2D |
 | **Plataforma** | Móvil (Android / iOS), en horizontal y con controles táctiles |
-| **Época** | Expansión y descubrimiento del Mediterráneo antiguo |
+| **Época** | Mediterráneo antiguo, hacia el 350-333 a.C. (Fenicia bajo los persas, antes del asedio de Tiro por Alejandro). Se busca ser **lo más fiel posible a la historia** |
 | **Escenario** | Por ahora, la costa de Fenicia alrededor de Tiro; más adelante, el Mediterráneo oriental con las ciudades de fenicios, griegos, egipcios y otras civilizaciones de la época |
 | **Estilo visual** | Cámara alta e inclinada (tipo *Patrician*), no cenital. Barcos que giran en cualquier dirección y mar vivo |
 
@@ -29,7 +29,7 @@ Al empezar se elige uno de tres caminos:
 
 | Facción | Barco | Estado |
 |---|---|---|
-| Fenicios | Barco mercante/de guerra con proa de cabeza de caballo (*hippos*), popa en voluta, vela cuadrada a rayas rojas y blancas, cofa, escudos en la borda, ojos pintados en la proa, 7 remos por banda y dos timones | ✅ |
+| Fenicios | Barco mercante/de guerra con proa de cabeza de caballo (*hippos*), popa en voluta, vela cuadrada a rayas rojas y blancas, cofa, escudos en la borda (si los compras), ojos pintados en la proa, un remo por marinero y dos timones. Cuatro tamaños, del gaulo pequeño al gran gaulo (ver «Tu barco») | ✅ |
 | Griegos | Trirreme con espolón | 📋 |
 | Egipcios | Barco egipcio | 📋 |
 | Piratas | Barco pirata | 📋 |
@@ -38,7 +38,7 @@ Al empezar se elige uno de tres caminos:
 
 ![Mapa de la costa de Fenicia](mapa_fenicia.svg)
 
-- **Costa de Fenicia hacia el 800-600 a.C.**, con la costa real, de Berito (la actual Beirut) a Aco. Unos 112 × 133 km, con mar abierto al oeste.
+- **Costa de Fenicia hacia el 350-333 a.C.** (bajo el Imperio persa, poco antes de que Alejandro Magno asediara Tiro en el 332 a.C.; antes estaba en el 800-600 a.C., pero entonces no había monedas: Tiro acuñó las suyas desde mediados del siglo V a.C.), con la costa real, de Berito (la actual Beirut) a Aco. Unos 112 × 133 km, con mar abierto al oeste.
 - **Tiro es una isla**, como en esa época (quedó unida a tierra después de que Alejandro Magno construyera un dique en el 332 a.C.), rodeada de murallas. Enfrente queda la costa de tierra firme (la antigua Ushu, que no tenía puerto propio).
 - Las ciudades se ven **más grandes de lo real** (unas 4 veces) para que tengan buen tamaño junto al barco; la costa sí es real.
 - **No se puede navegar por tierra**: el barco se detiene al tocar la costa.
@@ -81,7 +81,7 @@ Al empezar se elige uno de tres caminos:
 
 ![Mercancías del juego](img/mercancias.png)
 
-Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su especialidad. Esto es lo que se sabe por las fuentes antiguas (la Biblia, Homero, textos asirios) y la arqueología; de las ciudades pequeñas hay menos datos.
+Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350-333 a.C.), pero cada una tenía su especialidad. Esto es lo que se sabe por las fuentes antiguas (la Biblia, Homero, textos asirios) y la arqueología; de las ciudades pequeñas hay menos datos.
 
 - **Tiro**: la **púrpura**, el tinte del caracol múrex, carísimo, con el que teñía **telas de lana** para reyes y sacerdotes; y la **pesca**: la Biblia (Nehemías 13) cuenta que los de Tiro vendían pescado en Jerusalén. Era además el **gran mercado intermediario** del Mediterráneo (Ezequiel 27) y fundó colonias por todo el Mediterráneo (Cartago, según la tradición hacia el 814 a.C.). Pagaba tributo en **plata** a Asiria. Como era una isla, le faltaban **cereales, frutas** y tierra para pastos.
 - **Sidón**: su nombre viene de «pesca». **Púrpura** (se ha encontrado un enorme montón de conchas de múrex junto a la ciudad) y **telas bordadas** que ya alababa Homero; trabajo de la **plata**, que llegaba de Tarsis por mar; herreros, astilleros y marineros.
@@ -157,7 +157,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - Con el barco **atracado** aparece, junto a «Zarpar», el botón **«Entrar en …»**. Es la única forma de entrar (el nombre de la ciudad no se toca). Se abre la **ventana de la ciudad**, con pestañas y una ✕ para volver al mar.
 - **Cada pestaña responde a una pregunta** y lo dice en su primera línea (p. ej. «Muelle: carga y descarga tu barco»), como en un puerto de verdad:
   - **Muelle** («¿qué llevo y qué subo o bajo?»): el barco con su bodega y, si tienes almacén en la ciudad, **cargar y descargar** ahí mismo. Sin almacén, explica que se compra en Ciudad.
-  - **Astillero** («¿cómo está mi barco?»): el casco, su reparación y el **armamento**. (En la Antigüedad los barcos se reparaban en el astillero; «dársena» es una palabra árabe medieval.)
+  - **Astillero** («¿cómo está mi barco?»): tu barco (nombre y ampliarlo), el casco y su reparación, las **defensas**, el **armamento** y las flechas de fuego. (En la Antigüedad los barcos se reparaban en el astillero; «dársena» es una palabra árabe medieval.)
   - **Tripulación** («¿cómo está mi gente?»): marineros, capitán, contratar y despedir, y la paga.
   - **Mercado** («¿qué compro y qué vendo?»), **Ciudad** (tu almacén y tus edificios), **Misiones** y **Bajos fondos**.
 - Pestaña **Astillero**: el barco, el **estado del casco** (barra y una frase con los daños) y su **reparación**: cada **madera** repara 10 puntos y la mano de obra cuesta 15 monedas por cada 10. Botones «Reparar 10 puntos» y «Reparar todo», con el coste a la vista. La madera sale primero de **tu bodega**, después de **tu almacén** en esa ciudad y, si falta, se **compra en el mercado**, solo donde la ciudad produce madera (ahora, **Berito**). Sin madera no se puede reparar, y la pestaña lo explica.
@@ -257,7 +257,30 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 - **Ola de proa** y **estela** más largas cuanto más rápido va.
 - El casco se ve **dentro del agua**: la parte sumergida se transparenta, hay espuma en la línea de flotación y los remos salpican.
 
-### 5.6 Casco, obstáculos y naufragio ✅
+### 5.6 Tu barco: tamaño, nombre, defensas y flechas de fuego ✅
+
+![Astillero: tu barco, el casco y las defensas](img/ciudad_astillero.png)
+
+- **Cuatro tamaños** que se compran en el **Astillero** (es inmediato, con el barco atracado y sin viaje del capitán). Cada uno tiene más bancos de remo (marineros como máximo), más bodega y un casco más largo, que se ve en el dibujo (solo crece la parte central: la cabeza de caballo, la voluta, el mástil y la vela no cambian):
+
+| Nivel | Barco | Marineros (máx.) | Bodega | Largo | Ampliar cuesta |
+|---|---|---|---|---|---|
+| 1 | Gaulo pequeño | 8 | 40 | 102 u | barco inicial |
+| 2 | Gaulo | 12 | 60 | 120 u | 600 monedas + 10 de madera |
+| 3 | Gaulo grande | 16 | 80 | 138 u | 1.500 monedas + 20 de madera |
+| 4 | Gran gaulo | 20 | 100 | 156 u | 3.000 monedas + 30 de madera |
+
+- La partida empieza con el **gaulo pequeño** y 8 marineros. No se contrata por encima de los bancos de tu barco. Un barco más largo choca antes con la costa, las rocas y el muelle. Las partidas de antes pasan al nivel donde caben sus marineros y su carga (con 12 marineros y bodega de 60, el gaulo).
+- La madera (y el cuero o el aceite de las defensas y las flechas) sale primero de **tu bodega**, después de **tu almacén** en esa ciudad y, si falta, se **compra en el mercado** si la ciudad la produce.
+- **Nombre**: un nombre fenicio al azar («Hija de Tiro», «Estrella de Astarté», «Melqart», «Elisa», «Púrpura del Mar», «Ojo de Eshmún», «Caballo de Yam», «Viento de Biblos»), que se cambia con «Cambiar nombre». Sale en el Astillero, en el perfil del mapa de la región y en los avisos («El «Melqart» navega hacia Sidón»).
+- **Defensas** de los mercantes de la época (una vez cada una; se ven en el barco):
+  - **Escudos en la borda** (150 monedas): colgados en el costado contra flechas y piedras, como en los relieves asirios de barcos fenicios. Menos bajas cuando haya piratas.
+  - **Pieles mojadas** (200 monedas + 10 de cuero): un toldo de cueros empapados, cosidos a dos aguas sobre la cubierta, contra las flechas de fuego (como en el asedio de Tiro). Tu barco no arde cuando haya piratas.
+  - **Forro de plomo** (600 monedas): planchas de plomo bajo el agua (como el pecio de Kyrenia, hacia el 300 a.C.). **Ya funciona**: el casco se daña un 30 % menos, pero el barco va un 5 % más lento. Se ve una franja gris de plomo en la línea de flotación (y el casco gris bajo el agua).
+- **Flechas de fuego** (cajas de 20: 60 monedas + 1 de aceite; cada caja ocupa ½ en la bodega): estopa con aceite en la punta. Hacen el doble de daño que las normales (2 frente a 1) y pueden incendiar el barco enemigo (un 20 % de las veces). Solo con arcos. Se usarán cuando haya combate con piratas.
+- **Sin catapultas**: no existían en esta época (la primera es del 399 a.C., en Siracusa) y un mercante no las llevaba; tampoco espolón, que era de los barcos de guerra.
+
+### 5.7 Casco, obstáculos y naufragio ✅
 - **Barra de vida del casco** (0-100) bajo la brújula, como en los juegos de rol: icono del casco, barra con marcas cada 25 % y el número. Pasa de **oliva** a **bronce** y **óxido** según baja, y parpadea por debajo de 25.
 - **Daños**:
   - **Chocar** con la costa, un muelle, una roca o un islote quita 5 + 15 × la velocidad (a velocidad normal, unos 20 puntos; casi parado, unos 5). El mismo golpe no cuenta dos veces en 1 s.
@@ -371,6 +394,7 @@ Hacia el 800-600 a.C. estas ciudades vivían del mar, pero cada una tenía su es
 | 2026-12-10 | **Remar a ritmo**: cuanto más deprisa se toca «Remar», más rápido va el barco (×0,6 a ×1,4) y remando gira mucho mejor (~32°/s, sin deriva). Iconos nuevos, generales de barco antiguo: noray con el cabo enrollado para atracar, cabo desenrollándose para zarpar y ancla clásica en el aviso del puerto y en el mapa |
 | 2026-12-10 | **Remeros que se cansan** (barra oliva → óxido en el botón Remar; agotados reman a la mitad). Más diferencia según los marineros (8 remando rápido no alcanzan a 20 a ritmo normal). Con la vela izada se gira peor que a remo. Arreglo: la vela, Atracar/Zarpar, Entrar y el zoom funcionan con otro dedo en el joystick |
 | 2026-12-10 | Cansancio más lento (la barra baja cada ~10 paladas rápidas), **descanso activo** (a ritmo normal o lento se recuperan remando) y con la barra vacía los remeros dejan de remar hasta recuperar el 30 % |
+| 2026-12-12 | **Tu barco**: cuatro tamaños (gaulo pequeño, gaulo, gaulo grande y gran gaulo) con más marineros, bodega y largo, que se amplían en el Astillero con monedas y madera; nombre del barco; defensas de la época (escudos en la borda, pieles mojadas y forro de plomo) y flechas de fuego. La partida empieza con el gaulo pequeño. Época del juego: hacia el 350-333 a.C. |
 | 2026-12-12 | **Pestañas de la ciudad ordenadas por su función**: Muelle (cargar y descargar, con tu almacén), Astillero (antes Dársena: casco, reparación y armamento), Tripulación (nueva: marineros, capitán y paga), Mercado, Ciudad, Misiones y Bajos fondos; cada una dice para qué sirve. La pestaña Almacén se integra en el Muelle |
 | 2026-12-11 | **Espacio, motín y bajos fondos**: cada mercancía ocupa según su tamaño (bodega 60, almacén 150); con 8 marineros y la moral media por debajo de 10 se amotinan al llegar a puerto y se lo llevan todo (si no hay nada, se empieza de cero); nueva pestaña **Bajos fondos** con prestamista, perista, contrabando y rondas de vino y dados |
 | 2026-12-11 | Remar mucho baja la moral; los marineros dicen frases con gracia y carácter; botón de la vela en pergamino (antes parecía apagado) |

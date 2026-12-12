@@ -193,7 +193,7 @@ export class UI {
     const v = this.state.voyage;
     if (v) {
       // el capitán se ha llevado el barco: no se puede zarpar; sí entrar en la ciudad
-      msg = `Tu barco navega hacia ${this.state.cityName(v.to)}`;
+      msg = `El «${this.state.shipName}» navega hacia ${this.state.cityName(v.to)}`;
       icon = 'zarpar';
       btn = '';
     }
@@ -230,7 +230,7 @@ export class UI {
     const m = st.active.find(a => a.id === v.id),
       cap = st.captain ? st.captain.name : 'el capitán';
     const what = m ? `${m.qty} ${Goods.name(m.good)} a ${st.cityName(v.to)}` : st.cityName(v.to);
-    this.voyageEl.innerHTML = `<b>Tu barco navega con el capitán ${escapeHTML(cap)}</b>
+    this.voyageEl.innerHTML = `<b>El «${escapeHTML(st.shipName)}» navega con el capitán ${escapeHTML(cap)}</b>
       <span>Lleva ${escapeHTML(what)} · llega en ${left} min</span>
       <i><em style="width:${(st.voyageProgress * 100).toFixed(1)}%"></em></i>
       <small>Mientras tanto estás en ${escapeHTML(st.cityName(v.from))}: puedes entrar en la ciudad. Al llegar, tu barco quedará atracado en ${escapeHTML(st.cityName(v.to))}.</small>`;

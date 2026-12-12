@@ -10,10 +10,10 @@ export const TradeMethods = {
   // ---------------------------------------------------------------- bodega
   // espacio ocupado y libre (cada mercancía ocupa según su tamaño, Goods.size)
   get cargoUsed() {
-    return Goods.space(this.cargo);
+    return Goods.space(this.cargo) + this.arrowSpace; // mercancías y cajas de flechas de fuego
   },
   get cargoFree() {
-    return B.CAPACITY - this.cargoUsed;
+    return this.capacity - this.cargoUsed; // la bodega depende del nivel del barco (state_ship.js)
   },
   // cuántas unidades de id caben aún en la bodega
   fitsInShip(id) {

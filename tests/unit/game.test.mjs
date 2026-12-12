@@ -16,7 +16,9 @@ test('partida nueva: valores de balance.js', () => {
   const s = fresh();
   assert.equal(s.money, B.START_MONEY);
   assert.equal(s.crew, B.CREW_START);
-  assert.equal(s.cargoFree, B.CAPACITY);
+  assert.equal(s.shipLevel, 1); // gaulo pequeño
+  assert.equal(s.crewMax, B.CREW_START);
+  assert.equal(s.cargoFree, B.SHIP.LEVELS[0].capacity);
   for (const c of CITIES) assert.equal(s.offers[c.id].length, B.OFFERS_PER_CITY);
 });
 
@@ -276,6 +278,8 @@ test('deuda: las monedas quedan en negativo, los sueldos no la perdonan y se gua
 test('marineros: contratar y despedir con límites; las armas que sobran se revenden a mitad', () => {
   const s = fresh();
   s.money = 10000;
+  assert.equal(s.hire(), false, 'el gaulo pequeño no tiene más bancos');
+  s.shipLevel = 4; // gran gaulo
   while (s.hire());
   assert.equal(s.crew, B.CREW_MAX);
   assert.equal(s.money, 10000 - (B.CREW_MAX - B.CREW_START) * B.HIRE_COST);
@@ -438,6 +442,8 @@ test('marineros: cada uno con su nombre y su cara; se despide al más descontent
   const s = fresh();
   assert.equal(s.sailors.length, B.CREW_START);
   assert.equal(new Set(s.sailors.map(m => m.name)).size, B.CREW_START); // sin nombres repetidos
+  s.shipLevel = 2;
+  s.crew = 12;
   assert.ok(new Set(s.sailors.map(m => m.look)).size > 1);
   for (const m of s.sailors)
     for (const k of ['cap', 'sea', 'pay']) assert.ok(m.sens[k] >= B.MORALE.SENS[0] && m.sens[k] <= B.MORALE.SENS[1]);

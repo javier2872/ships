@@ -199,6 +199,7 @@ test('moral media y remo: por debajo de SLOW_BELOW se rema a ROW_SLOW', () => {
 
 test('contratar y despedir: cuesta HIRE_COST; despedir revende sus armas a la mitad', () => {
   const s = fresh();
+  s.shipLevel = 2; // gaulo: hasta 12 marineros
   const m0 = s.money;
   assert.ok(s.hire());
   assert.equal(s.money, m0 - B.HIRE_COST);
@@ -314,7 +315,7 @@ test('viaje: sin toda la carga en el barco o el almacén, el capitán no acepta'
   assert.equal(s.voyagePlan(901, 'tiro').why, 'faltan 1 de trigo en el barco o en tu almacén de aquí');
   s.warehouses.tiro.trigo = 4;
   assert.equal(s.voyagePlan(901, 'tiro').load, 4);
-  s.cargo = { trigo: 1, sal: s.constructor.CAPACITY - 2 }; // solo cabe 1 más
+  s.cargo = { trigo: 1, sal: s.capacity - 2 }; // solo cabe 1 más
   assert.equal(s.voyagePlan(901, 'tiro').why, 'no cabe en la bodega');
 });
 
@@ -332,22 +333,24 @@ test('moral: sin capitán llega a 100; con un capitán poco experto baja poco a 
 
 test('moral 0: se va de la tripulación (en puerto enseguida, en el mar al llegar), pero nunca quedan menos de CREW_MIN', () => {
   const s = fresh();
+  s.shipLevel = 2;
+  s.crew = 12;
   s.captain = captain(3); // ni el maestro lo evita
   s.sailors[0].morale = 0;
   s.sailors[1].morale = 0;
   const names = [s.sailors[0].name, s.sailors[1].name];
   s.setAtSea(true);
   s.advance(60);
-  assert.equal(s.crew, B.CREW_START); // en el mar no se van
+  assert.equal(s.crew, 12); // en el mar no se van
   s.arrive();
-  assert.equal(s.crew, B.CREW_START - 2);
+  assert.equal(s.crew, 10);
   assert.ok(names.every(n => !s.sailors.some(m => m.name === n)));
   assert.deepEqual(s.crewGone.names.sort(), names.sort());
   s.sailors[0].morale = 0;
   s.setAtSea(false);
   s.sailors[0].morale = 0;
   s.crewStep(1);
-  assert.equal(s.crew, B.CREW_START - 3); // en puerto, enseguida
+  assert.equal(s.crew, 9); // en puerto, enseguida
   const t = fresh();
   t.crew = B.CREW_MIN;
   for (const m of t.sailors) m.morale = 0;

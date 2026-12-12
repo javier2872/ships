@@ -89,10 +89,10 @@ export const VoyageMethods = {
     let text;
     if (m && v.ok && this.canDeliver(m, v.to)) {
       this.deliver(m.id, v.to);
-      text = `${cap} ha cumplido la misión: ${Missions.text(m, id => this.cityName(id))}. +${m.reward} monedas.`;
+      text = `${cap} ha llegado con el «${this.shipName}» a ${this.cityName(v.to)} y ha cumplido la misión: ${Missions.text(m, id => this.cityName(id))}. +${m.reward} monedas.`;
     } else {
       if (m) this.failMission(m, ' (el capitán no llegó a tiempo)');
-      text = `Una tormenta retrasó a ${cap} y la misión ha fallado. Tu barco está en ${this.cityName(v.to)}.`;
+      text = `Una tormenta retrasó a ${cap} y la misión ha fallado. El «${this.shipName}» está en ${this.cityName(v.to)}.`;
     }
     this.damageHull(Math.min(v.dmg, Math.max(0, this.hull - 1) / B.CAPTAINS[this.captainLevel].hull));
     this.voyageResult = { to: v.to, ok: v.ok, text, seq: (this.voyageResult ? this.voyageResult.seq : 0) + 1 };

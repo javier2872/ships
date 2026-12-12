@@ -1,5 +1,5 @@
 """
-Genera el mapa de la costa de Fenicia (c. 800-600 a.C.) para el juego:
+Genera el mapa de la costa de Fenicia (c. 350-333 a.C.) para el juego:
   - src/data/maps/fenicia.js   datos en coordenadas de mundo (tierra, isla de Tiro, ciudades)
   - docs/mapa_fenicia.svg mapa general con las ciudades
 
@@ -108,7 +108,7 @@ RELIEFS = [{"name": "Monte Carmelo", "x": to_world(35.03, 32.80)[0], "y": to_wor
 LABELS = [{"text": "Montes del Líbano", "x": to_world(35.66, 33.72)[0], "y": to_world(35.66, 33.72)[1]},
           {"text": "Monte Carmelo", "x": to_world(35.09, 32.835)[0], "y": to_world(35.09, 32.835)[1]}]
 
-data = {"name": "Costa de Fenicia", "cityScale": 4, "reliefs": RELIEFS, "labels": LABELS, "era": "c. 800-600 a.C.", "w": W, "h": H, "metersPerUnit": M_PER_U,
+data = {"name": "Costa de Fenicia", "cityScale": 4, "reliefs": RELIEFS, "labels": LABELS, "era": "c. 350-333 a.C.", "w": W, "h": H, "metersPerUnit": M_PER_U,
         "land": land, "islands": [island], "cities": cities, "factions": FACTIONS,
         "start": {"x": to_world(35.150, 33.3080)[0], "y": to_world(35.150, 33.3080)[1], "heading": math.pi}}
 js = ("// Generado por tools/map/build_map.py – no editar a mano.\n"
@@ -125,7 +125,7 @@ out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {sw+20:.0f} {sh+70
        '<linearGradient id="tierra" x1="0" x2="1"><stop offset="0" stop-color="#9fb86a"/><stop offset=".55" stop-color="#8a9a5a"/><stop offset="1" stop-color="#6f6a48"/></linearGradient>',
        f'<clipPath id="c"><rect x="0" y="0" width="{sw:.0f}" height="{sh:.0f}"/></clipPath></defs>',
        f'<rect width="100%" height="100%" fill="#f1e4c8"/>',
-       f'<text x="{(sw+20)/2:.0f}" y="26" text-anchor="middle" font-size="20" fill="#3e2410" font-weight="bold">Costa de Fenicia · c. 800-600 a.C.</text>',
+       f'<text x="{(sw+20)/2:.0f}" y="26" text-anchor="middle" font-size="20" fill="#3e2410" font-weight="bold">Costa de Fenicia · c. 350-333 a.C.</text>',
        f'<g transform="translate(10,40)"><g clip-path="url(#c)">',
        f'<rect width="{sw:.0f}" height="{sh:.0f}" fill="url(#mar)"/>',
        f'<polygon points="{poly(land)}" fill="#a6d8de" stroke="#a6d8de" stroke-width="10" opacity=".45"/>',

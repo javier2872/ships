@@ -86,6 +86,13 @@ export const ShipModel = (() => {
       poly(s === 1 ? [band_a, band_b, bot_b, bot_a] : wood, WOOD, { cull: true });
       poly(s === 1 ? inner : inner.slice().reverse(), WOOD_IN, { cull: true });
       line(top_a, top_b, '#5a3518', 1.4, { bias: -0.3 });
+      // forro de plomo: la franja de planchas que asoma en la línea de flotación (solo si se compra)
+      const LZ = 4.5, // alto de la franja de plomo sobre el agua
+        lw = (w, g) => w * (0.78 + (0.18 * LZ) / (g - 3));
+      const la = [a, s * lw(wa, ga), LZ],
+        lb = [b, s * lw(wb, gb), LZ];
+      const lead = [bot_a, bot_b, lb, la];
+      poly(s === 1 ? lead.slice().reverse() : lead, [128, 134, 140], { cull: true, bias: -6, gear: 'lead', stroke: '#5c6268', sw: 0.4 });
       SUB.push({
         p: s === -1 ? subq : subq.slice().reverse(),
         foam: [
@@ -118,7 +125,29 @@ export const ShipModel = (() => {
   let i = 0;
   for (let x = -40; x < 46; x += 9, i++)
     for (const s of [1, -1])
-      disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, i % 2 === 0 ? [217, 180, 74] : [47, 95, 138], { bias: -0.6 });
+      disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, i % 2 === 0 ? [217, 180, 74] : [47, 95, 138], {
+        bias: -0.6,
+        gear: 'shields',
+      });
+  // pieles mojadas (contra el fuego): toldo de pieles cosidas a dos aguas sobre la cubierta, con
+  // las costuras alternando el tono del cuero. Solo si se compran
+  for (let x = -40; x < 42; x += 8) {
+    const a = x,
+      b = x + 8,
+      ra = [a, 0, zg(a) + 3],
+      rb = [b, 0, zg(b) + 3];
+    for (const s of [1, -1]) {
+      const ea = [a, s * halfW(a) * 0.86, zg(a) - 1.2],
+        eb = [b, s * halfW(b) * 0.86, zg(b) - 1.2];
+      poly([ra, rb, eb, ea], (x / 8) % 2 ? [128, 86, 50] : [112, 74, 42], {
+        two: true,
+        stroke: '#3a2410',
+        sw: 0.6,
+        bias: 0.2,
+        gear: 'hides',
+      });
+    }
+  }
   // ojos de proa
   for (const s of [1, -1])
     disc([49, s * (halfW(49) * 0.9 + 0.3), 4.8], [0.25, s, 0.1], 3.2, 1.5, CREAM, { bias: -0.6, dotR: 0.8, dotCol: '#1a0f06' });
@@ -242,6 +271,7 @@ export const ShipModel = (() => {
   function render(ctx, cx, cy, zoom, st) {
     const F = scene(ctx, cx, cy, zoom, st);
     for (const q of P) {
+      if (q.gear && !st[q.gear]) continue; // escudos, pieles y plomo: solo si los tienes
       if (q.k === 'poly') F.addPoly(q, q.p.map(F.Tw));
       else F.addLine(F.Tw(q.a), F.Tw(q.b), q.col, q.w, q.bias || 0, q.op || 1);
     }
@@ -271,11 +301,22 @@ export const ShipModel = (() => {
         z2 = -p[0] * sp + z1 * cp;
       return [x2 * ch - y1 * sh, x2 * sh + y1 * ch, z2];
     };
-    const Tw = p => {
+    // largo del barco (st.len, 1 = gaulo de 120 u): se estira la parte central del casco; la roda,
+    // el codaste y el mástil no se deforman. La vela usa Ts (sin estirar).
+    const D = ((st.len || 1) - 1) * L,
+      MID = 10;
+    const S = p => {
+      const a = Math.abs(p[0]);
+      if (!D || a <= MID) return p;
+      const nx = a >= L ? a + D : MID + ((a - MID) * (L + D - MID)) / (L - MID);
+      return [Math.sign(p[0]) * nx, p[1], p[2]];
+    };
+    const Ts = p => {
       const r = R(p);
       r[2] += st.bob;
       return r;
     };
+    const Tw = p => Ts(S(p));
     const proj = w => [cx + w[0] * zoom, cy - (w[1] * SE + w[2] * CE) * zoom, w[1] * CE - w[2] * SE];
     const G = p => {
       const w = Tw(p);
@@ -309,7 +350,7 @@ export const ShipModel = (() => {
         B = proj(b);
       items.push({ d: (A[2] + B[2]) / 2 + bias, t: 1, a: A, b: B, col, w: w * zoom, op });
     };
-    return { ctx, zoom, st, R, Tw, proj, G, items, addPoly, addLine };
+    return { ctx, zoom, st, R, Tw, Ts, proj, G, items, addPoly, addLine };
   }
 
   // línea de flotación: sombra del casco en el agua con un borde claro
@@ -334,7 +375,7 @@ export const ShipModel = (() => {
   }
 
   // casco sumergido (tintado de agua), con espuma y madera mojada en la línea de flotación
-  function drawUnderwater({ ctx, Tw, proj, addLine }) {
+  function drawUnderwater({ ctx, st, Tw, proj, addLine }) {
     const under = [];
     for (const q of SUB) {
       const w = q.p.map(Tw);
@@ -346,7 +387,7 @@ export const ShipModel = (() => {
       addLine(Tw(q.wet[0]), Tw(q.wet[1]), '#3b2a1c', 1.4, -0.35, 0.45);
     }
     under.sort((a, b) => b.d - a.d);
-    ctx.fillStyle = 'rgba(47,93,110,.55)';
+    ctx.fillStyle = st.lead ? 'rgba(96,104,112,.62)' : 'rgba(47,93,110,.55)'; // forro de plomo: gris
     for (const u of under) {
       ctx.beginPath();
       u.s.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
@@ -427,7 +468,7 @@ export const ShipModel = (() => {
   }
 
   // vela (malla que se hincha y flamea), verga y escotas
-  function addSail({ st, Tw, addPoly, addLine }) {
+  function addSail({ st, Tw, Ts, addPoly, addLine }) {
     const be = st.yard,
       fwd = [Math.cos(be), Math.sin(be), 0],
       acr = [-Math.sin(be), Math.cos(be), 0];
@@ -452,7 +493,7 @@ export const ShipModel = (() => {
     const grid = [];
     for (let ii = 0; ii <= NC; ii++) {
       grid.push([]);
-      for (let j = 0; j <= NR; j++) grid[ii].push(Tw(sp_(ii, j)));
+      for (let j = 0; j <= NR; j++) grid[ii].push(Ts(sp_(ii, j)));
     }
     for (let ii = 0; ii < NC; ii++) {
       const col = ii % 2 === 0 ? SAILRED : CREAM;
@@ -466,7 +507,7 @@ export const ShipModel = (() => {
     }
     const yp = k => {
       const s = -34 + k * 6.8;
-      return Tw([yc[0] + acr[0] * s, yc[1] + acr[1] * s, 63 + 1.5 * (s / 34) ** 2]);
+      return Ts([yc[0] + acr[0] * s, yc[1] + acr[1] * s, 63 + 1.5 * (s / 34) ** 2]);
     };
     for (let k = 0; k < 10; k++) addLine(yp(k), yp(k + 1), '#5a3518', 2.4, -0.15);
     for (const s of [1, -1]) {

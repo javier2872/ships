@@ -9,6 +9,7 @@
 //   state_crew.js       marineros (moral), capitán, paga y armas
 //   state_missions.js   influencia, aceptar / entregar / vencer misiones, registro
 //   state_hull.js       casco: daños, naufragio y reparación
+//   state_ship.js       el barco: nivel (marineros, bodega, largo), nombre, defensas y flechas de fuego
 //   save.js             leer, comprobar y escribir la partida guardada
 //   balance.js          todos los números del juego
 // La usan main.js (la crea y llama a update() cada fotograma) y la interfaz (ui/).
@@ -25,13 +26,13 @@ import { MissionMethods } from './state_missions.js';
 import { HullMethods } from './state_hull.js';
 import { VoyageMethods } from './state_voyage.js';
 import { UnderworldMethods } from './state_underworld.js';
+import { ShipMethods } from './state_ship.js';
 
 export const WEAPONS = B.WEAPONS;
 
 export class GameState {
   // alias de balance.js que usa la interfaz
   static SAVE_KEY = SAVE_KEY;
-  static CAPACITY = B.CAPACITY;
   static CREW_MIN = B.CREW_MIN;
   static CREW_MAX = B.CREW_MAX;
   static HIRE_COST = B.HIRE_COST;
@@ -54,6 +55,10 @@ export class GameState {
     Object.assign(this, {
       money: s.money,
       hull: s.hull, // vida del casco (0-100)
+      shipLevel: s.shipLevel, // nivel del barco 1-4 (state_ship.js)
+      shipName: s.shipName,
+      defenses: s.defenses, // { escudos, pieles, plomo }: true si la tienes
+      fireArrows: s.fireArrows, // cajas de flechas de fuego
       voyage: s.voyage, // viaje con el capitán { id, from, to, via, start, end, ok, dmg } o null (state_voyage.js)
       voyageResult: null, // cómo acabó el último viaje { to, ok, text, seq } (lo lee main.js)
       sailors: s.sailors, // cada marinero: { name, look, morale, sens } (game/crew.js)
@@ -128,4 +133,15 @@ export class GameState {
   }
 }
 
-mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods, HullMethods, VoyageMethods, UnderworldMethods);
+mixin(
+  GameState,
+  TimeMethods,
+  TradeMethods,
+  ProductionMethods,
+  CrewMethods,
+  MissionMethods,
+  HullMethods,
+  VoyageMethods,
+  UnderworldMethods,
+  ShipMethods,
+);

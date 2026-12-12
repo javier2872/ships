@@ -9,7 +9,8 @@ export const CollisionMethods = {
   collide(ship, px, py) {
     const hits = () => {
       const [fx, fy] = ship.fwd;
-      return [0, 55, -55].some(k => this.inside(ship.x + fx * k, ship.y + fy * k)) || this.hitsPier(ship) || this.hitsHazard(ship);
+      const h = 55 * (ship.len || 1); // medio largo del barco (según su nivel)
+      return [0, h, -h].some(k => this.inside(ship.x + fx * k, ship.y + fy * k)) || this.hitsPier(ship) || this.hitsHazard(ship);
     };
     let hit = hits();
     if (hit) {
@@ -53,7 +54,7 @@ export const CollisionMethods = {
     const [fx, fy] = ship.fwd,
       hz = this.hazards;
     if (hz.clearance(ship.x, ship.y) > 80) return false; // nada cerca
-    for (const k of [-55, -27, 0, 27, 55])
+    for (const k of [-1, -0.5, 0, 0.5, 1].map(f => f * 55 * (ship.len || 1)))
       for (const sd of [0, 15, -15]) if (hz.solidAt(ship.x + fx * k - fy * sd, ship.y + fy * k + fx * sd)) return true;
     return false;
   },
@@ -64,7 +65,8 @@ export const CollisionMethods = {
     const [fx, fy] = ship.fwd,
       PIER_HALF = 8;
     const pts = [];
-    for (const k of [-55, -27, 0, 27, 55]) for (const sd of [0, 15, -15]) pts.push([ship.x + fx * k - fy * sd, ship.y + fy * k + fx * sd]);
+    for (const k of [-1, -0.5, 0, 0.5, 1].map(f => f * 55 * (ship.len || 1)))
+      for (const sd of [0, 15, -15]) pts.push([ship.x + fx * k - fy * sd, ship.y + fy * k + fx * sd]);
     for (const c of this.ports) {
       const p = c.pier;
       if (!p) continue;

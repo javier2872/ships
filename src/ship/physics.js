@@ -49,6 +49,8 @@ export class Ship {
       mapPos: null, // lo pone main.js: de viaje con el capitán, dónde se dibuja en los mapas
       crewMul: 1, // lo pone main.js: con la moral de los marineros baja, reman más despacio
       speedMul: 1, // lo pone main.js: arrecifes, bajos de arena y casco dañado frenan el barco
+      len: 1, // lo pone main.js: largo del barco según su nivel (1 = 120 u); los choques lo usan
+      gear: {}, // lo pone main.js: defensas que se dibujan (escudos, pieles, plomo)
       exhausted: false, // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
       mode: 'sail',
       berth: null,
@@ -409,6 +411,10 @@ export class Ship {
       moor: this.moorLines(),
       stow: this.stow,
       oars: this.oars,
+      len: this.len, // largo del barco según su nivel (lo pone main.js)
+      shields: this.gear.escudos, // defensas que se ven (lo pone main.js)
+      hides: this.gear.pieles,
+      lead: this.gear.plomo,
     };
   }
 }

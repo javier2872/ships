@@ -71,7 +71,7 @@ export const UnderworldMethods = {
       pick = arr => arr[Math.floor(r() * arr.length)];
     const good = pick(c.produce),
       to = pick(others),
-      qty = Math.min(5 + Math.floor(r() * 3) * 5, Math.floor(B.CAPACITY / Goods.size(good)));
+      qty = Math.min(5 + Math.floor(r() * 3) * 5, Math.floor(this.capacity / Goods.size(good)));
     const km = Missions.km(c, to),
       base = B.TRANSPORT_REWARD[0] + B.TRANSPORT_REWARD[1] * qty + (B.TRANSPORT_REWARD[2] * km) / 10;
     return {

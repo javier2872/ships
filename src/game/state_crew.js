@@ -38,7 +38,7 @@ export const CrewMethods = {
     }
   },
   hire() {
-    if (this.crew >= B.CREW_MAX || this.money < B.HIRE_COST) return false;
+    if (this.crew >= this.crewMax || this.money < B.HIRE_COST) return false; // bancos del barco (su nivel)
     this.addSailor();
     this.money -= B.HIRE_COST;
     this.changed();
@@ -177,7 +177,8 @@ export const CrewMethods = {
   // partida. Deja mutinyResult { lost, text, seq } para el aviso de main.js
   mutiny() {
     const seq = (this.mutinyResult ? this.mutinyResult.seq : 0) + 1;
-    const goods = Object.keys(this.cargo).length + Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
+    const goods =
+      Object.keys(this.cargo).length + this.fireArrows + Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
     const works = Object.values(this.buildings).reduce((a, bs) => a + Object.keys(bs).length, 0);
     if (!goods && !works) {
       this.resetAll();
@@ -192,6 +193,7 @@ export const CrewMethods = {
     for (const m of [...this.active])
       if (m.type === 'transport' && this.locked(m.good)) this.failMission(m, ' (se la llevaron los amotinados)');
     this.cargo = {};
+    this.fireArrows = 0;
     for (const id of Object.keys(this.warehouses)) this.warehouses[id] = {};
     this.buildings = {};
     this.prog = {};

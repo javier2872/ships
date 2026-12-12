@@ -1403,6 +1403,41 @@ body {
     serif;
   color: #5a3518;
 }
+
+/* Astillero: «Tu barco» (nombre y ampliar), defensas instaladas y flechas de fuego */
+#cityWin b.shipName {
+  font-size: 17px;
+  color: #3b2414;
+}
+#cityWin .row.rename input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  font:
+    16px Georgia,
+    serif;
+  padding: 4px 8px;
+  border: 2px solid #5a3518;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #3b2414;
+}
+#cityWin .row .have {
+  font:
+    bold 14px Georgia,
+    serif;
+  color: #556b2f;
+  padding: 0 8px;
+}
+#cityWin .slot svg.uw {
+  width: 80%;
+  height: 80%;
+}
+#cityWin .ld svg.uw {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
 </style>
 </head>
 <body>
@@ -1563,6 +1598,11 @@ body {
     // flechas = rumbo; Espacio = izar / arriar vela; R = una palada (sin repetir al mantenerla)
     initKeyboard(onToggleSail, onStroke) {
       addEventListener("keydown", (e) => {
+        const t = (
+          /** @type {HTMLElement} */
+          e.target
+        );
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
         this.keys[e.code] = true;
         if (e.code === "Space") onToggleSail();
         if (e.code === "KeyR" && !e.repeat && onStroke) onStroke();
@@ -2225,7 +2265,7 @@ body {
   })();
 
   // src/data/maps/fenicia.js
-  var MAP = { "name": "Costa de Fenicia", "cityScale": 4, "reliefs": [{ "name": "Monte Carmelo", "x": 4460.9, "y": 13314, "r": 900, "h": 0.95 }], "labels": [{ "text": "Montes del Líbano", "x": 10315.8, "y": 3106.6 }, { "text": "Monte Carmelo", "x": 5018.5, "y": 12925.7 }], "era": "c. 800-600 a.C.", "w": 11152, "h": 13314, "metersPerUnit": 10, "land": [[10160.8, -977.2], [10008.8, -491.1], [10011.1, -220.1], [10040.5, -178.6], [10090.4, -147], [10133.6, -94.6], [10138.1, 6.4], [10099.6, 52], [9945.3, 54.4], [9884, 76], [9816.7, 186.2], [9704.8, 451.6], [9625.3, 544.7], [9683.6, 550], [9697.1, 566.7], [9694.2, 612.8], [9645.8, 703.5], [9557.3, 924.3], [9498.3, 998.8], [9362.9, 1046.6], [9276, 1040.8], [9143.5, 1031.3], [9053.6, 1081.4], [8990, 1081.4], [8933.3, 1031.3], [8826.7, 985.2], [8704.1, 965.4], [8604.3, 998.8], [8554.4, 1086.3], [8585.5, 1177.5], [8642.9, 1284.1], [8673.2, 1415.1], [8670.9, 1495.8], [8655, 1956.3], [8618, 2175.7], [8251.2, 3069.2], [8257.2, 3202.3], [8100.6, 3302.5], [7991.7, 3758.1], [7847.3, 3883.6], [7905.4, 3959.5], [7550.8, 4922.4], [7531.1, 5065.5], [7426.7, 5393.7], [7184, 5648.4], [6700.7, 6018.9], [6738.6, 6158.1], [6679.5, 6295.3], [6510.1, 6549], [6475.4, 6703.4], [6469.2, 7002.3], [6446.5, 7148.5], [6271.1, 7633.4], [6131.2, 7839.7], [5932.2, 7988.3], [6125.9, 8270], [6085, 8600.8], [5805.2, 9207.2], [5771.9, 9135.8], [5741.7, 9121.4], [5685.7, 9131.7], [5741.7, 9207.2], [5678.2, 9301], [5620.7, 9427.5], [5554.1, 9538], [5348.4, 9624.8], [5248.6, 9722.2], [5165.3, 9847.4], [5107.9, 9971.5], [5115.4, 10005.4], [5115.4, 10033.3], [5129.1, 10046.9], [5171.5, 10040.5], [5160.1, 10089.3], [5160.1, 10107.3], [5151, 10112.8], [5107.9, 10123.2], [5171.5, 10199], [5128.4, 10233.8], [5078.4, 10303.3], [5038.3, 10344], [5076.1, 10536.3], [5036.8, 10748.9], [4911.3, 11107.8], [4846.9, 11783.7], [4790.3, 11948.4], [4905.2, 12006.2], [4921.9, 12139.8], [4884, 12281.2], [4805.4, 12572.3], [4765.3, 12666.7], [4439.3, 13018.8], [4356.2, 13036.4], [4214, 13008.4], [4025.6, 12883.8], [3907.6, 12854.9], [3769.3, 12932.6], [3694.4, 13157], [3643.7, 14151.6], [13940.3, 14151.6], [13940.3, -977.2]], "islands": [[[6000.8, 8074.9], [5997.2, 8017.1], [5964.3, 7965.1], [5919.6, 7920.6], [5869.9, 7880.4], [5809.4, 7849.9], [5738.7, 7839.3], [5669.1, 7847.9], [5605.8, 7860.7], [5539.4, 7867], [5463.9, 7876.2], [5394.4, 7905.7], [5356.1, 7958.5], [5354.2, 8019.4], [5368.9, 8074.9], [5381.1, 8125.7], [5394.9, 8176.9], [5425.5, 8224.9], [5475.8, 8262.1], [5535.2, 8289.7], [5598.1, 8315.2], [5669.1, 8336.1], [5746.4, 8336.7], [5813.6, 8306.9], [5857.9, 8257.9], [5888.5, 8210.1], [5925.4, 8170.3], [5970.3, 8128.1]]], "cities": [{ "id": "tiro", "name": "Tiro", "faction": "fenicios", "x": 5669.1, "y": 8074.9, "size": 3, "desc": "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.", "produce": ["telas", "purpura", "pescado"], "needs": ["lana", "sal", "trigo", "plata", "frutas"], "port": [5576.1, 7744.3] }, { "id": "sarepta", "name": "Sarepta", "faction": "fenicios", "x": 6830.7, "y": 5991.3, "size": 1, "desc": "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.", "produce": ["ceramica", "aceite", "telas", "purpura", "frutas"], "needs": ["lana", "trigo", "carne", "cuero"], "port": [6617, 6024.6] }, { "id": "aczib", "name": "Aczib", "faction": "fenicios", "x": 5185.8, "y": 10562.4, "size": 1, "desc": "Puerto fenicio al sur de Tiro, en la frontera con Israel.", "produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"], "needs": ["herramientas", "pescado", "purpura"], "port": [4999.9, 10551.3] }, { "id": "sidon", "name": "Sidón", "faction": "fenicios", "x": 7676.5, "y": 4870.7, "size": 3, "desc": "La gran rival de Tiro: púrpura, pesca y astilleros.", "produce": ["plata", "telas", "purpura", "herramientas", "pescado"], "needs": ["lana", "hierro", "madera", "sal", "trigo"], "port": [7462.7, 4815.2] }, { "id": "aco", "name": "Aco", "faction": "fenicios", "x": 4897.7, "y": 11949.3, "size": 2, "desc": "Puerto en la bahía, puerta de las caravanas hacia Damasco.", "produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"], "needs": ["ceramica", "telas", "herramientas", "purpura"], "port": [4702.5, 11982.6] }, { "id": "berito", "name": "Berito", "faction": "fenicios", "x": 8875.3, "y": 1165, "size": 2, "desc": "Puerto del norte junto al cabo, entre Biblos y Sidón.", "produce": ["madera", "vino", "sal", "frutas"], "needs": ["ceramica", "herramientas", "trigo", "purpura"], "port": [8884.6, 998.6] }], "factions": { "fenicios": { "nombre": "Fenicios", "color": "#7b2d8e" } }, "start": { "x": 5576.1, "y": 7677.7, "heading": 3.141592653589793 } };
+  var MAP = { "name": "Costa de Fenicia", "cityScale": 4, "reliefs": [{ "name": "Monte Carmelo", "x": 4460.9, "y": 13314, "r": 900, "h": 0.95 }], "labels": [{ "text": "Montes del Líbano", "x": 10315.8, "y": 3106.6 }, { "text": "Monte Carmelo", "x": 5018.5, "y": 12925.7 }], "era": "c. 350-333 a.C.", "w": 11152, "h": 13314, "metersPerUnit": 10, "land": [[10160.8, -977.2], [10008.8, -491.1], [10011.1, -220.1], [10040.5, -178.6], [10090.4, -147], [10133.6, -94.6], [10138.1, 6.4], [10099.6, 52], [9945.3, 54.4], [9884, 76], [9816.7, 186.2], [9704.8, 451.6], [9625.3, 544.7], [9683.6, 550], [9697.1, 566.7], [9694.2, 612.8], [9645.8, 703.5], [9557.3, 924.3], [9498.3, 998.8], [9362.9, 1046.6], [9276, 1040.8], [9143.5, 1031.3], [9053.6, 1081.4], [8990, 1081.4], [8933.3, 1031.3], [8826.7, 985.2], [8704.1, 965.4], [8604.3, 998.8], [8554.4, 1086.3], [8585.5, 1177.5], [8642.9, 1284.1], [8673.2, 1415.1], [8670.9, 1495.8], [8655, 1956.3], [8618, 2175.7], [8251.2, 3069.2], [8257.2, 3202.3], [8100.6, 3302.5], [7991.7, 3758.1], [7847.3, 3883.6], [7905.4, 3959.5], [7550.8, 4922.4], [7531.1, 5065.5], [7426.7, 5393.7], [7184, 5648.4], [6700.7, 6018.9], [6738.6, 6158.1], [6679.5, 6295.3], [6510.1, 6549], [6475.4, 6703.4], [6469.2, 7002.3], [6446.5, 7148.5], [6271.1, 7633.4], [6131.2, 7839.7], [5932.2, 7988.3], [6125.9, 8270], [6085, 8600.8], [5805.2, 9207.2], [5771.9, 9135.8], [5741.7, 9121.4], [5685.7, 9131.7], [5741.7, 9207.2], [5678.2, 9301], [5620.7, 9427.5], [5554.1, 9538], [5348.4, 9624.8], [5248.6, 9722.2], [5165.3, 9847.4], [5107.9, 9971.5], [5115.4, 10005.4], [5115.4, 10033.3], [5129.1, 10046.9], [5171.5, 10040.5], [5160.1, 10089.3], [5160.1, 10107.3], [5151, 10112.8], [5107.9, 10123.2], [5171.5, 10199], [5128.4, 10233.8], [5078.4, 10303.3], [5038.3, 10344], [5076.1, 10536.3], [5036.8, 10748.9], [4911.3, 11107.8], [4846.9, 11783.7], [4790.3, 11948.4], [4905.2, 12006.2], [4921.9, 12139.8], [4884, 12281.2], [4805.4, 12572.3], [4765.3, 12666.7], [4439.3, 13018.8], [4356.2, 13036.4], [4214, 13008.4], [4025.6, 12883.8], [3907.6, 12854.9], [3769.3, 12932.6], [3694.4, 13157], [3643.7, 14151.6], [13940.3, 14151.6], [13940.3, -977.2]], "islands": [[[6000.8, 8074.9], [5997.2, 8017.1], [5964.3, 7965.1], [5919.6, 7920.6], [5869.9, 7880.4], [5809.4, 7849.9], [5738.7, 7839.3], [5669.1, 7847.9], [5605.8, 7860.7], [5539.4, 7867], [5463.9, 7876.2], [5394.4, 7905.7], [5356.1, 7958.5], [5354.2, 8019.4], [5368.9, 8074.9], [5381.1, 8125.7], [5394.9, 8176.9], [5425.5, 8224.9], [5475.8, 8262.1], [5535.2, 8289.7], [5598.1, 8315.2], [5669.1, 8336.1], [5746.4, 8336.7], [5813.6, 8306.9], [5857.9, 8257.9], [5888.5, 8210.1], [5925.4, 8170.3], [5970.3, 8128.1]]], "cities": [{ "id": "tiro", "name": "Tiro", "faction": "fenicios", "x": 5669.1, "y": 8074.9, "size": 3, "desc": "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.", "produce": ["telas", "purpura", "pescado"], "needs": ["lana", "sal", "trigo", "plata", "frutas"], "port": [5576.1, 7744.3] }, { "id": "sarepta", "name": "Sarepta", "faction": "fenicios", "x": 6830.7, "y": 5991.3, "size": 1, "desc": "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.", "produce": ["ceramica", "aceite", "telas", "purpura", "frutas"], "needs": ["lana", "trigo", "carne", "cuero"], "port": [6617, 6024.6] }, { "id": "aczib", "name": "Aczib", "faction": "fenicios", "x": 5185.8, "y": 10562.4, "size": 1, "desc": "Puerto fenicio al sur de Tiro, en la frontera con Israel.", "produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"], "needs": ["herramientas", "pescado", "purpura"], "port": [4999.9, 10551.3] }, { "id": "sidon", "name": "Sidón", "faction": "fenicios", "x": 7676.5, "y": 4870.7, "size": 3, "desc": "La gran rival de Tiro: púrpura, pesca y astilleros.", "produce": ["plata", "telas", "purpura", "herramientas", "pescado"], "needs": ["lana", "hierro", "madera", "sal", "trigo"], "port": [7462.7, 4815.2] }, { "id": "aco", "name": "Aco", "faction": "fenicios", "x": 4897.7, "y": 11949.3, "size": 2, "desc": "Puerto en la bahía, puerta de las caravanas hacia Damasco.", "produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"], "needs": ["ceramica", "telas", "herramientas", "purpura"], "port": [4702.5, 11982.6] }, { "id": "berito", "name": "Berito", "faction": "fenicios", "x": 8875.3, "y": 1165, "size": 2, "desc": "Puerto del norte junto al cabo, entre Biblos y Sidón.", "produce": ["madera", "vino", "sal", "frutas"], "needs": ["ceramica", "herramientas", "trigo", "purpura"], "port": [8884.6, 998.6] }], "factions": { "fenicios": { "nombre": "Fenicios", "color": "#7b2d8e" } }, "start": { "x": 5576.1, "y": 7677.7, "heading": 3.141592653589793 } };
 
   // src/core/noise.js
   var Noise = /* @__PURE__ */ (() => {
@@ -2313,10 +2353,54 @@ body {
     // ---------------------------------------------------------------- partida y barco
     START_MONEY: 1e3,
     // monedas al empezar
-    CAPACITY: 60,
-    // espacio de la bodega del barco (cada mercancía ocupa según su tamaño: Goods.SIZE; antes 40 huecos)
-    CREW_START: 12,
-    // marineros al empezar
+    // el barco: niveles que se compran en el Astillero (state_ship.js). Cada nivel da más bancos de
+    // remo (marineros como máximo), más bodega (espacio: cada mercancía ocupa según su tamaño,
+    // Goods.SIZE) y un casco más largo (len: 1 = 120 u). Ampliar cuesta monedas y madera (la madera
+    // sale de la bodega, del almacén de la ciudad o del mercado, como al reparar).
+    SHIP: {
+      LEVELS: [
+        { name: "Gaulo pequeño", crew: 8, capacity: 40, len: 0.85, cost: 0, wood: 0 },
+        { name: "Gaulo", crew: 12, capacity: 60, len: 1, cost: 600, wood: 10 },
+        { name: "Gaulo grande", crew: 16, capacity: 80, len: 1.15, cost: 1500, wood: 20 },
+        { name: "Gran gaulo", crew: 20, capacity: 100, len: 1.3, cost: 3e3, wood: 30 }
+      ],
+      // nombres fenicios para un barco nuevo (luego se puede cambiar; como mucho NAME_MAX letras)
+      NAMES: [
+        "Hija de Tiro",
+        "Estrella de Astarté",
+        "Melqart",
+        "Elisa",
+        "Púrpura del Mar",
+        "Ojo de Eshmún",
+        "Caballo de Yam",
+        "Viento de Biblos"
+      ],
+      NAME_MAX: 24,
+      // defensas de los mercantes de la época (se compran una vez y se ven en el barco). Las de
+      // combate (escudos, pieles) servirán cuando haya piratas; el forro de plomo ya protege el casco
+      DEFENSES: {
+        escudos: { name: "Escudos en la borda", price: 150, what: "Contra flechas y piedras: menos bajas cuando haya piratas." },
+        pieles: {
+          name: "Pieles mojadas",
+          price: 200,
+          goods: { cuero: 10 },
+          what: "Cueros empapados contra las flechas de fuego: tu barco no arde cuando haya piratas."
+        },
+        plomo: {
+          name: "Forro de plomo",
+          price: 600,
+          hull: 0.7,
+          // el casco se daña un 30 % menos
+          speed: 0.95,
+          // pero el barco va un 5 % más lento por el peso
+          what: "Planchas de plomo bajo el agua: el casco se daña un 30 % menos, pero vas un 5 % más lento."
+        }
+      },
+      // flechas de fuego para los arcos de tus marineros: se compran por cajas y ocupan bodega
+      FIRE_ARROWS: { per: 20, price: 60, goods: { aceite: 1 }, space: 0.5, damage: 2, normal: 1, ignite: 0.2 }
+    },
+    CREW_START: 8,
+    // marineros al empezar (el gaulo pequeño)
     CREW_MIN: 8,
     // mínimo para gobernar el barco
     CREW_MAX: 20,
@@ -2668,6 +2752,10 @@ body {
         // lo pone main.js: con la moral de los marineros baja, reman más despacio
         speedMul: 1,
         // lo pone main.js: arrecifes, bajos de arena y casco dañado frenan el barco
+        len: 1,
+        // lo pone main.js: largo del barco según su nivel (1 = 120 u); los choques lo usan
+        gear: {},
+        // lo pone main.js: defensas que se dibujan (escudos, pieles, plomo)
         exhausted: false,
         // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
         mode: "sail",
@@ -2981,7 +3069,13 @@ body {
         rowMode: this.mode === "sail" ? this.stroking ? 1 : 0 : this.rowMode,
         moor: this.moorLines(),
         stow: this.stow,
-        oars: this.oars
+        oars: this.oars,
+        len: this.len,
+        // largo del barco según su nivel (lo pone main.js)
+        shields: this.gear.escudos,
+        // defensas que se ven (lo pone main.js)
+        hides: this.gear.pieles,
+        lead: this.gear.plomo
       };
     }
   };
@@ -3043,6 +3137,10 @@ body {
         poly(s === 1 ? [band_a, band_b, bot_b, bot_a] : wood, WOOD, { cull: true });
         poly(s === 1 ? inner : inner.slice().reverse(), WOOD_IN, { cull: true });
         line(top_a, top_b, "#5a3518", 1.4, { bias: -0.3 });
+        const LZ = 4.5, lw = (w, g) => w * (0.78 + 0.18 * LZ / (g - 3));
+        const la = [a, s * lw(wa, ga), LZ], lb = [b, s * lw(wb, gb), LZ];
+        const lead = [bot_a, bot_b, lb, la];
+        poly(s === 1 ? lead.slice().reverse() : lead, [128, 134, 140], { cull: true, bias: -6, gear: "lead", stroke: "#5c6268", sw: 0.4 });
         SUB.push({
           p: s === -1 ? subq : subq.slice().reverse(),
           foam: [
@@ -3074,7 +3172,23 @@ body {
     let i = 0;
     for (let x = -40; x < 46; x += 9, i++)
       for (const s of [1, -1])
-        disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, i % 2 === 0 ? [217, 180, 74] : [47, 95, 138], { bias: -0.6 });
+        disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, i % 2 === 0 ? [217, 180, 74] : [47, 95, 138], {
+          bias: -0.6,
+          gear: "shields"
+        });
+    for (let x = -40; x < 42; x += 8) {
+      const a = x, b = x + 8, ra = [a, 0, zg(a) + 3], rb = [b, 0, zg(b) + 3];
+      for (const s of [1, -1]) {
+        const ea = [a, s * halfW(a) * 0.86, zg(a) - 1.2], eb = [b, s * halfW(b) * 0.86, zg(b) - 1.2];
+        poly([ra, rb, eb, ea], x / 8 % 2 ? [128, 86, 50] : [112, 74, 42], {
+          two: true,
+          stroke: "#3a2410",
+          sw: 0.6,
+          bias: 0.2,
+          gear: "hides"
+        });
+      }
+    }
     for (const s of [1, -1])
       disc([49, s * (halfW(49) * 0.9 + 0.3), 4.8], [0.25, s, 0.1], 3.2, 1.5, CREAM, { bias: -0.6, dotR: 0.8, dotCol: "#1a0f06" });
     const OAR_SETS = {};
@@ -3177,6 +3291,7 @@ body {
     function render(ctx2, cx, cy, zoom, st) {
       const F = scene(ctx2, cx, cy, zoom, st);
       for (const q of P) {
+        if (q.gear && !st[q.gear]) continue;
         if (q.k === "poly") F.addPoly(q, q.p.map(F.Tw));
         else F.addLine(F.Tw(q.a), F.Tw(q.b), q.col, q.w, q.bias || 0, q.op || 1);
       }
@@ -3198,11 +3313,19 @@ body {
         const x2 = p[0] * cp + z1 * sp, z2 = -p[0] * sp + z1 * cp;
         return [x2 * ch - y1 * sh, x2 * sh + y1 * ch, z2];
       };
-      const Tw = (p) => {
+      const D2 = ((st.len || 1) - 1) * L, MID = 10;
+      const S2 = (p) => {
+        const a = Math.abs(p[0]);
+        if (!D2 || a <= MID) return p;
+        const nx = a >= L ? a + D2 : MID + (a - MID) * (L + D2 - MID) / (L - MID);
+        return [Math.sign(p[0]) * nx, p[1], p[2]];
+      };
+      const Ts = (p) => {
         const r = R(p);
         r[2] += st.bob;
         return r;
       };
+      const Tw = (p) => Ts(S2(p));
       const proj = (w) => [cx + w[0] * zoom, cy - (w[1] * SE + w[2] * CE) * zoom, w[1] * CE - w[2] * SE];
       const G = (p) => {
         const w = Tw(p);
@@ -3233,7 +3356,7 @@ body {
         const A = proj(a), B = proj(b);
         items.push({ d: (A[2] + B[2]) / 2 + bias, t: 1, a: A, b: B, col, w: w * zoom, op });
       };
-      return { ctx: ctx2, zoom, st, R, Tw, proj, G, items, addPoly, addLine };
+      return { ctx: ctx2, zoom, st, R, Tw, Ts, proj, G, items, addPoly, addLine };
     }
     function drawWaterline({ ctx: ctx2, zoom, G }) {
       const wl = xs.map((x) => [x, 0.78 * halfW(x) + 1.8, 0]).concat(
@@ -3248,7 +3371,7 @@ body {
       ctx2.lineWidth = 2.6 * zoom;
       ctx2.stroke();
     }
-    function drawUnderwater({ ctx: ctx2, Tw, proj, addLine }) {
+    function drawUnderwater({ ctx: ctx2, st, Tw, proj, addLine }) {
       const under = [];
       for (const q of SUB) {
         const w = q.p.map(Tw);
@@ -3260,7 +3383,7 @@ body {
         addLine(Tw(q.wet[0]), Tw(q.wet[1]), "#3b2a1c", 1.4, -0.35, 0.45);
       }
       under.sort((a, b) => b.d - a.d);
-      ctx2.fillStyle = "rgba(47,93,110,.55)";
+      ctx2.fillStyle = st.lead ? "rgba(96,104,112,.62)" : "rgba(47,93,110,.55)";
       for (const u of under) {
         ctx2.beginPath();
         u.s.forEach((p, k) => k ? ctx2.lineTo(p[0], p[1]) : ctx2.moveTo(p[0], p[1]));
@@ -3327,7 +3450,7 @@ body {
         ctx2.stroke();
       }
     }
-    function addSail({ st, Tw, addPoly, addLine }) {
+    function addSail({ st, Tw, Ts, addPoly, addLine }) {
       const be = st.yard, fwd = [Math.cos(be), Math.sin(be), 0], acr = [-Math.sin(be), Math.cos(be), 0];
       const yc = [MX + fwd[0] * 2.2, fwd[1] * 2.2];
       const NC = 14, NR = 5, TOP = 62.5, BOT = 24, HALF = 31, B = 12;
@@ -3342,7 +3465,7 @@ body {
       const grid = [];
       for (let ii = 0; ii <= NC; ii++) {
         grid.push([]);
-        for (let j = 0; j <= NR; j++) grid[ii].push(Tw(sp_(ii, j)));
+        for (let j = 0; j <= NR; j++) grid[ii].push(Ts(sp_(ii, j)));
       }
       for (let ii = 0; ii < NC; ii++) {
         const col = ii % 2 === 0 ? SAILRED : CREAM;
@@ -3356,7 +3479,7 @@ body {
       }
       const yp = (k) => {
         const s = -34 + k * 6.8;
-        return Tw([yc[0] + acr[0] * s, yc[1] + acr[1] * s, 63 + 1.5 * (s / 34) ** 2]);
+        return Ts([yc[0] + acr[0] * s, yc[1] + acr[1] * s, 63 + 1.5 * (s / 34) ** 2]);
       };
       for (let k = 0; k < 10; k++) addLine(yp(k), yp(k + 1), "#5a3518", 2.4, -0.15);
       for (const s of [1, -1]) {
@@ -4338,9 +4461,9 @@ body {
   var ANCHOR_IMG = null;
   function anchorImage() {
     if (!ANCHOR_IMG) {
-      const svg3 = BUTTON_ICONS.puerto.replace('class="bi"', 'xmlns="http://www.w3.org/2000/svg" width="64" height="64"').replace(/currentColor/g, "#f6ecd4");
+      const svg4 = BUTTON_ICONS.puerto.replace('class="bi"', 'xmlns="http://www.w3.org/2000/svg" width="64" height="64"').replace(/currentColor/g, "#f6ecd4");
       ANCHOR_IMG = new Image();
-      ANCHOR_IMG.src = "data:image/svg+xml," + encodeURIComponent(svg3);
+      ANCHOR_IMG.src = "data:image/svg+xml," + encodeURIComponent(svg4);
     }
     return ANCHOR_IMG;
   }
@@ -4354,7 +4477,8 @@ body {
     collide(ship2, px, py) {
       const hits = () => {
         const [fx, fy] = ship2.fwd;
-        return [0, 55, -55].some((k) => this.inside(ship2.x + fx * k, ship2.y + fy * k)) || this.hitsPier(ship2) || this.hitsHazard(ship2);
+        const h = 55 * (ship2.len || 1);
+        return [0, h, -h].some((k) => this.inside(ship2.x + fx * k, ship2.y + fy * k)) || this.hitsPier(ship2) || this.hitsHazard(ship2);
       };
       let hit = hits();
       if (hit) {
@@ -4391,7 +4515,7 @@ body {
     hitsHazard(ship2) {
       const [fx, fy] = ship2.fwd, hz = this.hazards;
       if (hz.clearance(ship2.x, ship2.y) > 80) return false;
-      for (const k of [-55, -27, 0, 27, 55])
+      for (const k of [-1, -0.5, 0, 0.5, 1].map((f) => f * 55 * (ship2.len || 1)))
         for (const sd of [0, 15, -15]) if (hz.solidAt(ship2.x + fx * k - fy * sd, ship2.y + fy * k + fx * sd)) return true;
       return false;
     },
@@ -4400,7 +4524,8 @@ body {
     hitsPier(ship2) {
       const [fx, fy] = ship2.fwd, PIER_HALF = 8;
       const pts = [];
-      for (const k of [-55, -27, 0, 27, 55]) for (const sd of [0, 15, -15]) pts.push([ship2.x + fx * k - fy * sd, ship2.y + fy * k + fx * sd]);
+      for (const k of [-1, -0.5, 0, 0.5, 1].map((f) => f * 55 * (ship2.len || 1)))
+        for (const sd of [0, 15, -15]) pts.push([ship2.x + fx * k - fy * sd, ship2.y + fy * k + fx * sd]);
       for (const c of this.ports) {
         const p = c.pier;
         if (!p) continue;
@@ -4942,7 +5067,8 @@ body {
         ship2.hitCool = BALANCE.HIT_COOLDOWN;
       }
       const k = Math.min(1.5, Math.abs(ship2.v) / Ship.BASE), [fx, fy] = ship2.fwd;
-      const pts = [0, 50, -50].map((d) => [ship2.x + fx * d, ship2.y + fy * d]);
+      const half = 50 * (ship2.len || 1);
+      const pts = [0, half, -half].map((d) => [ship2.x + fx * d, ship2.y + fy * d]);
       const hz = land2.hazards;
       const zone = pts.map(([x, y]) => hz.zoneAt(x, y)).find(Boolean) || null;
       out.zone = zone;
@@ -5724,6 +5850,7 @@ body {
   var holdText = (s, cap) => s.voyage ? `Barco: de viaje hacia ${escapeHTML(s.cityName(s.voyage.to))}` : `Bodega ${decimal(s.cargoUsed)}/${cap}`;
   var money = (m) => `<span class="${m < 0 ? "debt" : ""}">${m < 0 ? "−" + -m : m}</span>`;
   var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  var fireArrowIcon = `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${'<path d="M4 26 L22 8" stroke="#5a3518" stroke-width="2"/><path d="M22 8 L27 4 L25 10 Z" fill="#7a7a7a"/><path d="M5 25 L2 30 M5 25 L8 28" stroke="#5a3518" stroke-width="1.5"/><path d="M19 12 Q24 4 28 10 Q30 15 24 16 Q21 16 19 12 Z" fill="#e0722a"/><path d="M21 12 Q24 8 26 11 Q27 14 24 14 Z" fill="#f6c24a"/>'}</svg>`;
   var escapeHTML = (v) => String(v).replace(/[&<>"']/g, (ch) => ESC[ch]);
   var decimal = (x) => String(x).replace(".", ",");
   function timeLeft(ms) {
@@ -5752,6 +5879,115 @@ body {
     const [a, b] = [STRENGTH[i], STRENGTH[i + 1]];
     return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(",")})`;
   }
+
+  // src/ui/city_window/warehouse_tab.js
+  function row(w, id, mode) {
+    const s = w.state, cid = w.city.id;
+    const can = mode === "toShip" ? s.maxToShip(cid, id) : s.maxToWarehouse(cid, id);
+    const btn2 = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
+    return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
+    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)}${s.voyage ? "" : " · " + held(s, id, "Barco")}</small></span>${btn2(1, "+1")}${btn2(5, "+5")}${btn2(999, "Todo")}</div>`;
+  }
+  var WarehouseView = {
+    capacity: Buildings.WAREHOUSE.capacity,
+    render(w) {
+      const s = w.state, cid = w.city.id, cap = Buildings.WAREHOUSE.capacity;
+      const inWh = Object.keys(s.warehouses[cid] || {}), inShip = Object.keys(s.cargo);
+      const prod = Object.entries(s.buildings[cid] || {}).map(([id, n]) => {
+        const B = Buildings.forGood(id);
+        const k = decimal(Math.round(n * B.perHour * 10) / 10);
+        return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map((i) => k + " " + Goods.name(i).toLowerCase()).join(" + ")})` : ""}`;
+      }).join(" · ");
+      return `<h3>Tu almacén en ${w.city.name} <small>${decimal(s.storedUsed(cid))}/${cap} de espacio</small></h3>
+      ${prod ? `<p class="hint">Cada hora: ${prod}</p>` : ""}
+      <h4>Cargar en el barco</h4>${inWh.map((id) => row(w, id, "toShip")).join("") || '<p class="hint">El almacén está vacío.</p>'}
+      <h4>Dejar en el almacén</h4>${shipAway(s) || inShip.map((id) => row(w, id, "toWarehouse")).join("") || '<p class="hint">La bodega del barco está vacía.</p>'}`;
+    },
+    act(act, d, w) {
+      const s = w.state, cid = w.city.id, n = +d.n;
+      if (act === "toShip") {
+        const k = s.toShip(cid, d.id, n);
+        return k ? `Has cargado ${k} de ${Goods.name(d.id)} en el barco.` : "No cabe más en la bodega.";
+      }
+      if (act === "toWarehouse") {
+        const k = s.toWarehouse(cid, d.id, n);
+        return k ? `Has dejado ${k} de ${Goods.name(d.id)} en el almacén.` : "No cabe más en el almacén.";
+      }
+      return "";
+    }
+  };
+
+  // src/ui/city_window/port_tab.js
+  var PortTab = {
+    render(w) {
+      const s = w.state;
+      const units = [];
+      let room = 0;
+      const fill = (id, space, locked) => {
+        const to = Math.round(room + space);
+        for (let i = Math.round(room); i < to; i++) units.push([id, locked]);
+        room += space;
+      };
+      for (const [id, n] of Object.entries(s.cargo)) {
+        const k = Math.min(n, s.locked(id));
+        fill(id, (n - k) * Goods.size(id), false);
+        fill(id, k * Goods.size(id), true);
+      }
+      if (s.fireArrows) fill("fuego", s.arrowSpace, false);
+      const slots = Array.from(
+        { length: s.capacity },
+        (_, i) => units[i] && units[i][0] === "fuego" ? `<span class="slot full">${fireArrowIcon}</span>` : units[i] ? `<span class="slot full${units[i][1] ? " locked" : ""}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ""}</span>` : '<span class="slot"></span>'
+      ).join("");
+      const list = Object.entries(s.cargo).map(([id, n]) => {
+        const k = Math.min(n, s.locked(id));
+        return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ""}</span>`;
+      }).join("") + (s.fireArrows ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} ${s.fireArrows === 1 ? "caja" : "cajas"} <small>(ocupa ${decimal(s.arrowSpace)})</small></span>` : "") || '<span class="ld empty">La bodega está vacía</span>';
+      return `<div class="port">
+      <section class="ship"><canvas class="shipPic"></canvas>
+        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${s.capacity} <small>de espacio</small></h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
+      <section class="crewArms wh">${s.hasWarehouse(w.city.id) ? WarehouseView.render(w) : `<h3>Tu almacén en ${w.city.name}</h3><p class="hint">No tienes almacén en ${w.city.name}. Cómpralo en la pestaña Ciudad para guardar mercancía, construir edificios y cargarla aquí en el barco.</p>
+        <div class="row"><span class="nm">Almacén en ${w.city.name}<small>guarda hasta ${WarehouseView.capacity} de espacio</small></span><button data-tab="ciudad">Ir a Ciudad</button></div>`}</section></div>`;
+    },
+    // dibujo del barco atracado, visto de lado y un poco desde arriba
+    after(body, w) {
+      const cv2 = body.querySelector(".shipPic");
+      if (!cv2) return;
+      const DPR2 = Math.min(2, window.devicePixelRatio || 1), W = cv2.clientWidth, H2 = cv2.clientHeight;
+      cv2.width = W * DPR2;
+      cv2.height = H2 * DPR2;
+      const g = cv2.getContext("2d");
+      g.scale(DPR2, DPR2);
+      const sea2 = g.createLinearGradient(0, H2 * 0.45, 0, H2);
+      sea2.addColorStop(0, "#5fa9c9");
+      sea2.addColorStop(1, "#2f7fa6");
+      g.fillStyle = "#efe2c2";
+      g.fillRect(0, 0, W, H2);
+      g.fillStyle = sea2;
+      g.fillRect(0, H2 * 0.62, W, H2 * 0.38);
+      const ship2 = w.getShip(), z = Math.min(W / (150 * Math.max(1, w.state.shipLen)), H2 / 85);
+      const st = Object.assign(ship2.renderState(), {
+        h: Math.PI + 0.25,
+        heel: 0,
+        pitch: 0,
+        bob: 0,
+        moor: null,
+        rowMode: 0,
+        rowK: 0,
+        stow: 1,
+        yard: 1.4,
+        fill: 0,
+        reef: 0.12,
+        len: w.state.shipLen,
+        shields: w.state.defenses.escudos,
+        hides: w.state.defenses.pieles,
+        lead: w.state.defenses.plomo
+      });
+      ShipModel.render(g, W / 2, H2 * 0.7, z, st);
+    },
+    act(act, d, w) {
+      return WarehouseView.act(act, d, w);
+    }
+  };
 
   // src/core/mixin.js
   function mixin(cls, ...parts) {
@@ -6125,6 +6361,135 @@ body {
     }
   };
 
+  // src/game/state_ship.js
+  var S = BALANCE.SHIP;
+  var ShipMethods = {
+    get shipInfo() {
+      return S.LEVELS[this.shipLevel - 1];
+    },
+    get capacity() {
+      return this.shipInfo.capacity;
+    },
+    get crewMax() {
+      return this.shipInfo.crew;
+    },
+    get shipLen() {
+      return this.shipInfo.len;
+    },
+    // freno por el peso del forro de plomo (lo usa main.js)
+    get shipSpeedK() {
+      return this.defenses.plomo ? S.DEFENSES.plomo.speed : 1;
+    },
+    // espacio que ocupan las flechas de fuego en la bodega
+    get arrowSpace() {
+      return this.fireArrows * S.FIRE_ARROWS.space;
+    },
+    // ---------------------------------------------------------------- materiales (madera, cuero, aceite)
+    // de dónde sale una mercancía en esta ciudad: tu bodega (la libre), tu almacén y el mercado (solo
+    // si la ciudad la produce)
+    goodSources(cityId, id) {
+      const m = this.market(cityId), sells = !!(m && m.goods[id] && m.goods[id].kind === "produce");
+      return { cargo: this.free(id), warehouse: (this.warehouses[cityId] || {})[id] || 0, market: sells ? m.stock(id) : 0, sells };
+    },
+    // cómo sacar `need` de id: { cargo, warehouse, buy, buyCost, ok }
+    materialPlan(cityId, id, need) {
+      const src = this.goodSources(cityId, id);
+      const cargo = Math.min(need, src.cargo), warehouse = Math.min(need - cargo, src.warehouse), buy = need - cargo - warehouse;
+      const ok = buy <= src.market;
+      return { id, need, cargo, warehouse, buy, buyCost: buy && ok ? this.costToBuy(cityId, id, buy) : 0, ok, sells: src.sells };
+    },
+    takeMaterial(cityId, p) {
+      if (p.cargo) this.addCargo(p.id, -p.cargo);
+      if (p.warehouse) {
+        const W = this.warehouses[cityId];
+        W[p.id] -= p.warehouse;
+        if (!W[p.id]) delete W[p.id];
+      }
+      if (p.buy) this.markets[cityId].goods[p.id].stock -= p.buy;
+      this.money -= p.buyCost;
+    },
+    // todas las mercancías de goods ({ madera: 10 }) × n, más `coins` monedas
+    // → { mats, cost (total en monedas), ok, why }
+    purchasePlanFor(cityId, goods, coins, n = 1) {
+      const mats = Object.entries(goods || {}).map(([id, k]) => this.materialPlan(cityId, id, k * n));
+      const cost = coins + mats.reduce((a, p) => a + p.buyCost, 0);
+      const lack = mats.find((p) => !p.ok);
+      let why = "";
+      if (this.voyage) why = "Tu barco está de viaje con el capitán.";
+      else if (lack)
+        why = `Te falta ${lack.id}: llévalo en la bodega o en tu almacén${lack.sells ? " (el mercado no tiene bastante)" : " o ve a una ciudad que lo produzca"}.`;
+      else if (cost > this.money) why = "No tienes monedas suficientes.";
+      return { mats, cost, ok: !why, why };
+    },
+    payPlan(cityId, plan, coins) {
+      for (const p of plan.mats) this.takeMaterial(cityId, p);
+      this.money -= coins;
+    },
+    // ---------------------------------------------------------------- ampliar el barco
+    // el siguiente nivel y lo que cuesta, o null si ya es el más grande
+    upgradePlan(cityId) {
+      const next = S.LEVELS[this.shipLevel];
+      if (!next) return null;
+      return { next, level: this.shipLevel + 1, ...this.purchasePlanFor(cityId, { madera: next.wood }, next.cost) };
+    },
+    upgradeShip(cityId) {
+      const p = this.upgradePlan(cityId);
+      if (!p || !p.ok) return false;
+      this.payPlan(cityId, p, p.next.cost);
+      this.shipLevel = p.level;
+      this.note(`Has ampliado tu barco: ahora es un ${p.next.name.toLowerCase()} (${p.next.crew} marineros, bodega ${p.next.capacity}).`);
+      this.changed();
+      return true;
+    },
+    // ---------------------------------------------------------------- nombre
+    // devuelve el nombre puesto, o '' si no vale (vacío o demasiado largo se recorta)
+    renameShip(name) {
+      const n = String(name ?? "").replace(/\s+/g, " ").trim().slice(0, S.NAME_MAX);
+      if (!n) return "";
+      this.shipName = n;
+      this.changed();
+      return n;
+    },
+    // ---------------------------------------------------------------- defensas
+    defensePlan(cityId, id) {
+      const D2 = S.DEFENSES[id];
+      if (!Object.hasOwn(S.DEFENSES, id)) return null;
+      if (this.defenses[id]) return { ok: false, why: "Ya la tienes.", cost: 0, mats: [] };
+      return this.purchasePlanFor(cityId, D2.goods, D2.price);
+    },
+    buyDefense(cityId, id) {
+      const p = this.defensePlan(cityId, id);
+      if (!p || !p.ok) return false;
+      this.payPlan(cityId, p, S.DEFENSES[id].price);
+      this.defenses = { ...this.defenses, [id]: true };
+      this.changed();
+      return true;
+    },
+    // ---------------------------------------------------------------- flechas de fuego (por cajas)
+    // cuántas cajas caben en la bodega
+    get arrowRoom() {
+      return Math.max(0, Math.floor((this.cargoFree + 1e-9) / S.FIRE_ARROWS.space));
+    },
+    arrowPlan(cityId, n = 1) {
+      const p = this.purchasePlanFor(cityId, S.FIRE_ARROWS.goods, S.FIRE_ARROWS.price * n, n);
+      if (p.ok && n > this.arrowRoom) return { ...p, ok: false, why: "No caben en la bodega." };
+      return p;
+    },
+    buyArrows(cityId, n = 1) {
+      const p = this.arrowPlan(cityId, n);
+      if (!p.ok) return false;
+      this.payPlan(cityId, p, S.FIRE_ARROWS.price * n);
+      this.fireArrows += n;
+      this.changed();
+      return true;
+    }
+  };
+  function levelFor(saved, crew, space) {
+    if (Number.isInteger(saved) && saved >= 1 && saved <= S.LEVELS.length) return saved;
+    const i = S.LEVELS.findIndex((L) => L.crew >= crew && L.capacity >= space);
+    return i < 0 ? S.LEVELS.length : i + 1;
+  }
+
   // src/game/save.js
   var SAVE_KEY = "ships.partida.v1";
   var BACKUP_KEY = "ships.partida.v1.copia";
@@ -6151,6 +6516,19 @@ body {
   }
   function validSailor(x) {
     return isObj(x) && typeof x.name === "string" && x.name.length < 40 && Number.isFinite(x.look) && Number.isFinite(x.morale) && isObj(x.sens) && ["cap", "sea", "pay"].every((k) => Number.isFinite(x.sens[k]));
+  }
+  function shipOf(s, crew, now) {
+    const S2 = BALANCE.SHIP, good = (id) => Goods.has(id);
+    const space = Goods.space(counts(s.cargo, good)) + int(s.fireArrows, 0, 0, 1e4) * S2.FIRE_ARROWS.space;
+    const name = typeof s.shipName === "string" ? s.shipName.replace(/\s+/g, " ").trim().slice(0, S2.NAME_MAX) : "";
+    const defenses = {};
+    for (const id of Object.keys(S2.DEFENSES)) defenses[id] = isObj(s.defenses) && s.defenses[id] === true;
+    return {
+      shipLevel: levelFor(s.shipLevel, crew, space),
+      shipName: name || S2.NAMES[Math.abs(Math.floor(now / 1e3)) % S2.NAMES.length],
+      defenses,
+      fireArrows: int(s.fireArrows, 0, 0, 1e4)
+    };
   }
   function crewOf(s) {
     let sailorSeq = int(s.sailorSeq, 1, 1);
@@ -6224,6 +6602,8 @@ body {
       // negativo = deuda
       hull: num(s.hull, BALANCE.HULL_MAX, 1, BALANCE.HULL_MAX),
       // vida del casco
+      ...shipOf(s, crew, now),
+      // nivel, nombre, defensas y flechas de fuego
       voyage: validVoyage(s.voyage, cityIds, active) ? s.voyage : null,
       // viaje con el capitán
       ...underworldOf(s, cityIds),
@@ -6270,6 +6650,10 @@ body {
       money: st.money,
       hull: st.hull,
       voyage: st.voyage,
+      shipLevel: st.shipLevel,
+      shipName: st.shipName,
+      defenses: st.defenses,
+      fireArrows: st.fireArrows,
       loan: st.loan,
       smuggleTaken: st.smuggleTaken,
       roundT: st.roundT,
@@ -6394,10 +6778,10 @@ body {
     // ---------------------------------------------------------------- bodega
     // espacio ocupado y libre (cada mercancía ocupa según su tamaño, Goods.size)
     get cargoUsed() {
-      return Goods.space(this.cargo);
+      return Goods.space(this.cargo) + this.arrowSpace;
     },
     get cargoFree() {
-      return BALANCE.CAPACITY - this.cargoUsed;
+      return this.capacity - this.cargoUsed;
     },
     // cuántas unidades de id caben aún en la bodega
     fitsInShip(id) {
@@ -6633,7 +7017,7 @@ body {
       }
     },
     hire() {
-      if (this.crew >= BALANCE.CREW_MAX || this.money < BALANCE.HIRE_COST) return false;
+      if (this.crew >= this.crewMax || this.money < BALANCE.HIRE_COST) return false;
       this.addSailor();
       this.money -= BALANCE.HIRE_COST;
       this.changed();
@@ -6766,7 +7150,7 @@ body {
     // partida. Deja mutinyResult { lost, text, seq } para el aviso de main.js
     mutiny() {
       const seq = (this.mutinyResult ? this.mutinyResult.seq : 0) + 1;
-      const goods = Object.keys(this.cargo).length + Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
+      const goods = Object.keys(this.cargo).length + this.fireArrows + Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
       const works = Object.values(this.buildings).reduce((a, bs) => a + Object.keys(bs).length, 0);
       if (!goods && !works) {
         this.resetAll();
@@ -6781,6 +7165,7 @@ body {
       for (const m of [...this.active])
         if (m.type === "transport" && this.locked(m.good)) this.failMission(m, " (se la llevaron los amotinados)");
       this.cargo = {};
+      this.fireArrows = 0;
       for (const id of Object.keys(this.warehouses)) this.warehouses[id] = {};
       this.buildings = {};
       this.prog = {};
@@ -6919,6 +7304,7 @@ body {
     damageHull(n) {
       if (!(n > 0) || this.hull <= 0) return false;
       n *= BALANCE.CAPTAINS[this.captainLevel].hull;
+      if (this.defenses.plomo) n *= BALANCE.SHIP.DEFENSES.plomo.hull;
       const before = Math.ceil(this.hull);
       this.hull = Math.max(0, this.hull - n);
       if (Math.ceil(this.hull) !== before) this.changed();
@@ -6929,6 +7315,7 @@ body {
     shipwreck(cityId) {
       for (const m of this.active.filter((a) => a.type === "transport")) this.failMission(m, " por el naufragio");
       this.cargo = {};
+      this.fireArrows = 0;
       this.hull = BALANCE.SHIPWRECK_HULL;
       this.seaS = 0;
       this.note(`¡Naufragio! Has perdido la carga. Te rescatan en ${this.cityName(cityId)} con el casco a ${BALANCE.SHIPWRECK_HULL}.`);
@@ -7060,10 +7447,10 @@ body {
       let text;
       if (m && v.ok && this.canDeliver(m, v.to)) {
         this.deliver(m.id, v.to);
-        text = `${cap} ha cumplido la misión: ${Missions.text(m, (id) => this.cityName(id))}. +${m.reward} monedas.`;
+        text = `${cap} ha llegado con el «${this.shipName}» a ${this.cityName(v.to)} y ha cumplido la misión: ${Missions.text(m, (id) => this.cityName(id))}. +${m.reward} monedas.`;
       } else {
         if (m) this.failMission(m, " (el capitán no llegó a tiempo)");
-        text = `Una tormenta retrasó a ${cap} y la misión ha fallado. Tu barco está en ${this.cityName(v.to)}.`;
+        text = `Una tormenta retrasó a ${cap} y la misión ha fallado. El «${this.shipName}» está en ${this.cityName(v.to)}.`;
       }
       this.damageHull(Math.min(v.dmg, Math.max(0, this.hull - 1) / BALANCE.CAPTAINS[this.captainLevel].hull));
       this.voyageResult = { to: v.to, ok: v.ok, text, seq: (this.voyageResult ? this.voyageResult.seq : 0) + 1 };
@@ -7128,7 +7515,7 @@ body {
       let h = slot * 977 + 5;
       for (const ch of cityId) h = h * 31 + ch.charCodeAt(0) >>> 0;
       const r = Noise.rng(h), pick = (arr) => arr[Math.floor(r() * arr.length)];
-      const good = pick(c.produce), to = pick(others), qty = Math.min(5 + Math.floor(r() * 3) * 5, Math.floor(BALANCE.CAPACITY / Goods.size(good)));
+      const good = pick(c.produce), to = pick(others), qty = Math.min(5 + Math.floor(r() * 3) * 5, Math.floor(this.capacity / Goods.size(good)));
       const km = Missions.km(c, to), base = BALANCE.TRANSPORT_REWARD[0] + BALANCE.TRANSPORT_REWARD[1] * qty + BALANCE.TRANSPORT_REWARD[2] * km / 10;
       return {
         type: "transport",
@@ -7203,7 +7590,6 @@ body {
   var GameState = class _GameState {
     // alias de balance.js que usa la interfaz
     static SAVE_KEY = SAVE_KEY;
-    static CAPACITY = BALANCE.CAPACITY;
     static CREW_MIN = BALANCE.CREW_MIN;
     static CREW_MAX = BALANCE.CREW_MAX;
     static HIRE_COST = BALANCE.HIRE_COST;
@@ -7229,6 +7615,13 @@ body {
         money: s.money,
         hull: s.hull,
         // vida del casco (0-100)
+        shipLevel: s.shipLevel,
+        // nivel del barco 1-4 (state_ship.js)
+        shipName: s.shipName,
+        defenses: s.defenses,
+        // { escudos, pieles, plomo }: true si la tienes
+        fireArrows: s.fireArrows,
+        // cajas de flechas de fuego
         voyage: s.voyage,
         // viaje con el capitán { id, from, to, via, start, end, ok, dmg } o null (state_voyage.js)
         voyageResult: null,
@@ -7321,113 +7714,72 @@ body {
       if (!writeSave(this.storage, serialize(this))) this.saveError = (this.saveError || 0) + 1;
     }
   };
-  mixin(GameState, TimeMethods, TradeMethods, ProductionMethods, CrewMethods, MissionMethods, HullMethods, VoyageMethods, UnderworldMethods);
-
-  // src/ui/city_window/warehouse_tab.js
-  function row(w, id, mode) {
-    const s = w.state, cid = w.city.id;
-    const can = mode === "toShip" ? s.maxToShip(cid, id) : s.maxToWarehouse(cid, id);
-    const btn2 = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
-    return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)}${s.voyage ? "" : " · " + held(s, id, "Barco")}</small></span>${btn2(1, "+1")}${btn2(5, "+5")}${btn2(999, "Todo")}</div>`;
-  }
-  var WarehouseView = {
-    capacity: Buildings.WAREHOUSE.capacity,
-    render(w) {
-      const s = w.state, cid = w.city.id, cap = Buildings.WAREHOUSE.capacity;
-      const inWh = Object.keys(s.warehouses[cid] || {}), inShip = Object.keys(s.cargo);
-      const prod = Object.entries(s.buildings[cid] || {}).map(([id, n]) => {
-        const B = Buildings.forGood(id);
-        const k = decimal(Math.round(n * B.perHour * 10) / 10);
-        return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map((i) => k + " " + Goods.name(i).toLowerCase()).join(" + ")})` : ""}`;
-      }).join(" · ");
-      return `<h3>Tu almacén en ${w.city.name} <small>${decimal(s.storedUsed(cid))}/${cap} de espacio</small></h3>
-      ${prod ? `<p class="hint">Cada hora: ${prod}</p>` : ""}
-      <h4>Cargar en el barco</h4>${inWh.map((id) => row(w, id, "toShip")).join("") || '<p class="hint">El almacén está vacío.</p>'}
-      <h4>Dejar en el almacén</h4>${shipAway(s) || inShip.map((id) => row(w, id, "toWarehouse")).join("") || '<p class="hint">La bodega del barco está vacía.</p>'}`;
-    },
-    act(act, d, w) {
-      const s = w.state, cid = w.city.id, n = +d.n;
-      if (act === "toShip") {
-        const k = s.toShip(cid, d.id, n);
-        return k ? `Has cargado ${k} de ${Goods.name(d.id)} en el barco.` : "No cabe más en la bodega.";
-      }
-      if (act === "toWarehouse") {
-        const k = s.toWarehouse(cid, d.id, n);
-        return k ? `Has dejado ${k} de ${Goods.name(d.id)} en el almacén.` : "No cabe más en el almacén.";
-      }
-      return "";
-    }
-  };
-
-  // src/ui/city_window/port_tab.js
-  var PortTab = {
-    render(w) {
-      const s = w.state, G = GameState;
-      const units = [];
-      let room = 0;
-      const fill = (id, space, locked) => {
-        const to = Math.round(room + space);
-        for (let i = Math.round(room); i < to; i++) units.push([id, locked]);
-        room += space;
-      };
-      for (const [id, n] of Object.entries(s.cargo)) {
-        const k = Math.min(n, s.locked(id));
-        fill(id, (n - k) * Goods.size(id), false);
-        fill(id, k * Goods.size(id), true);
-      }
-      const slots = Array.from(
-        { length: G.CAPACITY },
-        (_, i) => units[i] ? `<span class="slot full${units[i][1] ? " locked" : ""}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ""}</span>` : '<span class="slot"></span>'
-      ).join("");
-      const list = Object.entries(s.cargo).map(([id, n]) => {
-        const k = Math.min(n, s.locked(id));
-        return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ""}</span>`;
-      }).join("") || '<span class="ld empty">La bodega está vacía</span>';
-      return `<div class="port">
-      <section class="ship"><canvas class="shipPic"></canvas>
-        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${G.CAPACITY} <small>de espacio</small></h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
-      <section class="crewArms wh">${s.hasWarehouse(w.city.id) ? WarehouseView.render(w) : `<h3>Tu almacén en ${w.city.name}</h3><p class="hint">No tienes almacén en ${w.city.name}. Cómpralo en la pestaña Ciudad para guardar mercancía, construir edificios y cargarla aquí en el barco.</p>
-        <div class="row"><span class="nm">Almacén en ${w.city.name}<small>guarda hasta ${WarehouseView.capacity} de espacio</small></span><button data-tab="ciudad">Ir a Ciudad</button></div>`}</section></div>`;
-    },
-    // dibujo del barco atracado, visto de lado y un poco desde arriba
-    after(body, w) {
-      const cv2 = body.querySelector(".shipPic");
-      if (!cv2) return;
-      const DPR2 = Math.min(2, window.devicePixelRatio || 1), W = cv2.clientWidth, H2 = cv2.clientHeight;
-      cv2.width = W * DPR2;
-      cv2.height = H2 * DPR2;
-      const g = cv2.getContext("2d");
-      g.scale(DPR2, DPR2);
-      const sea2 = g.createLinearGradient(0, H2 * 0.45, 0, H2);
-      sea2.addColorStop(0, "#5fa9c9");
-      sea2.addColorStop(1, "#2f7fa6");
-      g.fillStyle = "#efe2c2";
-      g.fillRect(0, 0, W, H2);
-      g.fillStyle = sea2;
-      g.fillRect(0, H2 * 0.62, W, H2 * 0.38);
-      const ship2 = w.getShip(), z = Math.min(W / 150, H2 / 85);
-      const st = Object.assign(ship2.renderState(), {
-        h: Math.PI + 0.25,
-        heel: 0,
-        pitch: 0,
-        bob: 0,
-        moor: null,
-        rowMode: 0,
-        rowK: 0,
-        stow: 1,
-        yard: 1.4,
-        fill: 0,
-        reef: 0.12
-      });
-      ShipModel.render(g, W / 2, H2 * 0.7, z, st);
-    },
-    act(act, d, w) {
-      return WarehouseView.act(act, d, w);
-    }
-  };
+  mixin(
+    GameState,
+    TimeMethods,
+    TradeMethods,
+    ProductionMethods,
+    CrewMethods,
+    MissionMethods,
+    HullMethods,
+    VoyageMethods,
+    UnderworldMethods,
+    ShipMethods
+  );
 
   // src/ui/city_window/dock_tab.js
+  var SH = BALANCE.SHIP;
+  var coinBtn = (act, label, p, extra = "") => `<button data-act="${act}" ${extra} ${p.ok ? "" : "disabled"}>${label}${p.ok ? ` ${iconImg("moneda")}${p.cost}` : ""}</button>`;
+  var lower = (id) => Goods.name(id).toLowerCase();
+  function matsText(plan) {
+    return plan.mats.map((p) => {
+      const from = [p.cargo && `${p.cargo} de la bodega`, p.warehouse && `${p.warehouse} del almacén`, p.buy && `${p.buy} comprada`];
+      const f = from.filter(Boolean);
+      return `${p.need} ${lower(p.id)}${f.length ? ` (${f.join(", ")})` : ""}`;
+    }).join(" + ");
+  }
+  var priceText = (coins, goods) => [
+    `${coins} monedas`,
+    ...Object.entries(goods || {}).filter(([, n]) => n).map(([g, n]) => `${n} ${lower(g)}`)
+  ].join(" + ");
+  var svg2 = (body) => `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
+  var ICON = {
+    escudos: svg2(
+      '<circle cx="10" cy="16" r="7" fill="#d9b44a" stroke="#3a2410" stroke-width="1.3"/><circle cx="10" cy="16" r="2" fill="#3a2410"/><circle cx="22" cy="16" r="7" fill="#2f5f8a" stroke="#3a2410" stroke-width="1.3"/><circle cx="22" cy="16" r="2" fill="#3a2410"/><path d="M2 25 H30" stroke="#7a4a22" stroke-width="3"/>'
+    ),
+    pieles: svg2(
+      '<path d="M6 6 Q16 3 26 6 L28 14 Q30 20 25 27 Q16 30 7 27 Q2 20 4 14 Z" fill="#70482a" stroke="#3a2410" stroke-width="1.3"/><path d="M11 12 Q16 16 21 12 M11 19 Q16 23 21 19" stroke="#9bc4d6" stroke-width="1.6" fill="none"/>'
+    ),
+    plomo: svg2(
+      '<path d="M3 10 H29 L25 24 H7 Z" fill="#8a5a2c" stroke="#3a2410" stroke-width="1.3"/><path d="M5 17 H27 L25 24 H7 Z" fill="#7d8790" stroke="#3a3f44" stroke-width="1.2"/><g fill="#3a3f44"><circle cx="10" cy="20" r="0.9"/><circle cx="16" cy="20" r="0.9"/><circle cx="22" cy="20" r="0.9"/></g><path d="M1 17 H31" stroke="#2f7fa6" stroke-width="1.2"/>'
+    ),
+    fuego: fireArrowIcon
+  };
+  function shipCard(w) {
+    const s = w.state, I = s.shipInfo, up = s.upgradePlan(w.city.id);
+    const name = w.renaming ? `<div class="row rename"><input class="shipNameInput" maxlength="${SH.NAME_MAX}" value="${escapeHTML(s.shipName)}" aria-label="Nombre del barco">
+        <button data-act="renameOk">Guardar</button><button data-act="renameCancel" aria-label="Cancelar">✕</button></div>` : `<div class="row" data-shipname><span class="nm"><b class="shipName">«${escapeHTML(s.shipName)}»</b><small>${I.name} · nivel ${s.shipLevel} de ${SH.LEVELS.length} · hasta ${I.crew} marineros · bodega ${I.capacity}</small></span>
+        <button data-act="rename">Cambiar nombre</button></div>`;
+    if (!up) return `<h3>Tu barco</h3>${name}<p class="hint">Es el barco más grande que se construye en estos astilleros.</p>`;
+    const how = up.ok ? `${up.next.cost} monedas + ${matsText(up)}` : `${priceText(up.next.cost, { madera: up.next.wood })} · ${up.why}`;
+    return `<h3>Tu barco</h3>${name}
+    <div class="row" data-upgrade>${goodImg("madera")}<span class="nm">Ampliar a ${up.next.name.toLowerCase()}<small>hasta ${up.next.crew} marineros · bodega ${up.next.capacity} · casco más largo<br>${how}</small></span>
+      ${coinBtn("upgrade", "Ampliar", up)}</div>`;
+  }
+  function defensesView(w) {
+    const s = w.state;
+    return Object.entries(SH.DEFENSES).map(([id, D2]) => {
+      const have = s.defenses[id], p = have ? null : s.defensePlan(w.city.id, id);
+      const how = have ? "" : `<br>${p.ok ? `${D2.price} monedas${p.mats.length ? " + " + matsText(p) : ""}` : `${priceText(D2.price, D2.goods)} · ${p.why}`}`;
+      const btn2 = have ? '<span class="have">Instalada</span>' : coinBtn("defense", "Comprar", p, `data-id="${id}"`);
+      return `<div class="row" data-defense="${id}">${ICON[id]}<span class="nm">${D2.name}<small>${D2.what}${how}</small></span>${btn2}</div>`;
+    }).join("");
+  }
+  function arrowsRow(w) {
+    const s = w.state, F = SH.FIRE_ARROWS, p = s.arrowPlan(w.city.id, 1);
+    return `<div class="row" data-arrows>${ICON.fuego}<span class="nm">Flechas de fuego · ${s.fireArrows} ${s.fireArrows === 1 ? "caja" : "cajas"}<small>caja de ${F.per}: ${F.price} monedas + 1 aceite · daño ${F.damage} (las normales, ${F.normal}) · incendian el barco enemigo un ${Math.round(F.ignite * 100)} % de las veces · solo con arcos · cada caja ocupa ${decimal(F.space)}${p.ok ? "" : `<br>${p.why}`}</small></span>
+    ${coinBtn("arrows", "Comprar caja", p)}</div>`;
+  }
   function damageText(h) {
     if (h >= 100) return "El casco está perfecto.";
     if (h >= 75) return "Algunos arañazos y tablas rozadas: nada grave.";
@@ -7435,46 +7787,72 @@ body {
     if (h >= 25) return "Vía de agua: el barco va un 15 % más lento.";
     return "Vía de agua grande: el barco va un 30 % más lento y puede hundirse.";
   }
+  function repairView(w) {
+    const s = w.state, cid = w.city.id, src = s.woodSources(cid);
+    const plan10 = s.repairPlan(cid, BALANCE.REPAIR_PER_WOOD), planAll = s.repairPlan(cid);
+    const costText = (p) => {
+      const wood = p.wood.cargo + p.wood.warehouse + p.wood.buy;
+      return `${wood} madera${p.wood.buy ? ` (${p.wood.buy} comprada, ${p.buyCost} monedas)` : ""} + ${p.labor} monedas de mano de obra`;
+    };
+    const row3 = (p, label, n) => `<div class="row" data-repair="${n}">${goodImg("madera")}<span class="nm">${label}<small>${p.points ? costText(p) : p.why}</small></span>
+      <button data-act="repair" data-pts="${p.points}" ${p.ok ? "" : "disabled"}>Reparar ${p.ok ? `${iconImg("moneda")}${p.cost}` : ""}</button></div>`;
+    return `<h3>Reparar en el astillero</h3>
+    ${row3(plan10, `Reparar ${Math.min(BALANCE.REPAIR_PER_WOOD, s.hullMissing)} puntos`, 10)}
+    ${row3(planAll, `Reparar todo (${s.hullMissing} puntos)`, "all")}
+    <p class="hint">Madera: ${src.cargo} en tu bodega (se usa primero), ${src.warehouse} en tu almacén de ${w.city.name}${src.sells ? ` y ${src.market} en el mercado (si falta, se compra)` : "; el mercado no vende madera (se compra en Berito)"}. Cada madera repara ${BALANCE.REPAIR_PER_WOOD} puntos; la mano de obra cuesta ${BALANCE.REPAIR_COINS * 10} monedas por cada ${BALANCE.REPAIR_PER_WOOD}.</p>`;
+  }
   var ACTIONS = {
     repair(s, d, w) {
       const n = s.repair(w.city.id, +d.pts);
       return n ? `Casco reparado: +${n} puntos.` : "No se ha podido reparar.";
     },
     buyWeapon: (s, d) => s.buyWeapon(d.id) ? "Has comprado " + WEAPONS[d.id].one + "." : "No puedes comprar más.",
-    sellWeapon: (s, d) => s.sellWeapon(d.id) ? "Has vendido " + WEAPONS[d.id].one + "." : ""
+    sellWeapon: (s, d) => s.sellWeapon(d.id) ? "Has vendido " + WEAPONS[d.id].one + "." : "",
+    upgrade: (s, d, w) => s.upgradeShip(w.city.id) ? `¡Barco ampliado! Ahora es un ${s.shipInfo.name.toLowerCase()}.` : "No se ha podido ampliar.",
+    defense: (s, d, w) => s.buyDefense(w.city.id, d.id) ? `${SH.DEFENSES[d.id].name}: instalada.` : "No se ha podido comprar.",
+    arrows: (s, d, w) => s.buyArrows(w.city.id, 1) ? `Has comprado una caja de ${SH.FIRE_ARROWS.per} flechas de fuego.` : "No se han podido comprar.",
+    rename(s, d, w) {
+      w.renaming = true;
+    },
+    renameCancel(s, d, w) {
+      w.renaming = false;
+    },
+    renameOk(s, d, w) {
+      const input2 = w.el.querySelector(".shipNameInput");
+      const n = s.renameShip(input2 ? input2.value : "");
+      w.renaming = !n;
+      return n ? `Tu barco se llama ahora «${escapeHTML(n)}».` : "Escribe un nombre.";
+    }
   };
   var weaponRow = (s, [k, W]) => `<div class="row" data-weapon="${k}">${iconImg(k)}<span class="nm">${W.name}<small>${s.weapons[k]} de ${s.crew} marineros</small></span>
   <button data-act="buyWeapon" data-id="${k}" ${s.weapons[k] < s.crew && s.money >= W.price ? "" : "disabled"}>Comprar ${iconImg("moneda")}${W.price}</button>
   <button data-act="sellWeapon" data-id="${k}" ${s.weapons[k] > 0 ? "" : "disabled"}>Vender</button></div>`;
   var DockTab = {
     render(w) {
-      const s = w.state, cid = w.city.id, h = Math.ceil(s.hull), src = s.woodSources(cid);
-      const plan10 = s.repairPlan(cid, BALANCE.REPAIR_PER_WOOD), planAll = s.repairPlan(cid);
-      const costText = (p) => {
-        const wood = p.wood.cargo + p.wood.warehouse + p.wood.buy;
-        return `${wood} madera${p.wood.buy ? ` (${p.wood.buy} comprada, ${p.buyCost} monedas)` : ""} + ${p.labor} monedas de mano de obra`;
-      };
-      const row3 = (p, label, n) => `<div class="row" data-repair="${n}">${goodImg("madera")}<span class="nm">${label}<small>${p.points ? costText(p) : p.why}</small></span>
-        <button data-act="repair" data-pts="${p.points}" ${p.ok ? "" : "disabled"}>Reparar ${p.ok ? `${iconImg("moneda")}${p.cost}` : ""}</button></div>`;
+      const s = w.state, h = Math.ceil(s.hull);
       return `<div class="port dock">
       <section class="ship"><canvas class="shipPic"></canvas>
+        ${shipCard(w)}
         <h3>Estado del casco</h3>
         <div class="hullBar"><div class="track"><div class="fill" style="width:${h}%;background:${strengthColor(h / 100)}"></div></div><b>${h}/100</b></div>
         <p class="hint">${damageText(h)}</p>
-        <h3>Armamento</h3>${Object.entries(WEAPONS).map((e) => weaponRow(s, e)).join("")}
-        <p class="hint">Las armas se revenden a mitad de precio. Servirán para defenderte de los piratas.</p></section>
+        <h3>Defensas</h3>${defensesView(w)}</section>
       <section class="crewArms">
-        <h3>Reparar en el astillero</h3>
-        ${row3(plan10, `Reparar ${Math.min(BALANCE.REPAIR_PER_WOOD, s.hullMissing)} puntos`, 10)}
-        ${row3(planAll, `Reparar todo (${s.hullMissing} puntos)`, "all")}
-        <h3>Madera para la reparación</h3>
-        <div class="row">${goodImg("madera")}<span class="nm">En tu bodega: ${src.cargo}<small>se usa primero</small></span></div>
-        <div class="row">${goodImg("madera")}<span class="nm">En tu almacén de ${w.city.name}: ${src.warehouse}<small>después</small></span></div>
-        <div class="row">${goodImg("madera")}<span class="nm">${src.sells ? `En el mercado: ${src.market}` : "El mercado no vende madera"}<small>${src.sells ? "si falta, se compra" : "la madera se compra en Berito"}</small></span></div>
-        <p class="hint">Cada madera repara ${BALANCE.REPAIR_PER_WOOD} puntos; la mano de obra cuesta ${BALANCE.REPAIR_COINS * 10} monedas por cada ${BALANCE.REPAIR_PER_WOOD}.</p>
+        ${repairView(w)}
+        <h3>Armamento</h3>${Object.entries(WEAPONS).map((e) => weaponRow(s, e)).join("")}
+        ${arrowsRow(w)}
+        <p class="hint">Las armas se revenden a mitad de precio. Servirán para defenderte de los piratas.</p>
       </section></div>`;
     },
-    after: (body, w) => PortTab.after(body, w),
+    after(body, w) {
+      PortTab.after(body, w);
+      const input2 = body.querySelector(".shipNameInput");
+      if (!input2) return;
+      input2.focus();
+      input2.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") body.querySelector("[data-act=renameOk]").click();
+      });
+    },
     act(act, d, w) {
       const fn = ACTIONS[act];
       return fn ? fn(w.state, d, w) || "" : "";
@@ -7616,8 +7994,8 @@ body {
     const pay = Object.entries(BALANCE.PAY_LEVELS).map(([k, P]) => `<button data-act="pay" data-id="${k}" class="${k === s.payLevel ? "on" : "off"}">${P.name}</button>`).join("");
     const payText = { baja: "menos contentos", normal: "ni suben ni bajan", generosa: "más contentos" }[s.payLevel];
     return `<h3>Capitán, marineros y paga</h3>${cap}
-    <div class="row" data-crew>${iconImg("marinero")}<span class="nm">${s.crew} marineros<small>de ${BALANCE.CREW_MIN} a ${BALANCE.CREW_MAX} · se despide al más descontento</small></span>
-      <button data-act="hire" ${s.crew < BALANCE.CREW_MAX && s.money >= BALANCE.HIRE_COST ? "" : "disabled"}>Contratar ${iconImg("moneda")}${BALANCE.HIRE_COST}</button>
+    <div class="row" data-crew>${iconImg("marinero")}<span class="nm">${s.crew} marineros<small>de ${BALANCE.CREW_MIN} a ${s.crewMax}${s.crew >= s.crewMax && s.crewMax < BALANCE.CREW_MAX ? " (los bancos de tu barco: amplíalo en el Astillero)" : ""} · se despide al más descontento</small></span>
+      <button data-act="hire" ${s.crew < s.crewMax && s.money >= BALANCE.HIRE_COST ? "" : "disabled"}>Contratar ${iconImg("moneda")}${BALANCE.HIRE_COST}</button>
       <button data-act="fire" ${s.crew > BALANCE.CREW_MIN ? "" : "disabled"}>Despedir</button></div>
     <div class="row" data-pay>${iconImg("moneda")}<span class="nm">Paga de los marineros<small>${BALANCE.PAY_LEVELS[s.payLevel].name.toLowerCase()}: sueldos ${s.wagePerHour} monedas/hora jugando · ${payText}</small></span>
       <span class="payBtns">${pay}</span></div>`;
@@ -7673,21 +8051,21 @@ body {
 
   // src/ui/city_window/underworld_tab.js
   var U2 = BALANCE.UNDERWORLD;
-  var svg2 = (body) => `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
-  var ICON = {
-    bolsa: svg2(
+  var svg3 = (body) => `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
+  var ICON2 = {
+    bolsa: svg3(
       '<path d="M11 9 Q16 5 21 9 L19 11 Q26 15 25 23 Q24 29 16 29 Q8 29 7 23 Q6 15 13 11 Z" fill="#a0782c" stroke="#3a2410" stroke-width="1.3"/><path d="M12 10 H20" stroke="#3a2410" stroke-width="1.6"/><text x="16" y="24" text-anchor="middle" font-size="9" font-weight="bold" fill="#f6ecd4">$</text>'
     ),
-    caja: svg2(
+    caja: svg3(
       '<rect x="5" y="10" width="22" height="17" rx="1.5" fill="#9b6b3a" stroke="#3a2410" stroke-width="1.3"/><path d="M5 15 H27 M12 10 V27 M20 10 V27" stroke="#3a2410" stroke-width="1"/><path d="M3 10 L16 4 L29 10 Z" fill="#7d5229" stroke="#3a2410" stroke-width="1.2"/>'
     ),
-    bandera: svg2(
+    bandera: svg3(
       '<line x1="7" y1="3" x2="7" y2="29" stroke="#3a2410" stroke-width="2"/><path d="M8 5 H27 L24 11 L27 17 H8 Z" fill="#2a2a2a" stroke="#111" stroke-width="1"/><circle cx="16" cy="10" r="3" fill="#f6ecd4"/><path d="M12 14 L20 9 M12 9 L20 14" stroke="#f6ecd4" stroke-width="1.3"/>'
     ),
-    copa: svg2(
+    copa: svg3(
       '<path d="M8 5 H24 Q24 15 16 17 Q8 15 8 5 Z" fill="#7b2d8e" stroke="#3a2410" stroke-width="1.3"/><path d="M9 8 H23" stroke="#c9a3d6" stroke-width="1"/><line x1="16" y1="17" x2="16" y2="25" stroke="#3a2410" stroke-width="2"/><path d="M10 27 Q16 24 22 27 Z" fill="#b08f3c" stroke="#3a2410" stroke-width="1.2"/>'
     ),
-    dados: svg2(
+    dados: svg3(
       '<rect x="4" y="11" width="13" height="13" rx="2.5" fill="#f6ecd4" stroke="#3a2410" stroke-width="1.3" transform="rotate(-12 10 17)"/><rect x="15" y="6" width="13" height="13" rx="2.5" fill="#f6ecd4" stroke="#3a2410" stroke-width="1.3" transform="rotate(10 21 12)"/><g fill="#3a2410"><circle cx="8" cy="15" r="1.3"/><circle cx="12" cy="20" r="1.3"/><circle cx="19" cy="9" r="1.3"/><circle cx="21.5" cy="12.5" r="1.3"/><circle cx="24" cy="16" r="1.3"/></g>'
     )
   };
@@ -7697,14 +8075,14 @@ body {
     if (L) {
       const left = Math.ceil((L.due - s.t) / 6e4);
       const when = left > 0 ? `tienes ${left} min para devolverlo` : `¡vencido! sube un ${Math.round(U2.LATE_K * 100)} % cada ${U2.LATE_MIN} min`;
-      return `<div class="row">${ICON.bolsa}<span class="nm">Le debes ${L.owe} monedas<small>préstamo de ${s.cityName(L.city)} · ${when}</small></span>
+      return `<div class="row">${ICON2.bolsa}<span class="nm">Le debes ${L.owe} monedas<small>préstamo de ${s.cityName(L.city)} · ${when}</small></span>
       ${btn("repay", `Devolver ${coin()}${L.owe}`, s.money >= L.owe)}</div>`;
     }
     return Object.entries(U2.LOANS).map(
       ([
         k,
         P
-      ]) => `<div class="row">${ICON.bolsa}<span class="nm">${P.name} · ${P.amount} monedas<small>devuelves ${P.repay} en ${U2.DUE_MIN} min</small></span>
+      ]) => `<div class="row">${ICON2.bolsa}<span class="nm">${P.name} · ${P.amount} monedas<small>devuelves ${P.repay} en ${U2.DUE_MIN} min</small></span>
       ${btn("loan", "Pedir", !!cid, `data-id="${k}"`)}</div>`
     ).join("");
   }
@@ -7720,14 +8098,14 @@ body {
     const o = s.smuggleOffer(cid);
     if (!o) return '<p class="hint">«Ya te dimos trabajo, patrón. Vuelve dentro de un rato.»</p>';
     const ok = !s.voyage && s.active.length < BALANCE.MAX_ACTIVE && s.fitsInShip(o.good) >= o.qty;
-    return `<div class="row">${ICON.bandera}<span class="nm">Contrabando: ${o.qty} ${Goods.name(o.good)} a ${s.cityName(o.to)}<small>premio ${o.reward} monedas · ${o.mins} min · ocupa ${decimal(o.qty * Goods.size(o.good))} · ${Math.round(U2.SMUGGLE.CATCH * 100)} % de que te pillen (requisan la carga, multa de ${Math.round(o.reward * U2.SMUGGLE.FINE_K)} y −${U2.SMUGGLE.CATCH_INFLUENCE} de influencia)</small></span>
+    return `<div class="row">${ICON2.bandera}<span class="nm">Contrabando: ${o.qty} ${Goods.name(o.good)} a ${s.cityName(o.to)}<small>premio ${o.reward} monedas · ${o.mins} min · ocupa ${decimal(o.qty * Goods.size(o.good))} · ${Math.round(U2.SMUGGLE.CATCH * 100)} % de que te pillen (requisan la carga, multa de ${Math.round(o.reward * U2.SMUGGLE.FINE_K)} y −${U2.SMUGGLE.CATCH_INFLUENCE} de influencia)</small></span>
     ${btn("smuggle", "Aceptar", ok)}</div>`;
   }
   function rounds(s) {
     const rw = s.roundWait(), dw = s.diceWait();
-    return `<div class="row">${ICON.copa}<span class="nm">Invitar a vino · ${s.roundCost} monedas<small>+${U2.ROUND_MORALE} de moral a todos${rw ? ` · otra ronda en ${rw} min` : ` · una vez cada ${U2.ROUND_MIN} min`}</small></span>
+    return `<div class="row">${ICON2.copa}<span class="nm">Invitar a vino · ${s.roundCost} monedas<small>+${U2.ROUND_MORALE} de moral a todos${rw ? ` · otra ronda en ${rw} min` : ` · una vez cada ${U2.ROUND_MIN} min`}</small></span>
       ${btn("round", "Invitar", !rw && s.money >= s.roundCost)}</div>
-    <div class="row">${ICON.dados}<span class="nm">Dados con los marineros · ${U2.DICE_COST} monedas<small>+${U2.DICE_MORALE[0]} a +${U2.DICE_MORALE[1]} de moral, al azar${dw ? ` · otra partida en ${dw} min` : ""}</small></span>
+    <div class="row">${ICON2.dados}<span class="nm">Dados con los marineros · ${U2.DICE_COST} monedas<small>+${U2.DICE_MORALE[0]} a +${U2.DICE_MORALE[1]} de moral, al azar${dw ? ` · otra partida en ${dw} min` : ""}</small></span>
       ${btn("dice", "Jugar", !dw && s.money >= U2.DICE_COST)}</div>`;
   }
   var ACTIONS3 = {
@@ -7885,13 +8263,14 @@ body {
       this.note = "";
       this.captainPick = false;
       this.sailorSel = null;
+      this.renaming = false;
       this.render();
       this.$(".body").scrollTop = 0;
     }
     renderHead() {
       const s = this.state;
       this.$(".title").textContent = this.city.name;
-      this.$(".info").innerHTML = `<span class="money"><img src="${Icons.dataURL("moneda")}" alt="">${money(s.money)}</span> · ${holdText(s, s.constructor.CAPACITY)} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
+      this.$(".info").innerHTML = `<span class="money"><img src="${Icons.dataURL("moneda")}" alt="">${money(s.money)}</span> · ${holdText(s, s.capacity)} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
     }
     render() {
       if (!this.city) return;
@@ -8015,7 +8394,7 @@ body {
         for (const [id, n] of Object.entries(bs)) prod += n * Buildings.forGood(id).perHour * Goods.price(id);
       const wages = s.wagePerHour;
       const arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
-      const ship2 = `<div class="m"><b>Gaulo fenicio</b><small>${this.where()} · bodega ${decimal(s.cargoUsed)}/${GameState.CAPACITY}<br>${s.crew} marineros${s.captain ? " y capitán" : ""} · ${arms}</small></div>`;
+      const ship2 = `<div class="m"><b>«${escapeHTML(s.shipName)}»</b><small>${s.shipInfo.name} · ${this.where()} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? " y capitán" : ""} · ${arms}</small></div>`;
       const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
       const props = this.land.cities.filter((c) => s.hasWarehouse(c.id)).map((c) => {
         const bs = Object.entries(s.buildings[c.id] || {});
@@ -8214,7 +8593,7 @@ body {
       let { msg, icon, btn: btn2, enter } = _UI.portState(s.mode, c);
       const v = this.state.voyage;
       if (v) {
-        msg = `Tu barco navega hacia ${this.state.cityName(v.to)}`;
+        msg = `El «${this.state.shipName}» navega hacia ${this.state.cityName(v.to)}`;
         icon = "zarpar";
         btn2 = "";
       }
@@ -8249,7 +8628,7 @@ body {
       if (!v) return;
       const m = st.active.find((a) => a.id === v.id), cap = st.captain ? st.captain.name : "el capitán";
       const what = m ? `${m.qty} ${Goods.name(m.good)} a ${st.cityName(v.to)}` : st.cityName(v.to);
-      this.voyageEl.innerHTML = `<b>Tu barco navega con el capitán ${escapeHTML(cap)}</b>
+      this.voyageEl.innerHTML = `<b>El «${escapeHTML(st.shipName)}» navega con el capitán ${escapeHTML(cap)}</b>
       <span>Lleva ${escapeHTML(what)} · llega en ${left} min</span>
       <i><em style="width:${(st.voyageProgress * 100).toFixed(1)}%"></em></i>
       <small>Mientras tanto estás en ${escapeHTML(st.cityName(v.from))}: puedes entrar en la ciudad. Al llegar, tu barco quedará atracado en ${escapeHTML(st.cityName(v.to))}.</small>`;
@@ -8396,7 +8775,10 @@ body {
     const c = [...land.ports].filter((p) => p.berths && p.berths.length).sort(near)[0];
     dockAt(c);
     state.shipwreck(c.id);
-    ui.notice("¡Naufragio!", `Tu barco se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en el astillero.`);
+    ui.notice(
+      "¡Naufragio!",
+      `El «${state.shipName}» se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en el astillero.`
+    );
   }
   function arrive() {
     state.arrive();
@@ -8456,6 +8838,8 @@ body {
     wind.update(dt);
     const px = ship.x, py = ship.y;
     ship.oars = 2 * Math.floor(state.crew / 2);
+    ship.len = state.shipLen;
+    ship.gear = state.defenses;
     ship.crewMul = state.rowMorale;
     const mode0 = ship.mode, tired0 = ship.exhausted;
     ship.update(dt, wind);
@@ -8466,7 +8850,7 @@ body {
     const hz = Hull.step(dt, ship, land, hit, v0);
     ship.hazard = hz;
     if (state.damageHull(hz.damage)) shipwreck();
-    ship.speedMul = hz.slow * Hull.speedFactor(state.hull);
+    ship.speedMul = hz.slow * Hull.speedFactor(state.hull) * state.shipSpeedK;
     sea.update(dt, cam, VW, VH, ship);
     cam.follow(ship, dt);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);

@@ -95,7 +95,10 @@ function shipwreck() {
   const c = [...land.ports].filter(p => p.berths && p.berths.length).sort(near)[0];
   dockAt(c);
   state.shipwreck(c.id);
-  ui.notice('¡Naufragio!', `Tu barco se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en el astillero.`);
+  ui.notice(
+    '¡Naufragio!',
+    `El «${state.shipName}» se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en el astillero.`,
+  );
 }
 
 // ---- llegada a puerto: se acaba el tiempo seguido en el mar; los de moral 0 se van y los muy
@@ -170,6 +173,8 @@ function frame(t) {
   const px = ship.x,
     py = ship.y;
   ship.oars = 2 * Math.floor(state.crew / 2); // un remo por marinero, siempre par
+  ship.len = state.shipLen; // largo según el nivel del barco
+  ship.gear = state.defenses;
   ship.crewMul = state.rowMorale; // con la moral baja se rema más despacio
   const mode0 = ship.mode,
     tired0 = ship.exhausted;
@@ -183,7 +188,7 @@ function frame(t) {
   const hz = Hull.step(dt, ship, land, hit, v0);
   ship.hazard = hz;
   if (state.damageHull(hz.damage)) shipwreck();
-  ship.speedMul = hz.slow * Hull.speedFactor(state.hull);
+  ship.speedMul = hz.slow * Hull.speedFactor(state.hull) * state.shipSpeedK; // + forro de plomo
   sea.update(dt, cam, VW, VH, ship);
   cam.follow(ship, dt);
 

@@ -75,7 +75,8 @@ export class CityWindow {
     this.tabId = this.city && this.tabs.some(t => t.id === tabId) ? tabId : 'muelle';
     this.note = '';
     this.captainPick = false; // Tripulación: ventana para elegir capitán
-    this.sailorSel = null; // Tripulación: marinero elegido (null = el más descontento)
+    this.sailorSel = null;
+    this.renaming = false; // Astillero: cambiando el nombre del barco // Tripulación: marinero elegido (null = el más descontento)
     this.render();
     this.$('.body').scrollTop = 0;
   }
@@ -84,7 +85,7 @@ export class CityWindow {
     const s = this.state;
     this.$('.title').textContent = this.city.name;
     this.$('.info').innerHTML =
-      `<span class="money"><img src="${Icons.dataURL('moneda')}" alt="">${money(s.money)}</span> · ${holdText(s, s.constructor.CAPACITY)} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
+      `<span class="money"><img src="${Icons.dataURL('moneda')}" alt="">${money(s.money)}</span> · ${holdText(s, s.capacity)} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
   }
   render() {
     if (!this.city) return;

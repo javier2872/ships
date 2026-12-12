@@ -103,6 +103,8 @@ export class Input {
   // flechas = rumbo; Espacio = izar / arriar vela; R = una palada (sin repetir al mantenerla)
   initKeyboard(onToggleSail, onStroke) {
     addEventListener('keydown', e => {
+      const t = /** @type {HTMLElement} */ (e.target);
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return; // escribiendo (nombre del barco)
       this.keys[e.code] = true;
       if (e.code === 'Space') onToggleSail();
       if (e.code === 'KeyR' && !e.repeat && onStroke) onStroke();

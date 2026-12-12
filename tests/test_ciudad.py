@@ -16,7 +16,7 @@ WIN = """() => { const w = document.getElementById('cityWin'), s = window.__demo
 
 def test_ciudad(b):
     print('\n[ciudad] ventana de la ciudad: mercado, puerto, tiempo real y partida guardada')
-    pg = open_page(b)
+    pg = open_page(b, ship=3, crew=12)  # gaulo grande con 12: se puede contratar
     st = pg.evaluate(WIN)
     check('partida nueva: 1000 monedas, 12 marineros, bodega vacía',
           st['money'] == 1000 and st['crew'] == 12 and not st['cargo'], st)
@@ -68,7 +68,7 @@ def test_ciudad(b):
     check('aparece un aviso con lo comprado', bool(post['note']) and 'Telas' in post['note'], post['note'])
     r = pg.evaluate("""() => { const s = window.__demo.state, out = {};
       const money = s.money; s.money = 0; out.sinDinero = s.buy('tiro', 'pescado', 1); s.money = money;
-      const cargo = { ...s.cargo }; s.cargo = { telas: 60 }; out.llena = s.buy('tiro', 'pescado', 1); s.cargo = cargo;
+      const cargo = { ...s.cargo }; s.cargo = { telas: s.capacity }; out.llena = s.buy('tiro', 'pescado', 1); s.cargo = cargo;
       out.noProduce = s.buy('tiro', 'lana', 1); out.noNecesita = s.sell('tiro', 'telas', 1); return out; }""")
     check('no se compra sin monedas, con la bodega llena ni lo que la ciudad no produce; no se vende lo que no necesita',
           r == {'sinDinero': 0, 'llena': 0, 'noProduce': 0, 'noNecesita': 0}, r)
@@ -126,9 +126,9 @@ def test_ciudad(b):
     check('comprar una lanza', st['weapons']['lanzas'] == 1 and st['money'] == m0 - 15, st)
     r = pg.evaluate("() => { const s = window.__demo.state; for (let i = 0; i < 20; i++) s.buyWeapon('arcos'); return s.weapons.arcos; }")
     check('como máximo un arma de cada tipo por marinero', r == 8, r)
-    r = pg.evaluate("""() => { const s = window.__demo.state; s.money = 5000; for (let i = 0; i < 30; i++) s.hire();
+    r = pg.evaluate("""() => { const s = window.__demo.state; s.money = 5000; s.shipLevel = 4; for (let i = 0; i < 30; i++) s.hire();
       for (const w of ['lanzas', 'arcos', 'escudos']) for (let i = 0; i < 30; i++) s.buyWeapon(w);
-      const out = { crew: s.crew, weapons: { ...s.weapons } }; while (s.crew > 8) s.fire(); return out; }""")
+      const out = { crew: s.crew, weapons: { ...s.weapons } }; while (s.crew > 8) s.fire(); s.shipLevel = 3; return out; }""")
     check('como máximo 20 marineros y 20 lanzas, 20 arcos y 20 escudos', r == {'crew': 20, 'weapons': {'lanzas': 20, 'arcos': 20, 'escudos': 20}}, r)
     pg.evaluate("() => { window.__demo.state.buy('aco', 'trigo', 3); }")
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin');
@@ -136,7 +136,7 @@ def test_ciudad(b):
     pg.click('#cityWin [data-tab=muelle]'); pg.wait_for_timeout(150)
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin');
       return { llenos: w.querySelectorAll('.hold .slot.full').length, huecos: w.querySelectorAll('.hold .slot').length, dibujo: w.querySelector('.shipPic').width > 0 }; }""")
-    check('la bodega muestra 60 de espacio: 3 de trigo (2 cada uno) llenan 6 huecos, y el dibujo del barco', r == {'llenos': 6, 'huecos': 60, 'dibujo': True}, r)
+    check('la bodega del gaulo grande muestra 80 de espacio: 3 de trigo (2 cada uno) llenan 6 huecos, y el dibujo del barco', r == {'llenos': 6, 'huecos': 80, 'dibujo': True}, r)
 
     # paso del tiempo (real): 10 min jugando
     r = pg.evaluate("""() => { const s = window.__demo.state, m = s.markets.tiro; m.goods.pescado.stock = 20; m.goods.lana.stock = 25;

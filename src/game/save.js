@@ -6,6 +6,7 @@
 import { Goods } from '../data/goods.js';
 import { BALANCE as B } from './balance.js';
 import { Crew } from './crew.js';
+import { levelFor } from './state_ship.js';
 
 export const SAVE_KEY = 'ships.partida.v1';
 export const BACKUP_KEY = 'ships.partida.v1.copia'; // la partida anterior, por si la última se guarda mal
@@ -56,6 +57,23 @@ function validSailor(x) {
     ['cap', 'sea', 'pay'].every(k => Number.isFinite(x.sens[k]))
   );
 }
+// el barco: nivel (en partidas de antes, el que da cabida a sus marineros y su carga), nombre,
+// defensas y cajas de flechas de fuego
+function shipOf(s, crew, now) {
+  const S = B.SHIP,
+    good = id => Goods.has(id);
+  const space = Goods.space(counts(s.cargo, good)) + int(s.fireArrows, 0, 0, 1e4) * S.FIRE_ARROWS.space;
+  const name = typeof s.shipName === 'string' ? s.shipName.replace(/\s+/g, ' ').trim().slice(0, S.NAME_MAX) : '';
+  const defenses = {};
+  for (const id of Object.keys(S.DEFENSES)) defenses[id] = isObj(s.defenses) && s.defenses[id] === true;
+  return {
+    shipLevel: levelFor(s.shipLevel, crew, space),
+    shipName: name || S.NAMES[Math.abs(Math.floor(now / 1000)) % S.NAMES.length],
+    defenses,
+    fireArrows: int(s.fireArrows, 0, 0, 1e4),
+  };
+}
+
 function crewOf(s) {
   let sailorSeq = int(s.sailorSeq, 1, 1);
   const sailors = (Array.isArray(s.sailors) ? s.sailors.filter(validSailor) : []).slice(0, B.CREW_MAX).map(x => ({
@@ -165,6 +183,7 @@ export function sanitize(s, cities, now) {
     last: Number.isFinite(s.last) ? s.last : null,
     money: int(s.money, B.START_MONEY, -1e6), // negativo = deuda
     hull: num(s.hull, B.HULL_MAX, 1, B.HULL_MAX), // vida del casco
+    ...shipOf(s, crew, now), // nivel, nombre, defensas y flechas de fuego
     voyage: validVoyage(s.voyage, cityIds, active) ? s.voyage : null, // viaje con el capitán
     ...underworldOf(s, cityIds), // préstamo, contrabando y rondas (bajos fondos)
     crew, // = sailors.length (state.crew es un getter)
@@ -210,6 +229,10 @@ export function serialize(st) {
     money: st.money,
     hull: st.hull,
     voyage: st.voyage,
+    shipLevel: st.shipLevel,
+    shipName: st.shipName,
+    defenses: st.defenses,
+    fireArrows: st.fireArrows,
     loan: st.loan,
     smuggleTaken: st.smuggleTaken,
     roundT: st.roundT,

@@ -18,9 +18,12 @@ def check(name, cond, info=None):
     print(('  ✔ ' if cond else '  ✘ ') + name + ('' if cond or info is None else f'  →  {info}'), flush=True)
 
 
-def open_page(browser, w=844, h=390, sail=True):
+def open_page(browser, w=844, h=390, sail=True, ship=2, crew=None):
     """Abre la demo. La partida empieza con el barco atracado en Tiro; con sail=True (lo normal en
-    las pruebas) se pone en modo navegar mar adentro, delante del puerto de Tiro."""
+    las pruebas) se pone en modo navegar mar adentro, delante del puerto de Tiro. Con ship=n el barco
+    pasa al nivel n con todos sus bancos llenos (por defecto 2, el gaulo de 12 marineros y bodega 60
+    con el que se escribieron la mayoría de las pruebas); ship=None deja la partida nueva tal cual
+    (gaulo pequeño, 8 marineros, bodega 40). crew = marineros (si no, los que caben)."""
     pg = browser.new_page(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
     pg.errors = []
     pg.on('pageerror', lambda e: pg.errors.append(str(e)))
@@ -28,6 +31,8 @@ def open_page(browser, w=844, h=390, sail=True):
     pg.goto(URL)
     pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000)
     pg.wait_for_timeout(800)
+    if ship:
+        pg.evaluate("""([n, c]) => { const s = window.__demo.state; s.shipLevel = n; s.crew = c || s.crewMax; s.changed(); }""", [ship, crew])
     if sail:
         pg.evaluate("""() => { const d = window.__demo, B = d.ship.berth;
           Object.assign(d.ship, { mode: 'sail', berth: null, port: null, stow: 0, x: B.ax, y: B.ay, h: B.h + Math.PI, desired: B.h + Math.PI, v: 0 });
