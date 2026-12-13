@@ -129,8 +129,12 @@ export const BALANCE = {
     HIT_KILL: 0.03,
     SHIELDS_K: 0.5,
     IGNITE: 0.25, // probabilidad de incendiar con una andanada de fuego (la tuya usa FIRE_ARROWS.ignite)
-    BURN_S: 8, // un barco incendiado arde estos segundos
+    BURN_S: 8, // un barco pirata incendiado arde estos segundos
     BURN_DPS: 2, // y pierde esta vida de casco por segundo
+    // tu barco ardiendo: el fuego dura FIRE.S si nadie lo apaga y cada segundo quema más (GROW);
+    // «Agua»: los marineros echan cubos (quitan PUT segundos de fuego, cada COOL s) y mientras
+    // tanto (BUSY s) reman a ROW_K
+    FIRE: { S: 14, DPS: 1.5, GROW: 0.1, PUT: 5, COOL: 1.5, BUSY: 2, ROW_K: 0.75 },
     // segunda entrega: tras disparar un rato (CLOSE_AFTER s) se lanzan a por ti; las hemiolias te
     // embisten con el espolón (RAM: daño al casco, a menos de RAM_DIST) y todos intentan abordarte:
     // si se quedan a menos de BOARD_DIST durante BOARD_HOLD s, te enganchan y luchan BOARD_S s
@@ -149,6 +153,19 @@ export const BALANCE = {
     LUCK: 0.25,
     LOSS: { win: 0.15, lose: 0.4 }, // marineros que pierde quien gana y quien pierde
     REPEL_LOOT_K: 0.5, // si los rechazas, huyen y dejan la mitad del botín
+    // ---- batallas con decisiones (2026-12-13)
+    RAM_WARN: 280, // cargando de frente a menos de esto, avisan «¡Van a embestir!»
+    RAM_GLANCE: 0.25, // si te pillan de proa o de popa solo te rozan (daño × esto); de costado, el golpe entero
+    OAR_BREAK: { DIST: 80, SPEED: 30, ANGLE: 0.5, S: 20, SLOW: 0.35 }, // pasando pegado a su costado (a menos de DIST, rumbos casi paralelos ± ANGLE rad) a SPEED u/s o más, les partes los remos: van a SLOW de su velocidad durante S s
+    CUT_S: 2.5, // tras engancharte tienes este rato para cortar los cabos…
+    CUT_COOLDOWN: 8, // …y si los cortas tardan esto en volver a intentarlo
+    // órdenes en el abordaje: defender la carga (si pierdes, solo se llevan KEEP… la mitad), al ataque
+    // (más fuerza y más botín, más bajas) o rendirse (les das GIVE de la carga libre y nadie lucha)
+    ORDERS: {
+      defend: { name: '¡Defended la carga!', strength: 1, loss: 1, steal: 0.5, loot: 0.5 },
+      attack: { name: '¡Al ataque!', strength: 1.15, loss: 1.5, steal: 1, loot: 1 },
+      surrender: { name: '¡Rendíos!', give: 0.5 },
+    },
     WIN_MORALE: 10, // hundir un pirata alegra a la tripulación
     WIN_INFLUENCE: 5, // e influencia en el puerto más cercano
     // cómo navegan (world/pirates.js)

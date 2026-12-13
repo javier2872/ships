@@ -55,7 +55,7 @@ function shipState(p, t) {
     rowPhase: (p.rowT / 1.1) % 1,
     moor: null,
     stow: 0,
-    oars: T.oars,
+    oars: p.oarsT > 0 ? 0 : T.oars, // sin remos: se los has partido
     len: T.len,
     shields: p.type !== 'lembos',
     ram: p.type !== 'lembos',
@@ -178,8 +178,46 @@ function drawRam(ctx, p, at, z) {
   ctx.restore();
 }
 
+// «¡Van a embestir!»: línea roja discontinua del pirata a tu barco y una flecha que late junto a
+// tu barco, apuntando hacia de dónde viene el golpe
+function drawRamWarn(ctx, [px, py], [sx, sy], t) {
+  const a = Math.atan2(py - sy, px - sx),
+    pulse = 0.55 + 0.45 * Math.sin(t / 90);
+  ctx.save();
+  ctx.strokeStyle = `rgba(200,40,30,${0.5 * pulse})`;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 8]);
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(sx, sy);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.translate(sx + Math.cos(a) * 70, sy + Math.sin(a) * 70);
+  ctx.rotate(a + Math.PI); // la punta hacia tu barco
+  ctx.fillStyle = `rgba(214,48,32,${0.6 + 0.4 * pulse})`;
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(18, 0);
+  ctx.lineTo(-10, -14);
+  ctx.lineTo(-4, 0);
+  ctx.lineTo(-10, 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+// lo que se dibuja entre el pirata y tu barco: abordaje, salpicadura de la embestida y aviso
+function drawWithYou(ctx, p, { at, scr, ship, z, t }) {
+  if (p.mode === 'board') drawBoarding(ctx, p, at, scr(ship.x, ship.y), z);
+  if (p.ramFx > 0) drawRam(ctx, p, scr((p.x + ship.x) / 2, (p.y + ship.y) / 2), z);
+  if (p.charging && p.mode === 'close') drawRamWarn(ctx, at, scr(ship.x, ship.y), t);
+}
+
 export function drawPirates(ctx, { cam, VW, VH, t, ship }, pirates) {
   const z = cam.z,
+    /** @type {(x: number, y: number) => [number, number]} */
     scr = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
   for (const p of pirates.list) {
     const [sx, sy] = scr(p.x, p.y);
@@ -189,8 +227,7 @@ export function drawPirates(ctx, { cam, VW, VH, t, ship }, pirates) {
     ShipModel.render(ctx, sx, sy, z, shipState(p, t / 1000));
     ctx.restore();
     if (p.mode !== 'sinking' && p.mode !== 'board') drawLabel(ctx, p, sx, sy - 75 * z - 44, VW);
-    if (p.mode === 'board' && ship) drawBoarding(ctx, p, [sx, sy], scr(ship.x, ship.y), z);
-    if (p.ramFx > 0 && ship) drawRam(ctx, p, scr((p.x + ship.x) / 2, (p.y + ship.y) / 2), z);
+    if (ship) drawWithYou(ctx, p, { at: [sx, sy], scr, ship, z, t });
   }
   drawShots(ctx, pirates.shots, scr, z);
 }

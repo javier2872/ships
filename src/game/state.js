@@ -62,6 +62,9 @@ export class GameState {
       defenses: s.defenses, // { escudos, pieles, plomo }: true si la tienes
       fireArrows: s.fireArrows, // flechas de fuego (se compran por cajas de SHIP.FIRE_ARROWS.per)
       burnT: 0, // segundos que le quedan ardiendo a tu barco (flechas de fuego de los piratas)
+      burnAge: 0, // segundos que lleva ardiendo (el fuego crece)
+      waterCool: 0, // segundos para el siguiente cubo de agua
+      waterT: 0, // segundos que los marineros siguen con los cubos (reman menos)
       voyage: s.voyage, // viaje con el capitán { id, from, to, via, start, end, ok, dmg } o null (state_voyage.js)
       voyageResult: null, // cómo acabó el último viaje { to, ok, text, seq } (lo lee main.js)
       sailors: s.sailors, // cada marinero: { name, look, morale, sens } (game/crew.js)

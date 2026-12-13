@@ -79,9 +79,9 @@ test('sus flechas: escudos a la mitad, bajas y fuego (las pieles lo evitan)', ()
   assert.equal(s.hull, 100 - 10 * P.HIT_HULL * P.SHIELDS_K);
   assert.equal(s.burnT, 0, 'con azar alto no prende');
   withRand(0, () => s.takeVolley(10, true));
-  assert.equal(s.burnT, P.BURN_S);
+  assert.equal(s.burnT, P.FIRE.S);
   s.burnStep(1);
-  assert.ok(Math.abs(s.hull - (100 - 2 * 10 * P.HIT_HULL * P.SHIELDS_K - P.BURN_DPS)) < 1e-9);
+  assert.ok(Math.abs(s.hull - (100 - 2 * 10 * P.HIT_HULL * P.SHIELDS_K - P.FIRE.DPS)) < 1e-9);
   s.burnT = 0;
   s.defenses.pieles = true;
   withRand(0, () => s.takeVolley(10, true));
@@ -154,7 +154,7 @@ test('hundir un pirata da botín, influencia y moral; si te hunden vuelves con e
 test('segunda entrega: se lanzan a por ti, embisten (las hemiolias) y te abordan si se quedan pegados', () => {
   const s = fresh(),
     pr = new Pirates(sea([0, 0]), () => 0.5),
-    ship = atSea(5000, 0);
+    ship = { ...atSea(5000, 0), h: Math.PI / 2 }; // de costado: el golpe entero
   s.shipLevel = 2;
   s.crew = 12;
   const p = pr.add('hemiolia', 5000 + P.KEEP, 0, Math.PI);
@@ -288,11 +288,14 @@ test('combate con números exactos: andanadas, sus flechas, fuego, abordaje y ba
   withRand(0.99, () => s.takeVolley(10, false));
   assert.equal(s.hull, 100 - 10 * P.HIT_HULL * P.SHIELDS_K);
   withRand(P.IGNITE - 0.01, () => s.takeVolley(1, true));
-  assert.equal(s.burnT, P.BURN_S);
+  assert.equal(s.burnT, P.FIRE.S);
   s.hull = 100;
   assert.equal(s.burnStep(1), false);
-  assert.equal(s.burnT, P.BURN_S - 1);
-  assert.equal(s.hull, 100 - P.BURN_DPS);
+  assert.equal(s.burnT, P.FIRE.S - 1);
+  assert.equal(s.hull, 100 - P.FIRE.DPS);
+  // el fuego crece: el segundo segundo quema DPS × (1 + GROW)
+  s.burnStep(1);
+  assert.ok(Math.abs(s.hull - (100 - P.FIRE.DPS - P.FIRE.DPS * (1 + P.FIRE.GROW))) < 1e-9);
   // bajas: las armas que sobran caen al mar
   s.weapons.arcos = 10;
   withRand(0, () => assert.equal(s.killSailors(3).length, 3));
@@ -312,4 +315,81 @@ test('combate con números exactos: andanadas, sus flechas, fuego, abordaje y ba
   s.shipDestroyed();
   assert.equal(s.crew, B.CREW_MIN);
   assert.equal(s.shipLevel, 1);
+});
+
+test('batallas 1: aviso de embestida, roce de proa, remos partidos y cortar los cabos', () => {
+  const s = fresh(),
+    pr = new Pirates(sea([0, 0]), () => 0.5),
+    ship = { ...atSea(5000, 0), h: 0, v: 0 }; // rumbo este; el pirata viene de frente desde el este
+  s.shipLevel = 2;
+  s.crew = 12;
+  const p = pr.add('hemiolia', 5000 + P.RAM_WARN - 10, 0, Math.PI);
+  p.mode = 'close';
+  let ev = pr.update(0.01, ship, s);
+  assert.ok(ev.some(e => e.type === 'ramWarn') && p.charging, 'cargando de frente: «¡Van a embestir!»');
+  assert.equal(pr.update(0.01, ship, s).filter(e => e.type === 'ramWarn').length, 0, 'el aviso sale una vez');
+  p.x = 5000 + P.RAM_DIST - 5;
+  ev = pr.update(0.01, ship, s);
+  const ram = ev.find(e => e.type === 'ram');
+  assert.equal(ram.dmg, Math.round(P.RAM.hemiolia * P.RAM_GLANCE), 'de proa: solo un roce');
+  assert.ok(ram.glance);
+  assert.equal(Pirates.ramFactor(Math.PI / 2, 0), 1, 'de costado: el golpe entero');
+  // remos partidos: pasando pegado y en paralelo, deprisa
+  const q = pr.add('lembos', 5000, 60, 0);
+  q.mode = 'chase';
+  ship.v = P.OAR_BREAK.SPEED + 1;
+  ev = pr.update(0.01, ship, s);
+  assert.ok(ev.some(e => e.type === 'oars' && e.p === q));
+  assert.equal(q.oarsT > 0, true);
+  ship.v = 0;
+  // cortar los cabos: solo durante CUT_S tras engancharte
+  Object.assign(p, { mode: 'board', boardT: 0 });
+  assert.equal(pr.boardState.phase, 'cut');
+  assert.equal(pr.cutLines().type, 'cut');
+  assert.equal(p.mode, 'close');
+  assert.equal(p.cutCool, P.CUT_COOLDOWN);
+  Object.assign(p, { mode: 'board', boardT: P.CUT_S + 0.1 });
+  assert.equal(pr.cutLines(), null, 'tarde: ya están luchando');
+  assert.equal(pr.boardState.phase, 'fight');
+});
+
+test('batallas 1: órdenes del abordaje, rendirse y apagar el fuego', () => {
+  const s = fresh(),
+    pr = new Pirates(sea([0, 0]), () => 0.5),
+    O = P.ORDERS;
+  s.shipLevel = 2;
+  s.crew = 12;
+  // defender la carga: si pierdes, solo se llevan la mitad
+  s.cargo = { purpura: 10, vino: 3 };
+  const r = withRand(0.5, () => s.board('gran', 24, 'defend'));
+  assert.equal(r.win, false);
+  assert.deepEqual(s.cargo, { purpura: 5, vino: 2 });
+  // al ataque: más fuerza (y todo el botín si ganas)
+  s.crew = 12;
+  const plain = s.boardStrength;
+  const a = withRand(0.5, () => s.board('lembos', 1, 'attack'));
+  assert.ok(Math.abs(a.mine - plain * O.attack.strength) < 1e-9);
+  assert.equal(a.loot, P.TYPES.lembos.loot);
+  // rendirse: les das la mitad de la carga libre (no la de las misiones) y el pirata se va
+  s.cargo = { telas: 9 };
+  const p = pr.add('lembos', 0, 0);
+  Object.assign(p, { mode: 'board', boardT: P.CUT_S + 0.5 });
+  const ev = pr.giveOrder('surrender', s);
+  assert.equal(ev.type, 'surrendered');
+  assert.deepEqual(ev.given, { telas: 4 });
+  assert.equal(s.cargo.telas, 5);
+  assert.equal(p.mode, 'flee');
+  // apagar el fuego: cada cubo quita FIRE.PUT s, hay que esperar FIRE.COOL y se rema menos un rato
+  s.burnT = P.FIRE.S;
+  assert.ok(s.douse());
+  assert.equal(s.burnT, P.FIRE.S - P.FIRE.PUT);
+  assert.equal(s.douse(), false, 'llenando los cubos');
+  assert.equal(s.waterRowK, P.FIRE.ROW_K);
+  s.burnStep(P.FIRE.COOL);
+  assert.ok(s.douse());
+  s.burnStep(P.FIRE.COOL);
+  assert.ok(s.douse());
+  assert.equal(s.burnT, 0, 'apagado');
+  s.burnStep(P.FIRE.BUSY);
+  assert.equal(s.waterRowK, 1);
 });

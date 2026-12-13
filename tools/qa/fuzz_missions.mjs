@@ -160,7 +160,8 @@ function game(seed) {
     ],
     ['naufragio', () => r() < 0.3 && s.shipwreck(here)],
     ['piratas', () => r() < 0.3 && s.loseCargo(' (prueba)')],
-    ['abordaje', () => r() < 0.2 && s.board(pick(['lembos', 'hemiolia', 'gran']), Math.floor(r() * 30))],
+    ['abordaje', () => r() < 0.2 && s.board(pick(['lembos', 'hemiolia', 'gran']), Math.floor(r() * 30), pick([null, 'defend', 'attack']))],
+    ['rendirse', () => r() < 0.1 && s.surrender()],
     ['destruido', () => r() < 0.05 && s.shipDestroyed()],
     [
       'motín',

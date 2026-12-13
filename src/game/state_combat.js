@@ -32,15 +32,34 @@ export const CombatMethods = {
   takeVolley(archers, fire) {
     const shield = this.defenses.escudos ? P.SHIELDS_K : 1;
     const killed = this.killSailors(this.roll(archers * P.HIT_KILL * shield));
-    if (fire && !this.defenses.pieles && this.rand() < P.IGNITE) this.burnT = P.BURN_S;
+    if (fire && !this.defenses.pieles && this.rand() < P.IGNITE) this.burnT = Math.max(this.burnT, P.FIRE.S);
     const destroyed = this.damageHull(archers * P.HIT_HULL * shield);
     return { killed, destroyed };
   },
-  // tu barco ardiendo: devuelve true si se hunde
+  // tu barco ardiendo: cada segundo quema más (FIRE.GROW) hasta que se apaga solo (FIRE.S) o con
+  // agua; devuelve true si se hunde
   burnStep(dt) {
+    this.waterCool = Math.max(0, this.waterCool - dt);
+    this.waterT = Math.max(0, this.waterT - dt);
     if (this.burnT <= 0) return false;
+    const dps = P.FIRE.DPS * (1 + this.burnAge * P.FIRE.GROW);
+    this.burnAge += dt;
     this.burnT = Math.max(0, this.burnT - dt);
-    return this.damageHull(P.BURN_DPS * dt);
+    if (!this.burnT) this.burnAge = 0;
+    return this.damageHull(dps * dt);
+  },
+  // «Agua»: los marineros echan cubos al fuego (cada FIRE.COOL s) → true si han podido
+  douse() {
+    if (this.burnT <= 0 || this.waterCool > 0) return false;
+    this.burnT = Math.max(0, this.burnT - P.FIRE.PUT);
+    if (!this.burnT) this.burnAge = 0;
+    this.waterCool = P.FIRE.COOL;
+    this.waterT = P.FIRE.BUSY;
+    return true;
+  },
+  // con los cubos en la mano reman menos (lo usa main.js)
+  get waterRowK() {
+    return this.waterT > 0 ? P.FIRE.ROW_K : 1;
   },
   // mueren n marineros (al azar; siempre queda uno al timón) → nombres
   killSailors(n) {
@@ -85,34 +104,76 @@ export const CombatMethods = {
     const arms = ['espadas', 'lanzas', 'escudos'].reduce((t, w) => t + S[w] * Math.min(this.weapons[w], c), 0);
     return (c + arms + S.captain * this.captainLevel) * (this.elated ? B.MORALE.ELATED.BOARD : 1); // entusiasmados luchan mejor
   },
-  // abordaje contra `crew` piratas de tipo `type` → { win, mine, theirs, lost, theirLoss, stolen }
-  // Si ganas, huyen y dejan la mitad del botín; si pierdes, se llevan toda la carga (también las
-  // flechas de fuego; los transportes fallan con su deuda). Los dos bandos pierden marineros.
-  board(type, crew) {
+  // abordaje contra `crew` piratas de tipo `type`, con tu orden (ORDERS: 'defend', 'attack' o
+  // nada) → { win, mine, theirs, lost, theirLoss, stolen, loot }
+  // Si ganas, huyen y dejan parte del botín (la mitad; al ataque, todo); si pierdes, se llevan la
+  // carga (toda; defendiéndola, la mitad) y los transportes que se quedan sin su carga fallan. Los
+  // dos bandos pierden marineros (al ataque, tú más).
+  board(type, crew, order = null) {
+    const O = P.ORDERS[order] || { strength: 1, loss: 1, steal: 1, loot: P.REPEL_LOOT_K };
     const luck = () => 1 + P.LUCK * (2 * this.rand() - 1);
-    const mine = this.boardStrength * luck(),
+    const mine = this.boardStrength * O.strength * luck(),
       theirs = crew * P.PIRATE_STR[type] * luck(),
       win = mine >= theirs;
-    const lost = this.killSailors(Math.round(this.crew * P.LOSS[win ? 'win' : 'lose']));
+    const lost = this.killSailors(Math.round(this.crew * P.LOSS[win ? 'win' : 'lose'] * O.loss));
     const theirLoss = Math.round(crew * P.LOSS[win ? 'lose' : 'win']);
     let stolen = {},
       loot = 0;
     if (win) {
-      loot = Math.round(P.TYPES[type].loot * P.REPEL_LOOT_K);
+      loot = Math.round(P.TYPES[type].loot * O.loot);
       this.money += loot;
       this.winT = this.t;
       this.cheer(P.WIN_MORALE);
-    } else stolen = this.loseCargo(' (te la robaron los piratas)');
-    this.note(win ? `Habéis rechazado el abordaje: +${loot} monedas.` : 'Los piratas te han abordado y se han llevado toda la carga.');
+    } else stolen = this.stealPart(O.steal, ' (te la robaron los piratas)');
+    const all = O.steal >= 1 ? 'toda la carga' : 'la mitad de la carga';
+    this.note(win ? `Habéis rechazado el abordaje: +${loot} monedas.` : `Los piratas te han abordado y se han llevado ${all}.`);
     this.changed();
-    return { win, mine, theirs, lost, theirLoss, stolen, loot };
+    return { win, mine, theirs, lost, theirLoss, stolen, loot, order };
+  },
+  // te rinden la carga: les das ORDERS.surrender.give de lo que llevas libre (no la de las
+  // misiones) y de las flechas de fuego; nadie lucha → lo que se han llevado
+  surrender() {
+    const k = P.ORDERS.surrender.give;
+    const given = this.takeFromHold(id => Math.floor(this.free(id) * k), k);
+    this.note('Te has rendido a los piratas: les das la mitad de la carga y se van.');
+    this.changed();
+    return given;
+  },
+  // los piratas se llevan una parte k (0..1) de cada carga y de las flechas de fuego (k = 1: todo,
+  // loseCargo); los transportes que se quedan sin su carga fallan con su deuda → lo que se llevan
+  stealPart(k, why) {
+    if (k >= 1) return this.loseCargo(why);
+    const stolen = this.takeFromHold(id => Math.floor(this.have(id) * k), k);
+    for (const m of this.active.filter(a => a.type === 'transport' && this.have(a.good) < this.need(a.good))) this.failMission(m, why);
+    return stolen;
+  },
+  // quita de la bodega howMany(id) de cada carga y la parte k de las flechas de fuego → lo quitado
+  // ({ mercancía: n, fuego: flechas })
+  takeFromHold(howMany, k) {
+    const out = {};
+    for (const id of Object.keys(this.cargo)) {
+      const n = howMany(id);
+      if (n <= 0) continue;
+      out[id] = n;
+      this.addCargo(id, -n);
+    }
+    const f = Math.floor(this.fireArrows * k);
+    if (f) {
+      out.fuego = f;
+      this.fireArrows -= f;
+    }
+    return out;
+  },
+  // unidades de id que necesitan tus transportes en curso
+  need(id) {
+    return this.active.filter(m => m.type === 'transport' && m.good === id).reduce((t, m) => t + m.qty, 0);
   },
   // los piratas han destruido tu barco: vuelves a Tiro con el gaulo pequeño (8 marineros, sin
   // defensas, sin armas y sin carga); conservas las monedas, el capitán, los almacenes y los edificios
   shipDestroyed() {
     this.loseCargo(' (los piratas hundieron tu barco)');
     const name = this.shipName;
-    Object.assign(this, { burnT: 0, shipLevel: 1, hull: B.HULL_MAX, seaS: 0 });
+    Object.assign(this, { burnT: 0, burnAge: 0, shipLevel: 1, hull: B.HULL_MAX, seaS: 0 });
     this.defenses = { escudos: false, pieles: false, plomo: false };
     for (const w of Object.keys(this.weapons)) this.weapons[w] = 0;
     if (this.crew > B.CREW_MIN) this.sailors.length = B.CREW_MIN;

@@ -62,6 +62,7 @@ def test_piratas(b):
     # segunda entrega: se lanza a por ti, te embiste con el espolón y te aborda
     pg.evaluate(SEA)
     pg.evaluate("""() => { const d = window.__demo, s = d.state; s.cargo = { purpura: 10 }; s.weapons.lanzas = 0; s.weapons.escudos = 0; s.hull = 100; s.changed();
+      d.ship.h = d.ship.desired = Math.PI / 2; // de costado: el espolón da el golpe entero
       d.state.constructor.rand = () => 0.5; const p = d.pirates.add('gran', d.ship.x + 240, d.ship.y, Math.PI); p.mode = 'chase'; p.chaseT = 99; }""")
     r = pg.evaluate("""async () => { const d = window.__demo, out = { modes: [] }, sleep = ms => new Promise(r => setTimeout(r, ms));
       for (let i = 0; i < 60; i++) { await sleep(200); const p = d.pirates.list[0]; if (!p) break;
@@ -74,6 +75,35 @@ def test_piratas(b):
           r['modes'][:3] == ['close', 'board', 'flee'] and r['casco'] <= 100 - 26 and r['lenta'] and 'garfios' in r['cartel'], r)
     check('pierdes el abordaje (sin lanzas ni escudos contra 24 piratas): se llevan toda la carga',
           r['carga'] == {} and 'Te han abordado' in r['aviso'] and 'toda la carga' in r['aviso'], r)
+
+    # batallas 1: aviso de embestida, cortar los cabos, órdenes y «Agua»
+    pg.evaluate(SEA)
+    pg.evaluate("""() => { const d = window.__demo; d.state.hull = 100; d.state.changed();
+      const p = d.pirates.add('hemiolia', d.ship.x + 270, d.ship.y, Math.PI); p.mode = 'close'; }""")
+    pg.wait_for_timeout(250)
+    r = pg.evaluate("() => ({ carga: window.__demo.pirates.list[0].charging, aviso: document.getElementById('away').textContent })")
+    check('una hemiolia que carga de frente avisa «¡Van a embestir!»', r['carga'] and 'Van a embestir' in r['aviso'], r)
+    pg.evaluate("""() => { const d = window.__demo, p = d.pirates.list[0]; Object.assign(p, { mode: 'board', boardT: 0, x: d.ship.x + 60, y: d.ship.y }); }""")
+    pg.wait_for_timeout(200)
+    r = pg.evaluate("() => { const b = document.getElementById('boardBar'); return { on: b.classList.contains('on'), cut: !!b.querySelector('[data-act=cut]') }; }")
+    check('al engancharte sale «¡Cortad los cabos!»', r == {'on': True, 'cut': True}, r)
+    pg.click('#boardBar [data-act=cut]'); pg.wait_for_timeout(200)
+    r = pg.evaluate("() => { const p = window.__demo.pirates.list[0]; return { modo: p.mode, cool: p.cutCool > 0, aviso: document.getElementById('away').textContent }; }")
+    check('tocándolo a tiempo te sueltas y tardan en volver a intentarlo', r['modo'] == 'close' and r['cool'] and 'Cabos cortados' in r['aviso'], r)
+    pg.evaluate("""() => { const d = window.__demo, p = d.pirates.list[0]; Object.assign(p, { mode: 'board', boardT: 2.6, cutCool: 0 }); }""")
+    pg.wait_for_timeout(200)
+    r = pg.evaluate("() => [...document.querySelectorAll('#boardBar [data-order]')].map(b => b.dataset.order)")
+    check('después, las tres órdenes: defender la carga, al ataque y rendirse', r == ['defend', 'attack', 'surrender'], r)
+    pg.click('#boardBar [data-order=defend]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("() => ({ orden: window.__demo.pirates.order, marcada: !!document.querySelector('#boardBar [data-order=defend].on') })")
+    check('la orden elegida queda marcada', r == {'orden': 'defend', 'marcada': True}, r)
+    pg.evaluate("() => { const d = window.__demo; d.pirates.reset(); d.pirates.next = 1e9; d.state.burnT = 14; }")
+    pg.wait_for_timeout(200)
+    on = pg.evaluate("() => document.getElementById('water').classList.contains('on')")
+    pg.click('#water'); pg.wait_for_timeout(150)
+    r = pg.evaluate("() => ({ fuego: window.__demo.state.burnT, remo: window.__demo.state.waterRowK })")
+    check('con tu barco ardiendo sale «Agua»: cada cubo quita fuego y mientras tanto se rema menos', on and r['fuego'] < 10 and r['remo'] < 1, [on, r])
+    pg.evaluate("() => { window.__demo.state.burnT = 0; }")
 
     # te hunden: vuelves a Tiro con el gaulo pequeño
     pg.evaluate(SEA)

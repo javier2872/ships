@@ -27,6 +27,8 @@ export class Pirates {
     /** @type {any[]} */
     this.shots = []; // flechas y lanzas en vuelo (dibujo)
     this.seq = 0; // para dar un id a cada pirata
+    /** @type {string | null} */
+    this.order = null; // tu orden en el abordaje en curso ('defend' | 'attack')
     this.cool = { flechas: 0, fuego: 0, lanzas: 0 }; // recarga de tus andanadas (s)
     this.next = this.delay();
   }
@@ -81,6 +83,9 @@ export class Pirates {
       boardT: 0, // segundos de lucha en cubierta
       side: 0, // abordando: a qué costado tuyo (1 o −1; 0 = sin elegir)
       rammed: false, // ya te ha embestido en esta carga
+      charging: false, // cargando contra ti con el espolón (aviso «¡Van a embestir!»)
+      oarsT: 0, // segundos que le quedan sin remos (se los has partido)
+      cutCool: 0, // segundos hasta que vuelve a intentar engancharte (le cortaste los cabos)
       robbed: false, // huye tras robarte
       ramFx: 0, // salpicadura de la embestida (dibujo)
       rowT: 0, // reloj de los remos (dibujo)
@@ -99,8 +104,10 @@ export class Pirates {
 
   // ---------------------------------------------------------------- cada fotograma
   // → eventos { type, p, … }: 'seen' (te ha visto), 'flee' (se retira), 'hit' (su andanada: fire,
-  // killed), 'ram' (embestida: dmg), 'board' (te enganchan), 'boarded' (resultado del abordaje:
-  // lo de state.board), 'sunk' (lo has hundido: city) o 'destroyed' (tu barco hundido, sin p si fue el fuego)
+  // killed), 'ramWarn' (carga contra ti con el espolón), 'ram' (embestida: dmg, glance), 'oars' (le
+  // has partido los remos), 'board' (te enganchan), 'cut' (has cortado los cabos), 'boarded'
+  // (resultado del abordaje: lo de state.board), 'surrendered' (te has rendido: given), 'sunk' (lo
+  // has hundido: city) o 'destroyed' (tu barco hundido, sin p si fue el fuego)
   update(dt, ship, state) {
     const events = [];
     for (const k in this.cool) this.cool[k] = Math.max(0, this.cool[k] - dt);
@@ -129,6 +136,9 @@ export class Pirates {
     const d = Math.hypot(ctx.ship.x - p.x, ctx.ship.y - p.y),
       T = P.TYPES[p.type];
     p.ramFx = Math.max(0, p.ramFx - dt);
+    p.oarsT = Math.max(0, p.oarsT - dt);
+    p.cutCool = Math.max(0, p.cutCool - dt);
+    this.breakOars(p, d, ctx);
     this.think(p, d, T, ctx);
     if (p.mode === 'close') this.closeIn(p, dt, d, ctx);
     if (p.mode === 'board') this.boarding(p, dt, ctx);
@@ -159,10 +169,11 @@ export class Pirates {
   // rumbo y velocidad: hacia el punto de patrulla, hacia ti (y a tu alrededor a tiro de flecha) o lejos
   move(p, dt, d, T, ship) {
     if (p.mode === 'board') return this.stickTo(p, ship);
-    const { want, speed } = this.course(p, d, T, ship);
+    const { want, speed } = this.course(p, d, T, ship),
+      oars = p.oarsT > 0 ? P.OAR_BREAK.SLOW : 1; // sin remos van mucho más despacio
     const turn = P.TURN * dt;
     p.h += MathX.clamp(angDiff(this.clear(p, want), p.h), -turn, turn);
-    p.v += (speed - p.v) * Math.min(1, dt / P.ACCEL_TAU);
+    p.v += (speed * oars - p.v) * Math.min(1, dt / P.ACCEL_TAU);
     const nx = p.x + Math.cos(p.h) * p.v * dt,
       ny = p.y - Math.sin(p.h) * p.v * dt;
     if (!this.land.inside(nx, ny)) [p.x, p.y] = [nx, ny];
@@ -209,28 +220,76 @@ export class Pirates {
   closeIn(p, dt, d, { ship, state, events }) {
     const ram = P.RAM[p.type],
       facing = Math.abs(angDiff(headingTo(p.x, p.y, ship.x, ship.y), p.h)) < P.RAM_ANGLE;
-    if (ram && !p.rammed && d < P.RAM_DIST && facing) {
-      p.rammed = true;
-      p.ramFx = 1;
-      p.v *= P.RAM_SLOW;
-      const sunk = state.rammed(ram);
-      events.push({ type: 'ram', p, dmg: ram });
+    const charging = !!ram && !p.rammed && p.oarsT <= 0 && facing && d < P.RAM_WARN;
+    if (charging && !p.charging) events.push({ type: 'ramWarn', p });
+    p.charging = charging;
+    if (charging && d < P.RAM_DIST) {
+      Object.assign(p, { rammed: true, charging: false, ramFx: 1, v: p.v * P.RAM_SLOW });
+      const dmg = Math.round(ram * Pirates.ramFactor(ship.h || 0, p.h)),
+        sunk = state.rammed(dmg);
+      events.push({ type: 'ram', p, dmg, glance: dmg < ram });
       if (sunk) return events.push({ type: 'destroyed', p });
     }
-    p.hold = d < P.BOARD_DIST ? p.hold + dt : 0;
+    p.hold = d < P.BOARD_DIST && p.cutCool <= 0 ? p.hold + dt : 0;
     if (p.hold >= P.BOARD_HOLD) {
       p.mode = 'board';
       p.boardT = 0;
+      p.charging = false;
       events.push({ type: 'board', p });
     }
   }
-  // la lucha en cubierta: BOARD_S s y se decide (state.board)
+  // parte del golpe del espolón según cómo te pille: de costado (rumbos perpendiculares) el golpe
+  // entero; de proa o de popa (rumbos paralelos), solo un roce (RAM_GLANCE)
+  static ramFactor(shipH, pirateH) {
+    return P.RAM_GLANCE + (1 - P.RAM_GLANCE) * Math.abs(Math.sin(shipH - pirateH));
+  }
+  // pasas pegado a su costado, en paralelo y deprisa: le partes los remos
+  breakOars(p, d, { ship, events }) {
+    const O = P.OAR_BREAK;
+    if (p.oarsT > 0 || p.mode === 'board' || d > O.DIST || Math.abs(ship.v || 0) < O.SPEED) return;
+    if (Math.abs(Math.sin((ship.h || 0) - p.h)) > Math.sin(O.ANGLE)) return; // no vais en paralelo
+    p.oarsT = O.S;
+    p.charging = false;
+    events.push({ type: 'oars', p });
+  }
+  // el abordaje: CUT_S s para cortar los cabos (cutLines) y después BOARD_S s de lucha, que se
+  // decide con tu orden (state.board) o rindiéndote (order('surrender'))
   boarding(p, dt, { state, events }) {
-    if ((p.boardT += dt) < P.BOARD_S) return;
-    const r = state.board(p.type, p.crew);
+    if ((p.boardT += dt) < P.CUT_S + P.BOARD_S) return;
+    const r = state.board(p.type, p.crew, this.order);
     p.crew = Math.max(0, p.crew - r.theirLoss);
-    Object.assign(p, { mode: 'flee', side: 0, robbed: !r.win });
+    this.endBoarding(p, !r.win);
     events.push({ type: 'boarded', p, ...r });
+  }
+  endBoarding(p, robbed) {
+    Object.assign(p, { mode: 'flee', side: 0, robbed });
+    this.order = null;
+  }
+  // el abordaje en curso (para los botones) → { p, phase: 'cut' | 'fight', left (s), order } o null
+  get boardState() {
+    const p = this.list.find(q => q.mode === 'board');
+    if (!p) return null;
+    const cut = p.boardT < P.CUT_S;
+    return { p, phase: cut ? 'cut' : 'fight', left: cut ? P.CUT_S - p.boardT : P.CUT_S + P.BOARD_S - p.boardT, order: this.order };
+  }
+  // «¡Cortad los cabos!»: a tiempo, te sueltas y tardan CUT_COOLDOWN s en volver a intentarlo → evento o null
+  cutLines() {
+    const b = this.boardState;
+    if (!b || b.phase !== 'cut') return null;
+    Object.assign(b.p, { mode: 'close', hold: 0, side: 0, cutCool: P.CUT_COOLDOWN, charging: false });
+    return { type: 'cut', p: b.p };
+  }
+  // tu orden en la lucha: 'defend' o 'attack' (se aplica al decidirse) o 'surrender' (ya) → evento o null
+  giveOrder(kind, state) {
+    const b = this.boardState;
+    if (!b || b.phase !== 'fight' || !Object.hasOwn(P.ORDERS, kind)) return null;
+    if (kind !== 'surrender') {
+      this.order = kind;
+      return null;
+    }
+    const given = state.surrender();
+    this.endBoarding(b.p, true);
+    return { type: 'surrendered', p: b.p, given };
   }
   // enganchados a un pirata: tu barco casi no se mueve (lo usa main.js)
   get grappled() {
@@ -311,6 +370,7 @@ export class Pirates {
   // tu barco destruido o atracado en otro sitio: el mar se despeja
   reset() {
     this.list = [];
+    this.order = null;
     this.shots = [];
     this.next = this.delay();
   }

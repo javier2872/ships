@@ -13,6 +13,7 @@ import { ShipModel } from './ship/model3d.js';
 import { Hull } from './ship/hull.js';
 import { UI, press } from './ui/hud.js';
 import { CombatBar } from './ui/combat_bar.js';
+import { BoardBar } from './ui/board_bar.js';
 import { Pirates } from './world/pirates.js';
 import { drawPirates } from './world/pirates_draw.js';
 import { GameState } from './game/state.js';
@@ -85,6 +86,7 @@ const ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: f => cam.zoomBy
 // piratas: aparecen, te persiguen y disparan (world/pirates.js); botones de combate encima de la vela
 const pirates = new Pirates(land);
 const combat = new CombatBar(document.getElementById('combat'), { state, ship, pirates, press });
+const boardBar = new BoardBar({ state, pirates, press, onEvent: e => pirateEvent(e) }); // «Agua», cortar los cabos y órdenes del abordaje
 ui.minimap.pirates = pirates.list;
 const input = new Input({
   canvas: cv,
@@ -137,8 +139,21 @@ const PIRATE_EVENTS = {
     ui.notice('¡Pirata hundido!', `Has hundido ${T.un} ${T.name.toLowerCase()}: +${loot} monedas de botín y tus marineros lo celebran.`);
   },
   hit: e => e.killed.length && ui.notice('¡Bajas!', `Las flechas piratas han matado a ${e.killed.join(', ')}.`),
-  ram: (e, T) => ui.notice('¡Embestida!', `${cap(T.el)} ${T.name.toLowerCase()} te ha embestido con el espolón: −${e.dmg} de casco.`),
-  board: () => ui.notice('¡Abordaje!', 'Los piratas te han enganchado con garfios y saltan a tu cubierta. ¡A las armas!'),
+  ramWarn: (e, T) =>
+    ui.notice('¡Van a embestir!', `${cap(T.el)} ${T.name.toLowerCase()} carga con el espolón: gira para recibirlo de proa o de popa.`),
+  ram: (e, T) =>
+    ui.notice(
+      e.glance ? '¡Solo te ha rozado!' : '¡Embestida!',
+      `${cap(T.el)} ${T.name.toLowerCase()} te ${e.glance ? 'ha rozado' : 'ha embestido de costado'} con el espolón: −${e.dmg} de casco.`,
+    ),
+  oars: (e, T) =>
+    ui.notice(
+      '¡Remos partidos!',
+      `Has pasado pegado a ${T.el} ${T.name.toLowerCase()} y le has partido los remos: irá muy despacio un rato.`,
+    ),
+  board: () => ui.notice('¡Abordaje!', 'Los piratas te han enganchado con garfios. ¡Cortad los cabos antes de que salten!'),
+  cut: () => ui.notice('¡Cabos cortados!', 'Os habéis soltado. Volverán a intentarlo en unos segundos: aléjate o dispara.'),
+  surrendered: () => ui.notice('Te has rendido', 'Les das la mitad de tu carga libre y se van sin luchar. Nadie ha muerto.'),
   boarded: e => ui.notice(e.win ? '¡Abordaje rechazado!' : 'Te han abordado', boardText(e)),
   destroyed: () => shipDestroyed(),
 };
@@ -151,7 +166,8 @@ function boardText(e) {
     bajas = e.lost.length ? ` Han caído ${e.lost.length} de los tuyos.` : '';
   if (e.win) return `${fuerzas}${bajas} Huyen y dejan ${e.loot} monedas.`;
   const n = Object.keys(e.stolen).length;
-  return `${fuerzas}${bajas} ${n ? 'Se han llevado toda la carga.' : 'No llevabas carga que robar.'}`;
+  const what = e.order === 'defend' ? 'la mitad de la carga (la habéis defendido)' : 'toda la carga';
+  return `${fuerzas}${bajas} ${n ? `Se han llevado ${what}.` : 'No llevabas carga que robar.'}`;
 }
 // los piratas hunden tu barco: vuelves a Tiro con el gaulo pequeño
 function shipDestroyed() {
@@ -218,6 +234,7 @@ function frame(t) {
   ui.update(dt, VW, VH);
   ui.minimap.pirates = pirates.list;
   combat.update();
+  boardBar.update();
   requestAnimationFrame(frame);
 }
 // la partida en tiempo real (usa el reloj, no dt) y sus avisos
@@ -237,7 +254,7 @@ function stepShip(dt) {
   ship.oars = 2 * Math.floor(state.crew / 2); // un remo por marinero, siempre par
   ship.len = state.shipLen; // largo según el nivel del barco
   ship.gear = state.defenses;
-  ship.crewMul = state.rowMorale; // con la moral baja se rema más despacio
+  ship.crewMul = state.rowMorale * state.waterRowK; // con la moral baja (o con los cubos de agua en la mano) se rema más despacio
   const mode0 = ship.mode,
     tired0 = ship.exhausted;
   ship.update(dt, wind);

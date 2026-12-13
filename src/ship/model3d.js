@@ -473,7 +473,7 @@ export const ShipModel = (() => {
       sweepF: drive ? 1 - 4 * ph : -1 + 4 * (ph - 0.5), // +1 adelante .. -1 atrás
       lift: drive ? 0 : Math.sin(Math.PI * (ph - 0.5) * 2) * 6,
     };
-    for (const o of oarsFor(st.oars || 14)) drawOar(F, o, stroke);
+    for (const o of oarsFor(st.oars ?? 14)) drawOar(F, o, stroke);
   }
   function drawOar({ ctx, zoom, st, Tw, proj, addLine }, o, { ph, rk, drive, sweepF, lift }) {
     const sideDir = st.rowMode ? st.rowMode : -o.s * (st.rowDir || 1); // +1 rema, -1 cía
