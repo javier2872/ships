@@ -1019,7 +1019,8 @@ body {
   display: flex;
   align-items: center;
   gap: 5px;
-  pointer-events: none;
+  pointer-events: auto; /* es un botón: abre el resumen del barco */
+  cursor: pointer;
   background: rgba(30, 22, 14, 0.72);
   border: 2px solid #b08f3c;
   border-radius: 9px;
@@ -1546,12 +1547,150 @@ body {
   opacity: 0.55;
   filter: grayscale(0.7);
 }
+
+/* barra del casco: el nombre del barco bajo su icono y una flechita de botón */
+#hull .shipId {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+#hull .shipId .nm {
+  font:
+    italic 600 10px Georgia,
+    serif;
+  color: #e3c98f;
+  margin-top: 1px;
+  max-width: 70px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hull::after {
+  content: '▸';
+  color: #e3c98f;
+  margin-left: 2px;
+  font-size: 12px;
+}
+
+/* resumen del barco (ui/ship_summary.js), bajo la barra del casco */
+#shipSum {
+  display: none;
+  position: absolute;
+  z-index: 20;
+  left: max(10px, env(safe-area-inset-left));
+  top: calc(max(10px, env(safe-area-inset-top)) + 172px);
+  width: min(330px, 46vw);
+  height: max-content;
+  max-height: calc(100vh - max(10px, env(safe-area-inset-top)) - 182px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #f6ecd4;
+  border: 2px solid #b08f3c;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  font:
+    13px Georgia,
+    serif;
+  color: #3b2412;
+  padding: 8px 12px 10px;
+}
+#shipSum.on {
+  display: block;
+}
+#shipSum .hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#shipSum .hd b {
+  font-size: 16px;
+}
+#shipSum .hd small {
+  display: block;
+  color: #7a5a3a;
+}
+#shipSum .x {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0;
+  background: #5a3518;
+  color: #f6ecd4;
+  font-size: 18px;
+}
+#shipSum h4 {
+  margin: 8px 0 4px;
+  font-size: 13px;
+  color: #5a3518;
+  border-bottom: 1px solid rgba(90, 53, 24, 0.25);
+  padding-bottom: 2px;
+}
+#shipSum .g {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 10px;
+}
+#shipSum .it {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#shipSum .it img,
+#shipSum .it svg.uw {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+#shipSum .it small,
+#shipSum .empty,
+#shipSum .away {
+  color: #7a5a3a;
+}
+#shipSum .lk svg {
+  width: 9px;
+  height: 11px;
+}
+#shipSum .it.no {
+  opacity: 0.5;
+}
+#shipSum .empty,
+#shipSum .away {
+  margin: 2px 0;
+}
+/* pantallas bajas (móvil en horizontal): arriba del todo, tapando la brújula mientras está abierto */
+@media (max-height: 430px) {
+  #shipSum {
+    top: max(8px, env(safe-area-inset-top));
+    max-height: calc(100vh - 2 * max(8px, env(safe-area-inset-top)));
+    font-size: 12px;
+    padding: 6px 10px 8px;
+  }
+  #shipSum h4 {
+    margin: 5px 0 3px;
+  }
+}
+/* móviles muy bajos: la barra del casco con el nombre no puede crecer (no pisa el joystick) */
+@media (max-height: 360px) {
+  #hull {
+    padding: 1px 6px 1px 4px;
+  }
+  #hull .ico svg {
+    width: 15px;
+    height: 15px;
+  }
+  #hull .shipId .nm {
+    font-size: 9px;
+  }
+}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <canvas id="compass" width="150" height="160"></canvas>
-<div id="hull"><span class="ico"></span><div class="track"><div class="fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div><span class="num"></span></div>
+<div id="hull" role="button" aria-label="Tu barco"><span class="shipId"><span class="ico"></span><b class="nm"></b></span><div class="track"><div class="fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div><span class="num"></span></div>
 <div id="sailBar"><button id="row"></button><button id="sail"></button></div>
 <div id="combat"></div>
 <div id="btns">
@@ -1565,6 +1704,7 @@ body {
 <div id="portBar"><button id="enterCity"></button><button id="dock"></button></div>
 <div id="regionMap"><canvas></canvas><div class="profile"></div><button class="close" aria-label="Cerrar">✕</button></div>
 <div id="cityCard"></div>
+<div id="shipSum"></div>
 <div id="cityWin"></div>
 <div id="safeProbe"></div>
 <div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Pellizca o rueda: zoom · Espacio: vela · Minimapa: mapa de la región (toca una ciudad para ver su ficha)</div>
@@ -2491,7 +2631,7 @@ body {
   })();
 
   // src/data/maps/fenicia.js
-  var MAP = { "name": "Costa de Fenicia", "cityScale": 4, "reliefs": [{ "name": "Monte Carmelo", "x": 4460.9, "y": 13314, "r": 900, "h": 0.95 }], "labels": [{ "text": "Montes del Líbano", "x": 10315.8, "y": 3106.6 }, { "text": "Monte Carmelo", "x": 5018.5, "y": 12925.7 }], "era": "c. 350-333 a.C.", "w": 11152, "h": 13314, "metersPerUnit": 10, "land": [[10160.8, -977.2], [10008.8, -491.1], [10011.1, -220.1], [10040.5, -178.6], [10090.4, -147], [10133.6, -94.6], [10138.1, 6.4], [10099.6, 52], [9945.3, 54.4], [9884, 76], [9816.7, 186.2], [9704.8, 451.6], [9625.3, 544.7], [9683.6, 550], [9697.1, 566.7], [9694.2, 612.8], [9645.8, 703.5], [9557.3, 924.3], [9498.3, 998.8], [9362.9, 1046.6], [9276, 1040.8], [9143.5, 1031.3], [9053.6, 1081.4], [8990, 1081.4], [8933.3, 1031.3], [8826.7, 985.2], [8704.1, 965.4], [8604.3, 998.8], [8554.4, 1086.3], [8585.5, 1177.5], [8642.9, 1284.1], [8673.2, 1415.1], [8670.9, 1495.8], [8655, 1956.3], [8618, 2175.7], [8251.2, 3069.2], [8257.2, 3202.3], [8100.6, 3302.5], [7991.7, 3758.1], [7847.3, 3883.6], [7905.4, 3959.5], [7550.8, 4922.4], [7531.1, 5065.5], [7426.7, 5393.7], [7184, 5648.4], [6700.7, 6018.9], [6738.6, 6158.1], [6679.5, 6295.3], [6510.1, 6549], [6475.4, 6703.4], [6469.2, 7002.3], [6446.5, 7148.5], [6271.1, 7633.4], [6131.2, 7839.7], [5932.2, 7988.3], [6125.9, 8270], [6085, 8600.8], [5805.2, 9207.2], [5771.9, 9135.8], [5741.7, 9121.4], [5685.7, 9131.7], [5741.7, 9207.2], [5678.2, 9301], [5620.7, 9427.5], [5554.1, 9538], [5348.4, 9624.8], [5248.6, 9722.2], [5165.3, 9847.4], [5107.9, 9971.5], [5115.4, 10005.4], [5115.4, 10033.3], [5129.1, 10046.9], [5171.5, 10040.5], [5160.1, 10089.3], [5160.1, 10107.3], [5151, 10112.8], [5107.9, 10123.2], [5171.5, 10199], [5128.4, 10233.8], [5078.4, 10303.3], [5038.3, 10344], [5076.1, 10536.3], [5036.8, 10748.9], [4911.3, 11107.8], [4846.9, 11783.7], [4790.3, 11948.4], [4905.2, 12006.2], [4921.9, 12139.8], [4884, 12281.2], [4805.4, 12572.3], [4765.3, 12666.7], [4439.3, 13018.8], [4356.2, 13036.4], [4214, 13008.4], [4025.6, 12883.8], [3907.6, 12854.9], [3769.3, 12932.6], [3694.4, 13157], [3643.7, 14151.6], [13940.3, 14151.6], [13940.3, -977.2]], "islands": [[[6000.8, 8074.9], [5997.2, 8017.1], [5964.3, 7965.1], [5919.6, 7920.6], [5869.9, 7880.4], [5809.4, 7849.9], [5738.7, 7839.3], [5669.1, 7847.9], [5605.8, 7860.7], [5539.4, 7867], [5463.9, 7876.2], [5394.4, 7905.7], [5356.1, 7958.5], [5354.2, 8019.4], [5368.9, 8074.9], [5381.1, 8125.7], [5394.9, 8176.9], [5425.5, 8224.9], [5475.8, 8262.1], [5535.2, 8289.7], [5598.1, 8315.2], [5669.1, 8336.1], [5746.4, 8336.7], [5813.6, 8306.9], [5857.9, 8257.9], [5888.5, 8210.1], [5925.4, 8170.3], [5970.3, 8128.1]]], "cities": [{ "id": "tiro", "name": "Tiro", "faction": "fenicios", "x": 5669.1, "y": 8074.9, "size": 3, "desc": "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.", "produce": ["telas", "purpura", "pescado"], "needs": ["lana", "sal", "trigo", "plata", "frutas"], "port": [5576.1, 7744.3] }, { "id": "sarepta", "name": "Sarepta", "faction": "fenicios", "x": 6830.7, "y": 5991.3, "size": 1, "desc": "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.", "produce": ["ceramica", "aceite", "telas", "purpura", "frutas"], "needs": ["lana", "trigo", "carne", "cuero"], "port": [6617, 6024.6] }, { "id": "aczib", "name": "Aczib", "faction": "fenicios", "x": 5185.8, "y": 10562.4, "size": 1, "desc": "Puerto fenicio al sur de Tiro, en la frontera con Israel.", "produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"], "needs": ["herramientas", "pescado", "purpura"], "port": [4999.9, 10551.3] }, { "id": "sidon", "name": "Sidón", "faction": "fenicios", "x": 7676.5, "y": 4870.7, "size": 3, "desc": "La gran rival de Tiro: púrpura, pesca y astilleros.", "produce": ["plata", "telas", "purpura", "herramientas", "pescado"], "needs": ["lana", "hierro", "madera", "sal", "trigo"], "port": [7462.7, 4815.2] }, { "id": "aco", "name": "Aco", "faction": "fenicios", "x": 4897.7, "y": 11949.3, "size": 2, "desc": "Puerto en la bahía, puerta de las caravanas hacia Damasco.", "produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"], "needs": ["ceramica", "telas", "herramientas", "purpura"], "port": [4702.5, 11982.6] }, { "id": "berito", "name": "Berito", "faction": "fenicios", "x": 8875.3, "y": 1165, "size": 2, "desc": "Puerto del norte junto al cabo, entre Biblos y Sidón.", "produce": ["madera", "vino", "sal", "frutas"], "needs": ["ceramica", "herramientas", "trigo", "purpura"], "port": [8884.6, 998.6] }], "factions": { "fenicios": { "nombre": "Fenicios", "color": "#7b2d8e" } }, "start": { "x": 5576.1, "y": 7677.7, "heading": 3.141592653589793 } };
+  var MAP = { "name": "Costa de Fenicia", "cityScale": 4, "reliefs": [{ "name": "Monte Carmelo", "x": 4460.9, "y": 13314, "r": 900, "h": 0.95 }], "labels": [{ "text": "Montes del Líbano", "x": 10315.8, "y": 3106.6 }, { "text": "Monte Carmelo", "x": 5018.5, "y": 12925.7 }], "era": "c. 350-333 a.C.", "w": 11152, "h": 13314, "metersPerUnit": 10, "land": [[10160.8, -977.2], [10008.8, -491.1], [10011.1, -220.1], [10040.5, -178.6], [10090.4, -147], [10133.6, -94.6], [10138.1, 6.4], [10099.6, 52], [9945.3, 54.4], [9884, 76], [9816.7, 186.2], [9704.8, 451.6], [9625.3, 544.7], [9683.6, 550], [9697.1, 566.7], [9694.2, 612.8], [9645.8, 703.5], [9557.3, 924.3], [9498.3, 998.8], [9362.9, 1046.6], [9276, 1040.8], [9143.5, 1031.3], [9053.6, 1081.4], [8990, 1081.4], [8933.3, 1031.3], [8826.7, 985.2], [8704.1, 965.4], [8604.3, 998.8], [8554.4, 1086.3], [8585.5, 1177.5], [8642.9, 1284.1], [8673.2, 1415.1], [8670.9, 1495.8], [8655, 1956.3], [8618, 2175.7], [8251.2, 3069.2], [8257.2, 3202.3], [8100.6, 3302.5], [7991.7, 3758.1], [7847.3, 3883.6], [7905.4, 3959.5], [7550.8, 4922.4], [7531.1, 5065.5], [7426.7, 5393.7], [7184, 5648.4], [6700.7, 6018.9], [6738.6, 6158.1], [6679.5, 6295.3], [6510.1, 6549], [6475.4, 6703.4], [6469.2, 7002.3], [6446.5, 7148.5], [6271.1, 7633.4], [6131.2, 7839.7], [5932.2, 7988.3], [6125.9, 8270], [6085, 8600.8], [5805.2, 9207.2], [5771.9, 9135.8], [5741.7, 9121.4], [5685.7, 9131.7], [5741.7, 9207.2], [5678.2, 9301], [5620.7, 9427.5], [5554.1, 9538], [5348.4, 9624.8], [5248.6, 9722.2], [5165.3, 9847.4], [5107.9, 9971.5], [5115.4, 10005.4], [5115.4, 10033.3], [5129.1, 10046.9], [5171.5, 10040.5], [5160.1, 10089.3], [5160.1, 10107.3], [5151, 10112.8], [5107.9, 10123.2], [5171.5, 10199], [5128.4, 10233.8], [5078.4, 10303.3], [5038.3, 10344], [5076.1, 10536.3], [5036.8, 10748.9], [4911.3, 11107.8], [4846.9, 11783.7], [4790.3, 11948.4], [4905.2, 12006.2], [4921.9, 12139.8], [4884, 12281.2], [4805.4, 12572.3], [4765.3, 12666.7], [4439.3, 13018.8], [4356.2, 13036.4], [4214, 13008.4], [4025.6, 12883.8], [3907.6, 12854.9], [3769.3, 12932.6], [3694.4, 13157], [3643.7, 14151.6], [13940.3, 14151.6], [13940.3, -977.2]], "islands": [[[6000.8, 8074.9], [5997.2, 8017.1], [5964.3, 7965.1], [5919.6, 7920.6], [5869.9, 7880.4], [5809.4, 7849.9], [5738.7, 7839.3], [5669.1, 7847.9], [5605.8, 7860.7], [5539.4, 7867], [5463.9, 7876.2], [5394.4, 7905.7], [5356.1, 7958.5], [5354.2, 8019.4], [5368.9, 8074.9], [5381.1, 8125.7], [5394.9, 8176.9], [5425.5, 8224.9], [5475.8, 8262.1], [5535.2, 8289.7], [5598.1, 8315.2], [5669.1, 8336.1], [5746.4, 8336.7], [5813.6, 8306.9], [5857.9, 8257.9], [5888.5, 8210.1], [5925.4, 8170.3], [5970.3, 8128.1]]], "cities": [{ "id": "tiro", "name": "Tiro", "faction": "fenicios", "x": 5669.1, "y": 8074.9, "size": 3, "desc": "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.", "produce": ["telas", "purpura", "pescado"], "needs": ["lana", "sal", "trigo", "plata", "frutas", "vino", "aceite"], "port": [5576.1, 7744.3] }, { "id": "sarepta", "name": "Sarepta", "faction": "fenicios", "x": 6830.7, "y": 5991.3, "size": 1, "desc": "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.", "produce": ["ceramica", "aceite", "telas", "purpura", "frutas"], "needs": ["lana", "trigo", "carne", "cuero"], "port": [6617, 6024.6] }, { "id": "aczib", "name": "Aczib", "faction": "fenicios", "x": 5185.8, "y": 10562.4, "size": 1, "desc": "Puerto fenicio al sur de Tiro, en la frontera con Israel.", "produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"], "needs": ["herramientas", "pescado", "purpura"], "port": [4999.9, 10551.3] }, { "id": "sidon", "name": "Sidón", "faction": "fenicios", "x": 7676.5, "y": 4870.7, "size": 3, "desc": "La gran rival de Tiro: púrpura, pesca y astilleros.", "produce": ["plata", "telas", "purpura", "herramientas", "pescado"], "needs": ["lana", "hierro", "madera", "sal", "trigo", "vino", "aceite"], "port": [7462.7, 4815.2] }, { "id": "aco", "name": "Aco", "faction": "fenicios", "x": 4897.7, "y": 11949.3, "size": 2, "desc": "Puerto en la bahía, puerta de las caravanas hacia Damasco.", "produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"], "needs": ["ceramica", "telas", "herramientas", "purpura"], "port": [4702.5, 11982.6] }, { "id": "berito", "name": "Berito", "faction": "fenicios", "x": 8875.3, "y": 1165, "size": 2, "desc": "Puerto del norte junto al cabo, entre Biblos y Sidón.", "produce": ["madera", "vino", "sal", "frutas"], "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"], "port": [8884.6, 998.6] }], "factions": { "fenicios": { "nombre": "Fenicios", "color": "#7b2d8e" } }, "start": { "x": 5576.1, "y": 7677.7, "heading": 3.141592653589793 } };
 
   // src/core/noise.js
   var Noise = /* @__PURE__ */ (() => {
@@ -2616,6 +2756,8 @@ body {
         plomo: {
           name: "Forro de plomo",
           price: 600,
+          goods: { herramientas: 10 },
+          // la mejora más cara: hace falta clavar las planchas (herramientas de Sidón)
           hull: 0.7,
           // el casco se daña un 30 % menos
           speed: 0.95,
@@ -2943,6 +3085,8 @@ body {
       }
     },
     // ---------------------------------------------------------------- remar (hippos fenicio)
+    OARS_STOW_TAU: 0.6,
+    // segundos (τ) que tardan en recoger o sacar los remos al izar o arriar la vela
     // Solo con la vela arriada; el jugador toca «Remar» una vez por palada.
     // Remos = marineros redondeado a par (un remero por remo, la mitad en cada banda).
     // Velocidad a remo = ROW_MAX_KN × (remos / ROW_REF_OARS)^ROW_CREW_EXP: con más remeros se va más
@@ -3190,7 +3334,6 @@ body {
       this.wind = w;
       this.rest(dt);
       if (this.mode !== "sail") return this.maneuver(dt, w);
-      this.stow = 0;
       this.driftWithWind(dt, w);
       const furled = this.helm(dt);
       const rel = MathX.wrap(w.dir - this.h), c = Math.cos(rel);
@@ -3221,6 +3364,7 @@ body {
       const turning = Math.abs(dh) > 0.03;
       this.strokeT += dt;
       if (this.sailUp) this.strokeT = Infinity;
+      this.stow = approach(this.stow, this.sailUp ? 1 : 0, dt, BALANCE.OARS_STOW_TAU);
       if (this.stroking) {
         this.rowK = approach(this.rowK, 1, dt, 0.15);
         this.rowPhase = this.strokeT / this.strokeLen;
@@ -9087,6 +9231,86 @@ body {
     }
   };
 
+  // src/ui/ship_summary.js
+  var ShipSummary = class {
+    constructor(el, state2) {
+      this.el = el;
+      this.state = state2;
+      this.isOpen = false;
+      this.key = "";
+      el.addEventListener("click", (e) => {
+        if (e.target.closest(".x")) this.close();
+      });
+    }
+    toggle() {
+      if (this.isOpen) this.close();
+      else this.open();
+    }
+    open() {
+      this.isOpen = true;
+      this.key = "";
+      this.update();
+      this.el.classList.add("on");
+    }
+    close() {
+      this.isOpen = false;
+      this.el.classList.remove("on");
+    }
+    // cada fotograma: solo repinta si ha cambiado algo de lo que enseña
+    update() {
+      if (!this.isOpen) return;
+      const s = this.state, key = JSON.stringify([
+        s.cargo,
+        s.weapons,
+        s.defenses,
+        s.fireArrows,
+        Math.ceil(s.hull),
+        s.crew,
+        Math.round(s.moraleAvg),
+        s.shipName,
+        s.shipLevel,
+        s.active.length,
+        !!s.voyage
+      ]);
+      if (key === this.key) return;
+      this.key = key;
+      this.el.innerHTML = this.render();
+    }
+    render() {
+      const s = this.state;
+      const away = s.voyage ? `<p class="away">Navega con el capitán hacia ${escapeHTML(s.cityName(s.voyage.to))}.</p>` : "";
+      return `<div class="hd"><div><b>«${escapeHTML(s.shipName)}»</b>
+        <small>${s.shipInfo.name} · casco ${Math.ceil(s.hull)}/100 · ${s.crew} marineros · moral ${Math.round(s.moraleAvg)}</small></div>
+        <button class="x" aria-label="Cerrar">✕</button></div>${away}
+      <h4>Bodega ${decimal(s.cargoUsed)}/${s.capacity}</h4>${this.hold()}
+      <h4>Armamento</h4>${this.arms()}
+      <h4>Defensas</h4>${this.defenses()}`;
+    }
+    // lo que llevas en la bodega: cantidad de cada cosa y, con candado, la de las misiones (las flechas
+    // de fuego, que también ocupan bodega, van con el armamento)
+    hold() {
+      const s = this.state;
+      const items = Object.entries(s.cargo).map(([id, n]) => {
+        const k = Math.min(n, s.locked(id));
+        return `<span class="it">${goodImg(id)}${Goods.name(id)} <b>${n}</b>${k ? ` <small class="lk">${lock}${k}</small>` : ""}</span>`;
+      });
+      return items.length ? `<div class="g">${items.join("")}</div>` : '<p class="empty">La bodega está vacía.</p>';
+    }
+    // armas: cuántas de cuántos marineros, y las flechas de fuego (se disparan con las Flechas)
+    arms() {
+      const s = this.state;
+      const items = Object.entries(BALANCE.WEAPONS).map(
+        ([k, W]) => `<span class="it">${iconImg(k)}${W.name} <b>${s.weapons[k]}</b><small>/${s.crew}</small></span>`
+      );
+      items.push(`<span class="it">${fireArrowIcon}Flechas de fuego <b>${s.fireArrows}</b></span>`);
+      return `<div class="g">${items.join("")}</div>`;
+    }
+    defenses() {
+      const s = this.state;
+      return `<div class="g">${Object.entries(BALANCE.SHIP.DEFENSES).map(([id, D2]) => `<span class="it ${s.defenses[id] ? "have" : "no"}">${s.defenses[id] ? "✓" : "·"} ${D2.name}</span>`).join("")}</div>`;
+    }
+  };
+
   // src/ui/profile_panel.js
   var ProfilePanel = class {
     constructor(el, { state: state2, land: land2, getShip, onCity, onBlank }) {
@@ -9220,6 +9444,7 @@ body {
       this.awayEl = $("away");
       this.awaySeq = 0;
       this.showAway();
+      this.summary = new ShipSummary($("shipSum"), state2);
       this.missions = new MissionsPanel($("missions"), state2, () => this.openMap());
       this.initButtons($);
       this.portKey = "";
@@ -9239,6 +9464,7 @@ body {
     // ciudad solo con el botón «Entrar en …».
     tapAt() {
       this.closeCard();
+      this.summary.close();
     }
     openCity(tab) {
       if (this.ship.mode === "docked") this.cityWin.open(this.ship.port, tab);
@@ -9246,6 +9472,7 @@ body {
     // ---------------------------------------------------------------- botones
     initButtons($) {
       press(this.el.sail, () => this.toggleSail());
+      press(this.el.hull, () => this.summary.toggle());
       this.el.row.addEventListener("pointerdown", (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -9401,10 +9628,12 @@ body {
     // bajo la brújula: oliva -> bronce -> óxido según baja; parpadea por debajo de 25. Solo toca el
     // DOM cuando cambia el número
     syncHull() {
-      const h = Math.ceil(this.state.hull);
-      if (h === this.hullShown) return;
+      const h = Math.ceil(this.state.hull), name = this.state.shipName;
+      if (h === this.hullShown && name === this.nameShown) return;
       this.hullShown = h;
+      this.nameShown = name;
       const b = this.el.hull, e = h / 100;
+      b.querySelector(".nm").textContent = name;
       b.querySelector(".fill").style.width = h + "%";
       b.querySelector(".fill").style.background = strengthColor(e);
       b.querySelector(".num").textContent = `${h}/100`;
@@ -9446,6 +9675,7 @@ body {
       this.syncHull();
       this.updatePort();
       this.missions.update(dt);
+      this.summary.update();
       this.compass.draw(this.ship);
       this.minimap.draw(dt, VW2, VH2);
       this.regionMap.draw(dt);

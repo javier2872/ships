@@ -109,12 +109,14 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 
 | Ciudad | ▲ Produce (se compra barato) | ▼ Necesita (se vende caro) |
 |---|---|---|
-| Tiro | Telas, Pescado salado | Lana, Sal, Trigo, Plata, Frutas |
+| Tiro | Telas, Pescado salado | Lana, Sal, Trigo, Plata, Frutas, Vino, Aceite de oliva |
 | Sarepta | Cerámica, Aceite de oliva, Telas, Frutas | Lana, Trigo, Carne, Cuero |
 | Aczib | Cerámica, Aceite de oliva, Vino, Lana, Carne, Cuero | Herramientas, Pescado salado |
-| Sidón | Plata, Telas, Herramientas, Pescado salado | Lana, Hierro, Madera, Sal, Trigo |
+| Sidón | Plata, Telas, Herramientas, Pescado salado | Lana, Hierro, Madera, Sal, Trigo, Vino, Aceite de oliva |
 | Aco | Trigo, Aceite de oliva, Hierro, Carne, Cuero, Sal | Cerámica, Telas, Herramientas |
-| Berito | Madera, Vino, Sal, Frutas | Cerámica, Herramientas, Trigo |
+| Berito | Madera, Vino, Sal, Frutas | Cerámica, Herramientas, Trigo, Aceite de oliva |
+
+**Todo lo que se produce lo compra alguna otra ciudad, y todo lo que se necesita se produce en otra** ✅ (el generador del mapa no deja crear un mapa que no lo cumpla y una prueba lo vigila). El **vino** y el **aceite** no tenían comprador; ahora los compran las grandes ciudades (Tiro y Sidón) y Berito el aceite, como en Ezequiel 27, donde Tiro recibía aceite de Judá e Israel y vino de Helbón por Damasco.
 
 **Rutas de comercio que salen de aquí**, por ejemplo: para que Tiro haga telas hay que llevarle lana de Aczib; para que Sidón haga herramientas, hierro de Aco y madera de Berito; para el pescado salado de Tiro y Sidón, sal de Aco o de Berito.
 
@@ -245,7 +247,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
   - **Cuanto más deprisa tocas, más rápido va**: cada toque es una palada, también a mitad de la anterior, y el ritmo de los últimos toques marca la velocidad. Un toque cada **1,2 s** = velocidad normal; cada **0,5 s** o menos = **×1,4**; cada **2 s** o más = ×0,6. **Los marineros cuentan mucho**: a ritmo normal 8 dan ~2,2 nudos, 12 ~2,7 y 20 ~3,5 (a ritmo rápido 3,1, 3,8 y 4,9), así que 8 remando rápido no alcanzan a 20 remando normal. Las paladas se ven más rápidas al acelerar el ritmo. Dos toques casi a la vez (menos de 0,35 s) cuentan como uno. Al dejar de remar, el barco sigue por inercia y se frena en unos segundos.
   - **Los remeros se cansan**, pero poco a poco: cada palada gasta algo de fuerza, mucho más cuanto más rápida. Remando muy deprisa (un toque cada 0,5 s) la barra baja visiblemente cada ~10 paladas y se vacía en unos 25 s. **Descanso activo**: mientras reman también se recuperan un poco, así que a un toque cada ~0,8 s la barra se mantiene y a ritmo normal (cada 1,2 s) o más despacio **sube** aunque sigas remando. Sin tocar «Remar» se recuperan antes (de agotados a descansados en ~11 s). Cansados reman más despacio (agotados, a la mitad), y **con la barra vacía dejan de remar**: el botón se apaga y los toques no cuentan hasta que recuperan el 30 % (~4 s parados). El botón muestra la **barra de fuerza**, que baja y pasa de **oliva** (descansados) a **bronce** y **óxido rojizo** (agotados).
   - **Remando se gobierna mejor**: durante 2 s tras cada palada el barco gira hasta **~32° por segundo** aunque vaya despacio, y el viento no lo desplaza de lado.
-  - Con la vela izada el botón está apagado; si izas la vela, se deja de remar. Con la vela izada el barco gira peor que a remo: de ~9°/s casi parado a ~23°/s a buena velocidad. Atracado no se ve. En móviles estrechos solo se ve el icono.
+  - Con la vela izada el botón está apagado; si izas la vela, se deja de remar y **los remeros recogen los remos** a lo largo de la borda (al arriarla los vuelven a sacar). Con la vela izada el barco gira peor que a remo: de ~9°/s casi parado a ~23°/s a buena velocidad. Atracado no se ve. En móviles estrechos solo se ve el icono.
   - **Un remo por marinero, siempre par** (la mitad en cada banda): 8 marineros = 8 remos, 9 = 8, 12 = 12, 20 = 20. El barco **dibuja todos sus remos**.
   - **Velocidad a remo** según los remos: ~2,6 nudos con 8, ~3,0 con 12 (al empezar) y ~3,5 con 20. Crece con la raíz cúbica de los remeros, porque la resistencia del agua crece mucho más deprisa que la velocidad. Es más lento que la vela (5 nudos de través, hasta 10 a favor) pero **no depende del viento**: sirve para avanzar con viento en contra y maniobrar junto a la costa. El viento de proa frena hasta un 25 % y el de popa ayuda hasta un 25 %.
   - **Historia**: los fenicios llamaban *hippoi* («caballos») a sus barcos por la cabeza de caballo de la roda. Eran barcos de costa, a vela y remo; en el relieve de Khorsabad (Sargón II, finales del s. VIII a.C.) se ven pocos remeros por banda transportando madera. Como referencia, una trirreme con 170 remeros iba de crucero a 5-7 nudos.
@@ -280,7 +282,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 - **Defensas** de los mercantes de la época (una vez cada una; se ven en el barco):
   - **Escudos en la borda** (150 monedas): colgados en el costado contra flechas y piedras, como en los relieves asirios de barcos fenicios. Menos bajas cuando haya piratas.
   - **Pieles mojadas** (200 monedas + 10 de cuero): un toldo de cueros empapados, cosidos a dos aguas sobre la cubierta, contra las flechas de fuego (como en el asedio de Tiro). Tu barco no arde cuando haya piratas.
-  - **Forro de plomo** (600 monedas): planchas de plomo bajo el agua (como el pecio de Kyrenia, hacia el 300 a.C.). **Ya funciona**: el casco se daña un 30 % menos, pero el barco va un 5 % más lento. Se ve una franja gris de plomo en la línea de flotación (y el casco gris bajo el agua).
+  - **Forro de plomo** (600 monedas + **10 herramientas**, la mejora más cara: las herramientas se hacen en Sidón): planchas de plomo bajo el agua (como el pecio de Kyrenia, hacia el 300 a.C.). **Ya funciona**: el casco se daña un 30 % menos, pero el barco va un 5 % más lento. Se ve una franja gris de plomo en la línea de flotación (y el casco gris bajo el agua).
 - **Flechas de fuego** (cajas de 20: 60 monedas + 1 de aceite; cada caja ocupa ½ en la bodega): estopa con aceite en la punta. Hacen el doble de daño que las normales (2 frente a 1) y pueden incendiar el barco enemigo (un 20 % de las veces). Solo con arcos. Se usarán cuando haya combate con piratas.
 - **Sin catapultas**: no existían en esta época (la primera es del 399 a.C., en Siracusa) y un mercante no las llevaba; tampoco espolón, que era de los barcos de guerra.
 
@@ -309,7 +311,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 ![Abordaje de una hemiolia: cabos, garfios y la lucha en cubierta](img/piratas_abordaje.png)
 
 ### 5.8 Casco, obstáculos y naufragio ✅
-- **Barra de vida del casco** (0-100) bajo la brújula, como en los juegos de rol: icono del casco, barra con marcas cada 25 % y el número. Pasa de **oliva** a **bronce** y **óxido** según baja, y parpadea por debajo de 25.
+- **Barra de vida del casco** (0-100) bajo la brújula, como en los juegos de rol: icono del casco con **el nombre de tu barco debajo**, barra con marcas cada 25 % y el número. **Es un botón** (▸): al tocarla se abre el **resumen de tu barco**, en el mar o en puerto: nombre, tipo, casco, marineros y moral; la **bodega** con cuánto llevas de cada cosa (🔒 la carga de las misiones); el **armamento** (espadas, lanzas, escudos y Flechas, cuántas de cuántos marineros, y las flechas de fuego) y las **defensas** que tienes. Se cierra con la ✕ o tocando el mar. Pasa de **oliva** a **bronce** y **óxido** según baja, y parpadea por debajo de 25.
 - **Daños**:
   - **Chocar** con la costa, un muelle, una roca o un islote quita 5 + 15 × la velocidad (a velocidad normal, unos 20 puntos; casi parado, unos 5). El mismo golpe no cuenta dos veces en 1 s.
   - **Pegado a la orilla** (a menos de ~300 m) se roza el fondo: ~1 punto/s a velocidad normal (parado, nada).
@@ -422,6 +424,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 | 2026-12-10 | **Remar a ritmo**: cuanto más deprisa se toca «Remar», más rápido va el barco (×0,6 a ×1,4) y remando gira mucho mejor (~32°/s, sin deriva). Iconos nuevos, generales de barco antiguo: noray con el cabo enrollado para atracar, cabo desenrollándose para zarpar y ancla clásica en el aviso del puerto y en el mapa |
 | 2026-12-10 | **Remeros que se cansan** (barra oliva → óxido en el botón Remar; agotados reman a la mitad). Más diferencia según los marineros (8 remando rápido no alcanzan a 20 a ritmo normal). Con la vela izada se gira peor que a remo. Arreglo: la vela, Atracar/Zarpar, Entrar y el zoom funcionan con otro dedo en el joystick |
 | 2026-12-10 | Cansancio más lento (la barra baja cada ~10 paladas rápidas), **descanso activo** (a ritmo normal o lento se recuperan remando) y con la barra vacía los remeros dejan de remar hasta recuperar el 30 % |
+| 2026-12-13 | Vino y aceite con comprador (Tiro, Sidón y Berito) y comprobación de que todo lo que se produce se necesita en otra ciudad; el forro de plomo pide 10 herramientas; el nombre del barco bajo su icono y la barra del casco como botón con el resumen del barco (bodega, armamento y defensas); con la vela izada se recogen los remos |
 | 2026-12-13 | Espadas para el abordaje, «Flechas» (antes Arcos) con las flechas de fuego al lado; contrabando de armas, fardos sin marcar y pasajeros; moral por encima de 100 (entusiasmados); la influencia mejora misiones, edificios y precios; las ciudades grandes necesitan más; comprar al almacén; barra del casco junto a Reparar; sin 8 marineros no se zarpa; lista de la bodega encima de las casillas; fallo arreglado: la carga de un contrabando que fallaba se quedaba para siempre en la bodega |
 | 2026-12-13 | Refactorización del código (el juego funciona igual): menos código repetido, números de los piratas en un solo sitio, bucle principal más claro y más comprobaciones automáticas |
 | 2026-12-13 | **Piratas (segunda entrega)**: se lanzan a por ti, las hemiolias te embisten con el espolón y todos te abordan con garfios; en el abordaje cuentan tus marineros, lanzas, escudos y capitán; si pierdes se llevan toda la carga, si ganas huyen y dejan la mitad del botín |

@@ -1007,7 +1007,8 @@ body {
   display: flex;
   align-items: center;
   gap: 5px;
-  pointer-events: none;
+  pointer-events: auto; /* es un botón: abre el resumen del barco */
+  cursor: pointer;
   background: rgba(30, 22, 14, 0.72);
   border: 2px solid #b08f3c;
   border-radius: 9px;
@@ -1533,4 +1534,142 @@ body {
 #dock.on.off {
   opacity: 0.55;
   filter: grayscale(0.7);
+}
+
+/* barra del casco: el nombre del barco bajo su icono y una flechita de botón */
+#hull .shipId {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+#hull .shipId .nm {
+  font:
+    italic 600 10px Georgia,
+    serif;
+  color: #e3c98f;
+  margin-top: 1px;
+  max-width: 70px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hull::after {
+  content: '▸';
+  color: #e3c98f;
+  margin-left: 2px;
+  font-size: 12px;
+}
+
+/* resumen del barco (ui/ship_summary.js), bajo la barra del casco */
+#shipSum {
+  display: none;
+  position: absolute;
+  z-index: 20;
+  left: max(10px, env(safe-area-inset-left));
+  top: calc(max(10px, env(safe-area-inset-top)) + 172px);
+  width: min(330px, 46vw);
+  height: max-content;
+  max-height: calc(100vh - max(10px, env(safe-area-inset-top)) - 182px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #f6ecd4;
+  border: 2px solid #b08f3c;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  font:
+    13px Georgia,
+    serif;
+  color: #3b2412;
+  padding: 8px 12px 10px;
+}
+#shipSum.on {
+  display: block;
+}
+#shipSum .hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#shipSum .hd b {
+  font-size: 16px;
+}
+#shipSum .hd small {
+  display: block;
+  color: #7a5a3a;
+}
+#shipSum .x {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0;
+  background: #5a3518;
+  color: #f6ecd4;
+  font-size: 18px;
+}
+#shipSum h4 {
+  margin: 8px 0 4px;
+  font-size: 13px;
+  color: #5a3518;
+  border-bottom: 1px solid rgba(90, 53, 24, 0.25);
+  padding-bottom: 2px;
+}
+#shipSum .g {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 10px;
+}
+#shipSum .it {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#shipSum .it img,
+#shipSum .it svg.uw {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+#shipSum .it small,
+#shipSum .empty,
+#shipSum .away {
+  color: #7a5a3a;
+}
+#shipSum .lk svg {
+  width: 9px;
+  height: 11px;
+}
+#shipSum .it.no {
+  opacity: 0.5;
+}
+#shipSum .empty,
+#shipSum .away {
+  margin: 2px 0;
+}
+/* pantallas bajas (móvil en horizontal): arriba del todo, tapando la brújula mientras está abierto */
+@media (max-height: 430px) {
+  #shipSum {
+    top: max(8px, env(safe-area-inset-top));
+    max-height: calc(100vh - 2 * max(8px, env(safe-area-inset-top)));
+    font-size: 12px;
+    padding: 6px 10px 8px;
+  }
+  #shipSum h4 {
+    margin: 5px 0 3px;
+  }
+}
+/* móviles muy bajos: la barra del casco con el nombre no puede crecer (no pisa el joystick) */
+@media (max-height: 360px) {
+  #hull {
+    padding: 1px 6px 1px 4px;
+  }
+  #hull .ico svg {
+    width: 15px;
+    height: 15px;
+  }
+  #hull .shipId .nm {
+    font-size: 9px;
+  }
 }

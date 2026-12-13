@@ -80,13 +80,25 @@ FACTIONS = {"fenicios": {"nombre": "Fenicios", "color": "#7b2d8e"}}
 # primas que le faltan para sus productos, más la comida
 # (ver docs/bitacora_juego.md, "Las ciudades y sus mercancías"). Catálogo e iconos en src/data/goods.js
 GOODS = {
-    "tiro":    {"produce": ["telas", "purpura", "pescado"],                              "needs": ["lana", "sal", "trigo", "plata", "frutas"]},
+    "tiro":    {"produce": ["telas", "purpura", "pescado"],                              "needs": ["lana", "sal", "trigo", "plata", "frutas", "vino", "aceite"]},
     "sarepta": {"produce": ["ceramica", "aceite", "telas", "purpura", "frutas"],         "needs": ["lana", "trigo", "carne", "cuero"]},
     "aczib":   {"produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"],     "needs": ["herramientas", "pescado", "purpura"]},
-    "sidon":   {"produce": ["plata", "telas", "purpura", "herramientas", "pescado"],     "needs": ["lana", "hierro", "madera", "sal", "trigo"]},
+    "sidon":   {"produce": ["plata", "telas", "purpura", "herramientas", "pescado"],     "needs": ["lana", "hierro", "madera", "sal", "trigo", "vino", "aceite"]},
     "aco":     {"produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"],       "needs": ["ceramica", "telas", "herramientas", "purpura"]},
-    "berito":  {"produce": ["madera", "vino", "sal", "frutas"],                          "needs": ["ceramica", "herramientas", "trigo", "purpura"]},
+    "berito":  {"produce": ["madera", "vino", "sal", "frutas"],                          "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"]},
 }
+# vino y aceite: las grandes ciudades los compraban fuera (Ezequiel 27: Tiro recibía aceite de Judá
+# e Israel y vino de Helbón por Damasco); Berito, sin olivares propios en el juego, compra aceite
+
+# comprobación: todo lo que se produce lo necesita alguna otra ciudad y todo lo que se necesita lo
+# produce alguna otra (si no, habría mercancías que no se pueden vender o que no se pueden conseguir)
+for g in sorted({x for c in GOODS.values() for x in c["produce"] + c["needs"]}):
+    makers = [cid for cid, c in GOODS.items() if g in c["produce"]]
+    buyers = [cid for cid, c in GOODS.items() if g in c["needs"]]
+    if not buyers or not makers or set(makers + buyers) == set(makers) or set(makers + buyers) == set(buyers):
+        raise SystemExit(f"mercancía {g}: la producen {makers or 'nadie'} y la necesitan {buyers or 'nadie'}")
+    if set(makers) & set(buyers):
+        raise SystemExit(f"mercancía {g}: {set(makers) & set(buyers)} la produce y la necesita a la vez")
 
 
 cities = []

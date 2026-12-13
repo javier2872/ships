@@ -226,6 +226,16 @@ def test_ciudad(b):
     pg.click('#dock'); pg.wait_for_timeout(400)
     r = pg.evaluate("() => window.__demo.ship.mode")
     check('con 8 marineros vuelve a zarpar', r == 'undocking', r)
+    # la barra del casco lleva el nombre del barco y abre su resumen (bodega, armamento, defensas)
+    pg.evaluate("() => { const s = window.__demo.state; s.cargo = { vino: 6 }; s.weapons.espadas = 3; s.fireArrows = 20; s.changed(); }"); pg.wait_for_timeout(200)
+    pg.click('#hull'); pg.wait_for_timeout(200)
+    r = pg.evaluate("""() => { const s = window.__demo.state, p = document.getElementById('shipSum'), t = p.textContent;
+      return { nombre: document.querySelector('#hull .nm').textContent === s.shipName, on: p.classList.contains('on'), titulo: t.includes('«' + s.shipName + '»'),
+               vino: /Vino\\s*6/.test(t), espadas: /Espadas\\s*3/.test(t), fuego: /Flechas de fuego\\s*20/.test(t), defensas: t.includes('Forro de plomo'),
+               dentro: p.getBoundingClientRect().bottom <= innerHeight }; }""")
+    check('la barra del casco lleva el nombre del barco y al tocarla sale su resumen: bodega, armamento (espadas, flechas de fuego) y defensas', all(r.values()), r)
+    pg.click('#shipSum .x'); pg.wait_for_timeout(150)
+    check('el resumen se cierra con la ✕', not pg.evaluate("() => document.getElementById('shipSum').classList.contains('on')"))
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 

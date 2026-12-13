@@ -43,6 +43,7 @@ export const BALANCE = {
       plomo: {
         name: 'Forro de plomo',
         price: 600,
+        goods: { herramientas: 10 }, // la mejora más cara: hace falta clavar las planchas (herramientas de Sidón)
         hull: 0.7, // el casco se daña un 30 % menos
         speed: 0.95, // pero el barco va un 5 % más lento por el peso
         what: 'Planchas de plomo bajo el agua: el casco se daña un 30 % menos, pero vas un 5 % más lento.',
@@ -313,6 +314,7 @@ export const BALANCE = {
   },
 
   // ---------------------------------------------------------------- remar (hippos fenicio)
+  OARS_STOW_TAU: 0.6, // segundos (τ) que tardan en recoger o sacar los remos al izar o arriar la vela
   // Solo con la vela arriada; el jugador toca «Remar» una vez por palada.
   // Remos = marineros redondeado a par (un remero por remo, la mitad en cada banda).
   // Velocidad a remo = ROW_MAX_KN × (remos / ROW_REF_OARS)^ROW_CREW_EXP: con más remeros se va más

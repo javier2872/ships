@@ -155,3 +155,16 @@ test('con menos de 8 marineros no se puede zarpar', () => {
   s.hire();
   assert.ok(s.canSail);
 });
+
+test('mapa: todo lo que se produce lo necesita otra ciudad, y todo lo que se necesita lo produce otra', () => {
+  const ids = new Set(CITIES.flatMap(c => [...c.produce, ...c.needs]));
+  const bad = [];
+  for (const g of ids) {
+    const makers = CITIES.filter(c => c.produce.includes(g)),
+      buyers = CITIES.filter(c => c.needs.includes(g));
+    if (!makers.length || !buyers.length) bad.push(`${g}: ${makers.length} la producen y ${buyers.length} la necesitan`);
+    if (makers.some(c => buyers.includes(c))) bad.push(`${g}: una ciudad la produce y la necesita`);
+  }
+  for (const g of Goods.ids) if (!ids.has(g)) bad.push(`${g}: ninguna ciudad la produce ni la necesita`);
+  assert.deepEqual(bad, []);
+});

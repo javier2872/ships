@@ -75,7 +75,6 @@ export class Ship {
     this.wind = w;
     this.rest(dt);
     if (this.mode !== 'sail') return this.maneuver(dt, w);
-    this.stow = 0;
     this.driftWithWind(dt, w);
     const furled = this.helm(dt);
     // ángulo del viento respecto a la proa: 0 = de popa (a favor), ±π = de proa (en contra)
@@ -110,6 +109,8 @@ export class Ship {
     const turning = Math.abs(dh) > 0.03;
     this.strokeT += dt;
     if (this.sailUp) this.strokeT = Infinity; // al izar la vela se deja de remar
+    // con la vela izada los remeros recogen los remos a lo largo de la borda; al arriarla los sacan
+    this.stow = approach(this.stow, this.sailUp ? 1 : 0, dt, B.OARS_STOW_TAU);
     if (this.stroking) {
       // palada del jugador: todos los remos a la vez
       this.rowK = approach(this.rowK, 1, dt, 0.15);

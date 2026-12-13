@@ -14,7 +14,7 @@
 <body>
 <canvas id="c"></canvas>
 <canvas id="compass" width="150" height="160"></canvas>
-<div id="hull"><span class="ico"></span><div class="track"><div class="fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div><span class="num"></span></div>
+<div id="hull" role="button" aria-label="Tu barco"><span class="shipId"><span class="ico"></span><b class="nm"></b></span><div class="track"><div class="fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div><span class="num"></span></div>
 <div id="sailBar"><button id="row"></button><button id="sail"></button></div>
 <div id="combat"></div>
 <div id="btns">
@@ -28,6 +28,7 @@
 <div id="portBar"><button id="enterCity"></button><button id="dock"></button></div>
 <div id="regionMap"><canvas></canvas><div class="profile"></div><button class="close" aria-label="Cerrar">✕</button></div>
 <div id="cityCard"></div>
+<div id="shipSum"></div>
 <div id="cityWin"></div>
 <div id="safeProbe"></div>
 <div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Pellizca o rueda: zoom · Espacio: vela · Minimapa: mapa de la región (toca una ciudad para ver su ficha)</div>

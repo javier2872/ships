@@ -44,13 +44,13 @@ def test_barco(b):
     check('escudos en la borda: 150 monedas, «Instalada» y se dibujan en el barco', r['escudos'] and r['monedas'] == 4250 and r['dibujo'] and r['instalada'] == 'Instalada', r)
     r = pg.evaluate("() => document.querySelector('#cityWin [data-act=defense][data-id=pieles]').disabled")
     check('pieles mojadas sin cuero: no se pueden comprar', r, r)
-    pg.evaluate("() => { const s = window.__demo.state; s.cargo.cuero = 10; s.changed(); }"); pg.evaluate(TIRO)
+    pg.evaluate("() => { const s = window.__demo.state; s.cargo.cuero = 10; s.cargo.herramientas = 10; s.changed(); }"); pg.evaluate(TIRO)
     pg.click('#cityWin [data-act=defense][data-id=pieles]'); pg.wait_for_timeout(100)
     pg.click('#cityWin [data-act=defense][data-id=plomo]'); pg.wait_for_timeout(100)
     r = pg.evaluate("""() => { const s = window.__demo.state; const h0 = s.hull = 100; s.damageHull(10);
-      return { pieles: s.defenses.pieles, cuero: s.cargo.cuero || 0, plomo: s.defenses.plomo, casco: s.hull, freno: s.shipSpeedK }; }""")
-    check('pieles (gastan 10 de cuero) y forro de plomo: el casco se daña un 30 % menos y el barco va un 5 % más lento',
-          r['pieles'] and r['cuero'] == 0 and r['plomo'] and abs(r['casco'] - 93) < 1e-6 and r['freno'] == 0.95, r)
+      return { pieles: s.defenses.pieles, cuero: s.cargo.cuero || 0, herr: s.cargo.herramientas || 0, plomo: s.defenses.plomo, casco: s.hull, freno: s.shipSpeedK }; }""")
+    check('pieles (gastan 10 de cuero) y forro de plomo (10 herramientas): el casco se daña un 30 % menos y el barco va un 5 % más lento',
+          r['pieles'] and r['cuero'] == 0 and r['plomo'] and r['herr'] == 0 and abs(r['casco'] - 93) < 1e-6 and r['freno'] == 0.95, r)
 
     # flechas de fuego
     pg.evaluate("() => { const s = window.__demo.state; s.cargo = { aceite: 2 }; s.changed(); }"); pg.evaluate(TIRO)

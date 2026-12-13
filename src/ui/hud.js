@@ -9,6 +9,7 @@ import { RegionMap } from './region_map.js';
 import { CityWindow } from './city_window/city_window.js';
 import { Goods } from '../data/goods.js';
 import { MissionsPanel } from './missions_panel.js';
+import { ShipSummary } from './ship_summary.js';
 import { ProfilePanel } from './profile_panel.js';
 import { iconLabel, BUTTON_ICONS } from './button_icons.js';
 import { escapeHTML, strengthColor } from './format.js';
@@ -70,6 +71,7 @@ export class UI {
     this.awayEl = $('away');
     this.awaySeq = 0;
     this.showAway();
+    this.summary = new ShipSummary($('shipSum'), state); // resumen del barco: se abre tocando la barra del casco
     this.missions = new MissionsPanel($('missions'), state, () => this.openMap());
     this.initButtons($);
     this.portKey = '';
@@ -90,6 +92,7 @@ export class UI {
   // ciudad solo con el botón «Entrar en …».
   tapAt() {
     this.closeCard();
+    this.summary.close();
   }
   openCity(tab) {
     if (this.ship.mode === 'docked') this.cityWin.open(this.ship.port, tab);
@@ -98,6 +101,7 @@ export class UI {
   // ---------------------------------------------------------------- botones
   initButtons($) {
     press(this.el.sail, () => this.toggleSail());
+    press(this.el.hull, () => this.summary.toggle());
     // Remar: una palada por toque (al apretar, sin esperar a soltar, para que siga el ritmo del dedo)
     this.el.row.addEventListener('pointerdown', e => {
       e.preventDefault();
@@ -270,11 +274,14 @@ export class UI {
   // bajo la brújula: oliva -> bronce -> óxido según baja; parpadea por debajo de 25. Solo toca el
   // DOM cuando cambia el número
   syncHull() {
-    const h = Math.ceil(this.state.hull);
-    if (h === this.hullShown) return;
+    const h = Math.ceil(this.state.hull),
+      name = this.state.shipName;
+    if (h === this.hullShown && name === this.nameShown) return;
     this.hullShown = h;
+    this.nameShown = name;
     const b = this.el.hull,
       e = h / 100;
+    b.querySelector('.nm').textContent = name; // el nombre del barco, bajo su icono
     b.querySelector('.fill').style.width = h + '%';
     b.querySelector('.fill').style.background = strengthColor(e);
     b.querySelector('.num').textContent = `${h}/100`;
@@ -318,6 +325,7 @@ export class UI {
     this.syncHull();
     this.updatePort();
     this.missions.update(dt);
+    this.summary.update();
     this.compass.draw(this.ship);
     this.minimap.draw(dt, VW, VH);
     this.regionMap.draw(dt);

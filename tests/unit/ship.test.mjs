@@ -92,7 +92,10 @@ test('defensas: una vez cada una; las pieles gastan cuero; el plomo protege el c
   assert.equal(s.cargo.cuero, 2);
   assert.equal(s.buyDefense('tiro', 'toString'), false);
   assert.equal(s.shipSpeedK, 1);
+  assert.equal(s.buyDefense('tiro', 'plomo'), false, 'sin herramientas (Tiro no las hace)');
+  s.cargo.herramientas = 10;
   assert.ok(s.buyDefense('tiro', 'plomo'));
+  assert.equal(s.cargo.herramientas || 0, 0, 'gasta 10 herramientas');
   assert.equal(s.shipSpeedK, 0.95);
   s.hull = 100;
   s.damageHull(20);
