@@ -65,7 +65,9 @@ def test_piratas(b):
       d.ship.h = d.ship.desired = Math.PI / 2; // de costado: el espolón da el golpe entero
       d.state.constructor.rand = () => 0.5; const p = d.pirates.add('gran', d.ship.x + 240, d.ship.y, Math.PI); p.mode = 'chase'; p.chaseT = 99; }""")
     r = pg.evaluate("""async () => { const d = window.__demo, out = { modes: [] }, sleep = ms => new Promise(r => setTimeout(r, ms));
-      for (let i = 0; i < 60; i++) { await sleep(200); const p = d.pirates.list[0]; if (!p) break;
+      // hasta 40 s: en GitHub el navegador va lento y el tiempo del juego avanza más despacio que el real
+      // (el abordaje dura CUT_S + BOARD_S = 6,5 s de juego); se sale en cuanto el pirata huye
+      for (let i = 0; i < 200; i++) { await sleep(200); const p = d.pirates.list[0]; if (!p) break;
         if (out.modes.at(-1) !== p.mode) out.modes.push(p.mode);
         if (p.mode === 'board' && out.lenta === undefined) { await sleep(300); out.lenta = Math.abs(d.ship.v) < 6; out.cartel = document.getElementById('away').textContent; }
         if (p.mode === 'flee') break; }
