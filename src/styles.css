@@ -96,14 +96,14 @@ body {
 #row {
   display: flex;
   align-items: center;
-  font-size: 14px !important;
-  padding: 8px 12px !important;
-  min-height: 46px !important;
-  border-radius: 10px !important;
+  font-size: 16px !important;
+  padding: 0 16px !important;
+  min-height: 52px !important; /* los botones de abajo (Atracar, Entrar, Zarpar, Remar, Vela) miden lo mismo */
+  border-radius: 12px !important;
   white-space: nowrap;
 }
 #row {
-  padding: 8px 12px !important;
+  padding: 0 14px !important;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -131,15 +131,15 @@ body {
   box-shadow: 0 0 10px rgba(233, 196, 106, 0.6);
 }
 .bi {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   flex: none;
   margin-right: 6px;
 }
 #dock .bi {
-  width: 28px;
-  height: 28px;
-  margin-right: 9px;
+  width: 26px;
+  height: 26px;
+  margin-right: 8px;
 }
 #dock {
   display: flex;
@@ -224,14 +224,14 @@ body {
   transition: all 0.4s;
   white-space: nowrap;
   font:
-    bold 19px Georgia,
+    bold 16px Georgia,
     serif;
   color: #f6ecd4;
   background: rgba(123, 45, 142, 0.92);
   border: 2px solid #f1e4c8;
-  border-radius: 16px;
-  padding: 16px 22px;
-  min-height: 62px;
+  border-radius: 12px;
+  padding: 0 18px;
+  min-height: 52px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
 }
 #enterCity {
@@ -256,8 +256,7 @@ body {
 @media (max-width: 700px) {
   #dock,
   #enterCity {
-    font-size: 16px;
-    padding: 14px 14px;
+    padding: 0 14px;
   }
 }
 /* aviso del puerto: rótulo de pergamino con un marco de trenza (guilloche) dorada sobre púrpura de
@@ -956,6 +955,7 @@ body {
   /* arriba el icono y el nombre del barco; debajo la barra de vida con los números dentro */
   display: grid;
   grid-template-areas: 'id' 'bar';
+  grid-template-columns: minmax(0, 1fr); /* la columna no pasa del ancho del recuadro aunque el nombre sea largo */
   row-gap: 3px;
   width: 124px;
   pointer-events: none; /* solo enseña: el estado del barco está en el mapa (Ver barco) */
@@ -1394,7 +1394,7 @@ body {
 #combat {
   position: absolute;
   right: max(18px, env(safe-area-inset-right));
-  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
   display: none;
   gap: 10px;
   z-index: 6;
@@ -1501,6 +1501,7 @@ body {
 /* barra del casco: el nombre del barco bajo su icono y una flechita de botón */
 #hull .shipId {
   grid-area: id;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -1511,7 +1512,8 @@ body {
     italic 600 12px Georgia,
     serif;
   color: #e3c98f;
-  max-width: 92px;
+  flex: 1 1 auto;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1547,7 +1549,7 @@ body {
   position: absolute;
   z-index: 6;
   right: calc(max(18px, env(safe-area-inset-right)) + 3 * 60px);
-  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
   width: 52px;
   height: 52px;
   border-radius: 50%;
