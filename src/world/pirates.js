@@ -84,6 +84,7 @@ export class Pirates {
       side: 0, // abordando: a qué costado tuyo (1 o −1; 0 = sin elegir)
       rammed: false, // ya te ha embestido en esta carga
       charging: false, // cargando contra ti con el espolón (aviso «¡Van a embestir!»)
+      warned: false, // ya te ha avisado de que va a embestir (el aviso sale una vez)
       oarsT: 0, // segundos que le quedan sin remos (se los has partido)
       cutCool: 0, // segundos hasta que vuelve a intentar engancharte (le cortaste los cabos)
       robbed: false, // huye tras robarte
@@ -217,26 +218,34 @@ export class Pirates {
   }
   // lanzándose a por ti: las hemiolias te embisten con el espolón y, si se quedan pegadas
   // BOARD_HOLD s, te enganchan con garfios
-  closeIn(p, dt, d, { ship, state, events }) {
+  closeIn(p, dt, d, ctx) {
+    if (this.charge(p, d, ctx)) return; // te ha hundido con el espolón
+    this.grapple(p, dt, d, ctx.events);
+  }
+  // las hemiolias cargan con el espolón: aviso «¡Van a embestir!» (una vez) y, a RAM_DIST, la
+  // embestida (de costado entera, de proa o popa un roce) → true si te hunde
+  charge(p, d, { ship, state, events }) {
     const ram = P.RAM[p.type],
       facing = Math.abs(angDiff(headingTo(p.x, p.y, ship.x, ship.y), p.h)) < P.RAM_ANGLE;
-    const charging = !!ram && !p.rammed && p.oarsT <= 0 && facing && d < P.RAM_WARN;
-    if (charging && !p.charging) events.push({ type: 'ramWarn', p });
-    p.charging = charging;
-    if (charging && d < P.RAM_DIST) {
-      Object.assign(p, { rammed: true, charging: false, ramFx: 1, v: p.v * P.RAM_SLOW });
-      const dmg = Math.round(ram * Pirates.ramFactor(ship.h || 0, p.h)),
-        sunk = state.rammed(dmg);
-      events.push({ type: 'ram', p, dmg, glance: dmg < ram });
-      if (sunk) return events.push({ type: 'destroyed', p });
-    }
+    p.charging = !!ram && !p.rammed && p.oarsT <= 0 && facing && d < P.RAM_WARN;
+    if (!p.charging) return false;
+    if (!p.warned) events.push({ type: 'ramWarn', p }); // el aviso, una vez por pirata
+    p.warned = true;
+    if (d >= P.RAM_DIST) return false;
+    Object.assign(p, { rammed: true, charging: false, ramFx: 1, v: p.v * P.RAM_SLOW });
+    const dmg = Math.round(ram * Pirates.ramFactor(ship.h || 0, p.h)),
+      sunk = state.rammed(dmg);
+    events.push({ type: 'ram', p, dmg, glance: dmg < ram });
+    if (sunk) events.push({ type: 'destroyed', p });
+    return sunk;
+  }
+  // pegado a ti BOARD_HOLD s (y sin haberle cortado los cabos hace poco), te engancha; solo uno te
+  // aborda a la vez: los demás esperan a tu alrededor
+  grapple(p, dt, d, events) {
     p.hold = d < P.BOARD_DIST && p.cutCool <= 0 ? p.hold + dt : 0;
-    if (p.hold >= P.BOARD_HOLD) {
-      p.mode = 'board';
-      p.boardT = 0;
-      p.charging = false;
-      events.push({ type: 'board', p });
-    }
+    if (p.hold < P.BOARD_HOLD || this.grappled) return;
+    Object.assign(p, { mode: 'board', boardT: 0, charging: false });
+    events.push({ type: 'board', p });
   }
   // parte del golpe del espolón según cómo te pille: de costado (rumbos perpendiculares) el golpe
   // entero; de proa o de popa (rumbos paralelos), solo un roce (RAM_GLANCE)
@@ -308,6 +317,7 @@ export class Pirates {
     if (r.destroyed) events.push({ type: 'destroyed', p });
   }
   sink(p, events) {
+    if (p.mode === 'board') this.order = null; // hundido en pleno abordaje: tu orden ya no vale
     p.mode = 'sinking';
     p.burnT = 0;
     events.push({ type: 'sunk', p, city: this.nearestPort(p.x, p.y) });

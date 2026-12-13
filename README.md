@@ -114,9 +114,10 @@ Requisitos: **Node.js 26** (LTS, la misma versión que usa GitHub) y Python 3 co
 npm install                            # esbuild, ESLint (y Capacitor)
 npm run lint                           # revisión automática del código (ESLint)
 npm run format:check                   # formato (Prettier); npm run format lo arregla
-npm run typecheck                      # tipos de la lógica, el mundo y el barco (TypeScript sobre el JavaScript)
+npm run typecheck                      # tipos de todo el código (TypeScript sobre el JavaScript)
 npm run test:unit                      # lógica del juego, sin navegador (< 1 s)
-npm run test:fuzz                      # pruebas exploratorias de las misiones (miles de partidas al azar)
+npm run test:fuzz                      # pruebas exploratorias de misiones y batallas (miles de partidas al azar)
+npm run test:fuzz:quick                # lo mismo, corto (~2 s; lo pasa GitHub)
 npm run test:mutation                  # pruebas de mutación (Stryker): ¿detectan las pruebas un fallo? (minutos)
 pip install playwright && python -m playwright install --with-deps chromium
 npm run build                          # src/ -> demo/demo_barco_fenicio.html

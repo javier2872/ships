@@ -3473,6 +3473,7 @@ body {
       this.len = 1;
       this.gear = {};
       this.burning = false;
+      this.hazard = null;
       this.exhausted = false;
       this.mode = "sail";
       this.berth = null;
@@ -4227,14 +4228,19 @@ body {
         ctx2.stroke();
       }
     }
-    function addSail({ st, Tw, Ts, addPoly, addLine }) {
-      const be = st.yard, fwd = [Math.cos(be), Math.sin(be), 0], acr = [-Math.sin(be), Math.cos(be), 0];
+    const SAIL = { NC: 14, NR: 5, TOP: 62.5, BOT: 24, HALF: 31, BULGE: 12 };
+    function addSail(F) {
+      const be = F.st.yard, fwd = [Math.cos(be), Math.sin(be), 0], acr = [-Math.sin(be), Math.cos(be), 0];
       const yc = [MX + fwd[0] * 2.2, fwd[1] * 2.2];
-      const NC = 14, NR = 5, TOP = 62.5, BOT = 24, HALF = 31, B = 12;
-      const bottom = TOP - (TOP - BOT) * st.reef;
-      const sp_ = (ii, j) => {
+      const grid = sailGrid(F, { fwd, acr, yc });
+      addSailCloth(F, grid);
+      addYard(F, grid, { acr, yc });
+    }
+    function sailGrid({ st, Ts }, { fwd, acr, yc }) {
+      const { NC, NR, TOP, BOT, HALF, BULGE } = SAIL, bottom = TOP - (TOP - BOT) * st.reef;
+      const point = (ii, j) => {
         const u = ii / NC, v2 = j / NR, s = -HALF + 2 * HALF * u, z = TOP - (TOP - bottom) * v2;
-        const bulge = st.bsign * B * st.fill * Math.sin(Math.PI * u) * Math.sin(Math.PI * (0.15 + 0.75 * v2));
+        const bulge = st.bsign * BULGE * st.fill * Math.sin(Math.PI * u) * Math.sin(Math.PI * (0.15 + 0.75 * v2));
         const flap = st.luff * 3.2 * Math.sin(st.flap + u * 7 + v2 * 2.5) * Math.sin(Math.PI * u) * (0.35 + v2);
         const off = 0.6 + bulge + flap;
         return [yc[0] + acr[0] * s + fwd[0] * off, yc[1] + acr[1] * s + fwd[1] * off, z];
@@ -4242,8 +4248,12 @@ body {
       const grid = [];
       for (let ii = 0; ii <= NC; ii++) {
         grid.push([]);
-        for (let j = 0; j <= NR; j++) grid[ii].push(Ts(sp_(ii, j)));
+        for (let j = 0; j <= NR; j++) grid[ii].push(Ts(point(ii, j)));
       }
+      return grid;
+    }
+    function addSailCloth({ st, addPoly, addLine }, grid) {
+      const { NC, NR } = SAIL;
       for (let ii = 0; ii < NC; ii++) {
         const col = ii % 2 === 0 ? st.sailA || SAILRED : st.sailB || CREAM;
         for (let j = 0; j < NR; j++)
@@ -4254,6 +4264,9 @@ body {
         addLine(grid[0][j], grid[0][j + 1], "#4a2c12", 0.9, -0.05);
         addLine(grid[NC][j], grid[NC][j + 1], "#4a2c12", 0.9, -0.05);
       }
+    }
+    function addYard({ Tw, Ts, addLine }, grid, { acr, yc }) {
+      const { NC, NR } = SAIL;
       const yp = (k) => {
         const s = -34 + k * 6.8;
         return Ts([yc[0] + acr[0] * s, yc[1] + acr[1] * s, 63 + 1.5 * (s / 34) ** 2]);
@@ -4373,6 +4386,10 @@ body {
         p.y -= Math.sin(w.dir) * sp * dt;
         if (p.age > p.life * 0.6 || !inView(p) || this.onLand(p.x, p.y)) spawn(p);
       }
+      this.updateTrail(dt, ship2);
+    }
+    // estela: puntos desde la popa que el viento arrastra y se borran a los 7 s
+    updateTrail(dt, ship2) {
       const [fx, fy] = ship2.fwd;
       const sx = ship2.x - fx * 58, sy = ship2.y - fy * 58;
       const last2 = this.trail[this.trail.length - 1];
@@ -5222,49 +5239,57 @@ body {
       const key = [VW2, VH2, z.toFixed(3), bw, bh, safe ? [safe.x0, safe.y0, safe.x1, safe.y1].join(",") : 0].join("|");
       const cache3 = this._labelSide || (this._labelSide = {});
       if (cache3[c.id] && cache3[c.id].key === key) return cache3[c.id].off;
-      const SE4 = ShipModel.SE, p = c.pier;
-      let dx = (p.x1 - p.x0) * z, dy = (p.y1 - p.y0) * SE4 * z;
-      const L = Math.hypot(dx, dy) || 1;
-      dx /= L;
-      dy /= L;
-      const place = (ux, uy) => {
-        const k = 12 + Math.abs(ux) * bw / 2 + Math.abs(uy) * bh / 2;
-        return [ux * k, uy * k];
-      };
-      const cands = [place(dx, dy), place(-dy, dx), place(dy, -dx), place(0, -1), place(0, 1)];
-      for (const extra of [30, 70, 120, 180])
-        for (let a = 0; a < 12; a++) {
-          const [px, py] = place(Math.cos(a * Math.PI / 6), Math.sin(a * Math.PI / 6)), m = Math.hypot(px, py) || 1;
-          cands.push([px + px / m * extra, py + py / m * extra]);
-        }
+      const cands = labelCandidates(c.pier, { bw, bh }, z);
       let off = cands[0];
-      if (safe && c.berths && c.berths.length) {
-        const ship2 = { x0: VW2 / 2 - 75 * z, y0: VH2 / 2 - 105 * z, x1: VW2 / 2 + 75 * z, y1: VH2 / 2 + 45 * z };
-        const score = ([ox, oy]) => Math.max(
-          ...c.berths.map((B) => {
-            const x = (p.x1 - B.x) * z + VW2 / 2 + ox, y = (p.y1 - B.y) * SE4 * z + VH2 / 2 + oy;
-            const r = { x0: x - bw / 2, y0: y - bh / 2, x1: x + bw / 2, y1: y + bh / 2 };
-            let o = 10 * (Math.max(0, safe.x0 - r.x0) + Math.max(0, r.x1 - safe.x1) + Math.max(0, safe.y0 - r.y0) + Math.max(0, r.y1 - safe.y1));
-            const w = Math.min(r.x1, ship2.x1) - Math.max(r.x0, ship2.x0), h = Math.min(r.y1, ship2.y1) - Math.max(r.y0, ship2.y0);
-            if (w > 0 && h > 0) o += Math.min(w, h);
-            return o;
-          })
-        );
-        let bs = Infinity;
-        const far = (q) => 0.3 * Math.max(0, Math.hypot(q[0], q[1]) - Math.hypot(cands[0][0], cands[0][1]) - 40);
-        for (const q of cands) {
-          const sc = score(q) + far(q);
-          if (sc < bs - 0.5) {
-            bs = sc;
-            off = q;
-          }
-          if (bs <= 0) break;
-        }
-      }
+      if (safe && c.berths && c.berths.length) off = bestLabel(c, cands, { bw, bh }, { z, VW: VW2, VH: VH2, safe });
       cache3[c.id] = { key, off };
       return off;
     }
   };
+  function labelCandidates(p, { bw, bh }, z) {
+    let dx = (p.x1 - p.x0) * z, dy = (p.y1 - p.y0) * ShipModel.SE * z;
+    const L = Math.hypot(dx, dy) || 1;
+    dx /= L;
+    dy /= L;
+    const place = (ux, uy) => {
+      const k = 12 + Math.abs(ux) * bw / 2 + Math.abs(uy) * bh / 2;
+      return [ux * k, uy * k];
+    };
+    const cands = [place(dx, dy), place(-dy, dx), place(dy, -dx), place(0, -1), place(0, 1)];
+    for (const extra of [30, 70, 120, 180])
+      for (let a = 0; a < 12; a++) {
+        const [px, py] = place(Math.cos(a * Math.PI / 6), Math.sin(a * Math.PI / 6)), m = Math.hypot(px, py) || 1;
+        cands.push([px + px / m * extra, py + py / m * extra]);
+      }
+    return cands;
+  }
+  function bestLabel(c, cands, { bw, bh }, { z, VW: VW2, VH: VH2, safe }) {
+    const SE4 = ShipModel.SE, p = c.pier;
+    const ship2 = { x0: VW2 / 2 - 75 * z, y0: VH2 / 2 - 105 * z, x1: VW2 / 2 + 75 * z, y1: VH2 / 2 + 45 * z };
+    const score = ([ox, oy]) => Math.max(
+      ...c.berths.map((B) => {
+        const x = (p.x1 - B.x) * z + VW2 / 2 + ox, y = (p.y1 - B.y) * SE4 * z + VH2 / 2 + oy;
+        return labelCost({ x0: x - bw / 2, y0: y - bh / 2, x1: x + bw / 2, y1: y + bh / 2 }, safe, ship2);
+      })
+    );
+    const far = (q) => 0.3 * Math.max(0, Math.hypot(q[0], q[1]) - Math.hypot(cands[0][0], cands[0][1]) - 40);
+    let bs = Infinity, off = cands[0];
+    for (const q of cands) {
+      const sc = score(q) + far(q);
+      if (sc < bs - 0.5) {
+        bs = sc;
+        off = q;
+      }
+      if (bs <= 0) break;
+    }
+    return off;
+  }
+  function labelCost(r, safe, ship2) {
+    let o = 10 * (Math.max(0, safe.x0 - r.x0) + Math.max(0, r.x1 - safe.x1) + Math.max(0, safe.y0 - r.y0) + Math.max(0, r.y1 - safe.y1));
+    const w = Math.min(r.x1, ship2.x1) - Math.max(r.x0, ship2.x0), h = Math.min(r.y1, ship2.y1) - Math.max(r.y0, ship2.y0);
+    if (w > 0 && h > 0) o += Math.min(w, h);
+    return o;
+  }
   function drawAnchor(ctx2, px, py) {
     ctx2.fillStyle = "rgba(20,30,40,.55)";
     ctx2.beginPath();
@@ -5445,7 +5470,7 @@ body {
       if (k0 === gk) return from;
       for (const [di, dj] of NEIGHBOURS) {
         const ni = i + di, nj = j + dj, nk = key(ni, nj);
-        if (ni < 0 || nj < 0 || ni >= W || nj >= H2 || done.has(nk) || !ok(ni, nj)) continue;
+        if (!inGrid(ni, nj, W, H2) || done.has(nk) || !ok(ni, nj)) continue;
         const c = cost.get(k0) + Math.hypot(di, dj);
         if (c < (cost.get(nk) ?? Infinity)) {
           cost.set(nk, c);
@@ -5456,6 +5481,7 @@ body {
     }
     return null;
   }
+  var inGrid = (i, j, W, H2) => i >= 0 && j >= 0 && i < W && j < H2;
   var NEIGHBOURS = [
     [-1, -1],
     [0, -1],
@@ -5985,7 +6011,7 @@ body {
         ["E", 0],
         ["S", -Math.PI / 2],
         ["O", Math.PI]
-      ].forEach(([t, a]) => ctx2.fillText(t, cx + Math.cos(a) * (R - 18), cy - Math.sin(a) * (R - 18)));
+      ].forEach(([t, a]) => ctx2.fillText(String(t), cx + Math.cos(+a) * (R - 18), cy - Math.sin(+a) * (R - 18)));
     }
     // flecha del viento: hacia dónde sopla. Tamaño y color de calma (verde) a temporal (rojo)
     drawWind(w, cx, cy, R) {
@@ -6200,17 +6226,23 @@ body {
       const p = this.el.querySelector(".whpop");
       if (p) p.classList.toggle("on", on);
     }
+    // tu presencia en la ciudad: tus edificios y tu almacén (con lo que guardas)
+    presence(c, ic) {
+      const s = this.state;
+      const bs = s ? Object.entries(s.buildings[c.id] || {}).filter(([, n]) => n > 0) : [];
+      const builds = bs.length ? bs.map(([id, n]) => `<div class="it">${ic(id)}<span>${Buildings.forGood(id).name}${n > 1 ? " ×" + n : ""}</span></div>`).join("") : '<div class="none">Ninguno</div>';
+      const has = !!s && s.hasWarehouse(c.id), cap2 = Buildings.WAREHOUSE.capacity;
+      const wh = has ? `<button data-act="almacen">Ver almacén (${s.storedUsed(c.id)}/${cap2})</button>` : '<div class="none">No tienes almacén aquí</div>';
+      const stored = has ? Object.entries(s.warehouses[c.id]).map(([id, n]) => `<div class="it">${ic(id)}<span>${Goods.name(id)}</span><em>${n}</em></div>`).join("") || '<div class="none">Está vacío</div>' : "";
+      return { builds, has, cap: cap2, wh, stored };
+    }
     open(c) {
       const s = this.state, ic = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
       const recipe = (id) => Goods.inputs(id).length ? `<small>← ${Goods.inputs(id).map((x) => ic(x)).join(" + ")}</small>` : "";
       const goods = (ids, withRecipe) => ids.map((id) => `<div class="it" data-good="${id}">${ic(id)}<span>${Goods.name(id)}</span>${withRecipe ? recipe(id) : ""}</div>`).join("");
       const size = SIZES[c.size] || SIZES[1];
       const inf = s ? s.influenceAt(c.id) : 0;
-      const bs = s ? Object.entries(s.buildings[c.id] || {}).filter(([, n]) => n > 0) : [];
-      const builds = bs.length ? bs.map(([id, n]) => `<div class="it">${ic(id)}<span>${Buildings.forGood(id).name}${n > 1 ? " ×" + n : ""}</span></div>`).join("") : '<div class="none">Ninguno</div>';
-      const has = s && s.hasWarehouse(c.id), cap2 = Buildings.WAREHOUSE.capacity;
-      const wh = has ? `<button data-act="almacen">Ver almacén (${s.storedUsed(c.id)}/${cap2})</button>` : '<div class="none">No tienes almacén aquí</div>';
-      const stored = has ? Object.entries(s.warehouses[c.id]).map(([id, n]) => `<div class="it">${ic(id)}<span>${Goods.name(id)}</span><em>${n}</em></div>`).join("") || '<div class="none">Está vacío</div>' : "";
+      const { builds, has, cap: cap2, wh, stored } = this.presence(c, ic);
       const em = FACTION_EMBLEM[c.faction];
       this.el.innerHTML = `<button class="x" aria-label="Cerrar">✕</button>
       <div class="t">${em ? `<img class="em" src="${Icons.dataURL(em)}" alt="">` : ""}${c.name}</div>
@@ -6236,7 +6268,13 @@ body {
   // src/ui/minimap.js
   var Minimap = class {
     constructor(el, { world, wind: wind2, land: land2, cam: cam2, ship: ship2, onTap }) {
-      Object.assign(this, { el, world, wind: wind2, land: land2, cam: cam2, ship: ship2 });
+      this.el = el;
+      this.pirates = [];
+      this.world = world;
+      this.wind = wind2;
+      this.land = land2;
+      this.cam = cam2;
+      this.ship = ship2;
       this.FW = 30;
       this.FH = Math.round(30 * world.h / world.w);
       this.field = document.createElement("canvas");
@@ -6331,6 +6369,12 @@ body {
       this.land = land2;
       this.getShip = getShip;
       this.onCity = onCity;
+      this.isBlocked = null;
+      this.onBlockedTap = null;
+      this.onClose = null;
+      this.hasPanel = false;
+      this.onLayout = null;
+      this.owned = null;
       this.cv = el.querySelector("canvas");
       this.ctx = this.cv.getContext("2d");
       this.hits = [];
@@ -7147,14 +7191,16 @@ body {
     badCause(s, st) {
       const lvl = st.captainLevel;
       if (st.mutinyRisk()) return "mutiny";
-      if (s.morale <= 0 || s.morale < M.DESERT_BELOW && !BALANCE.CAPTAINS[lvl].noDesert) return "leave";
+      if (this.leaving(s, lvl)) return "leave";
       if (st.unpaidCount) return "unpaid";
       if (st.rowS > M.ROW_FREE_S) return "row";
       if (st.atSea && st.seaS >= M.SEA_FREE_MIN * 60) return "sea";
       if (st.payLevel === "baja") return "payLow";
-      if (!lvl) return "noCaptain";
-      if (lvl === 1) return "rookie";
-      return st.atSea ? "sea" : "payLow";
+      return ["noCaptain", "rookie"][lvl] || (st.atSea ? "sea" : "payLow");
+    },
+    // ¿se va (moral 0) o puede desertar (moral baja sin un capitán que lo evite)?
+    leaving(s, lvl) {
+      return s.morale <= 0 || s.morale < M.DESERT_BELOW && !BALANCE.CAPTAINS[lvl].noDesert;
     },
     // lo que le alegra a un marinero tranquilo o contento
     goodCause(st) {
@@ -7402,8 +7448,10 @@ body {
     return isObj(l) && Object.hasOwn(BALANCE.UNDERWORLD.LOANS, l.kind) && cityIds.has(l.city) && Number.isFinite(l.owe) && l.owe > 0 && l.owe < 1e7 && Number.isFinite(l.due) && Number.isInteger(l.late) && l.late >= 0;
   }
   function validVoyage(v, cityIds, active) {
-    return isObj(v) && cityIds.has(v.from) && cityIds.has(v.to) && (v.via === null || cityIds.has(v.via)) && Number.isFinite(v.start) && Number.isFinite(v.end) && v.end > v.start && v.end - v.start < 6 * 36e5 && typeof v.ok === "boolean" && Number.isFinite(v.dmg) && v.dmg >= 0 && v.dmg <= 100 && active.some((m) => m.id === v.id);
+    return isObj(v) && [v.from, v.to].every((id) => cityIds.has(id)) && (v.via === null || cityIds.has(v.via)) && validSpan(v.start, v.end, 6 * 36e5) && typeof v.ok === "boolean" && inRange(v.dmg, 0, 100) && active.some((m) => m.id === v.id);
   }
+  var validSpan = (a, b, max) => Number.isFinite(a) && Number.isFinite(b) && b > a && b - a < max;
+  var inRange = (x, min, max) => Number.isFinite(x) && x >= min && x <= max;
   function validCaptain(c) {
     return isObj(c) && typeof c.name === "string" && c.name.length < 40 && [1, 2, 3].includes(c.level) && Number.isFinite(c.years) && Number.isFinite(c.look);
   }
@@ -7428,13 +7476,14 @@ body {
     if (isNew) s = {};
     const { sailors, sailorSeq } = crewOf(s);
     const crew = sailors.length;
-    const weapons = {};
-    for (const w of Object.keys(BALANCE.WEAPONS)) weapons[w] = int((s.weapons || {})[w], 0, 0, crew);
+    const weapons = Object.fromEntries(Object.keys(BALANCE.WEAPONS).map((w) => [w, int((s.weapons || {})[w], 0, 0, crew)]));
     const missions = (list) => Array.isArray(list) ? list.filter((m) => validMission(m, cityIds)) : [];
     const active = missions(s.active).slice(0, BALANCE.MAX_ACTIVE);
     const oldVersion = !isNew && !Number.isFinite(s.last);
     if (oldVersion) for (const m of active) Object.assign(m, { mins: 20, offered: now, due: now + 20 * 6e4 });
     return {
+      ...economyOf(s, { cityIds, good, missions, oldVersion }),
+      // almacenes, edificios, influencia, encargos, registro
       isNew,
       oldVersion,
       last: Number.isFinite(s.last) ? s.last : null,
@@ -7462,6 +7511,13 @@ body {
       // mercancías y cargas del contrabando
       wageAcc: num(s.wageAcc, 0, 0, 1),
       upkeepAcc: num(s.upkeepAcc, 0, 0, 1),
+      active,
+      markets: isObj(s.markets) ? s.markets : {}
+      // cada Market comprueba las suyas
+    };
+  }
+  function economyOf(s, { cityIds, good, missions, oldVersion }) {
+    return {
       warehouses: perCity(s.warehouses, cityIds, (w) => counts(w, good)),
       buildings: perCity(s.buildings, cityIds, (b) => {
         const out = counts(b, good);
@@ -7477,12 +7533,9 @@ body {
       }),
       influence: perCity(s.influence, cityIds, (x) => num(x, 0, 0, 100)),
       offers: oldVersion ? {} : perCity(s.offers, cityIds, missions),
-      active,
       nextMissionId: int(s.nextMissionId, 1, 1),
       offerSlot: int(s.offerSlot, -1),
-      log: oldVersion || !Array.isArray(s.log) ? [] : s.log.filter((l) => isObj(l) && Number.isFinite(l.t) && typeof l.text === "string").slice(0, 8),
-      markets: isObj(s.markets) ? s.markets : {}
-      // cada Market comprueba las suyas
+      log: oldVersion || !Array.isArray(s.log) ? [] : s.log.filter((l) => isObj(l) && Number.isFinite(l.t) && typeof l.text === "string").slice(0, 8)
     };
   }
   function serialize(st) {
@@ -7799,18 +7852,20 @@ body {
       rep[id] = { short, full: room <= 0, broke: this.money <= 0 };
       if (short.length || room <= 0 || this.money <= 0) return 0;
       P4[id] = (P4[id] || 0) + count * this.perHourAt(cityId, id) * sec / 3600;
-      let n = Math.floor(P4[id]);
-      if (!n) return 0;
-      for (const inp of bld.inputs) n = Math.min(n, W[inp] || 0);
-      n = Math.min(n, room);
+      if (!Math.floor(P4[id])) return 0;
+      const n = Math.min(Math.floor(P4[id]), room, ...bld.inputs.map((inp) => W[inp] || 0));
       P4[id] = Math.min(P4[id] - Math.max(n, 0), 1);
       if (n <= 0) return 0;
-      for (const inp of bld.inputs) {
+      this.useInputs(W, bld.inputs, n);
+      W[id] = (W[id] || 0) + n;
+      return n;
+    },
+    // un taller gasta n de cada materia de su receta del almacén W
+    useInputs(W, inputs, n) {
+      for (const inp of inputs) {
         W[inp] -= n;
         if (!W[inp]) delete W[inp];
       }
-      W[id] = (W[id] || 0) + n;
-      return n;
     },
     // ---------------------------------------------------------------- barco <-> almacén
     maxToShip(cityId, id) {
@@ -8291,6 +8346,7 @@ body {
       if (!m) return "esa misión ya no está";
       if (!this.captainLevel) return "necesitas un capitán";
       if (this.voyage) return "tu barco ya está de viaje";
+      if (!this.canSail) return `faltan marineros: hacen falta ${BALANCE.CREW_MIN} para zarpar`;
       if (m.to === cityId) return "ya estás en el destino: entrégala tú";
       return "";
     },
@@ -8965,6 +9021,27 @@ body {
     <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · ocupa ${decimal(Goods.size(id))}${mode === "buy" && s.hasWarehouse(cid) ? ` · almacén ${s.stored(cid, id)}` : ""}${s.voyage ? "" : " · " + held(s, id)}</small></span>
     <span class="pr">${coin2()}${price}</span>${btns}</div>`;
   }
+  var ACTIONS2 = {
+    buyTo(s, d, w) {
+      w.buyTo = d.to === "warehouse" ? "warehouse" : "ship";
+      return "";
+    },
+    buy(s, d, w) {
+      const cid = w.city.id, before = s.money, to = dest(w), k = s.buy(cid, d.id, +d.n, to);
+      if (!k) return "No puedes comprar más: " + buyFail(s, cid, d.id, to);
+      return `Has comprado ${k} de ${Goods.name(d.id)} por ${before - s.money} monedas${to === "warehouse" ? " (al almacén)" : ""}.`;
+    },
+    sell(s, d, w) {
+      const before = s.money, k = s.sell(w.city.id, d.id, +d.n);
+      if (k) return `Has vendido ${k} de ${Goods.name(d.id)} por ${s.money - before} monedas.`;
+      return s.locked(d.id) ? `La ${Goods.name(d.id).toLowerCase()} de tu misión no se puede vender: entrégala en su destino.` : "No llevas " + Goods.name(d.id) + " en la bodega.";
+    }
+  };
+  function buyFail(s, cid, id, to) {
+    if (s.roomFor(cid, id, to) <= 0)
+      return to === "warehouse" ? "el almacén está lleno." : s.voyage ? "tu barco está de viaje." : "la bodega está llena.";
+    return s.markets[cid].stock(id) <= 0 ? "no quedan existencias." : "no tienes monedas suficientes.";
+  }
   var MarketTab = {
     render(w) {
       const m = w.state.markets[w.city.id], bonus = Math.round(w.state.bonus(w.city.id) * 100);
@@ -8974,25 +9051,7 @@ body {
     </div>`;
     },
     act(act, d, w) {
-      const s = w.state, cid = w.city.id, id = d.id, n = +d.n;
-      const before = s.money;
-      if (act === "buyTo") {
-        w.buyTo = d.to === "warehouse" ? "warehouse" : "ship";
-        return "";
-      }
-      if (act === "buy") {
-        const to = dest(w), k = s.buy(cid, id, n, to);
-        if (!k)
-          return "No puedes comprar más: " + (s.roomFor(cid, id, to) <= 0 ? to === "warehouse" ? "el almacén está lleno." : s.voyage ? "tu barco está de viaje." : "la bodega está llena." : s.markets[cid].stock(id) <= 0 ? "no quedan existencias." : "no tienes monedas suficientes.");
-        return `Has comprado ${k} de ${Goods.name(id)} por ${before - s.money} monedas${to === "warehouse" ? " (al almacén)" : ""}.`;
-      }
-      if (act === "sell") {
-        const k = s.sell(cid, id, n);
-        if (!k)
-          return s.locked(id) ? `La ${Goods.name(id).toLowerCase()} de tu misión no se puede vender: entrégala en su destino.` : "No llevas " + Goods.name(id) + " en la bodega.";
-        return `Has vendido ${k} de ${Goods.name(id)} por ${s.money - before} monedas.`;
-      }
-      return "";
+      return ACTIONS2[act] ? ACTIONS2[act](w.state, d, w) : "";
     }
   };
 
@@ -9116,7 +9175,7 @@ body {
     return `<div class="capPick"><div class="dlg"><div class="dh"><b>Elegir capitán en ${w.city.name}</b><button data-act="captainClose" aria-label="Cerrar">✕</button></div>
     <p class="hint">Cuanta más experiencia, más tranquila tiene a la tripulación, pero cobra más. Los candidatos cambian cada 15 min.</p>${rows}</div></div>`;
   }
-  var ACTIONS2 = {
+  var ACTIONS3 = {
     sailor(s, d, w) {
       w.sailorSel = +d.i;
     },
@@ -9149,7 +9208,7 @@ body {
       return `<div class="port crew"><section class="crewArms">${crewView(w)}</section><section class="crewArms">${hireView(w)}</section></div>${w.captainPick ? captainPicker(w) : ""}`;
     },
     act(act, d, w) {
-      const fn = ACTIONS2[act];
+      const fn = ACTIONS3[act];
       return fn ? fn(w.state, d, w) || "" : "";
     }
   };
@@ -9214,7 +9273,7 @@ body {
     <div class="row">${ICON2.dados}<span class="nm">Dados con los marineros · ${U2.DICE_COST} monedas<small>+${U2.DICE_MORALE[0]} a +${U2.DICE_MORALE[1]} de moral, al azar${dw ? ` · otra partida en ${dw} min` : ""}</small></span>
       ${btn("dice", "Jugar", !dw && s.money >= U2.DICE_COST)}</div>`;
   }
-  var ACTIONS3 = {
+  var ACTIONS4 = {
     loan: (s, d, w) => s.takeLoan(d.id, w.city.id) ? `El prestamista te da ${U2.LOANS[d.id].amount} monedas. «No me hagas buscarte.»` : "Ya le debes dinero.",
     repay: (s) => s.repayLoan() ? "«Un placer hacer negocios contigo.»" : "No tienes monedas suficientes.",
     fence(s, d) {
@@ -9243,7 +9302,7 @@ body {
       </section></div>`;
     },
     act(act, d, w) {
-      const fn = ACTIONS3[act];
+      const fn = ACTIONS4[act];
       return fn ? fn(w.state, d, w) || "" : "";
     }
   };
@@ -9258,6 +9317,25 @@ body {
     const info = p.ok ? `llega en ~${p.mins} min · éxito ${Math.round(p.chance * 100)} %${p.load ? ` · sube ${p.load} de tu almacén` : ""}` : p.why;
     return `<div class="capRow"><small>${escapeHTML(info)}</small><button data-act="captain" data-id="${m.id}" ${p.ok ? "" : "disabled"}>Pedírselo al capitán</button></div>`;
   }
+  var ACTIONS5 = {
+    captain(s, id, cid) {
+      if (!s.startVoyage(id, cid)) return "El capitán no puede hacer esa misión.";
+      return `${s.captain.name} ha zarpado con tu barco hacia ${s.cityName(s.voyage.to)}.`;
+    },
+    accept(s, id, cid) {
+      const m = (s.offers[cid] || []).find((o) => o.id === id);
+      if (!m) return "";
+      if (!s.accept(cid, id))
+        return m.type === "transport" && s.fitsInShip(m.good) < m.qty ? "No cabe la carga en la bodega." : "No puedes aceptar más misiones.";
+      return m.type === "transport" ? `Misión aceptada: ya tienes ${m.qty} de ${Goods.name(m.good).toLowerCase()} en la bodega.` : "Misión aceptada.";
+    },
+    deliver(s, id, cid) {
+      const m = s.active.find((a) => a.id === id), r = m && m.reward;
+      const ok = s.deliver(id, cid);
+      if (ok === "caught") return "¡Te han pillado con el contrabando! Requisan la carga y pagas la multa.";
+      return ok ? `¡Misión cumplida! +${r} monedas e influencia.` : "Todavía no puedes entregarla.";
+    }
+  };
   var MissionsTab = {
     render(w) {
       const s = w.state, c = w.city, inf = s.influenceAt(c.id), name = (id) => s.cityName(id);
@@ -9286,25 +9364,7 @@ body {
       </div>`;
     },
     act(act, d, w) {
-      const s = w.state, id = +d.id;
-      if (act === "captain") {
-        if (!s.startVoyage(id, w.city.id)) return "El capitán no puede hacer esa misión.";
-        return `${s.captain.name} ha zarpado con tu barco hacia ${s.cityName(s.voyage.to)}.`;
-      }
-      if (act === "accept") {
-        const m = (s.offers[w.city.id] || []).find((o) => o.id === id);
-        if (!m) return "";
-        if (!s.accept(w.city.id, id))
-          return m.type === "transport" && s.fitsInShip(m.good) < m.qty ? "No cabe la carga en la bodega." : "No puedes aceptar más misiones.";
-        return m.type === "transport" ? `Misión aceptada: ya tienes ${m.qty} de ${Goods.name(m.good).toLowerCase()} en la bodega.` : "Misión aceptada.";
-      }
-      if (act === "deliver") {
-        const m = s.active.find((a) => a.id === id), r = m && m.reward;
-        const ok = s.deliver(id, w.city.id);
-        if (ok === "caught") return "¡Te han pillado con el contrabando! Requisan la carga y pagas la multa.";
-        return ok ? `¡Misión cumplida! +${r} monedas e influencia.` : "Todavía no puedes entregarla.";
-      }
-      return "";
+      return ACTIONS5[act] ? ACTIONS5[act](w.state, +d.id, w.city.id) : "";
     }
   };
 
@@ -9320,7 +9380,9 @@ body {
       { id: "bajos", name: "Bajos fondos", tab: UnderworldTab, dark: true, intro: "préstamos, perista, piratas y ronda para la tripulación" }
     ];
     constructor(el, { state: state2, getShip }) {
-      Object.assign(this, { el, state: state2, getShip });
+      this.el = el;
+      this.state = state2;
+      this.getShip = getShip;
       this.city = null;
       this.tabId = "muelle";
       this.note = "";
@@ -9396,7 +9458,9 @@ body {
     static AUTO_CLOSE = 8;
     // segundos abierto antes de cerrarse solo
     constructor(el, state2, openMap) {
-      Object.assign(this, { el, state: state2, openMap });
+      this.el = el;
+      this.state = state2;
+      this.openMap = openMap;
       this.head = el.querySelector(".head");
       this.list = el.querySelector(".list");
       this.key = "";
@@ -9537,7 +9601,12 @@ body {
   // src/ui/profile_panel.js
   var ProfilePanel = class {
     constructor(el, { state: state2, land: land2, getShip, onCity, onBlank }) {
-      Object.assign(this, { el, state: state2, land: land2, getShip, onCity, onBlank });
+      this.el = el;
+      this.state = state2;
+      this.land = land2;
+      this.getShip = getShip;
+      this.onCity = onCity;
+      this.onBlank = onBlank;
       this.html = "";
       this.t = 1;
       el.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -9629,11 +9698,20 @@ body {
   }
   var UI = class _UI {
     constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2 }) {
-      Object.assign(this, { ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2 });
+      this.ship = ship2;
+      this.land = land2;
+      this.wind = wind2;
+      this.cam = cam2;
+      this.world = world;
+      this.zoomBy = zoomBy;
+      this.state = state2;
       const $ = (id) => document.getElementById(id);
       this.el = {
         toast: $("toast"),
-        res: $("toast").querySelector(".res"),
+        res: (
+          /** @type {HTMLElement} */
+          $("toast").querySelector(".res")
+        ),
         dock: $("dock"),
         enter: $("enterCity"),
         sail: $("sail"),
@@ -9736,7 +9814,7 @@ body {
       if (key === this.sailKey) return;
       this.sailKey = key;
       this.el.sail.innerHTML = up ? iconLabel("velaArriada", "Arriar vela") : iconLabel("velaIzada", "Izar vela");
-      this.el.sail.style.opacity = this.ship.mode === "sail" ? 1 : 0.4;
+      this.el.sail.style.opacity = this.ship.mode === "sail" ? "1" : "0.4";
     }
     // una palada (solo navegando con la vela arriada)
     stroke() {
@@ -9749,7 +9827,7 @@ body {
       const b = this.el.row, e = Math.round(s.energy * 50) / 50;
       if (e !== this.rowE) {
         this.rowE = e;
-        b.style.setProperty("--e", e);
+        b.style.setProperty("--e", String(e));
         b.style.setProperty("--c", strengthColor(e));
       }
       if (st === this.rowSt) return;
@@ -9795,6 +9873,10 @@ body {
       const key = msg + "|" + btn2 + "|" + enter + "|" + (msg && c ? c.id : "") + "|" + short;
       if (key === this.portKey) return;
       this.portKey = key;
+      this.showPort({ msg, icon, btn: btn2, enter, short }, c);
+    }
+    // pinta el aviso del puerto, sus recursos y los botones Atracar / Zarpar y «Entrar en …»
+    showPort({ msg, icon, btn: btn2, enter, short }, c) {
       this._safe = null;
       this.el.toast.querySelector("b").innerHTML = msg ? BUTTON_ICONS[icon] + escapeHTML(msg) : "";
       this.el.toast.classList.toggle("on", !!msg);
@@ -9856,9 +9938,10 @@ body {
       this.hullShown = h;
       this.nameShown = name;
       const b = this.el.hull, e = h / 100;
+      const fill = b.querySelector(".fill");
       b.querySelector(".nm").textContent = name;
-      b.querySelector(".fill").style.width = h + "%";
-      b.querySelector(".fill").style.background = strengthColor(e);
+      fill.style.width = h + "%";
+      fill.style.background = strengthColor(e);
       b.querySelector(".num").textContent = `${h}/100`;
       b.classList.toggle("low", h < 25);
     }
@@ -9922,7 +10005,10 @@ body {
   var NAMES3 = { flechas: "Flechas", fuego: "Flechas de fuego", lanzas: "Lanzas" };
   var CombatBar = class {
     constructor(el, { state: state2, ship: ship2, pirates: pirates3, press: press2 }) {
-      Object.assign(this, { el, state: state2, ship: ship2, pirates: pirates3 });
+      this.el = el;
+      this.state = state2;
+      this.ship = ship2;
+      this.pirates = pirates3;
       this.kinds = Object.keys(ICONS);
       el.innerHTML = this.kinds.map((k) => `<button data-k="${k}" class="${k}" aria-label="${NAMES3[k]}">${ICONS[k]}<b></b></button>`).join("");
       this.btn = {};
@@ -9960,7 +10046,9 @@ body {
   var BoardBar = class {
     // onEvent(e): eventos de lo que hace el jugador ('cut', 'surrendered'), para sus avisos (main.js)
     constructor({ state: state2, pirates: pirates3, press: press2, onEvent }) {
-      Object.assign(this, { state: state2, pirates: pirates3, onEvent });
+      this.state = state2;
+      this.pirates = pirates3;
+      this.onEvent = onEvent;
       this.water = document.createElement("button");
       this.water.id = "water";
       this.water.setAttribute("aria-label", "Agua: apagar el fuego");
@@ -10091,6 +10179,8 @@ body {
         // ya te ha embestido en esta carga
         charging: false,
         // cargando contra ti con el espolón (aviso «¡Van a embestir!»)
+        warned: false,
+        // ya te ha avisado de que va a embestir (el aviso sale una vez)
         oarsT: 0,
         // segundos que le quedan sin remos (se los has partido)
         cutCool: 0,
@@ -10222,24 +10312,32 @@ body {
     }
     // lanzándose a por ti: las hemiolias te embisten con el espolón y, si se quedan pegadas
     // BOARD_HOLD s, te enganchan con garfios
-    closeIn(p, dt, d, { ship: ship2, state: state2, events }) {
+    closeIn(p, dt, d, ctx2) {
+      if (this.charge(p, d, ctx2)) return;
+      this.grapple(p, dt, d, ctx2.events);
+    }
+    // las hemiolias cargan con el espolón: aviso «¡Van a embestir!» (una vez) y, a RAM_DIST, la
+    // embestida (de costado entera, de proa o popa un roce) → true si te hunde
+    charge(p, d, { ship: ship2, state: state2, events }) {
       const ram = P3.RAM[p.type], facing = Math.abs(angDiff(headingTo(p.x, p.y, ship2.x, ship2.y), p.h)) < P3.RAM_ANGLE;
-      const charging = !!ram && !p.rammed && p.oarsT <= 0 && facing && d < P3.RAM_WARN;
-      if (charging && !p.charging) events.push({ type: "ramWarn", p });
-      p.charging = charging;
-      if (charging && d < P3.RAM_DIST) {
-        Object.assign(p, { rammed: true, charging: false, ramFx: 1, v: p.v * P3.RAM_SLOW });
-        const dmg = Math.round(ram * _Pirates.ramFactor(ship2.h || 0, p.h)), sunk = state2.rammed(dmg);
-        events.push({ type: "ram", p, dmg, glance: dmg < ram });
-        if (sunk) return events.push({ type: "destroyed", p });
-      }
+      p.charging = !!ram && !p.rammed && p.oarsT <= 0 && facing && d < P3.RAM_WARN;
+      if (!p.charging) return false;
+      if (!p.warned) events.push({ type: "ramWarn", p });
+      p.warned = true;
+      if (d >= P3.RAM_DIST) return false;
+      Object.assign(p, { rammed: true, charging: false, ramFx: 1, v: p.v * P3.RAM_SLOW });
+      const dmg = Math.round(ram * _Pirates.ramFactor(ship2.h || 0, p.h)), sunk = state2.rammed(dmg);
+      events.push({ type: "ram", p, dmg, glance: dmg < ram });
+      if (sunk) events.push({ type: "destroyed", p });
+      return sunk;
+    }
+    // pegado a ti BOARD_HOLD s (y sin haberle cortado los cabos hace poco), te engancha; solo uno te
+    // aborda a la vez: los demás esperan a tu alrededor
+    grapple(p, dt, d, events) {
       p.hold = d < P3.BOARD_DIST && p.cutCool <= 0 ? p.hold + dt : 0;
-      if (p.hold >= P3.BOARD_HOLD) {
-        p.mode = "board";
-        p.boardT = 0;
-        p.charging = false;
-        events.push({ type: "board", p });
-      }
+      if (p.hold < P3.BOARD_HOLD || this.grappled) return;
+      Object.assign(p, { mode: "board", boardT: 0, charging: false });
+      events.push({ type: "board", p });
     }
     // parte del golpe del espolón según cómo te pille: de costado (rumbos perpendiculares) el golpe
     // entero; de proa o de popa (rumbos paralelos), solo un roce (RAM_GLANCE)
@@ -10311,6 +10409,7 @@ body {
       if (r.destroyed) events.push({ type: "destroyed", p });
     }
     sink(p, events) {
+      if (p.mode === "board") this.order = null;
       p.mode = "sinking";
       p.burnT = 0;
       events.push({ type: "sunk", p, city: this.nearestPort(p.x, p.y) });
@@ -10578,7 +10677,10 @@ body {
   // src/main.js
   var SE3 = ShipModel.SE;
   var WORLD = { w: MAP.w, h: MAP.h };
-  var cv = document.getElementById("c");
+  var cv = (
+    /** @type {HTMLCanvasElement} */
+    document.getElementById("c")
+  );
   var ctx = cv.getContext("2d");
   var DPR = 1;
   var VW = 0;
@@ -10637,7 +10739,8 @@ body {
     knob: document.getElementById("knob"),
     cam,
     ship,
-    onTap: (x, y) => ui.tapAt(x, y),
+    onTap: () => ui.tapAt(),
+    // tocar el mar cierra la ficha y el resumen del barco
     onToggleSail: () => ui.toggleSail(),
     onStroke: () => ui.stroke()
   });

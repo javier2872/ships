@@ -32,11 +32,20 @@ export function press(el, fn) {
 
 export class UI {
   constructor({ ship, land, wind, cam, world, zoomBy, state }) {
-    Object.assign(this, { ship, land, wind, cam, world, zoomBy, state });
+    this.ship = ship;
+    /** @type {any} Land con los métodos de sus mixins */
+    this.land = land;
+    this.wind = wind;
+    this.cam = cam;
+    this.world = world;
+    this.zoomBy = zoomBy;
+    /** @type {any} GameState con los métodos de sus mixins */
+    this.state = state;
     const $ = id => document.getElementById(id);
+    /** @type {Object<string, HTMLElement>} */
     this.el = {
       toast: $('toast'),
-      res: $('toast').querySelector('.res'),
+      res: /** @type {HTMLElement} */ ($('toast').querySelector('.res')),
       dock: $('dock'),
       enter: $('enterCity'),
       sail: $('sail'),
@@ -148,7 +157,7 @@ export class UI {
     if (key === this.sailKey) return;
     this.sailKey = key;
     this.el.sail.innerHTML = up ? iconLabel('velaArriada', 'Arriar vela') : iconLabel('velaIzada', 'Izar vela');
-    this.el.sail.style.opacity = this.ship.mode === 'sail' ? 1 : 0.4;
+    this.el.sail.style.opacity = this.ship.mode === 'sail' ? '1' : '0.4';
   }
   // una palada (solo navegando con la vela arriada)
   stroke() {
@@ -163,7 +172,7 @@ export class UI {
       e = Math.round(s.energy * 50) / 50; // fuerza de los remeros: barra verde (descansados) -> roja (agotados)
     if (e !== this.rowE) {
       this.rowE = e;
-      b.style.setProperty('--e', e);
+      b.style.setProperty('--e', String(e));
       b.style.setProperty('--c', strengthColor(e));
     }
     if (st === this.rowSt) return;
@@ -211,6 +220,10 @@ export class UI {
     const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id : '') + '|' + short;
     if (key === this.portKey) return; // solo se toca el DOM cuando cambia
     this.portKey = key;
+    this.showPort({ msg, icon, btn, enter, short }, c);
+  }
+  // pinta el aviso del puerto, sus recursos y los botones Atracar / Zarpar y «Entrar en …»
+  showPort({ msg, icon, btn, enter, short }, c) {
     this._safe = null; // el aviso cambia de tamaño: la zona libre también
     this.el.toast.querySelector('b').innerHTML = msg ? BUTTON_ICONS[icon] + escapeHTML(msg) : '';
     this.el.toast.classList.toggle('on', !!msg);
@@ -281,9 +294,11 @@ export class UI {
     this.nameShown = name;
     const b = this.el.hull,
       e = h / 100;
+    /** @type {HTMLElement} */
+    const fill = b.querySelector('.fill');
     b.querySelector('.nm').textContent = name; // el nombre del barco, bajo su icono
-    b.querySelector('.fill').style.width = h + '%';
-    b.querySelector('.fill').style.background = strengthColor(e);
+    fill.style.width = h + '%';
+    fill.style.background = strengthColor(e);
     b.querySelector('.num').textContent = `${h}/100`;
     b.classList.toggle('low', h < 25);
   }

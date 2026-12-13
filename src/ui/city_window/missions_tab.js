@@ -20,6 +20,30 @@ function captainRow(s, m, c) {
   return `<div class="capRow"><small>${escapeHTML(info)}</small><button data-act="captain" data-id="${m.id}" ${p.ok ? '' : 'disabled'}>Pedírselo al capitán</button></div>`;
 }
 
+// acciones de la pestaña (data-act): cada una devuelve el texto que se enseña, o ''
+const ACTIONS = {
+  captain(s, id, cid) {
+    if (!s.startVoyage(id, cid)) return 'El capitán no puede hacer esa misión.';
+    return `${s.captain.name} ha zarpado con tu barco hacia ${s.cityName(s.voyage.to)}.`;
+  },
+  accept(s, id, cid) {
+    const m = (s.offers[cid] || []).find(o => o.id === id);
+    if (!m) return '';
+    if (!s.accept(cid, id))
+      return m.type === 'transport' && s.fitsInShip(m.good) < m.qty ? 'No cabe la carga en la bodega.' : 'No puedes aceptar más misiones.';
+    return m.type === 'transport'
+      ? `Misión aceptada: ya tienes ${m.qty} de ${Goods.name(m.good).toLowerCase()} en la bodega.`
+      : 'Misión aceptada.';
+  },
+  deliver(s, id, cid) {
+    const m = s.active.find(a => a.id === id),
+      r = m && m.reward;
+    const ok = s.deliver(id, cid);
+    if (ok === 'caught') return '¡Te han pillado con el contrabando! Requisan la carga y pagas la multa.';
+    return ok ? `¡Misión cumplida! +${r} monedas e influencia.` : 'Todavía no puedes entregarla.';
+  },
+};
+
 export const MissionsTab = {
   render(w) {
     const s = w.state,
@@ -64,30 +88,6 @@ export const MissionsTab = {
       </div>`;
   },
   act(act, d, w) {
-    const s = w.state,
-      id = +d.id;
-    if (act === 'captain') {
-      if (!s.startVoyage(id, w.city.id)) return 'El capitán no puede hacer esa misión.';
-      return `${s.captain.name} ha zarpado con tu barco hacia ${s.cityName(s.voyage.to)}.`;
-    }
-    if (act === 'accept') {
-      const m = (s.offers[w.city.id] || []).find(o => o.id === id);
-      if (!m) return '';
-      if (!s.accept(w.city.id, id))
-        return m.type === 'transport' && s.fitsInShip(m.good) < m.qty
-          ? 'No cabe la carga en la bodega.'
-          : 'No puedes aceptar más misiones.';
-      return m.type === 'transport'
-        ? `Misión aceptada: ya tienes ${m.qty} de ${Goods.name(m.good).toLowerCase()} en la bodega.`
-        : 'Misión aceptada.';
-    }
-    if (act === 'deliver') {
-      const m = s.active.find(a => a.id === id),
-        r = m && m.reward;
-      const ok = s.deliver(id, w.city.id);
-      if (ok === 'caught') return '¡Te han pillado con el contrabando! Requisan la carga y pagas la multa.';
-      return ok ? `¡Misión cumplida! +${r} monedas e influencia.` : 'Todavía no puedes entregarla.';
-    }
-    return '';
+    return ACTIONS[act] ? ACTIONS[act](w.state, +d.id, w.city.id) : '';
   },
 };

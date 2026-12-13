@@ -17,6 +17,18 @@ export class RegionMap {
     this.land = land;
     this.getShip = getShip;
     this.onCity = onCity;
+    // los pone UI: ¿hay algo encima (la ficha)?, tocar con algo encima, al cerrar, panel del perfil y ciudades con almacén
+    /** @type {(() => boolean) | null} */
+    this.isBlocked = null;
+    /** @type {(() => void) | null} */
+    this.onBlockedTap = null;
+    /** @type {(() => void) | null} */
+    this.onClose = null;
+    this.hasPanel = false;
+    /** @type {((w: number, I: any) => void) | null} */
+    this.onLayout = null;
+    /** @type {(() => string[]) | null} */
+    this.owned = null;
     this.cv = el.querySelector('canvas');
     this.ctx = this.cv.getContext('2d');
     this.hits = [];

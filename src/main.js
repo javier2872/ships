@@ -24,7 +24,7 @@ const SE = ShipModel.SE;
 const WORLD = { w: MAP.w, h: MAP.h };
 
 // ---- lienzo
-const cv = document.getElementById('c'),
+const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('c')),
   ctx = cv.getContext('2d');
 let DPR = 1,
   VW = 0,
@@ -43,6 +43,7 @@ resize();
 
 // ---- mundo
 const wind = new Wind();
+/** @type {any} Land con los métodos de sus mixins (terrain, cities, labels, collision, routes) */
 const land = new Land(MAP);
 wind.shelter = (x, y) => land.shelter(x, y); // la costa frena el viento
 const ship = new Ship(MAP.start.x, MAP.start.y);
@@ -50,6 +51,7 @@ ship.h = ship.desired = MAP.start.heading;
 const sea = new Sea(WORLD, wind, land);
 
 // ---- partida: monedas, barco, mercados (se guarda en el móvil)
+/** @type {any} GameState con los métodos de sus mixins (state_*.js) */
 const state = new GameState(land.cities);
 
 // deja el barco atracado (amarrado al muelle) en la ciudad c
@@ -94,7 +96,7 @@ const input = new Input({
   knob: document.getElementById('knob'),
   cam,
   ship,
-  onTap: (x, y) => ui.tapAt(x, y),
+  onTap: () => ui.tapAt(), // tocar el mar cierra la ficha y el resumen del barco
   onToggleSail: () => ui.toggleSail(),
   onStroke: () => ui.stroke(),
 });

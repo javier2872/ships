@@ -409,3 +409,26 @@ test('motín sin nada que llevarse: se pierde la partida y se empieza de cero', 
   assert.equal(s.captain, null);
   assert.equal(s.influenceAt('tiro'), 0);
 });
+
+test('fallo arreglado: el capitán no zarpa de viaje con menos de 8 marineros', () => {
+  const s = fresh();
+  s.captain = { name: 'Abibaal', level: 2, years: 12, look: 3 };
+  s.active.push({
+    id: 950,
+    type: 'transport',
+    from: 'tiro',
+    to: 'sidon',
+    good: 'purpura',
+    qty: 2,
+    reward: 100,
+    infl: 6,
+    mins: 40,
+    offered: s.t,
+    due: s.t + 40 * 60000,
+  });
+  s.addCargo('purpura', 2);
+  assert.ok(s.voyagePlan(950, 'tiro').ok);
+  s.sailors.length = 6;
+  assert.match(s.voyagePlan(950, 'tiro').why, /faltan marineros/);
+  assert.equal(s.startVoyage(950, 'tiro'), false);
+});

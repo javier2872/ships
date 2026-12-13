@@ -90,7 +90,7 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 | Batallas con decisiones: embestida, remos partidos, cortar los cabos, órdenes, fuego y agua | `world/pirates.js` (`closeIn`, `ramFactor`, `breakOars`, `boardState`, `cutLines`, `giveOrder`); `game/state_combat.js` (`board`, `surrender`, `stealPart`, `burnStep`, `douse`); botones en `ui/board_bar.js`; flecha de aviso en `world/pirates_draw.js` (`drawRamWarn`) |
 | Resumen del barco (barra del casco) | `ui/ship_summary.js` (`ShipSummary`); botón y nombre en `ui/hud.js` (`syncHull`) |
 | Qué produce y necesita cada ciudad (y su comprobación) | `tools/map/build_map.py` (`GOODS`) → `data/maps/fenicia.js`; prueba en `tests/unit/improvements.test.mjs` |
-| Pruebas exploratorias de las misiones | `tools/qa/fuzz_missions.mjs` (`npm run test:fuzz`) |
+| Pruebas exploratorias de las misiones y del combate | `tools/qa/fuzz_missions.mjs`, `tools/qa/fuzz_combat.mjs` (`npm run test:fuzz`, corto: `test:fuzz:quick`) |
 | El más cercano (puerto, pirata) | `core/math.js` (`MathX.nearest`); `Land.portNear` y `Land.berthNear` en `world/land/cities.js` |
 | Botones de combate (Flechas, Fuego, Lanzas) | `ui/combat_bar.js` (`CombatBar`), en `main.js` |
 | Niveles del barco (marineros, bodega, largo), ampliar, nombre, defensas y flechas de fuego | `game/state_ship.js`; números en `game/balance.js` (`SHIP`) |
@@ -136,7 +136,7 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
   transporte fallido las deja en negativo). Al final llama a `changed()`, que guarda y avisa.
 - **El texto que va al HTML se escapa** (`escapeHTML` en `ui/format.js`) si viene de la partida
   guardada; la página lleva una CSP (Content Security Policy) que solo deja ejecutar su propio código.
-- **Funciones cortas**: como mucho ~15 caminos (complejidad ciclomática), 80 líneas, 5 parámetros y 4 niveles de anidación. ESLint lo comprueba en `src/` (`npm run lint`). Si una función crece, se parte en pasos con nombre (como `Compass.draw` → `drawDial` / `drawWind` / `drawShip`, o `voyagePlan` → `voyageBlock` / `purchasePlan` / `voyageMinutes`); si recibe muchos datos, un objeto con nombre (`labelSide(c, L, view)`). Las únicas excepciones, marcadas con su motivo, son el dibujo del barco (`model3d.js`) y los picos (`drawPeaks`), que se ejecutan cientos de veces por fotograma.
+- **Funciones cortas**: como mucho 12 caminos (complejidad ciclomática; antes 15), 80 líneas, 5 parámetros y 4 niveles de anidación. ESLint lo comprueba en `src/` (`npm run lint`). Si una función crece, se parte en pasos con nombre (como `Compass.draw` → `drawDial` / `drawWind` / `drawShip`, o `voyagePlan` → `voyageBlock` / `purchasePlan` / `voyageMinutes`); si recibe muchos datos, un objeto con nombre (`labelSide(c, L, view)`). Las acciones de una pestaña (`data-act`) van en una tabla `ACTIONS` con una función por acción (Mercado, Misiones) en lugar de una cadena de `if`. Las únicas excepciones, marcadas con su motivo, son el dibujo del barco (`model3d.js`) y los picos (`drawPeaks`), que se ejecutan cientos de veces por fotograma.
 - **Formato automático**: Prettier (`.prettierrc.json`, ancho 140). `npm run format` lo aplica.
 - **Lo que viene de fuera se comprueba**: la partida guardada (`save.js`) y los toques (pellizco
   con los dedos juntos, punteros que ya no existen).
@@ -148,13 +148,13 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 - **Comprobaciones**:
   - `npm run lint`: ESLint (revisión automática del código).
   - `npm run format:check`: el formato de Prettier.
-  - `npm run typecheck`: tipos de la lógica (`game/`, `data/`, `core/`) y del mundo y el barco
-    (`world/`, `ship/`) con TypeScript sobre el JavaScript (`jsconfig.json`), sin cambiar el
+  - `npm run typecheck`: tipos de todo `src/` (lógica, mundo, barco, interfaz y `main.js`; globales en
+    `src/globals.d.ts`) con TypeScript sobre el JavaScript (`jsconfig.json`), sin cambiar el
     código. Los campos de cada clase se declaran en su constructor uno a uno (no con
     `Object.assign(this, …)`, que TypeScript no ve); los métodos que se añaden con mixins se
-    llaman a través de `self` (`any`).
+    llaman a través de `self` (`any`), y la interfaz y `main.js` guardan la partida y la tierra como `any`.
   - `npm run test:unit`: lógica del juego, sin navegador, en segundos.
-  - `npm run test:fuzz`: pruebas exploratorias de las misiones (miles de partidas al azar con invariantes); no va en GitHub.
+  - `npm run test:fuzz`: pruebas exploratorias de las misiones y de las batallas (miles de partidas y batallas al azar con invariantes); `npm run test:fuzz:quick`, la versión corta (~2 s), va en GitHub.
   - `python3 tests/run_all.py`: el juego entero en Chromium, en 5 tamaños de pantalla.
   - `npm run test:mutation`: pruebas de mutación (Stryker) de la lógica: cambia el código a
     propósito y mira si las pruebas unitarias lo detectan. Tarda unos minutos; no va en GitHub.

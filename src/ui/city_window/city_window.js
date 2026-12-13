@@ -25,7 +25,11 @@ export class CityWindow {
   ];
 
   constructor(el, { state, getShip }) {
-    Object.assign(this, { el, state, getShip });
+    /** @type {HTMLElement} */
+    this.el = el;
+    /** @type {any} GameState con los métodos de sus mixins */
+    this.state = state;
+    this.getShip = getShip;
     this.city = null;
     this.tabId = 'muelle';
     this.note = '';

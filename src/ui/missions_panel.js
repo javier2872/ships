@@ -11,7 +11,11 @@ export class MissionsPanel {
   static AUTO_CLOSE = 8; // segundos abierto antes de cerrarse solo
 
   constructor(el, state, openMap) {
-    Object.assign(this, { el, state, openMap });
+    /** @type {HTMLElement} */
+    this.el = el;
+    /** @type {any} GameState con los métodos de sus mixins */
+    this.state = state;
+    this.openMap = openMap;
     this.head = el.querySelector('.head');
     this.list = el.querySelector('.list');
     this.key = '';

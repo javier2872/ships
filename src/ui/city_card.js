@@ -39,6 +39,25 @@ export class CityCard {
     if (p) p.classList.toggle('on', on);
   }
 
+  // tu presencia en la ciudad: tus edificios y tu almacén (con lo que guardas)
+  presence(c, ic) {
+    const s = this.state;
+    const bs = s ? Object.entries(s.buildings[c.id] || {}).filter(([, n]) => n > 0) : [];
+    const builds = bs.length
+      ? bs.map(([id, n]) => `<div class="it">${ic(id)}<span>${Buildings.forGood(id).name}${n > 1 ? ' ×' + n : ''}</span></div>`).join('')
+      : '<div class="none">Ninguno</div>';
+    const has = !!s && s.hasWarehouse(c.id),
+      cap = Buildings.WAREHOUSE.capacity;
+    const wh = has
+      ? `<button data-act="almacen">Ver almacén (${s.storedUsed(c.id)}/${cap})</button>`
+      : '<div class="none">No tienes almacén aquí</div>';
+    const stored = has
+      ? Object.entries(s.warehouses[c.id])
+          .map(([id, n]) => `<div class="it">${ic(id)}<span>${Goods.name(id)}</span><em>${n}</em></div>`)
+          .join('') || '<div class="none">Está vacío</div>'
+      : '';
+    return { builds, has, cap, wh, stored };
+  }
   open(c) {
     const s = this.state,
       ic = id => `<img src="${Goods.dataURL(id)}" alt="">`;
@@ -53,22 +72,8 @@ export class CityCard {
         .map(id => `<div class="it" data-good="${id}">${ic(id)}<span>${Goods.name(id)}</span>${withRecipe ? recipe(id) : ''}</div>`)
         .join('');
     const size = SIZES[c.size] || SIZES[1];
-    // tu presencia en la ciudad
     const inf = s ? s.influenceAt(c.id) : 0;
-    const bs = s ? Object.entries(s.buildings[c.id] || {}).filter(([, n]) => n > 0) : [];
-    const builds = bs.length
-      ? bs.map(([id, n]) => `<div class="it">${ic(id)}<span>${Buildings.forGood(id).name}${n > 1 ? ' ×' + n : ''}</span></div>`).join('')
-      : '<div class="none">Ninguno</div>';
-    const has = s && s.hasWarehouse(c.id),
-      cap = Buildings.WAREHOUSE.capacity;
-    const wh = has
-      ? `<button data-act="almacen">Ver almacén (${s.storedUsed(c.id)}/${cap})</button>`
-      : '<div class="none">No tienes almacén aquí</div>';
-    const stored = has
-      ? Object.entries(s.warehouses[c.id])
-          .map(([id, n]) => `<div class="it">${ic(id)}<span>${Goods.name(id)}</span><em>${n}</em></div>`)
-          .join('') || '<div class="none">Está vacío</div>'
-      : '';
+    const { builds, has, cap, wh, stored } = this.presence(c, ic);
     const em = FACTION_EMBLEM[c.faction];
     this.el.innerHTML = `<button class="x" aria-label="Cerrar">✕</button>
       <div class="t">${em ? `<img class="em" src="${Icons.dataURL(em)}" alt="">` : ''}${c.name}</div>

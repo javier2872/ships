@@ -31,6 +31,36 @@ function row(w, id, mode) {
     <span class="pr">${coin()}${price}</span>${btns}</div>`;
 }
 
+// acciones de la pestaña (data-act): cada una devuelve el texto que se enseña, o ''
+const ACTIONS = {
+  buyTo(s, d, w) {
+    w.buyTo = d.to === 'warehouse' ? 'warehouse' : 'ship';
+    return '';
+  },
+  buy(s, d, w) {
+    const cid = w.city.id,
+      before = s.money,
+      to = dest(w),
+      k = s.buy(cid, d.id, +d.n, to);
+    if (!k) return 'No puedes comprar más: ' + buyFail(s, cid, d.id, to);
+    return `Has comprado ${k} de ${Goods.name(d.id)} por ${before - s.money} monedas${to === 'warehouse' ? ' (al almacén)' : ''}.`;
+  },
+  sell(s, d, w) {
+    const before = s.money,
+      k = s.sell(w.city.id, d.id, +d.n);
+    if (k) return `Has vendido ${k} de ${Goods.name(d.id)} por ${s.money - before} monedas.`;
+    return s.locked(d.id)
+      ? `La ${Goods.name(d.id).toLowerCase()} de tu misión no se puede vender: entrégala en su destino.`
+      : 'No llevas ' + Goods.name(d.id) + ' en la bodega.';
+  },
+};
+// por qué no se ha podido comprar
+function buyFail(s, cid, id, to) {
+  if (s.roomFor(cid, id, to) <= 0)
+    return to === 'warehouse' ? 'el almacén está lleno.' : s.voyage ? 'tu barco está de viaje.' : 'la bodega está llena.';
+  return s.markets[cid].stock(id) <= 0 ? 'no quedan existencias.' : 'no tienes monedas suficientes.';
+}
+
 export const MarketTab = {
   render(w) {
     const m = w.state.markets[w.city.id],
@@ -41,41 +71,6 @@ export const MarketTab = {
     </div>`;
   },
   act(act, d, w) {
-    const s = w.state,
-      cid = w.city.id,
-      id = d.id,
-      n = +d.n;
-    const before = s.money;
-    if (act === 'buyTo') {
-      w.buyTo = d.to === 'warehouse' ? 'warehouse' : 'ship';
-      return '';
-    }
-    if (act === 'buy') {
-      const to = dest(w),
-        k = s.buy(cid, id, n, to);
-      if (!k)
-        return (
-          'No puedes comprar más: ' +
-          (s.roomFor(cid, id, to) <= 0
-            ? to === 'warehouse'
-              ? 'el almacén está lleno.'
-              : s.voyage
-                ? 'tu barco está de viaje.'
-                : 'la bodega está llena.'
-            : s.markets[cid].stock(id) <= 0
-              ? 'no quedan existencias.'
-              : 'no tienes monedas suficientes.')
-        );
-      return `Has comprado ${k} de ${Goods.name(id)} por ${before - s.money} monedas${to === 'warehouse' ? ' (al almacén)' : ''}.`;
-    }
-    if (act === 'sell') {
-      const k = s.sell(cid, id, n);
-      if (!k)
-        return s.locked(id)
-          ? `La ${Goods.name(id).toLowerCase()} de tu misión no se puede vender: entrégala en su destino.`
-          : 'No llevas ' + Goods.name(id) + ' en la bodega.';
-      return `Has vendido ${k} de ${Goods.name(id)} por ${s.money - before} monedas.`;
-    }
-    return '';
+    return ACTIONS[act] ? ACTIONS[act](w.state, d, w) : '';
   },
 };

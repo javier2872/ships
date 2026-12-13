@@ -530,24 +530,26 @@ export const ShipModel = (() => {
   }
 
   // vela (malla que se hincha y flamea), verga y escotas
-  function addSail({ st, Tw, Ts, addPoly, addLine }) {
-    const be = st.yard,
+  const SAIL = { NC: 14, NR: 5, TOP: 62.5, BOT: 24, HALF: 31, BULGE: 12 }; // columnas y filas de la malla, alto, medio ancho y bolsa
+  function addSail(F) {
+    const be = F.st.yard,
       fwd = [Math.cos(be), Math.sin(be), 0],
       acr = [-Math.sin(be), Math.cos(be), 0];
-    const yc = [MX + fwd[0] * 2.2, fwd[1] * 2.2];
-    const NC = 14,
-      NR = 5,
-      TOP = 62.5,
-      BOT = 24,
-      HALF = 31,
-      B = 12;
-    const bottom = TOP - (TOP - BOT) * st.reef;
-    const sp_ = (ii, j) => {
+    const yc = [MX + fwd[0] * 2.2, fwd[1] * 2.2]; // centro de la verga
+    const grid = sailGrid(F, { fwd, acr, yc });
+    addSailCloth(F, grid);
+    addYard(F, grid, { acr, yc });
+  }
+  // puntos de la malla de la vela ya proyectados: grid[columna][fila]
+  function sailGrid({ st, Ts }, { fwd, acr, yc }) {
+    const { NC, NR, TOP, BOT, HALF, BULGE } = SAIL,
+      bottom = TOP - (TOP - BOT) * st.reef;
+    const point = (ii, j) => {
       const u = ii / NC,
         v2 = j / NR,
         s = -HALF + 2 * HALF * u,
         z = TOP - (TOP - bottom) * v2;
-      const bulge = st.bsign * B * st.fill * Math.sin(Math.PI * u) * Math.sin(Math.PI * (0.15 + 0.75 * v2));
+      const bulge = st.bsign * BULGE * st.fill * Math.sin(Math.PI * u) * Math.sin(Math.PI * (0.15 + 0.75 * v2));
       const flap = st.luff * 3.2 * Math.sin(st.flap + u * 7 + v2 * 2.5) * Math.sin(Math.PI * u) * (0.35 + v2);
       const off = 0.6 + bulge + flap;
       return [yc[0] + acr[0] * s + fwd[0] * off, yc[1] + acr[1] * s + fwd[1] * off, z];
@@ -555,10 +557,15 @@ export const ShipModel = (() => {
     const grid = [];
     for (let ii = 0; ii <= NC; ii++) {
       grid.push([]);
-      for (let j = 0; j <= NR; j++) grid[ii].push(Ts(sp_(ii, j)));
+      for (let j = 0; j <= NR; j++) grid[ii].push(Ts(point(ii, j)));
     }
+    return grid;
+  }
+  // el paño a rayas (la de los piratas, oscura) y su borde
+  function addSailCloth({ st, addPoly, addLine }, grid) {
+    const { NC, NR } = SAIL;
     for (let ii = 0; ii < NC; ii++) {
-      const col = ii % 2 === 0 ? st.sailA || SAILRED : st.sailB || CREAM; // vela a rayas (la de los piratas, oscura)
+      const col = ii % 2 === 0 ? st.sailA || SAILRED : st.sailB || CREAM;
       for (let j = 0; j < NR; j++)
         addPoly({ c: col, two: true, sw: 0.6 }, [grid[ii][j], grid[ii + 1][j], grid[ii + 1][j + 1], grid[ii][j + 1]]);
     }
@@ -567,6 +574,10 @@ export const ShipModel = (() => {
       addLine(grid[0][j], grid[0][j + 1], '#4a2c12', 0.9, -0.05);
       addLine(grid[NC][j], grid[NC][j + 1], '#4a2c12', 0.9, -0.05);
     }
+  }
+  // la verga (un poco curvada) y las escotas y brazas hasta la borda
+  function addYard({ Tw, Ts, addLine }, grid, { acr, yc }) {
+    const { NC, NR } = SAIL;
     const yp = k => {
       const s = -34 + k * 6.8;
       return Ts([yc[0] + acr[0] * s, yc[1] + acr[1] * s, 63 + 1.5 * (s / 34) ** 2]);

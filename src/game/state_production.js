@@ -92,18 +92,20 @@ export const ProductionMethods = {
     rep[id] = { short, full: room <= 0, broke: this.money <= 0 };
     if (short.length || room <= 0 || this.money <= 0) return 0;
     P[id] = (P[id] || 0) + (count * this.perHourAt(cityId, id) * sec) / 3600;
-    let n = Math.floor(P[id]);
-    if (!n) return 0;
-    for (const inp of bld.inputs) n = Math.min(n, W[inp] || 0); // materias que hay
-    n = Math.min(n, room);
+    if (!Math.floor(P[id])) return 0;
+    const n = Math.min(Math.floor(P[id]), room, ...bld.inputs.map(inp => W[inp] || 0)); // lo que cabe y las materias que hay
     P[id] = Math.min(P[id] - Math.max(n, 0), 1); // lo que no se pudo hacer queda a medio hacer (máx. 1)
     if (n <= 0) return 0;
-    for (const inp of bld.inputs) {
+    this.useInputs(W, bld.inputs, n);
+    W[id] = (W[id] || 0) + n;
+    return n;
+  },
+  // un taller gasta n de cada materia de su receta del almacén W
+  useInputs(W, inputs, n) {
+    for (const inp of inputs) {
       W[inp] -= n;
       if (!W[inp]) delete W[inp];
     }
-    W[id] = (W[id] || 0) + n;
-    return n;
   },
 
   // ---------------------------------------------------------------- barco <-> almacén

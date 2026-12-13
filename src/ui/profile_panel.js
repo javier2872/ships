@@ -9,7 +9,15 @@ import { goodImg, timeLeft, stopReason, money, decimal, escapeHTML } from './for
 
 export class ProfilePanel {
   constructor(el, { state, land, getShip, onCity, onBlank }) {
-    Object.assign(this, { el, state, land, getShip, onCity, onBlank });
+    /** @type {HTMLElement} */
+    this.el = el;
+    /** @type {any} GameState con los métodos de sus mixins */
+    this.state = state;
+    /** @type {any} Land con los métodos de sus mixins */
+    this.land = land;
+    this.getShip = getShip;
+    this.onCity = onCity;
+    this.onBlank = onBlank;
     this.html = '';
     this.t = 1;
     el.addEventListener('pointerdown', e => e.stopPropagation());

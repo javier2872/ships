@@ -33,6 +33,7 @@ export const VoyageMethods = {
     if (!m) return 'esa misión ya no está';
     if (!this.captainLevel) return 'necesitas un capitán';
     if (this.voyage) return 'tu barco ya está de viaje';
+    if (!this.canSail) return `faltan marineros: hacen falta ${B.CREW_MIN} para zarpar`;
     if (m.to === cityId) return 'ya estás en el destino: entrégala tú';
     return '';
   },

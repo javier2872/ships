@@ -128,20 +128,17 @@ function validLoan(l, cityIds) {
 function validVoyage(v, cityIds, active) {
   return (
     isObj(v) &&
-    cityIds.has(v.from) &&
-    cityIds.has(v.to) &&
+    [v.from, v.to].every(id => cityIds.has(id)) &&
     (v.via === null || cityIds.has(v.via)) &&
-    Number.isFinite(v.start) &&
-    Number.isFinite(v.end) &&
-    v.end > v.start &&
-    v.end - v.start < 6 * 3600000 &&
+    validSpan(v.start, v.end, 6 * 3600000) &&
     typeof v.ok === 'boolean' &&
-    Number.isFinite(v.dmg) &&
-    v.dmg >= 0 &&
-    v.dmg <= 100 &&
+    inRange(v.dmg, 0, 100) &&
     active.some(m => m.id === v.id)
   );
 }
+// dos horas con sentido: la segunda después de la primera y no más de max ms
+const validSpan = (a, b, max) => Number.isFinite(a) && Number.isFinite(b) && b > a && b - a < max;
+const inRange = (x, min, max) => Number.isFinite(x) && x >= min && x <= max;
 function validCaptain(c) {
   return (
     isObj(c) &&
@@ -179,13 +176,13 @@ export function sanitize(s, cities, now) {
   if (isNew) s = {};
   const { sailors, sailorSeq } = crewOf(s);
   const crew = sailors.length;
-  const weapons = {};
-  for (const w of Object.keys(B.WEAPONS)) weapons[w] = int((s.weapons || {})[w], 0, 0, crew);
+  const weapons = Object.fromEntries(Object.keys(B.WEAPONS).map(w => [w, int((s.weapons || {})[w], 0, 0, crew)]));
   const missions = list => (Array.isArray(list) ? list.filter(m => validMission(m, cityIds)) : []);
   const active = missions(s.active).slice(0, B.MAX_ACTIVE);
   const oldVersion = !isNew && !Number.isFinite(s.last); // partida de la versión con días
   if (oldVersion) for (const m of active) Object.assign(m, { mins: 20, offered: now, due: now + 20 * 60000 });
   return {
+    ...economyOf(s, { cityIds, good, missions, oldVersion }), // almacenes, edificios, influencia, encargos, registro
     isNew,
     oldVersion,
     last: Number.isFinite(s.last) ? s.last : null,
@@ -206,6 +203,13 @@ export function sanitize(s, cities, now) {
     cargo: counts(s.cargo, Goods.isCargo), // mercancías y cargas del contrabando
     wageAcc: num(s.wageAcc, 0, 0, 1),
     upkeepAcc: num(s.upkeepAcc, 0, 0, 1),
+    active,
+    markets: isObj(s.markets) ? s.markets : {}, // cada Market comprueba las suyas
+  };
+}
+// almacenes, edificios y lo que tienen a medio producir; influencia; encargos y registro
+function economyOf(s, { cityIds, good, missions, oldVersion }) {
+  return {
     warehouses: perCity(s.warehouses, cityIds, w => counts(w, good)),
     buildings: perCity(s.buildings, cityIds, b => {
       const out = counts(b, good);
@@ -219,14 +223,12 @@ export function sanitize(s, cities, now) {
     }),
     influence: perCity(s.influence, cityIds, x => num(x, 0, 0, 100)),
     offers: oldVersion ? {} : perCity(s.offers, cityIds, missions),
-    active,
     nextMissionId: int(s.nextMissionId, 1, 1),
     offerSlot: int(s.offerSlot, -1),
     log:
       oldVersion || !Array.isArray(s.log)
         ? []
         : s.log.filter(l => isObj(l) && Number.isFinite(l.t) && typeof l.text === 'string').slice(0, 8),
-    markets: isObj(s.markets) ? s.markets : {}, // cada Market comprueba las suyas
   };
 }
 

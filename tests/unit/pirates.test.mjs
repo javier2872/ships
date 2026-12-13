@@ -393,3 +393,32 @@ test('batallas 1: órdenes del abordaje, rendirse y apagar el fuego', () => {
   s.burnStep(P.FIRE.BUSY);
   assert.equal(s.waterRowK, 1);
 });
+
+test('fallos arreglados: un solo abordaje a la vez, la orden no sobrevive al hundimiento y el aviso sale una vez', () => {
+  const s = fresh(),
+    pr = new Pirates(sea([0, 0]), () => 0.5),
+    ship = { ...atSea(5000, 0), h: 0, v: 0 };
+  s.shipLevel = 3;
+  s.crew = 16;
+  const a = pr.add('lembos', 5040, 0, Math.PI),
+    b = pr.add('lembos', 4960, 0, 0);
+  a.mode = b.mode = 'close';
+  for (let t = 0; t < P.BOARD_HOLD + 0.5; t += 0.1) pr.update(0.1, ship, s);
+  assert.equal(pr.list.filter(p => p.mode === 'board').length, 1, 'solo uno te aborda');
+  const board = pr.list.find(p => p.mode === 'board');
+  board.boardT = P.CUT_S + 0.1;
+  pr.giveOrder('attack', s);
+  assert.equal(pr.order, 'attack');
+  board.hull = 0;
+  pr.update(0.01, ship, s);
+  assert.equal(pr.order, null, 'hundido en pleno abordaje: la orden se borra');
+  // el aviso de embestida sale una vez aunque deje de mirarte y vuelva a hacerlo
+  const h = pr.add('hemiolia', 5000 + P.RAM_WARN - 20, 0, Math.PI);
+  h.mode = 'close';
+  let warns = 0;
+  for (const heading of [Math.PI, 0, Math.PI]) {
+    h.h = heading;
+    warns += pr.update(0.01, ship, s).filter(e => e.type === 'ramWarn').length;
+  }
+  assert.equal(warns, 1);
+});

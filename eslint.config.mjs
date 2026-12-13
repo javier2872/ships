@@ -21,7 +21,7 @@ export default [
   {
     files: ['src/**/*.js'],
     rules: {
-      complexity: ['error', 15],
+      complexity: ['error', 12],
       'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
       'max-params': ['error', 5],
       'max-depth': ['error', 4],

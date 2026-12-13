@@ -82,7 +82,7 @@ export class Compass {
       ['E', 0],
       ['S', -Math.PI / 2],
       ['O', Math.PI],
-    ].forEach(([t, a]) => ctx.fillText(t, cx + Math.cos(a) * (R - 18), cy - Math.sin(a) * (R - 18)));
+    ].forEach(([t, a]) => ctx.fillText(String(t), cx + Math.cos(+a) * (R - 18), cy - Math.sin(+a) * (R - 18)));
   }
 
   // flecha del viento: hacia dónde sopla. Tamaño y color de calma (verde) a temporal (rojo)

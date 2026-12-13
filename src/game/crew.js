@@ -137,14 +137,16 @@ export const Crew = {
   badCause(s, st) {
     const lvl = st.captainLevel;
     if (st.mutinyRisk()) return 'mutiny';
-    if (s.morale <= 0 || (s.morale < M.DESERT_BELOW && !B.CAPTAINS[lvl].noDesert)) return 'leave';
+    if (this.leaving(s, lvl)) return 'leave';
     if (st.unpaidCount) return 'unpaid';
     if (st.rowS > M.ROW_FREE_S) return 'row';
     if (st.atSea && st.seaS >= M.SEA_FREE_MIN * 60) return 'sea';
     if (st.payLevel === 'baja') return 'payLow';
-    if (!lvl) return 'noCaptain';
-    if (lvl === 1) return 'rookie';
-    return st.atSea ? 'sea' : 'payLow';
+    return ['noCaptain', 'rookie'][lvl] || (st.atSea ? 'sea' : 'payLow');
+  },
+  // ¿se va (moral 0) o puede desertar (moral baja sin un capitán que lo evite)?
+  leaving(s, lvl) {
+    return s.morale <= 0 || (s.morale < M.DESERT_BELOW && !B.CAPTAINS[lvl].noDesert);
   },
   // lo que le alegra a un marinero tranquilo o contento
   goodCause(st) {

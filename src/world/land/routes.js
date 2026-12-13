@@ -125,7 +125,7 @@ function astar(s, g, W, H, ok) {
       const ni = i + di,
         nj = j + dj,
         nk = key(ni, nj);
-      if (ni < 0 || nj < 0 || ni >= W || nj >= H || done.has(nk) || !ok(ni, nj)) continue;
+      if (!inGrid(ni, nj, W, H) || done.has(nk) || !ok(ni, nj)) continue;
       const c = cost.get(k0) + Math.hypot(di, dj);
       if (c < (cost.get(nk) ?? Infinity)) {
         cost.set(nk, c);
@@ -136,6 +136,7 @@ function astar(s, g, W, H, ok) {
   }
   return null;
 }
+const inGrid = (i, j, W, H) => i >= 0 && j >= 0 && i < W && j < H;
 const NEIGHBOURS = [
   [-1, -1],
   [0, -1],

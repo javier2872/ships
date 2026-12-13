@@ -55,6 +55,8 @@ export class Ship {
     /** @type {{ escudos?: boolean, pieles?: boolean, plomo?: boolean }} */
     this.gear = {}; // lo pone main.js: defensas que se dibujan (escudos, pieles, plomo)
     this.burning = false; // lo pone main.js: tu barco arde (flechas de fuego de los piratas)
+    /** @type {any} lo pone main.js: lo que devuelve Hull.step (zona, roce, daño); lo leen las pruebas */
+    this.hazard = null;
     this.exhausted = false; // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
     this.mode = 'sail';
     /** @type {any} */

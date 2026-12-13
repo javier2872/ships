@@ -12,7 +12,10 @@ const BUCKET =
 export class BoardBar {
   // onEvent(e): eventos de lo que hace el jugador ('cut', 'surrendered'), para sus avisos (main.js)
   constructor({ state, pirates, press, onEvent }) {
-    Object.assign(this, { state, pirates, onEvent });
+    /** @type {any} GameState con los métodos de sus mixins */
+    this.state = state;
+    this.pirates = pirates;
+    this.onEvent = onEvent;
     this.water = document.createElement('button');
     this.water.id = 'water';
     this.water.setAttribute('aria-label', 'Agua: apagar el fuego');

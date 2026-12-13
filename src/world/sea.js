@@ -68,7 +68,10 @@ export class Sea {
       p.y -= Math.sin(w.dir) * sp * dt;
       if (p.age > p.life * 0.6 || !inView(p) || this.onLand(p.x, p.y)) spawn(p);
     }
-    // estela: puntos desde la popa
+    this.updateTrail(dt, ship);
+  }
+  // estela: puntos desde la popa que el viento arrastra y se borran a los 7 s
+  updateTrail(dt, ship) {
     const [fx, fy] = ship.fwd;
     const sx = ship.x - fx * 58,
       sy = ship.y - fy * 58;

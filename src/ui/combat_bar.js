@@ -19,7 +19,12 @@ const NAMES = { flechas: 'Flechas', fuego: 'Flechas de fuego', lanzas: 'Lanzas' 
 
 export class CombatBar {
   constructor(el, { state, ship, pirates, press }) {
-    Object.assign(this, { el, state, ship, pirates });
+    /** @type {HTMLElement} */
+    this.el = el;
+    /** @type {any} GameState con los métodos de sus mixins */
+    this.state = state;
+    this.ship = ship;
+    this.pirates = pirates;
     this.kinds = Object.keys(ICONS);
     el.innerHTML = this.kinds.map(k => `<button data-k="${k}" class="${k}" aria-label="${NAMES[k]}">${ICONS[k]}<b></b></button>`).join('');
     this.btn = {};

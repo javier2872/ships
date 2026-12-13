@@ -5,7 +5,16 @@ import { ShipModel } from '../ship/model3d.js';
 
 export class Minimap {
   constructor(el, { world, wind, land, cam, ship, onTap }) {
-    Object.assign(this, { el, world, wind, land, cam, ship });
+    /** @type {HTMLCanvasElement} */
+    this.el = el;
+    /** @type {any[]} barcos piratas (los pone main.js) */
+    this.pirates = [];
+    this.world = world;
+    this.wind = wind;
+    /** @type {any} Land con los métodos de sus mixins */
+    this.land = land;
+    this.cam = cam;
+    this.ship = ship;
     this.FW = 30;
     this.FH = Math.round((30 * world.h) / world.w);
     this.field = document.createElement('canvas');
