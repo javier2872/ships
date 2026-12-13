@@ -17,6 +17,7 @@ export class Sea {
     this.frame = 0; // contador de fotogramas (para repartir el trabajo entre varios)
     this.gustT = 0;
     this.gustAt = null; // el color del mar se recalcula 5 veces por segundo
+    this.gustJob = null; // rejilla nueva a medio calcular (ver drawGusts)
   }
 
   onLand(x, y) {
@@ -109,37 +110,58 @@ export class Sea {
   }
 
   // zonas de racha: el agua se oscurece donde sopla fuerte y se aclara en calma. La rejilla (una
-  // muestra de viento cada 36 px) se recalcula 5 veces por segundo y, entre medias, se desplaza
-  // con la cámara
+  // muestra de viento cada GUST_CELL px) se recalcula 5 veces por segundo y, entre medias, se
+  // desplaza con la cámara. Para no dar tirones, la rejilla nueva se calcula por trozos en
+  // GUST_STEPS fotogramas (con su propia posición de cámara) mientras se sigue viendo la anterior;
+  // solo al cambiar el zoom o el tamaño de la pantalla se calcula entera de golpe
   drawGusts(ctx, cam, VW, VH) {
     const z = cam.z,
-      SE = ShipModel.SE;
-    const CELL = 36,
-      gw = Math.ceil(VW / CELL) + 4,
+      SE = ShipModel.SE,
+      CELL = GUST_CELL;
+    const gw = Math.ceil(VW / CELL) + 4,
       gh = Math.ceil(VH / CELL) + 4;
     const G = this.gustAt;
-    if (this.gustT <= 0 || !G || G.z !== z || G.gw !== gw || G.gh !== gh) {
-      this.gustT = 0.2;
-      if (this.gust.width !== gw || this.gust.height !== gh) {
-        this.gust.width = gw;
-        this.gust.height = gh;
-      }
-      const img = this.gctx.createImageData(gw, gh),
-        d = img.data;
-      for (let j = 0; j < gh; j++)
-        for (let i = 0; i < gw; i++) {
-          const wx = cam.x + ((i - 2) * CELL - VW / 2) / z,
-            wy = cam.y + ((j - 2) * CELL - VH / 2) / (z * SE);
-          gustPixel(d, (j * gw + i) * 4, this.wind.sample(wx, wy).s);
-        }
-      this.gctx.putImageData(img, 0, 0);
-      this.gustAt = { x: cam.x, y: cam.y, z, gw, gh };
+    if (!G || G.z !== z || G.gw !== gw || G.gh !== gh) {
+      this.gustJob = null;
+      this.finishGust(this.gustRows(this.newGustJob(cam, VW, VH, { gw, gh }), gh));
+    } else if (this.gustJob || this.gustT <= 0) {
+      const job = this.gustJob || (this.gustJob = this.newGustJob(cam, VW, VH, { gw, gh }));
+      this.gustRows(job, Math.ceil(gh / GUST_STEPS));
+      if (job.row >= gh) this.finishGust(job);
     }
     const A = this.gustAt,
       offX = (A.x - cam.x) * z - 2 * CELL,
       offY = (A.y - cam.y) * SE * z - 2 * CELL;
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.gust, 0, 0, gw, gh, offX, offY, gw * CELL, gh * CELL);
+  }
+
+  // una rejilla de rachas por calcular, anclada a la cámara de ahora
+  newGustJob(cam, VW, VH, { gw, gh }) {
+    return { x: cam.x, y: cam.y, z: cam.z, VW, VH, gw, gh, img: this.gctx.createImageData(gw, gh), row: 0 };
+  }
+  // calcula hasta n filas más de la rejilla
+  gustRows(job, n) {
+    const { x, y, z, VW, VH, gw, gh } = job,
+      SE = ShipModel.SE,
+      d = job.img.data;
+    for (const end = Math.min(gh, job.row + n); job.row < end; job.row++) {
+      const j = job.row,
+        wy = y + ((j - 2) * GUST_CELL - VH / 2) / (z * SE);
+      for (let i = 0; i < gw; i++) gustPixel(d, (j * gw + i) * 4, this.wind.sample(x + ((i - 2) * GUST_CELL - VW / 2) / z, wy).s);
+    }
+    return job;
+  }
+  // la rejilla terminada pasa a verse
+  finishGust(job) {
+    if (this.gust.width !== job.gw || this.gust.height !== job.gh) {
+      this.gust.width = job.gw;
+      this.gust.height = job.gh;
+    }
+    this.gctx.putImageData(job.img, 0, 0);
+    this.gustAt = { x: job.x, y: job.y, z: job.z, gw: job.gw, gh: job.gh };
+    this.gustJob = null;
+    this.gustT = 0.2;
   }
 
   // líneas de viento
@@ -233,6 +255,9 @@ export class Sea {
 }
 
 // color de un píxel de la capa de rachas: azul oscuro con viento fuerte, claro en calma
+// tamaño de cada celda de la rejilla de rachas (px) y en cuántos fotogramas se calcula una nueva
+const GUST_CELL = 36,
+  GUST_STEPS = 6;
 function gustPixel(d, o, s) {
   if (s > 0.35) {
     d[o] = 8;

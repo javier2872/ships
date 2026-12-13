@@ -18,6 +18,8 @@ import { Pirates } from './world/pirates.js';
 import { drawPirates } from './world/pirates_draw.js';
 import { GameState } from './game/state.js';
 import { BALANCE } from './game/balance.js';
+import { Resolution } from './core/resolution.js';
+import { PerfMeter } from './ui/perf_meter.js';
 import { Buildings } from './data/buildings.js';
 
 const SE = ShipModel.SE;
@@ -29,8 +31,12 @@ const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('c')),
 let DPR = 1,
   VW = 0,
   VH = 0;
+// resolución adaptable: si el juego va lento se pinta con menos píxeles (core/resolution.js)
+const resolution = new Resolution(window.devicePixelRatio || 1);
+const perf = new PerfMeter(); // cronometra cada parte del fotograma (panel: tres toques en la brújula)
 function resize() {
-  DPR = Math.min(2, window.devicePixelRatio || 1);
+  DPR = resolution.dpr;
+  perf.dpr = DPR;
   VW = innerWidth;
   VH = innerHeight;
   cv.width = VW * DPR;
@@ -85,6 +91,7 @@ dockAt(city(state.voyage ? state.voyage.from : state.voyageResult ? state.voyage
 // ---- cámara, interfaz y controles
 const cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
 const ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: f => cam.zoomBy(f), state });
+perf.attach(document.getElementById('compass')); // tres toques en la brújula: panel de fps
 // piratas: aparecen, te persiguen y disparan (world/pirates.js); botones de combate encima de la vela
 const pirates = new Pirates(land);
 const combat = new CombatBar(document.getElementById('combat'), { state, ship, pirates, press });
@@ -222,21 +229,30 @@ function voyageMapPos() {
 // ---- bucle principal: cada fotograma, la partida, el barco y los piratas avanzan y se dibuja
 let last = performance.now();
 function frame(t) {
+  if (resolution.frame(t - last)) resize(); // va lento (o sobrado): cambia la resolución del lienzo
   const dt = Math.min(0.05, (t - last) / 1000);
   last = t;
+  perf.begin(performance.now());
   input.update();
   stepGame();
+  perf.mark('partida');
   wind.update(dt);
   stepShip(dt);
+  perf.mark('barco');
   for (const e of pirates.update(dt, ship, state)) pirateEvent(e);
   if (pirates.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED; // enganchado por los piratas
+  perf.mark('piratas');
   sea.update(dt, cam, VW, VH, ship);
   cam.follow(ship, dt);
+  perf.mark('mar');
   draw(t);
+  perf.mark('dibujo: nombres');
   ui.update(dt, VW, VH);
   ui.minimap.pirates = pirates.list;
   combat.update();
   boardBar.update();
+  perf.mark('interfaz');
+  perf.end();
   requestAnimationFrame(frame);
 }
 // la partida en tiempo real (usa el reloj, no dt) y sus avisos
@@ -277,12 +293,15 @@ function stepShip(dt) {
 function draw(t) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   sea.draw(ctx, cam, VW, VH);
+  perf.mark('dibujo: mar');
   land.draw(ctx, cam, VW, VH, t);
+  perf.mark('dibujo: tierra');
   const z = cam.z,
     sx = (ship.x - cam.x) * z + VW / 2,
     sy = (ship.y - cam.y) * SE * z + VH / 2;
   if (!state.voyage) ShipModel.render(ctx, sx, sy, z, ship.renderState());
   drawPirates(ctx, { cam, VW, VH, t, ship }, pirates);
+  perf.mark('dibujo: barcos');
   land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === 'sail' ? null : ship.port, safe: ui.safeRect(VW, VH) });
 }
 requestAnimationFrame(frame);
@@ -298,6 +317,8 @@ if (SHIPS_TESTS)
     land,
     ui,
     input,
+    perf,
+    resolution,
     state,
     regionMap: ui.regionMap,
     cityWin: ui.cityWin,

@@ -31,6 +31,11 @@ En cada fotograma, `main.js` hace siempre lo mismo y en este orden:
 6. Dibuja (`draw`), por este orden: el mar, la tierra, el barco, los piratas y las etiquetas; luego
    la interfaz.
 
+Antes de empezar, `resolution.frame` (`core/resolution.js`) mira si el juego va lento y, si cambia
+la resolución, llama a `resize()`. Cada paso termina con `perf.mark('…')` (`ui/perf_meter.js`): así
+se sabe cuánto tarda cada parte (panel de fps con tres toques en la brújula; lo usa también la
+prueba `rendimiento`). Si un cambio hace lento el juego, mirar ahí qué parte ha crecido.
+
 Cuando la partida deja un resultado (alguien se va, motín, fin de un viaje), `main.js` lo avisa una
 sola vez con `watcher` (cada resultado lleva un número `seq`). Para llevar el barco a un puerto
 (naufragio, motín, fin del viaje, barco destruido) se usa siempre `relocate(ciudad)`.
@@ -155,7 +160,10 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
     llaman a través de `self` (`any`), y la interfaz y `main.js` guardan la partida y la tierra como `any`.
   - `npm run test:unit`: lógica del juego, sin navegador, en segundos.
   - `npm run test:fuzz`: pruebas exploratorias de las misiones y de las batallas (miles de partidas y batallas al azar con invariantes); `npm run test:fuzz:quick`, la versión corta (~2 s), va en GitHub.
-  - `python3 tests/run_all.py`: el juego entero en Chromium, en 5 tamaños de pantalla.
+  - `python3 tests/run_all.py`: el juego entero en Chromium, en 5 tamaños de pantalla (sección
+    `rendimiento`: presupuesto de cálculo por fotograma y resolución adaptable).
+- **Botones y letra**: todo lo que se toca, al menos 44 px de alto; ningún texto por debajo de 11 px.
+- **Prueba con jugadores**: guion en `docs/prueba_usabilidad.md`.
   - `npm run test:mutation`: pruebas de mutación (Stryker) de la lógica: cambia el código a
     propósito y mira si las pruebas unitarias lo detectan. Tarda unos minutos; no va en GitHub.
   - En GitHub se ejecutan todas menos la de mutación antes de compilar el APK.
@@ -172,6 +180,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `core/math.js` | — | `core/camera.js`, `game/market.js`, `main.js`, `ship/physics.js`, `ui/region_map.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/collision.js`, `world/land/land.js`, `world/land/routes.js`, `world/land/terrain.js`, `world/pirates.js`, `world/sea.js`, `world/wind.js` |
 | `core/mixin.js` | — | `game/state.js` |
 | `core/noise.js` | — | `game/crew.js`, `game/market.js`, `game/missions.js`, `game/state_underworld.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/terrain.js`, `world/wind.js` |
+| `core/resolution.js` | — | `main.js` |
 | `core/view.js` | — | `core/input.js`, `ship/model3d.js` |
 | `data/buildings.js` | `data/goods.js`, `game/balance.js` | `game/state_production.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/profile_panel.js` |
 | `data/goods.js` | — | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state_missions.js`, `game/state_production.js`, `game/state_trade.js`, `game/state_underworld.js`, `game/state_voyage.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/dock_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/underworld_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/format.js`, `ui/hud.js`, `ui/missions_panel.js`, `ui/profile_panel.js`, `ui/region_map.js`, `ui/ship_summary.js` |
@@ -193,7 +202,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `game/state_trade.js` | `game/balance.js`, `game/missions.js`, `data/goods.js` | `game/state.js` |
 | `game/state_underworld.js` | `game/balance.js`, `data/goods.js`, `game/missions.js`, `core/noise.js` | `game/state.js` |
 | `game/state_voyage.js` | `game/balance.js`, `game/missions.js`, `data/goods.js` | `game/state.js` |
-| `main.js` | `core/math.js`, `core/camera.js`, `core/input.js`, `data/goods.js`, `data/maps/fenicia.js`, `world/wind.js`, `world/sea.js`, `world/land/land.js`, `ship/physics.js`, `ship/model3d.js`, `ship/hull.js`, `ui/hud.js`, `ui/combat_bar.js`, `ui/board_bar.js`, `world/pirates.js`, `world/pirates_draw.js`, `game/state.js`, `game/balance.js`, `data/buildings.js` | — |
+| `main.js` | `core/math.js`, `core/camera.js`, `core/input.js`, `data/goods.js`, `data/maps/fenicia.js`, `world/wind.js`, `world/sea.js`, `world/land/land.js`, `ship/physics.js`, `ship/model3d.js`, `ship/hull.js`, `ui/hud.js`, `ui/combat_bar.js`, `ui/board_bar.js`, `world/pirates.js`, `world/pirates_draw.js`, `game/state.js`, `game/balance.js`, `core/resolution.js`, `ui/perf_meter.js`, `data/buildings.js` | — |
 | `ship/hull.js` | `game/balance.js`, `ship/physics.js` | `main.js` |
 | `ship/model3d.js` | `core/view.js` | `main.js`, `ui/city_window/port_tab.js`, `ui/minimap.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/land.js`, `world/land/terrain.js`, `world/pirates_draw.js`, `world/sea.js` |
 | `ship/physics.js` | `game/balance.js`, `core/math.js` | `main.js`, `ship/hull.js`, `world/land/routes.js`, `world/sea.js` |
@@ -217,6 +226,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `ui/icons.js` | — | `ui/city_card.js`, `ui/city_window/city_window.js`, `ui/format.js`, `ui/region_map.js`, `world/land/labels.js` |
 | `ui/minimap.js` | `ship/model3d.js` | `ui/hud.js` |
 | `ui/missions_panel.js` | `data/goods.js`, `ui/format.js` | `ui/hud.js` |
+| `ui/perf_meter.js` | — | `main.js` |
 | `ui/profile_panel.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `game/state.js`, `ui/format.js` | `ui/hud.js` |
 | `ui/region_map.js` | `data/goods.js`, `core/math.js`, `ui/icons.js` | `ui/hud.js` |
 | `ui/ship_summary.js` | `data/goods.js`, `game/balance.js`, `ui/format.js` | `ui/hud.js` |

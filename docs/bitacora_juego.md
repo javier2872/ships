@@ -357,6 +357,8 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 | Abajo izquierda | **Joystick** para el rumbo |
 | Abajo derecha | Botones grandes **Remar** (una palada por toque, con la vela arriada) y **Arriar / Izar vela** |
 
+Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. **Panel de fps**: tres toques seguidos en la brújula enseñan arriba a la izquierda los fotogramas por segundo, cuánto calcula el juego por fotograma, la parte más lenta y la resolución con que se pinta (otros tres lo apagan). Si el juego va lento, **baja la resolución solo** y la vuelve a subir cuando va sobrado. Para probar el juego con personas que no lo conocen hay un guion en `docs/prueba_usabilidad.md`.
+
 ## 9. Cámara ✅
 
 - **Siempre fija en el barco**: lo sigue mirando un poco por delante de la proa. No se puede separar de él.
@@ -432,6 +434,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 | 2026-12-13 | **Batallas 1**: aviso «¡Van a embestir!» con flecha (de proa o de popa solo te rozan), romper los remos pasando pegado a su costado, «¡Cortad los cabos!» al engancharte, órdenes en el abordaje (defender la carga, al ataque o rendirse) y «Agua» para apagar el fuego, que crece si no lo apagas |
 | 2026-12-13 | Vino y aceite con comprador (Tiro, Sidón y Berito) y comprobación de que todo lo que se produce se necesita en otra ciudad; el forro de plomo pide 10 herramientas; el nombre del barco bajo su icono y la barra del casco como botón con el resumen del barco (bodega, armamento y defensas); con la vela izada se recogen los remos |
 | 2026-12-13 | Espadas para el abordaje, «Flechas» (antes Arcos) con las flechas de fuego al lado; contrabando de armas, fardos sin marcar y pasajeros; moral por encima de 100 (entusiasmados); la influencia mejora misiones, edificios y precios; las ciudades grandes necesitan más; comprar al almacén; barra del casco junto a Reparar; sin 8 marineros no se zarpa; lista de la bodega encima de las casillas; fallo arreglado: la carga de un contrabando que fallaba se quedaba para siempre en la bodega |
+| 2026-12-13 | **Rendimiento y usabilidad**: panel de fps (tres toques en la brújula), resolución que se adapta sola si el juego va lento, menos tirones (el dibujo de los barcos, unas 4 veces más rápido), prueba de rendimiento en GitHub, botones de al menos 44 px, letra de al menos 11 px y guion para probar el juego con jugadores |
 | 2026-12-13 | Revisión del código y buenas prácticas (el juego funciona y se ve igual): 3 fallos arreglados (orden de abordaje olvidada al hundir al pirata, dos abordajes a la vez y viaje del capitán con menos de 8 marineros), pruebas exploratorias de las batallas, pruebas de números exactos del mercado y las misiones, funciones más sencillas y comprobación de tipos de todo el código |
 | 2026-12-13 | Refactorización del código (el juego funciona igual): menos código repetido, números de los piratas en un solo sitio, bucle principal más claro y más comprobaciones automáticas |
 | 2026-12-13 | **Piratas (segunda entrega)**: se lanzan a por ti, las hemiolias te embisten con el espolón y todos te abordan con garfios; en el abordaje cuentan tus marineros, lanzas, escudos y capitán; si pierdes se llevan toda la carga, si ganas huyen y dejan la mitad del botín |

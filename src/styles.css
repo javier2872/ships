@@ -26,7 +26,25 @@ body {
   position: absolute;
   left: max(10px, env(safe-area-inset-left));
   top: max(10px, env(safe-area-inset-top));
+  touch-action: none; /* tres toques seguidos encienden el panel de fps (ui/perf_meter.js) */
+}
+/* panel de rendimiento (tres toques en la brújula): fps, ms de cálculo, parte más lenta y resolución */
+#perf {
+  position: absolute;
+  left: max(6px, env(safe-area-inset-left));
+  top: max(2px, env(safe-area-inset-top));
+  z-index: 40;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(10, 20, 30, 0.75);
+  color: #b8f0b0;
+  font:
+    600 11px/1.4 ui-monospace,
+    monospace;
   pointer-events: none;
+}
+#perf.slow {
+  color: #ffb3a0;
 }
 /* al abrir el juego: lo que produjeron tus edificios mientras estaba cerrado */
 #away {
@@ -73,7 +91,7 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 4px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 7px;
   box-sizing: border-box;
   font:
@@ -517,8 +535,8 @@ body {
   float: right;
   top: 0;
   margin: -2px -6px 0 8px;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   font: bold 18px Georgia;
   color: #f6ecd4;
@@ -735,7 +753,7 @@ body {
   border-bottom: none;
   border-radius: 10px 10px 0 0;
   padding: 8px 16px;
-  min-height: 42px;
+  min-height: 44px;
   margin-bottom: -2px;
 }
 #cityWin .tabs button.on {
@@ -808,7 +826,7 @@ body {
   border: 2px solid #f1e4c8;
   border-radius: 10px;
   min-width: 48px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 4px 10px;
   display: inline-flex;
   align-items: center;
@@ -961,7 +979,7 @@ body {
   }
   #cityWin .tabs button {
     padding: 6px 12px;
-    min-height: 38px;
+    min-height: 44px;
   }
   #cityWin .shipPic {
     height: 105px;
@@ -1013,6 +1031,8 @@ body {
   border: 2px solid #b08f3c;
   border-radius: 9px;
   padding: 3px 7px 3px 4px;
+  box-sizing: border-box;
+  min-height: 44px; /* es un botón: al menos 44 px de alto para el dedo */
   font:
     bold 12px Georgia,
     serif;
@@ -1091,7 +1111,7 @@ body {
   margin: 4px 0;
 }
 #cityWin .sailor {
-  width: 62px;
+  width: 66px;
   min-height: 48px;
   display: flex;
   flex-direction: column;
@@ -1110,7 +1130,8 @@ body {
   background: rgba(255, 255, 255, 0.45);
 }
 #cityWin .sailor small {
-  max-width: 60px;
+  font-size: 11px; /* nombre del marinero: al menos 11 px */
+  max-width: 64px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1222,7 +1243,7 @@ body {
   background: #7b2d8e;
   border: 2px solid #f1e4c8;
   border-radius: 10px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 4px 10px;
   display: inline-flex;
   align-items: center;
@@ -1401,7 +1422,7 @@ body {
 #cityWin .row.rename input {
   flex: 1;
   min-width: 0;
-  min-height: 38px;
+  min-height: 44px;
   font:
     16px Georgia,
     serif;
@@ -1513,7 +1534,7 @@ body {
   flex-wrap: wrap;
 }
 #cityWin .buyTo button {
-  min-height: 38px;
+  min-height: 44px;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -1521,7 +1542,7 @@ body {
   opacity: 0.7;
 }
 #cityWin .buyTo button small {
-  font-size: 10px;
+  font-size: 11px;
   opacity: 0.8;
 }
 #cityWin .buyTo button.on {
@@ -1545,7 +1566,7 @@ body {
 }
 #hull .shipId .nm {
   font:
-    italic 600 10px Georgia,
+    italic 600 11px Georgia,
     serif;
   color: #e3c98f;
   margin-top: 1px;
@@ -1601,8 +1622,8 @@ body {
 }
 #shipSum .x {
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 0;
   background: #5a3518;
@@ -1661,6 +1682,12 @@ body {
   }
 }
 /* móviles muy bajos: la barra del casco con el nombre no puede crecer (no pisa el joystick) */
+@media (max-height: 340px) {
+  /* el joystick baja un poco para que quepa la barra del casco de 44 px (móviles de 320 px de alto) */
+  #stick {
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
 @media (max-height: 360px) {
   #hull {
     padding: 1px 6px 1px 4px;
@@ -1670,7 +1697,7 @@ body {
     height: 15px;
   }
   #hull .shipId .nm {
-    font-size: 9px;
+    font-size: 11px;
   }
 }
 
@@ -1796,7 +1823,7 @@ body {
   }
   #boardBar button {
     min-width: 0;
-    min-height: 42px;
+    min-height: 44px;
     font-size: 13px;
   }
   #boardBar button.cut {

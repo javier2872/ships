@@ -9,7 +9,7 @@ const U = B.UNDERWORLD;
 const svg = body => `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
 const ICON = {
   bolsa: svg(
-    '<path d="M11 9 Q16 5 21 9 L19 11 Q26 15 25 23 Q24 29 16 29 Q8 29 7 23 Q6 15 13 11 Z" fill="#a0782c" stroke="#3a2410" stroke-width="1.3"/><path d="M12 10 H20" stroke="#3a2410" stroke-width="1.6"/><text x="16" y="24" text-anchor="middle" font-size="9" font-weight="bold" fill="#f6ecd4">$</text>',
+    '<path d="M11 9 Q16 5 21 9 L19 11 Q26 15 25 23 Q24 29 16 29 Q8 29 7 23 Q6 15 13 11 Z" fill="#a0782c" stroke="#3a2410" stroke-width="1.3"/><path d="M12 10 H20" stroke="#3a2410" stroke-width="1.6"/><circle cx="14" cy="22" r="3.2" fill="#e8c766" stroke="#3a2410" stroke-width="0.9"/><circle cx="18.5" cy="20" r="3.2" fill="#e8c766" stroke="#3a2410" stroke-width="0.9"/>',
   ),
   caja: svg(
     '<rect x="5" y="10" width="22" height="17" rx="1.5" fill="#9b6b3a" stroke="#3a2410" stroke-width="1.3"/><path d="M5 15 H27 M12 10 V27 M20 10 V27" stroke="#3a2410" stroke-width="1"/><path d="M3 10 L16 4 L29 10 Z" fill="#7d5229" stroke="#3a2410" stroke-width="1.2"/>',

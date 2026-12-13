@@ -604,40 +604,57 @@ export const ShipModel = (() => {
   }
 
   // pintar de atrás hacia delante: polígonos (t 0), líneas (t 1) y puntos (t 2)
+  // pinta las piezas de atrás hacia delante. Solo cambia el color, el grosor o la transparencia del
+  // pincel cuando de verdad cambian: con ~500 piezas por barco, volver a poner el mismo color (que
+  // el navegador interpreta cada vez) era lo que más tiempo se llevaba del dibujo
   function paint(ctx, items) {
     items.sort((a, b) => b.d - a.d);
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+    const pen = { fill: null, stroke: null, w: -1, alpha: 1 };
     for (const it of items) {
-      if (it.t === 0) {
-        ctx.beginPath();
-        const s = it.s;
-        ctx.moveTo(s[0][0], s[0][1]);
-        for (let k = 1; k < s.length; k++) ctx.lineTo(s[k][0], s[k][1]);
-        ctx.closePath();
-        ctx.fillStyle = it.fill;
-        ctx.fill();
-        ctx.strokeStyle = it.stroke;
-        ctx.lineWidth = it.sw;
-        ctx.stroke();
-      } else if (it.t === 1) {
-        ctx.globalAlpha = it.op;
-        ctx.strokeStyle = it.col;
-        ctx.lineWidth = it.w;
-        ctx.beginPath();
-        ctx.moveTo(it.a[0], it.a[1]);
-        ctx.lineTo(it.b[0], it.b[1]);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      } else {
-        ctx.fillStyle = it.col;
+      if (it.t === 0) paintPoly(ctx, it, pen);
+      else if (it.t === 1) paintLine(ctx, it, pen);
+      else {
+        setAlpha(ctx, pen, 1);
+        setFill(ctx, pen, it.col);
         ctx.beginPath();
         ctx.arc(it.x, it.y, Math.max(0.3, it.r), 0, Math.PI * 2);
         ctx.fill();
       }
     }
     ctx.restore();
+  }
+  function paintPoly(ctx, it, pen) {
+    setAlpha(ctx, pen, 1);
+    ctx.beginPath();
+    const s = it.s;
+    ctx.moveTo(s[0][0], s[0][1]);
+    for (let k = 1; k < s.length; k++) ctx.lineTo(s[k][0], s[k][1]);
+    ctx.closePath();
+    setFill(ctx, pen, it.fill);
+    ctx.fill();
+    setStroke(ctx, pen, it.stroke, it.sw);
+    ctx.stroke();
+  }
+  function paintLine(ctx, it, pen) {
+    setAlpha(ctx, pen, it.op);
+    setStroke(ctx, pen, it.col, it.w);
+    ctx.beginPath();
+    ctx.moveTo(it.a[0], it.a[1]);
+    ctx.lineTo(it.b[0], it.b[1]);
+    ctx.stroke();
+  }
+  function setFill(ctx, pen, c) {
+    if (pen.fill !== c) ctx.fillStyle = pen.fill = c;
+  }
+  function setStroke(ctx, pen, c, w) {
+    if (pen.stroke !== c) ctx.strokeStyle = pen.stroke = c;
+    if (pen.w !== w) ctx.lineWidth = pen.w = w;
+  }
+  function setAlpha(ctx, pen, a) {
+    if (pen.alpha !== a) ctx.globalAlpha = pen.alpha = a;
   }
 
   // nº de remos que se dibujan para n remeros (siempre par; para las pruebas)
