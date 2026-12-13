@@ -153,37 +153,18 @@ def test_fecha_y_panel(b):
     pg = open_page(b)
     r = pg.evaluate("() => !!document.getElementById('dateSlab') || /a\\.C\\./.test(document.body.innerText)")
     check('no hay fecha en la pantalla (el juego no tiene principio ni fin)', not r, r)
-    # panel de misiones: no aparece sin misiones; con misiones, cerrado muestra cuántas
-    P = """() => { const e = document.getElementById('missions'), b = e.querySelector('.head b');
-      return { on: e.classList.contains('on') && e.offsetHeight > 0, open: e.classList.contains('open'), n: b.textContent, late: b.classList.contains('late'),
-               lineas: [...e.querySelectorAll('.m')].map(m => m.textContent) }; }"""
-    st = pg.evaluate(P)
-    check('sin misiones aceptadas no aparece el panel de misiones', not st['on'], st)
+    # en la pantalla del mar no hay panel de misiones: están en el perfil del mapa de la región
+    check('en la pantalla del mar no hay panel de misiones', pg.evaluate("() => !document.getElementById('missions')"))
     pg.evaluate("""() => { const s = window.__demo.state;
-      s.active.push({ id: 991, type: 'deliver', from: 'sidon', to: 'sidon', good: 'trigo', qty: 6, offered: s.t, mins: 30, due: s.t + 12 * 60000 + 30000, reward: 130, infl: 7 }); }""")
-    pg.wait_for_timeout(200); st = pg.evaluate(P)
-    check('con una misión aparece «📜 Misiones 1», cerrado y sin aviso', st['on'] and not st['open'] and st['n'] == '1' and not st['late'], st)
-    pg.click('#missions .head'); pg.wait_for_timeout(200); st = pg.evaluate(P)
-    check('al tocarlo se despliega: «6 Trigo → Sidón · 13 min · 130 monedas»', st['open'] and st['lineas'] == ['6 Trigo → Sidón13 min · 130 monedas'], st)
-    pg.evaluate("""() => { const s = window.__demo.state;
+      s.active.push({ id: 991, type: 'deliver', from: 'sidon', to: 'sidon', good: 'trigo', qty: 6, offered: s.t, mins: 30, due: s.t + 12 * 60000 + 30000, reward: 130, infl: 7 });
       s.active.push({ id: 992, type: 'transport', from: 'tiro', to: 'aco', good: 'purpura', qty: 8, offered: s.t, mins: 15, due: s.t + 2 * 60000 - 1000, reward: 92, infl: 6 }); s.save(); }""")
-    pg.wait_for_timeout(200); st = pg.evaluate(P)
-    late = pg.evaluate("() => [...document.querySelectorAll('#missions .m small')].map(e => e.classList.contains('late'))")
-    check('una misión con menos de 3 min sale «¡2 min!» en naranja y el contador también se pone naranja',
-          st['n'] == '2' and st['late'] and st['lineas'][1] == '8 Púrpura → Aco¡2 min! · 92 monedas' and late == [False, True], (st, late))
-    pg.mouse.click(420, 120); pg.wait_for_timeout(200)
-    check('tocar fuera del panel lo cierra', not pg.evaluate(P)['open'])
-    pg.click('#missions .head'); pg.wait_for_timeout(200)
-    pg.click('#missions .m'); pg.wait_for_timeout(300)
-    check('tocar una misión cierra el panel y abre el mapa de la región',
-          not pg.evaluate(P)['open'] and pg.evaluate("() => window.__demo.regionMap.isOpen"))
+    pg.click('#minimap'); pg.wait_for_timeout(700)
+    st = pg.evaluate("""() => { const p = document.querySelector('#regionMap .profile');
+      return { titulo: p.textContent.includes('Misiones (2/3)'), lineas: [...p.querySelectorAll('.m')].slice(1).map(m => m.textContent.trim()),
+               late: [...p.querySelectorAll('.m small')].slice(1).map(e => e.classList.contains('late')) }; }""")
+    check('las misiones salen en el perfil del mapa con su plazo y premio; la de menos de 3 min, en naranja',
+          st['titulo'] and st['lineas'] == ['6 Trigo → Sidón13 min · 130 monedas', '8 Púrpura → Aco¡2 min! · 92 monedas'] and st['late'] == [False, True], st)
     pg.click('#regionMap .close'); pg.wait_for_timeout(200)
-    pg.click('#missions .head'); pg.wait_for_timeout(8600)
-    check('abierto, se cierra solo a los 8 segundos', not pg.evaluate(P)['open'])
-    pg.click('#missions .head'); pg.wait_for_timeout(200)
-    pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
-    st = pg.evaluate(P)
-    check('las misiones y si el panel estaba abierto se recuerdan al volver a abrir el juego', st['on'] and st['open'] and st['n'] == '2', st)
     # el plazo corre en tiempo real: pasados 2 min la misión de Aco falla
     r = pg.evaluate("() => { const s = window.__demo.state; s.advance(125); return { activas: s.active.map(m => m.id), log: s.log[0] && s.log[0].text }; }")
     check('pasado el plazo (tiempo real) la misión falla', r['activas'] == [991] and 'fallida' in r['log'], r)

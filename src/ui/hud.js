@@ -8,8 +8,7 @@ import { Minimap } from './minimap.js';
 import { RegionMap } from './region_map.js';
 import { CityWindow } from './city_window/city_window.js';
 import { Goods } from '../data/goods.js';
-import { MissionsPanel } from './missions_panel.js';
-import { ShipSummary } from './ship_summary.js';
+import { ShipCard } from './ship_card.js';
 import { ProfilePanel } from './profile_panel.js';
 import { iconLabel, BUTTON_ICONS } from './button_icons.js';
 import { escapeHTML, strengthColor } from './format.js';
@@ -61,9 +60,20 @@ export class UI {
       () => ship,
       c => this.openCard(c),
     );
-    this.regionMap.isBlocked = () => this.cardOpen; // con la ficha abierta, tocar el mapa la cierra
+    // con la ficha de una ciudad o la del barco abierta, tocar el mapa la cierra
+    this.regionMap.isBlocked = () => this.cardOpen || this.shipCard.isOpen;
     this.regionMap.onBlockedTap = () => this.closeCard();
     this.regionMap.onClose = () => this.closeCard();
+    // ficha del barco, encima del mapa: se abre con «Ver barco» del perfil
+    this.shipCard = new ShipCard($('shipCard'), {
+      state,
+      land,
+      getShip: () => ship,
+      onEnter: () => {
+        this.regionMap.close();
+        this.openCity('muelle');
+      },
+    });
     // perfil del jugador a la izquierda del mapa
     this.profile = new ProfilePanel($('regionMap').querySelector('.profile'), {
       state,
@@ -71,17 +81,22 @@ export class UI {
       getShip: () => ship,
       onCity: c => this.openCard(c),
       onBlank: () => this.closeCard(),
+      onShip: () => {
+        this.card.close();
+        this.shipCard.open();
+      },
     });
     this.regionMap.hasPanel = true;
-    this.regionMap.onLayout = (w, I) => this.profile.place(w, I);
+    this.regionMap.onLayout = (w, I) => {
+      this.profile.place(w, I);
+      this.shipCard.place(w, I);
+    };
     this.regionMap.owned = () => Object.keys(state.warehouses);
     this.cityWin = new CityWindow($('cityWin'), { state, getShip: () => ship });
     this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
     this.awayEl = $('away');
     this.awaySeq = 0;
     this.showAway();
-    this.summary = new ShipSummary($('shipSum'), state); // resumen del barco: se abre tocando la barra del casco
-    this.missions = new MissionsPanel($('missions'), state, () => this.openMap());
     this.initButtons($);
     this.portKey = '';
   }
@@ -91,17 +106,18 @@ export class UI {
     return this.card.isOpen;
   }
   openCard(c) {
+    this.shipCard.close();
     this.card.open(c);
   }
   closeCard() {
     this.card.close();
+    this.shipCard.close();
   }
   // toque corto en el mar: el nombre de la ciudad es solo un nombre (no hace nada); cierra la ficha
   // si estaba abierta. La ficha se abre desde el mapa de la región o el panel de recursos y la
   // ciudad solo con el botón «Entrar en …».
   tapAt() {
     this.closeCard();
-    this.summary.close();
   }
   openCity(tab) {
     if (this.ship.mode === 'docked') this.cityWin.open(this.ship.port, tab);
@@ -110,7 +126,6 @@ export class UI {
   // ---------------------------------------------------------------- botones
   initButtons($) {
     press(this.el.sail, () => this.toggleSail());
-    press(this.el.hull, () => this.summary.toggle());
     // Remar: una palada por toque (al apretar, sin esperar a soltar, para que siga el ritmo del dedo)
     this.el.row.addEventListener('pointerdown', e => {
       e.preventDefault();
@@ -339,11 +354,12 @@ export class UI {
     this.syncRowBtn();
     this.syncHull();
     this.updatePort();
-    this.missions.update(dt);
-    this.summary.update();
     this.compass.draw(this.ship);
     this.minimap.draw(dt, VW, VH);
     this.regionMap.draw(dt);
-    if (this.regionMap.isOpen) this.profile.update(dt);
+    if (this.regionMap.isOpen) {
+      this.profile.update(dt);
+      this.shipCard.update(dt);
+    }
   }
 }

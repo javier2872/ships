@@ -1,14 +1,16 @@
 // Perfil del jugador («Tu casa comercial»), a la izquierda del mapa de la región: monedas, lo que
 // producen tus edificios y lo que cuestan por hora, tus barcos, tus almacenes y edificios por ciudad
-// (con su estado) y tus misiones. Se desliza con el dedo si no cabe. Tocar una ciudad abre su ficha.
+// (con su estado) y tus misiones. Se desliza con el dedo si no cabe. Tocar una ciudad abre su ficha y
+// «Ver barco», la ficha del barco (ui/ship_card.js).
 import { Goods } from '../data/goods.js';
 import { Buildings } from '../data/buildings.js';
 import { Missions } from '../game/missions.js';
 import { WEAPONS } from '../game/state.js';
 import { goodImg, timeLeft, stopReason, money, decimal, escapeHTML } from './format.js';
+import { shipWhere } from './ship_card.js';
 
 export class ProfilePanel {
-  constructor(el, { state, land, getShip, onCity, onBlank }) {
+  constructor(el, { state, land, getShip, onCity, onBlank, onShip }) {
     /** @type {HTMLElement} */
     this.el = el;
     /** @type {any} GameState con los métodos de sus mixins */
@@ -18,10 +20,15 @@ export class ProfilePanel {
     this.getShip = getShip;
     this.onCity = onCity;
     this.onBlank = onBlank;
+    this.onShip = onShip; // «Ver barco»: abre la ficha del barco
     this.html = '';
     this.t = 1;
     el.addEventListener('pointerdown', e => e.stopPropagation());
     el.addEventListener('click', e => {
+      if (e.target.closest('[data-act="ship"]')) {
+        if (this.onShip) this.onShip();
+        return;
+      }
       const b = e.target.closest('[data-city]');
       if (!b) {
         if (this.onBlank) this.onBlank();
@@ -39,23 +46,7 @@ export class ProfilePanel {
 
   // dónde está el barco: «Atracado en Tiro», «Navegando cerca de Sidón»…
   where() {
-    const s = this.getShip(),
-      p = s.port;
-    const v = this.state.voyage;
-    if (v) return `De viaje con el capitán hacia ${this.state.cityName(v.to)}`;
-    if (s.mode === 'docked') return `Atracado en ${p.name}`;
-    if (s.mode === 'docking') return `Atracando en ${p.name}`;
-    if (s.mode === 'undocking') return `Zarpando de ${p.name}`;
-    let best = null,
-      bd = Infinity;
-    for (const c of this.land.cities) {
-      const d = Math.hypot(c.port[0] - s.x, c.port[1] - s.y);
-      if (d < bd) {
-        bd = d;
-        best = c;
-      }
-    }
-    return best ? `Navegando cerca de ${best.name}` : 'Navegando';
+    return shipWhere(this.state, this.land, this.getShip());
   }
 
   render() {
@@ -68,7 +59,7 @@ export class ProfilePanel {
     const arms = Object.entries(WEAPONS)
       .map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`)
       .join(', ');
-    const ship = `<div class="m"><b>«${escapeHTML(s.shipName)}»</b><small>${s.shipInfo.name} · ${this.where()} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? ' y capitán' : ''} · ${arms}</small></div>`;
+    const ship = `<div class="m ship"><div class="shipRow"><b>«${escapeHTML(s.shipName)}»</b><button class="shipBtn" data-act="ship">Ver barco</button></div><small>${s.shipInfo.name} · ${this.where()} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? ' y capitán' : ''} · ${arms}</small></div>`;
     const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
     const props =
       this.land.cities

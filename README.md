@@ -77,7 +77,7 @@ src/                        código del juego (módulos ES: import / export)
                             y guardar), market.js (precios), missions.js (encargos)
   ui/                       hud.js (botones, aviso de puerto, Atracar/Zarpar), city_card.js (ficha de ciudad),
                             minimap.js, compass.js (brújula), region_map.js (mapa de la región), profile_panel.js
-                            (Tu casa comercial), missions_panel.js, format.js (textos comunes), icons.js, faces.js (caras),
+                            (Tu casa comercial), ship_card.js (ficha del barco), format.js (textos comunes), icons.js, faces.js (caras),
                             city_window/ (ventana de la ciudad: Muelle, Astillero, Tripulación, Mercado, Ciudad, Misiones, Bajos fondos)
 tools/
   build/build.mjs           monta el juego con esbuild en un solo HTML (demo/ y www/)

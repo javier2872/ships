@@ -226,16 +226,44 @@ def test_ciudad(b):
     pg.click('#dock'); pg.wait_for_timeout(400)
     r = pg.evaluate("() => window.__demo.ship.mode")
     check('con 8 marineros vuelve a zarpar', r == 'undocking', r)
-    # la barra del casco lleva el nombre del barco y abre su resumen (bodega, armamento, defensas)
+    # la barra del casco lleva el nombre del barco y ya no es un botón; el estado del barco está en el mapa
     pg.evaluate("() => { const s = window.__demo.state; s.cargo = { vino: 6 }; s.weapons.espadas = 3; s.fireArrows = 20; s.changed(); }"); pg.wait_for_timeout(200)
-    pg.click('#hull'); pg.wait_for_timeout(200)
-    r = pg.evaluate("""() => { const s = window.__demo.state, p = document.getElementById('shipSum'), t = p.textContent;
-      return { nombre: document.querySelector('#hull .nm').textContent === s.shipName, on: p.classList.contains('on'), titulo: t.includes('«' + s.shipName + '»'),
+    r = pg.evaluate("""() => { const s = window.__demo.state, h = document.getElementById('hull');
+      return { nombre: h.querySelector('.nm').textContent === s.shipName, noBoton: getComputedStyle(h).pointerEvents === 'none',
+               sinResumen: !document.getElementById('shipSum'), sinPanelMisiones: !document.getElementById('missions') }; }""")
+    check('la barra del casco lleva el nombre del barco y no es un botón; en el mar ya no hay resumen del barco ni panel de misiones', all(r.values()), r)
+    # mapa → «Ver barco»: ficha con escena, bodega, armamento y defensas; atracado, «Entrar en Tiro» abre el Muelle
+    # (la prueba anterior acaba de zarpar: se vuelve a dejar atracado en Tiro)
+    pg.evaluate("""() => { const d = window.__demo, c = d.land.ports.find(c => c.id === 'tiro'), B = c.berths[0];
+      Object.assign(d.ship, { mode: 'docked', port: c, berth: B, x: B.x, y: B.y, h: B.h, v: 0, sailUp: false }); }""")
+    pg.wait_for_timeout(300)
+    pg.click('#minimap'); pg.wait_for_timeout(600)
+    pg.click('#regionMap .profile .shipBtn'); pg.wait_for_timeout(800)
+    r = pg.evaluate("""() => { const s = window.__demo.state, p = document.getElementById('shipCard'), t = p.textContent, cv = p.querySelector('canvas');
+      const px = cv.getContext('2d').getImageData(cv.width >> 1, cv.height >> 1, 1, 1).data;
+      return { on: p.classList.contains('on'), titulo: t.includes('«' + s.shipName + '»'), atracado: t.includes('Atracado en Tiro'),
                vino: /Vino\\s*6/.test(t), espadas: /Espadas\\s*3/.test(t), fuego: /Flechas de fuego\\s*20/.test(t), defensas: t.includes('Forro de plomo'),
-               dentro: p.getBoundingClientRect().bottom <= innerHeight }; }""")
-    check('la barra del casco lleva el nombre del barco y al tocarla sale su resumen: bodega, armamento (espadas, flechas de fuego) y defensas', all(r.values()), r)
-    pg.click('#shipSum .x'); pg.wait_for_timeout(150)
-    check('el resumen se cierra con la ✕', not pg.evaluate("() => document.getElementById('shipSum').classList.contains('on')"))
+               escena: px[3] > 0, entrar: !!p.querySelector('.go') && p.querySelector('.go').textContent.includes('Entrar en Tiro'),
+               dentro: p.getBoundingClientRect().bottom <= innerHeight + 1 }; }""")
+    check('en el mapa, «Ver barco» abre su ficha: escena, «Atracado en Tiro», bodega, armamento (espadas, flechas de fuego), defensas y «Entrar en Tiro»', all(r.values()), r)
+    pg.click('#shipCard .x'); pg.wait_for_timeout(150)
+    check('la ficha del barco se cierra con la ✕ (el mapa sigue abierto)',
+          pg.evaluate("() => !document.getElementById('shipCard').classList.contains('on') && window.__demo.regionMap.isOpen"))
+    pg.click('#regionMap .profile .shipBtn'); pg.wait_for_timeout(300)
+    pg.click('#shipCard .go'); pg.wait_for_timeout(500)
+    r = pg.evaluate("() => ({ mapa: window.__demo.regionMap.isOpen, ciudad: document.getElementById('cityWin').classList.contains('on'), pestana: (document.querySelector('#cityWin .tabs .on') || {}).textContent })")
+    check('«Entrar en Tiro» cierra el mapa y abre la ciudad en el Muelle', not r['mapa'] and r['ciudad'] and r['pestana'] == 'Muelle', r)
+    pg.evaluate("() => window.__demo.cityWin.close()"); pg.wait_for_timeout(200)
+    # navegando: «Navegando cerca de …» con los nudos, sin botón de entrar, y la escena se mueve
+    pg.evaluate("""() => { const d = window.__demo, B = d.ship.berth;
+      Object.assign(d.ship, { mode: 'sail', berth: null, port: null, x: B.ax - 900, y: B.ay - 1500, h: -1.2, desired: -1.2, v: 40, sailUp: true }); d.cam.x = d.ship.x; d.cam.y = d.ship.y; }""")
+    pg.wait_for_timeout(400); pg.click('#minimap'); pg.wait_for_timeout(500)
+    pg.click('#regionMap .profile .shipBtn'); pg.wait_for_timeout(500)
+    a1 = pg.evaluate("() => document.querySelector('#shipCard canvas').toDataURL()"); pg.wait_for_timeout(500)
+    r = pg.evaluate("""(a1) => { const p = document.getElementById('shipCard'), t = p.querySelector('.hd').textContent;
+      return { cerca: t.includes('Navegando cerca de'), nudos: /\\d+(,\\d)? nudos/.test(t), sinEntrar: !p.querySelector('.go'), mueve: p.querySelector('canvas').toDataURL() !== a1 }; }""", a1)
+    check('navegando: «Navegando cerca de …» con los nudos, sin «Entrar» y el barco se mueve en la escena', all(r.values()), r)
+    pg.mouse.click(int(pg.viewport_size['width'] * 0.98) - 60, int(pg.viewport_size['height']) - 30); pg.wait_for_timeout(200)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 

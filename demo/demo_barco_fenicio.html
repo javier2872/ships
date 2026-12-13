@@ -86,76 +86,6 @@ body {
   margin-bottom: 2px;
 }
 /* misiones aceptadas: panel desplegable bajo el zoom */
-#missions {
-  display: none;
-  width: 136px;
-  font:
-    12px Georgia,
-    serif;
-  color: #f6ecd4;
-}
-#missions.on {
-  display: block;
-}
-#btns #missions .head {
-  display: flex;
-  width: 100%;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 7px;
-  box-sizing: border-box;
-  font:
-    bold 13px Georgia,
-    serif;
-  background: rgba(20, 30, 40, 0.72);
-  border-radius: 10px;
-}
-#missions.open .head {
-  border-radius: 10px 10px 0 0;
-}
-#missions .head b {
-  background: #7b2d8e;
-  border-radius: 10px;
-  padding: 1px 7px;
-  font-size: 12px;
-}
-#missions .head b.late {
-  background: #c8641e;
-}
-#missions .head i {
-  font-style: normal;
-  font-size: 11px;
-}
-#missions .list {
-  display: none;
-  background: rgba(20, 30, 40, 0.82);
-  border: 2px solid rgba(246, 236, 212, 0.45);
-  border-top: 0;
-  border-radius: 0 0 10px 10px;
-  padding: 2px 8px;
-}
-#missions.open .list {
-  display: block;
-}
-#missions .m {
-  padding: 4px 0;
-  border-bottom: 1px solid rgba(246, 236, 212, 0.18);
-  line-height: 1.3;
-  cursor: pointer;
-}
-#missions .m:last-child {
-  border: 0;
-}
-#missions .m small {
-  display: block;
-  color: #d9cdb2;
-  font-size: 11px;
-}
-#missions .m small.late {
-  color: #ffb38a;
-}
 #btns {
   position: absolute;
   right: max(12px, env(safe-area-inset-right));
@@ -178,13 +108,14 @@ body {
 #row {
   display: flex;
   align-items: center;
-  font-size: 17px !important;
-  padding: 15px 18px !important;
-  min-height: 60px !important;
+  font-size: 14px !important;
+  padding: 8px 12px !important;
+  min-height: 46px !important;
+  border-radius: 10px !important;
   white-space: nowrap;
 }
 #row {
-  padding: 15px 16px !important;
+  padding: 8px 12px !important;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -212,10 +143,10 @@ body {
   box-shadow: 0 0 10px rgba(233, 196, 106, 0.6);
 }
 .bi {
-  width: 30px;
-  height: 30px;
+  width: 22px;
+  height: 22px;
   flex: none;
-  margin-right: 8px;
+  margin-right: 6px;
 }
 #dock .bi {
   width: 28px;
@@ -1034,33 +965,34 @@ body {
   position: absolute;
   left: max(10px, env(safe-area-inset-left));
   top: calc(max(10px, env(safe-area-inset-top)) + 120px);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  pointer-events: auto; /* es un botón: abre el resumen del barco */
-  cursor: pointer;
+  /* arriba el icono y el nombre del barco; debajo la barra de vida con los números dentro */
+  display: grid;
+  grid-template-areas: 'id' 'bar';
+  row-gap: 3px;
+  width: 124px;
+  pointer-events: none; /* solo enseña: el estado del barco está en el mapa (Ver barco) */
   background: rgba(30, 22, 14, 0.72);
-  border: 2px solid #b08f3c;
-  border-radius: 9px;
-  padding: 3px 7px 3px 4px;
+  border: 1.5px solid #b08f3c;
+  border-radius: 8px;
+  padding: 4px 6px 5px;
   box-sizing: border-box;
-  min-height: 44px; /* es un botón: al menos 44 px de alto para el dedo */
+  min-height: 44px;
   font:
     bold 12px Georgia,
     serif;
   color: #f6ecd4;
 }
 #hull .ico svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   display: block;
   color: #e3c98f;
 }
 #hull .track {
+  grid-area: bar;
   position: relative;
-  width: 84px;
-  height: 11px;
-  border-radius: 6px;
+  height: 16px;
+  border-radius: 8px;
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid rgba(246, 236, 212, 0.35);
   overflow: hidden;
@@ -1082,9 +1014,18 @@ body {
   width: 1px;
   background: rgba(0, 0, 0, 0.35);
 }
+/* los números de vida, dentro de la barra */
 #hull .num {
-  min-width: 46px;
-  text-align: right;
+  grid-area: bar;
+  z-index: 1;
+  text-align: center;
+  font:
+    bold 11px/16px Georgia,
+    serif;
+  color: #fff;
+  text-shadow:
+    0 0 3px #000,
+    0 0 2px #000;
 }
 #hull.low {
   animation: hullBlink 0.9s infinite;
@@ -1465,9 +1406,9 @@ body {
 #combat {
   position: absolute;
   right: max(18px, env(safe-area-inset-right));
-  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 74px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px);
   display: none;
-  gap: 14px;
+  gap: 10px;
   z-index: 6;
 }
 #combat.on {
@@ -1476,10 +1417,10 @@ body {
 #combat button {
   --p: 100%;
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
-  border: 3px solid #5a3518;
+  border: 2.5px solid #5a3518;
   color: #5a3518;
   background: conic-gradient(#f3e7c9 0 var(--p), rgba(90, 53, 24, 0.35) var(--p) 100%);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
@@ -1498,19 +1439,19 @@ body {
   filter: grayscale(0.6);
 }
 #combat .ci {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
 }
 #combat b {
   position: absolute;
-  right: -6px;
-  top: -6px;
+  right: -5px;
+  top: -5px;
   background: #5a3518;
   color: #f3e7c9;
   border-radius: 12px;
-  padding: 1px 7px;
+  padding: 0 6px;
   font:
-    bold 14px Georgia,
+    bold 12px Georgia,
     serif;
 }
 #combat .fuego b {
@@ -1571,128 +1512,23 @@ body {
 
 /* barra del casco: el nombre del barco bajo su icono y una flechita de botón */
 #hull .shipId {
+  grid-area: id;
   display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: 5px;
   line-height: 1;
 }
 #hull .shipId .nm {
   font:
-    italic 600 11px Georgia,
+    italic 600 12px Georgia,
     serif;
   color: #e3c98f;
-  margin-top: 1px;
-  max-width: 70px;
+  max-width: 92px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#hull::after {
-  content: '▸';
-  color: #e3c98f;
-  margin-left: 2px;
-  font-size: 12px;
-}
 
-/* resumen del barco (ui/ship_summary.js), bajo la barra del casco */
-#shipSum {
-  display: none;
-  position: absolute;
-  z-index: 20;
-  left: max(10px, env(safe-area-inset-left));
-  top: calc(max(10px, env(safe-area-inset-top)) + 172px);
-  width: min(330px, 46vw);
-  height: max-content;
-  max-height: calc(100vh - max(10px, env(safe-area-inset-top)) - 182px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  background: #f6ecd4;
-  border: 2px solid #b08f3c;
-  border-radius: 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-  font:
-    13px Georgia,
-    serif;
-  color: #3b2412;
-  padding: 8px 12px 10px;
-}
-#shipSum.on {
-  display: block;
-}
-#shipSum .hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-#shipSum .hd b {
-  font-size: 16px;
-}
-#shipSum .hd small {
-  display: block;
-  color: #7a5a3a;
-}
-#shipSum .x {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 0;
-  background: #5a3518;
-  color: #f6ecd4;
-  font-size: 18px;
-}
-#shipSum h4 {
-  margin: 8px 0 4px;
-  font-size: 13px;
-  color: #5a3518;
-  border-bottom: 1px solid rgba(90, 53, 24, 0.25);
-  padding-bottom: 2px;
-}
-#shipSum .g {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px 10px;
-}
-#shipSum .it {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-#shipSum .it img,
-#shipSum .it svg.uw {
-  width: 20px;
-  height: 20px;
-  flex: none;
-}
-#shipSum .it small,
-#shipSum .empty,
-#shipSum .away {
-  color: #7a5a3a;
-}
-#shipSum .lk svg {
-  width: 9px;
-  height: 11px;
-}
-#shipSum .it.no {
-  opacity: 0.5;
-}
-#shipSum .empty,
-#shipSum .away {
-  margin: 2px 0;
-}
-/* pantallas bajas (móvil en horizontal): arriba del todo, tapando la brújula mientras está abierto */
-@media (max-height: 430px) {
-  #shipSum {
-    top: max(8px, env(safe-area-inset-top));
-    max-height: calc(100vh - 2 * max(8px, env(safe-area-inset-top)));
-    font-size: 12px;
-    padding: 6px 10px 8px;
-  }
-  #shipSum h4 {
-    margin: 5px 0 3px;
-  }
-}
 /* móviles muy bajos: la barra del casco con el nombre no puede crecer (no pisa el joystick) */
 @media (max-height: 340px) {
   /* el joystick baja un poco para que quepa la barra del casco de 44 px (móviles de 320 px de alto) */
@@ -1702,14 +1538,18 @@ body {
 }
 @media (max-height: 360px) {
   #hull {
-    padding: 1px 6px 1px 4px;
+    row-gap: 2px;
+    padding: 3px 6px 3px;
   }
   #hull .ico svg {
     width: 15px;
     height: 15px;
   }
-  #hull .shipId .nm {
-    font-size: 11px;
+  #hull .track {
+    height: 14px;
+  }
+  #hull .num {
+    line-height: 14px;
   }
 }
 
@@ -1718,10 +1558,10 @@ body {
   display: none;
   position: absolute;
   z-index: 6;
-  right: calc(max(18px, env(safe-area-inset-right)) + 3 * 78px);
-  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 74px);
-  width: 64px;
-  height: 64px;
+  right: calc(max(18px, env(safe-area-inset-right)) + 3 * 60px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px);
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   border: 3px solid #2f6f8f;
   background: #e3f1f7;
@@ -1747,8 +1587,8 @@ body {
   animation: none;
 }
 #water .ci {
-  width: 30px;
-  height: 30px;
+  width: 22px;
+  height: 22px;
 }
 @keyframes waterPulse {
   to {
@@ -1846,26 +1686,216 @@ body {
     display: none;
   }
 }
+
+/* «Ver barco» en el perfil del mapa de la región: la entrada del barco es un recuadro suave con el
+   nombre y el botón (bronce, pequeño) en la misma línea y los datos debajo */
+#regionMap .profile .m.ship {
+  padding: 6px 8px 7px;
+  border: 1px solid #d9c79c;
+  border-radius: 9px;
+  background: rgba(138, 106, 47, 0.08);
+}
+#regionMap .profile .shipRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+#regionMap .profile .shipBtn {
+  position: relative;
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #5a3518;
+  border-radius: 13px;
+  background: #8a6a2f;
+  color: #f6ecd4;
+  font:
+    bold 12px Georgia,
+    serif;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+#regionMap .profile .shipBtn:active {
+  filter: brightness(1.15);
+}
+/* zona de toque invisible: el botón se ve pequeño pero el dedo tiene ~44 px */
+#regionMap .profile .shipBtn::before {
+  content: '';
+  position: absolute;
+  inset: -9px -4px;
+}
+
+/* ficha del barco (ui/ship_card.js): encima del mapa, a la derecha del perfil; escena a la izquierda */
+#shipCard {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  flex-direction: column;
+  overflow: hidden;
+  background: #f6ecd4;
+  border: 2px solid #b08f3c;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  color: #3b2a14;
+  font:
+    14px Georgia,
+    serif;
+}
+#shipCard.on {
+  display: flex;
+}
+#shipCard .hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px 5px 12px;
+  background: #5a3518;
+  color: #f6ecd4;
+}
+#shipCard .hd b {
+  font-size: 17px;
+}
+#shipCard .hd small {
+  display: block;
+  opacity: 0.85;
+}
+#shipCard .x {
+  margin-left: auto;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #f3e7c9;
+  color: #5a3518;
+  font:
+    bold 18px Georgia,
+    serif;
+}
+#shipCard .bd {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 10px;
+  padding: 8px 10px;
+}
+#shipCard .scene {
+  position: relative;
+  flex: none;
+  width: 42%;
+  overflow: hidden;
+  border: 2px solid #b08f3c;
+  border-radius: 10px;
+}
+#shipCard .scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#shipCard .scene .tag {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(30, 22, 14, 0.72);
+  color: #f6ecd4;
+  font:
+    bold 13px Georgia,
+    serif;
+}
+#shipCard .info {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#shipCard h4 {
+  margin: 4px 0 3px;
+  border-bottom: 1px solid #d9c79c;
+  color: #7a5a2a;
+  font:
+    bold 12px Georgia,
+    serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+#shipCard .bar {
+  height: 12px;
+  margin: 3px 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #d9c79c;
+}
+#shipCard .bar i {
+  display: block;
+  height: 100%;
+}
+#shipCard .g {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+}
+#shipCard .it {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+#shipCard .it img,
+#shipCard .it svg {
+  width: 18px;
+  height: 18px;
+}
+#shipCard .it small,
+#shipCard .empty,
+#shipCard .away {
+  color: #7a5a2a;
+}
+#shipCard .empty,
+#shipCard .away {
+  margin: 2px 0;
+  font-style: italic;
+}
+#shipCard .lk svg {
+  width: 12px;
+  height: 12px;
+}
+#shipCard .it.no {
+  opacity: 0.45;
+}
+#shipCard .go {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: #5a3518;
+  color: #f6ecd4;
+  font:
+    bold 15px Georgia,
+    serif;
+}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <canvas id="compass" width="150" height="160"></canvas>
-<div id="hull" role="button" aria-label="Tu barco"><span class="shipId"><span class="ico"></span><b class="nm"></b></span><div class="track"><div class="fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div><span class="num"></span></div>
+<div id="hull" aria-label="Tu barco"><span class="shipId"><span class="ico"></span><b class="nm"></b></span><div class="track"><div class="fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div><span class="num"></span></div>
 <div id="sailBar"><button id="row"></button><button id="sail"></button></div>
 <div id="combat"></div>
 <div id="btns">
   <div id="zoom"><button id="zout">−</button><button id="zin">+</button></div>
-  <div id="missions"><button class="head"><span>📜 Misiones</span><b></b><i>▼</i></button><div class="list"></div></div>
 </div>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="minimap"></canvas>
 <div id="away"></div>
 <div id="toast"><b></b><div class="res"></div></div>
 <div id="portBar"><button id="enterCity"></button><button id="dock"></button></div>
-<div id="regionMap"><canvas></canvas><div class="profile"></div><button class="close" aria-label="Cerrar">✕</button></div>
+<div id="regionMap"><canvas></canvas><div class="profile"></div><div id="shipCard"></div><button class="close" aria-label="Cerrar">✕</button></div>
 <div id="cityCard"></div>
-<div id="shipSum"></div>
 <div id="cityWin"></div>
 <div id="safeProbe"></div>
 <div id="help">Joystick / flechas: rumbo (si sueltas, el barco se deja llevar por el viento) · Pellizca o rueda: zoom · Espacio: vela · Minimapa: mapa de la región (toca una ciudad para ver su ficha)</div>
@@ -3617,10 +3647,10 @@ body {
     // movimiento del barco: escora con viento de través, cabeceo con viento de proa, oleaje
     sway(dt, w, rel, c) {
       this.heel = MathX.approach(this.heel, -Math.sin(rel) * 0.22 * this.fill, dt, 1.5);
-      const sea2 = 0.3 + 0.7 * w.s;
+      const sea3 = 0.3 + 0.7 * w.s;
       this.rollOsc = (0.012 + 0.05 * w.s * Math.abs(Math.sin(rel))) * Math.sin(this.t * 1.3);
       this.pitchOsc = (8e-3 + 0.05 * w.s * (1 - c) / 2) * Math.sin(this.t * 1.75 + 0.6);
-      this.bobZ = sea2 * 1.6 * Math.sin(this.t * 1.9);
+      this.bobZ = sea3 * 1.6 * Math.sin(this.t * 1.9);
     }
     steer(heading) {
       if (this.mode !== "sail") return;
@@ -6893,12 +6923,12 @@ body {
       cv2.height = H2 * DPR2;
       const g = cv2.getContext("2d");
       g.scale(DPR2, DPR2);
-      const sea2 = g.createLinearGradient(0, H2 * 0.45, 0, H2);
-      sea2.addColorStop(0, "#5fa9c9");
-      sea2.addColorStop(1, "#2f7fa6");
+      const sea3 = g.createLinearGradient(0, H2 * 0.45, 0, H2);
+      sea3.addColorStop(0, "#5fa9c9");
+      sea3.addColorStop(1, "#2f7fa6");
       g.fillStyle = "#efe2c2";
       g.fillRect(0, 0, W, H2);
-      g.fillStyle = sea2;
+      g.fillStyle = sea3;
       g.fillRect(0, H2 * 0.62, W, H2 * 0.38);
       const ship2 = w.getShip(), z = Math.min(W / (150 * Math.max(1, w.state.shipLen)), H2 / 85);
       const st = Object.assign(ship2.renderState(), {
@@ -9515,101 +9545,84 @@ body {
     }
   };
 
-  // src/ui/missions_panel.js
-  var MissionsPanel = class _MissionsPanel {
-    static KEY = "ships.misiones.abierto";
-    static AUTO_CLOSE = 8;
-    // segundos abierto antes de cerrarse solo
-    constructor(el, state2, openMap) {
-      this.el = el;
-      this.state = state2;
-      this.openMap = openMap;
-      this.head = el.querySelector(".head");
-      this.list = el.querySelector(".list");
-      this.key = "";
-      this.openT = 0;
-      let open = false;
-      try {
-        open = localStorage.getItem(_MissionsPanel.KEY) === "1";
-      } catch {
+  // src/ui/ship_card.js
+  var KNOT = 11;
+  var VIEW_H = 2.4;
+  function shipWhere(state2, land2, ship2) {
+    const v = state2.voyage;
+    if (v) return `De viaje con el capitán hacia ${state2.cityName(v.to)}`;
+    if (ship2.mode === "docked") return `Atracado en ${ship2.port.name}`;
+    if (ship2.mode === "docking") return `Atracando en ${ship2.port.name}`;
+    if (ship2.mode === "undocking") return `Zarpando de ${ship2.port.name}`;
+    let best = null, bd = Infinity;
+    for (const c of land2.cities) {
+      const d = Math.hypot(c.port[0] - ship2.x, c.port[1] - ship2.y);
+      if (d < bd) {
+        bd = d;
+        best = c;
       }
-      this.setOpen(open, false);
-      this.head.onclick = () => this.setOpen(!this.isOpen);
-      this.list.onclick = (e) => {
-        if (e.target.closest(".m")) {
-          this.setOpen(false);
-          this.openMap();
-        }
-      };
-      el.addEventListener("pointerdown", (e) => e.stopPropagation());
-      document.addEventListener(
-        "pointerdown",
-        (e) => {
-          if (this.isOpen && !el.contains(e.target)) this.setOpen(false);
-        },
-        true
-      );
     }
-    get isOpen() {
-      return this.el.classList.contains("open");
-    }
-    setOpen(open, remember = true) {
-      this.el.classList.toggle("open", open);
-      this.head.querySelector("i").textContent = open ? "▲" : "▼";
-      this.openT = 0;
-      if (remember)
-        try {
-          localStorage.setItem(_MissionsPanel.KEY, open ? "1" : "0");
-        } catch {
-        }
-    }
-    update(dt) {
-      const s = this.state, act = s.active;
-      if (this.isOpen && act.length && (this.openT += dt) > _MissionsPanel.AUTO_CLOSE) this.setOpen(false, false);
-      const key = act.map((m) => m.id + ":" + timeLeft(s.left(m)).text).join(",");
-      if (key === this.key) return;
-      this.key = key;
-      this.el.classList.toggle("on", act.length > 0);
-      const late = act.some((m) => timeLeft(s.left(m)).late);
-      const b = this.head.querySelector("b");
-      b.textContent = act.length;
-      b.classList.toggle("late", late);
-      this.list.innerHTML = act.map((m) => {
-        const T = timeLeft(s.left(m));
-        return `<div class="m" data-id="${m.id}">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b><small class="${T.late ? "late" : ""}">${T.text} · ${m.reward} monedas</small></div>`;
-      }).join("");
-    }
-  };
-
-  // src/ui/ship_summary.js
-  var ShipSummary = class {
-    constructor(el, state2) {
+    return best ? `Navegando cerca de ${best.name}` : "Navegando";
+  }
+  var ShipCard = class {
+    constructor(el, { state: state2, land: land2, getShip, onEnter }) {
       this.el = el;
       this.state = state2;
+      this.land = land2;
+      this.getShip = getShip;
+      this.onEnter = onEnter;
       this.isOpen = false;
       this.key = "";
+      this.t = 0;
+      this.cv = null;
+      el.addEventListener("pointerdown", (e) => e.stopPropagation());
       el.addEventListener("click", (e) => {
         if (e.target.closest(".x")) this.close();
+        else if (e.target.closest('[data-act="enter"]') && this.canEnter) this.onEnter();
       });
     }
-    toggle() {
-      if (this.isOpen) this.close();
-      else this.open();
+    // atracado de verdad (no de viaje con el capitán): se puede entrar en su ciudad
+    get canEnter() {
+      return this.getShip().mode === "docked" && !this.state.voyage;
+    }
+    // la escena: barco en el mar (navegando o de viaje) o atracado (atracado, atracando o zarpando)
+    get atSea() {
+      return !!this.state.voyage || this.getShip().mode === "sail";
     }
     open() {
       this.isOpen = true;
       this.key = "";
-      this.update();
       this.el.classList.add("on");
+      this.update(0);
     }
     close() {
       this.isOpen = false;
       this.el.classList.remove("on");
     }
-    // cada fotograma: solo repinta si ha cambiado algo de lo que enseña
-    update() {
+    // tamaño y posición: encima del mapa, a la derecha del perfil (lo pone el mapa de la región)
+    place(panelW, I) {
+      Object.assign(this.el.style, {
+        left: 8 + I.left + (panelW ? panelW + 8 : 0) + "px",
+        right: 8 + I.right + "px",
+        top: 8 + I.top + "px",
+        bottom: 8 + I.bottom + "px"
+      });
+    }
+    // cada fotograma con el mapa abierto: repinta el texto si cambió y mueve la escena
+    update(dt) {
       if (!this.isOpen) return;
-      const s = this.state, key = JSON.stringify([
+      this.t += dt;
+      const key = this.keyNow();
+      if (key !== this.key) {
+        this.key = key;
+        this.el.innerHTML = this.render();
+        this.cv = this.el.querySelector("canvas");
+      }
+      this.drawScene();
+    }
+    keyNow() {
+      const s = this.state, ship2 = this.getShip();
+      return JSON.stringify([
         s.cargo,
         s.weapons,
         s.defenses,
@@ -9620,21 +9633,33 @@ body {
         s.shipName,
         s.shipLevel,
         s.active.length,
-        !!s.voyage
+        shipWhere(s, this.land, ship2),
+        this.atSea ? Math.round(ship2.groundSpeed / KNOT * 2) : 0,
+        s.voyage ? Math.round(s.voyageProgress * 20) : 0
       ]);
-      if (key === this.key) return;
-      this.key = key;
-      this.el.innerHTML = this.render();
     }
+    // ---------------------------------------------------------------- texto
     render() {
-      const s = this.state;
-      const away = s.voyage ? `<p class="away">Navega con el capitán hacia ${escapeHTML(s.cityName(s.voyage.to))}.</p>` : "";
-      return `<div class="hd"><div><b>«${escapeHTML(s.shipName)}»</b>
-        <small>${s.shipInfo.name} · casco ${Math.ceil(s.hull)}/100 · ${s.crew} marineros · moral ${Math.round(s.moraleAvg)}</small></div>
-        <button class="x" aria-label="Cerrar">✕</button></div>${away}
-      <h4>Bodega ${decimal(s.cargoUsed)}/${s.capacity}</h4>${this.hold()}
-      <h4>Armamento</h4>${this.arms()}
-      <h4>Defensas</h4>${this.defenses()}`;
+      const s = this.state, ship2 = this.getShip();
+      const kn = !s.voyage && ship2.mode === "sail" ? ` · ${decimal(Math.round(ship2.groundSpeed / KNOT * 10) / 10)} nudos` : "";
+      const where = escapeHTML(shipWhere(s, this.land, ship2));
+      const h = Math.ceil(s.hull);
+      return `<div class="hd"><div><b>«${escapeHTML(s.shipName)}»</b><small>${s.shipInfo.name} · ${where}${kn}</small></div>
+        <button class="x" aria-label="Cerrar">✕</button></div>
+      <div class="bd"><div class="scene"><canvas></canvas><span class="tag">${this.atSea ? "Navegando" : where}</span></div>
+      <div class="info">${this.voyageLine()}
+        <h4>Casco ${h}/100 · ${s.crew} marineros · moral ${Math.round(s.moraleAvg)}</h4>
+        <div class="bar"><i style="width:${h}%;background:${strengthColor(h / 100)}"></i></div>
+        <h4>Bodega ${decimal(s.cargoUsed)}/${s.capacity}</h4>${this.hold()}
+        <h4>Armamento</h4>${this.arms()}
+        <h4>Defensas</h4>${this.defenses()}
+        ${this.canEnter ? `<button class="go" data-act="enter">Entrar en ${escapeHTML(ship2.port.name)}</button>` : ""}</div></div>`;
+    }
+    voyageLine() {
+      const v = this.state.voyage;
+      if (!v) return "";
+      const left = Math.max(0, Math.ceil((v.end - this.state.t) / 6e4));
+      return `<p class="away">Tu capitán lo lleva a ${escapeHTML(this.state.cityName(v.to))}: llega en ${left} min.</p>`;
     }
     // lo que llevas en la bodega: cantidad de cada cosa y, con candado, la de las misiones (las flechas
     // de fuego, que también ocupan bodega, van con el armamento)
@@ -9659,21 +9684,108 @@ body {
       const s = this.state;
       return `<div class="g">${Object.entries(BALANCE.SHIP.DEFENSES).map(([id, D2]) => `<span class="it ${s.defenses[id] ? "have" : "no"}">${s.defenses[id] ? "✓" : "·"} ${D2.name}</span>`).join("")}</div>`;
     }
+    // ---------------------------------------------------------------- escena
+    drawScene() {
+      const cv2 = this.cv;
+      if (!cv2) return;
+      const r = cv2.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1);
+      if (!r.width || !r.height) return;
+      if (cv2.width !== Math.round(r.width * k)) cv2.width = Math.round(r.width * k);
+      if (cv2.height !== Math.round(r.height * k)) cv2.height = Math.round(r.height * k);
+      const ctx2 = cv2.getContext("2d");
+      ctx2.setTransform(k, 0, 0, k, 0, 0);
+      const W = r.width, H2 = r.height, z = Math.min(0.9, Math.min(W, H2) / 200);
+      if (this.atSea) this.drawSailing(ctx2, { W, H: H2, z });
+      else this.drawDocked(ctx2, { W, H: H2, z });
+    }
+    // barco navegando: el mar pasa por debajo (olas y estela hacia atrás) y el barco cabecea un poco
+    drawSailing(ctx2, { W, H: H2, z }) {
+      const t = this.t, ship2 = this.getShip();
+      const v = this.state.voyage ? 45 : Math.max(8, ship2.groundSpeed);
+      const st = this.shipState({ sailing: true });
+      sea(ctx2, W, H2);
+      const back = { x: -Math.cos(VIEW_H), y: Math.sin(VIEW_H) * ShipModel.SE };
+      waves(ctx2, { W, H: H2, ox: back.x * v * t * z, oy: back.y * v * t * z });
+      const cx = W / 2, cy = H2 * 0.48;
+      wake(ctx2, { cx, cy, back, z: z * (ship2.len || 1), t });
+      ShipModel.render(ctx2, cx, cy, z, st);
+    }
+    // barco atracado junto al muelle, con la tierra a la derecha y el mar que apenas se mueve
+    drawDocked(ctx2, { W, H: H2, z }) {
+      sea(ctx2, W, H2);
+      waves(ctx2, { W, H: H2, ox: Math.sin(this.t * 0.6) * 6, oy: 0 });
+      ctx2.fillStyle = "#d9c79c";
+      ctx2.fillRect(W * 0.78, 0, W, H2);
+      ctx2.fillStyle = "#c9b27e";
+      ctx2.fillRect(W * 0.78, 0, 4, H2);
+      const py = H2 * 0.62;
+      ctx2.fillStyle = "#7a5a2a";
+      ctx2.fillRect(W * 0.2, py, W * 0.6, 9 * z + 4);
+      ctx2.fillStyle = "#5a3d1a";
+      for (let x = W * 0.24; x < W * 0.78; x += 22 * z + 6) ctx2.fillRect(x, py + 9 * z + 4, 3, 6);
+      ShipModel.render(ctx2, W * 0.47, py - 34 * z, z, this.shipState({ sailing: false }));
+    }
+    // el estado del barco para dibujarlo: el de verdad (vela, remos, escudos…) con el rumbo de la escena
+    shipState({ sailing }) {
+      const ship2 = this.getShip(), st = ship2.renderState();
+      const bob = Math.sin(this.t * 1.7);
+      Object.assign(st, { h: sailing ? VIEW_H : 0, moor: null, rowK: 0, rowMode: 0, bob: bob * 0.8, pitch: sailing ? bob * 0.03 : 0 });
+      if (this.state.voyage) Object.assign(st, { reef: 0, fill: 0.7, stow: 1, luff: 0.1 });
+      if (!sailing) Object.assign(st, { stow: 1, reef: 1, heel: 0 });
+      return st;
+    }
   };
+  function sea(ctx2, W, H2) {
+    const g = ctx2.createLinearGradient(0, 0, 0, H2);
+    g.addColorStop(0, "#2f7fae");
+    g.addColorStop(1, "#1d5f8a");
+    ctx2.fillStyle = g;
+    ctx2.fillRect(0, 0, W, H2);
+  }
+  function waves(ctx2, { W, H: H2, ox, oy }) {
+    const S2 = 46;
+    ctx2.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx2.lineWidth = 1.4;
+    ctx2.beginPath();
+    for (let j = -1; j < H2 / S2 + 1; j++)
+      for (let i = -1; i < W / S2 + 1; i++) {
+        const x = i * S2 + ((ox + j % 2 * S2 * 0.5) % S2 + S2) % S2, y = j * S2 + (oy % S2 + S2) % S2;
+        ctx2.moveTo(x + 6, y);
+        ctx2.arc(x, y, 6, 0, Math.PI, true);
+      }
+    ctx2.stroke();
+  }
+  function wake(ctx2, { cx, cy, back, z, t }) {
+    const L = 140 * z, sx = cx + back.x * 48 * z, sy = cy + back.y * 48 * z;
+    const nx = -back.y, ny = back.x;
+    for (const side of [-1, 1]) {
+      ctx2.strokeStyle = `rgba(255,255,255,${0.55 + 0.15 * Math.sin(t * 4 + side)})`;
+      ctx2.lineWidth = 2.5;
+      ctx2.beginPath();
+      ctx2.moveTo(sx, sy);
+      ctx2.lineTo(sx + back.x * L + nx * side * L * 0.35, sy + back.y * L + ny * side * L * 0.35);
+      ctx2.stroke();
+    }
+  }
 
   // src/ui/profile_panel.js
   var ProfilePanel = class {
-    constructor(el, { state: state2, land: land2, getShip, onCity, onBlank }) {
+    constructor(el, { state: state2, land: land2, getShip, onCity, onBlank, onShip }) {
       this.el = el;
       this.state = state2;
       this.land = land2;
       this.getShip = getShip;
       this.onCity = onCity;
       this.onBlank = onBlank;
+      this.onShip = onShip;
       this.html = "";
       this.t = 1;
       el.addEventListener("pointerdown", (e) => e.stopPropagation());
       el.addEventListener("click", (e) => {
+        if (e.target.closest('[data-act="ship"]')) {
+          if (this.onShip) this.onShip();
+          return;
+        }
         const b = e.target.closest("[data-city]");
         if (!b) {
           if (this.onBlank) this.onBlank();
@@ -9689,21 +9801,7 @@ body {
     }
     // dónde está el barco: «Atracado en Tiro», «Navegando cerca de Sidón»…
     where() {
-      const s = this.getShip(), p = s.port;
-      const v = this.state.voyage;
-      if (v) return `De viaje con el capitán hacia ${this.state.cityName(v.to)}`;
-      if (s.mode === "docked") return `Atracado en ${p.name}`;
-      if (s.mode === "docking") return `Atracando en ${p.name}`;
-      if (s.mode === "undocking") return `Zarpando de ${p.name}`;
-      let best = null, bd = Infinity;
-      for (const c of this.land.cities) {
-        const d = Math.hypot(c.port[0] - s.x, c.port[1] - s.y);
-        if (d < bd) {
-          bd = d;
-          best = c;
-        }
-      }
-      return best ? `Navegando cerca de ${best.name}` : "Navegando";
+      return shipWhere(this.state, this.land, this.getShip());
     }
     render() {
       const s = this.state, gi = (id) => goodImg(id);
@@ -9712,7 +9810,7 @@ body {
         for (const [id, n] of Object.entries(bs)) prod += n * s.perHourAt(cid, id) * Goods.price(id);
       const wages = s.wagePerHour;
       const arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
-      const ship2 = `<div class="m"><b>«${escapeHTML(s.shipName)}»</b><small>${s.shipInfo.name} · ${this.where()} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? " y capitán" : ""} · ${arms}</small></div>`;
+      const ship2 = `<div class="m ship"><div class="shipRow"><b>«${escapeHTML(s.shipName)}»</b><button class="shipBtn" data-act="ship">Ver barco</button></div><small>${s.shipInfo.name} · ${this.where()} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? " y capitán" : ""} · ${arms}</small></div>`;
       const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
       const props = this.land.cities.filter((c) => s.hasWarehouse(c.id)).map((c) => {
         const bs = Object.entries(s.buildings[c.id] || {});
@@ -9790,26 +9888,40 @@ body {
         () => ship2,
         (c) => this.openCard(c)
       );
-      this.regionMap.isBlocked = () => this.cardOpen;
+      this.regionMap.isBlocked = () => this.cardOpen || this.shipCard.isOpen;
       this.regionMap.onBlockedTap = () => this.closeCard();
       this.regionMap.onClose = () => this.closeCard();
+      this.shipCard = new ShipCard($("shipCard"), {
+        state: state2,
+        land: land2,
+        getShip: () => ship2,
+        onEnter: () => {
+          this.regionMap.close();
+          this.openCity("muelle");
+        }
+      });
       this.profile = new ProfilePanel($("regionMap").querySelector(".profile"), {
         state: state2,
         land: land2,
         getShip: () => ship2,
         onCity: (c) => this.openCard(c),
-        onBlank: () => this.closeCard()
+        onBlank: () => this.closeCard(),
+        onShip: () => {
+          this.card.close();
+          this.shipCard.open();
+        }
       });
       this.regionMap.hasPanel = true;
-      this.regionMap.onLayout = (w, I) => this.profile.place(w, I);
+      this.regionMap.onLayout = (w, I) => {
+        this.profile.place(w, I);
+        this.shipCard.place(w, I);
+      };
       this.regionMap.owned = () => Object.keys(state2.warehouses);
       this.cityWin = new CityWindow($("cityWin"), { state: state2, getShip: () => ship2 });
       this.minimap = new Minimap($("minimap"), { world, wind: wind2, land: land2, cam: cam2, ship: ship2, onTap: () => this.openMap() });
       this.awayEl = $("away");
       this.awaySeq = 0;
       this.showAway();
-      this.summary = new ShipSummary($("shipSum"), state2);
-      this.missions = new MissionsPanel($("missions"), state2, () => this.openMap());
       this.initButtons($);
       this.portKey = "";
     }
@@ -9818,17 +9930,18 @@ body {
       return this.card.isOpen;
     }
     openCard(c) {
+      this.shipCard.close();
       this.card.open(c);
     }
     closeCard() {
       this.card.close();
+      this.shipCard.close();
     }
     // toque corto en el mar: el nombre de la ciudad es solo un nombre (no hace nada); cierra la ficha
     // si estaba abierta. La ficha se abre desde el mapa de la región o el panel de recursos y la
     // ciudad solo con el botón «Entrar en …».
     tapAt() {
       this.closeCard();
-      this.summary.close();
     }
     openCity(tab) {
       if (this.ship.mode === "docked") this.cityWin.open(this.ship.port, tab);
@@ -9836,7 +9949,6 @@ body {
     // ---------------------------------------------------------------- botones
     initButtons($) {
       press(this.el.sail, () => this.toggleSail());
-      press(this.el.hull, () => this.summary.toggle());
       this.el.row.addEventListener("pointerdown", (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -10043,12 +10155,13 @@ body {
       this.syncRowBtn();
       this.syncHull();
       this.updatePort();
-      this.missions.update(dt);
-      this.summary.update();
       this.compass.draw(this.ship);
       this.minimap.draw(dt, VW2, VH2);
       this.regionMap.draw(dt);
-      if (this.regionMap.isOpen) this.profile.update(dt);
+      if (this.regionMap.isOpen) {
+        this.profile.update(dt);
+        this.shipCard.update(dt);
+      }
     }
   };
 
@@ -10928,7 +11041,7 @@ body {
   wind.shelter = (x, y) => land.shelter(x, y);
   var ship = new Ship(MAP.start.x, MAP.start.y);
   ship.h = ship.desired = MAP.start.heading;
-  var sea = new Sea(WORLD, wind, land);
+  var sea2 = new Sea(WORLD, wind, land);
   var state = new GameState(land.cities);
   function dockAt(c) {
     const B = c && c.berths && c.berths[0];
@@ -11080,7 +11193,7 @@ body {
     for (const e of pirates2.update(dt, ship, state)) pirateEvent(e);
     if (pirates2.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED;
     perf.mark("piratas");
-    sea.update(dt, cam, VW, VH, ship);
+    sea2.update(dt, cam, VW, VH, ship);
     cam.follow(ship, dt);
     perf.mark("mar");
     draw(t);
@@ -11121,7 +11234,7 @@ body {
   }
   function draw(t) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    sea.draw(ctx, cam, VW, VH);
+    sea2.draw(ctx, cam, VW, VH);
     perf.mark("dibujo: mar");
     land.draw(ctx, cam, VW, VH, t);
     perf.mark("dibujo: tierra");
@@ -11137,7 +11250,7 @@ body {
       wind,
       ship,
       cam,
-      sea,
+      sea: sea2,
       land,
       ui,
       input,

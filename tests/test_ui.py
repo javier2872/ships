@@ -22,17 +22,13 @@ def test_ui(b):
                    soloIcono: getComputedStyle(txt).display === 'none', icono: !!document.querySelector('#row svg.bi') }}; }}""")
         check(f'[{tag}] botón Remar visible junto a la vela, sin pisar «Atracar» ni el joystick' + (' (solo el icono)' if W <= 760 else ''),
               r['visible'] and r['dock'] and not r['pisaAtracar'] and not r['pisaJoystick'] and r['icono'] and r['soloIcono'] == (W <= 760), r)
-        # brújula (más pequeña) arriba a la izquierda; panel de misiones (cerrado) bajo el zoom, sin pisar la vela
-        r = pg.evaluate("""async () => { const s = window.__demo.state, R = id => document.getElementById(id).getBoundingClientRect();
-          s.active.push({ id: 995, type: 'deliver', from: 'aco', to: 'aco', good: 'lana', qty: 5, offered: s.t, mins: 30, due: s.t + 30 * 60000, reward: 90, infl: 6 });
-          await new Promise(f => setTimeout(f, 200));
+        # brújula (más pequeña) arriba a la izquierda con la barra del casco debajo
+        r = pg.evaluate("""() => { const R = id => document.getElementById(id).getBoundingClientRect();
           const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
-          const C = R('compass'), M = R('missions'), out = { sinFecha: !document.getElementById('dateSlab'),
-            brujula: C.top <= 12 && C.width <= 110, joystick: !hit(C, R('stick')), vida: R('hull').top >= C.bottom - 2 && !hit(R('hull'), R('stick')), panel: M.height > 0 && !hit(M, R('sailBar')) && !hit(M, R('minimap')),
-            estrecho: M.width <= 140 };
-          s.active.length = 0; await new Promise(f => setTimeout(f, 200)); return out; }""")
-        check(f'[{tag}] sin fecha, brújula pequeña arriba a la izquierda con la barra del casco debajo (sin pisar el joystick) y panel de misiones estrecho sin pisar la vela',
-              all(r.values()), r)
+          const C = R('compass');
+          return { sinFecha: !document.getElementById('dateSlab'), brujula: C.top <= 12 && C.width <= 110, joystick: !hit(C, R('stick')),
+                   vida: R('hull').top >= C.bottom - 2 && !hit(R('hull'), R('stick')) }; }""")
+        check(f'[{tag}] sin fecha, brújula pequeña arriba a la izquierda con la barra del casco debajo (sin pisar el joystick)', all(r.values()), r)
         # atracado en cada amarradero: el nombre de la ciudad se ve entero junto al muelle (sin quedar
         # debajo de la brújula, el minimapa, el aviso ni los botones) y, bajo el aviso del puerto, el
         # panel con lo que produce y necesita
