@@ -88,7 +88,7 @@ def test_ciudad(b):
     # tripulación (caras, moral, capitán, paga, contratar y despedir)
     pg.click('#cityWin [data-tab=muelle]'); pg.wait_for_timeout(200)
     r = pg.evaluate("() => ({ hire: !!document.querySelector('#cityWin [data-act=hire]'), armas: !!document.querySelector('#cityWin [data-act=buyWeapon]'), ciudad: !!document.querySelector('#cityWin .wh [data-tab=ciudad]') })")
-    check('el Muelle es solo carga: sin contratar ni armas, y sin almacén lleva a Ciudad', r == {'hire': False, 'armas': False, 'ciudad': True}, r)
+    check('el Muelle es solo carga: sin contratar ni armas, y sin almacén solo un aviso (sin botón a Ciudad)', r == {'hire': False, 'armas': False, 'ciudad': False}, r)
     pg.click('#cityWin .tabs [data-tab=tripulacion]'); pg.wait_for_timeout(200)
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), s = window.__demo.state;
       return { caras: w.querySelectorAll('.faces .sailor svg.face').length, crew: s.crew,
@@ -127,9 +127,9 @@ def test_ciudad(b):
     r = pg.evaluate("() => { const s = window.__demo.state; for (let i = 0; i < 20; i++) s.buyWeapon('arcos'); return s.weapons.arcos; }")
     check('como máximo un arma de cada tipo por marinero', r == 8, r)
     r = pg.evaluate("""() => { const s = window.__demo.state; s.money = 5000; s.shipLevel = 4; for (let i = 0; i < 30; i++) s.hire();
-      for (const w of ['lanzas', 'arcos', 'escudos']) for (let i = 0; i < 30; i++) s.buyWeapon(w);
+      for (const w of ['espadas', 'lanzas', 'arcos', 'escudos']) for (let i = 0; i < 30; i++) s.buyWeapon(w);
       const out = { crew: s.crew, weapons: { ...s.weapons } }; while (s.crew > 8) s.fire(); s.shipLevel = 3; return out; }""")
-    check('como máximo 20 marineros y 20 lanzas, 20 arcos y 20 escudos', r == {'crew': 20, 'weapons': {'lanzas': 20, 'arcos': 20, 'escudos': 20}}, r)
+    check('como máximo 20 marineros y 20 espadas, 20 lanzas, 20 arcos y 20 escudos', r == {'crew': 20, 'weapons': {'espadas': 20, 'lanzas': 20, 'arcos': 20, 'escudos': 20}}, r)
     pg.evaluate("() => { window.__demo.state.buy('aco', 'trigo', 3); }")
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin');
       return { llenos: w.querySelectorAll('.hold .slot.full').length, huecos: w.querySelectorAll('.hold .slot').length, dibujo: w.querySelector('.shipPic').width > 0 }; }""")
@@ -139,18 +139,18 @@ def test_ciudad(b):
     check('la bodega del gaulo grande muestra 80 de espacio: 3 de trigo (2 cada uno) llenan 6 huecos, y el dibujo del barco', r == {'llenos': 6, 'huecos': 80, 'dibujo': True}, r)
 
     # paso del tiempo (real): 10 min jugando
-    r = pg.evaluate("""() => { const s = window.__demo.state, m = s.markets.tiro; m.goods.pescado.stock = 20; m.goods.lana.stock = 25;
+    r = pg.evaluate("""() => { const s = window.__demo.state, m = s.markets.tiro; m.goods.pescado.stock = 20; m.goods.lana.stock = 40;
       const a = { money: s.money, produce: m.stock('pescado'), need: m.stock('lana') };
-      s.advance(600); return { a, b: { money: s.money, produce: m.stock('pescado'), need: m.stock('lana') }, crew: s.crew }; }""")
-    check('10 min jugando: se pagan los sueldos (1 moneda por marinero cada 5 min), la ciudad produce lo suyo y consume lo que necesita',
-          r['b']['money'] == r['a']['money'] - 2 * r['crew'] and r['b']['produce'] == r['a']['produce'] + 40 and r['b']['need'] == r['a']['need'] - 20, r)
+      s.advance(600); return { a, b: { money: s.money, produce: m.stock('pescado'), need: m.stock('lana') }, crew: s.crew, t: m.goods.lana.target }; }""")
+    check('10 min jugando: se pagan los sueldos (1 moneda por marinero cada 5 min), la ciudad produce lo suyo y consume lo que necesita (Tiro, grande: ×1,5)',
+          r['b']['money'] == r['a']['money'] - 2 * r['crew'] and r['b']['produce'] == r['a']['produce'] + 40 and r['t'] == 45 and r['b']['need'] == r['a']['need'] - 30, r)
 
     # bajos fondos: prestamista, perista, piratas y ronda
     pg.click('#cityWin [data-tab=bajos]'); pg.wait_for_timeout(150)
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), h = [...w.querySelectorAll('h3')].map(e => e.textContent);
       return { h, svg: w.querySelectorAll('.body svg.uw').length, dark: !!w.querySelector('.tabs .dark.on') }; }""")
     check('la pestaña «Bajos fondos» (oscura) tiene prestamista, perista, piratas y ronda, con iconos SVG',
-          r['h'] == ['El prestamista', 'El perista', 'Piratas en la taberna', 'Ronda para la tripulación'] and r['svg'] >= 5 and r['dark'], r)
+          r['h'] == ['El prestamista', 'El perista', 'Piratas en la taberna', 'Ronda para la tripulación'] and r['svg'] >= 4 and r['dark'], r)
     m0 = pg.evaluate('() => window.__demo.state.money')
     pg.click('#cityWin [data-act=loan][data-id=pequeno]'); pg.wait_for_timeout(150)
     r = pg.evaluate("""() => { const s = window.__demo.state, w = document.getElementById('cityWin');
@@ -187,6 +187,45 @@ def test_ciudad(b):
     after = pg.evaluate(WIN)
     check('la partida se guarda: al volver a abrir el juego siguen las monedas, la carga y los marineros',
           all(before[k] == after[k] for k in ['money', 'cargo', 'crew', 'weapons']), [before, after])
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+
+    # mejoras del 2026-12-13: Muelle sin almacén, comprar al almacén, casco junto a Reparar,
+    # espadas y Flechas, y no zarpar con menos de 8 marineros
+    pg = open_page(b, 1280, 720)
+    pg.evaluate(f"({DOCK})('tiro')")
+    pg.evaluate("() => { const s = window.__demo.state; s.money = 5000; }")
+    pg.click('#enterCity'); pg.wait_for_timeout(250)
+    pg.click('#cityWin .tabs [data-tab=muelle]'); pg.wait_for_timeout(100)
+    r = pg.evaluate("() => ({ btn: !!document.querySelector('#cityWin .wh button'), txt: document.querySelector('#cityWin .wh').textContent })")
+    check('Muelle sin almacén: solo el aviso, sin botón', not r['btn'] and 'No tienes almacén en Tiro' in r['txt'], r)
+    r = pg.evaluate("() => { const l = document.querySelector('#cityWin .ship .load'), h = document.querySelector('#cityWin .ship .hold'); return !!l && !!h && (l.compareDocumentPosition(h) & 4) > 0; }")
+    check('Muelle: la lista de la bodega va encima de las casillas', r, r)
+    pg.click('#cityWin .tabs [data-tab=mercado]'); pg.wait_for_timeout(100)
+    check('Mercado sin almacén: no hay selector de destino', not pg.query_selector('#cityWin .buyTo'))
+    pg.evaluate("() => { window.__demo.state.buyWarehouse('tiro'); window.__demo.cityWin.render(); }")
+    pg.click('#cityWin .buyTo [data-to=warehouse]'); pg.wait_for_timeout(100)
+    pg.click('#cityWin [data-act=buy][data-id=telas][data-n="5"]'); pg.wait_for_timeout(100)
+    r = pg.evaluate("() => { const s = window.__demo.state; return { wh: s.stored('tiro', 'telas'), ship: s.cargo.telas || 0, on: document.querySelector('#cityWin .buyTo .on').dataset.to }; }")
+    check('Mercado con almacén: «Llevar a: Almacén» y comprar +5 telas las deja en el almacén', r == {'wh': 5, 'ship': 0, 'on': 'warehouse'}, r)
+    pg.click('#cityWin .buyTo [data-to=ship]'); pg.wait_for_timeout(100)
+    pg.click('#cityWin [data-act=buy][data-id=telas][data-n="1"]'); pg.wait_for_timeout(100)
+    r = pg.evaluate("() => window.__demo.state.cargo.telas || 0")
+    check('…y con «Barco», a la bodega', r == 1, r)
+    pg.click('#cityWin .tabs [data-tab=astillero]'); pg.wait_for_timeout(100)
+    r = pg.evaluate("() => { const sec = document.querySelector('#cityWin .crewArms'); return { bar: !!sec.querySelector('.hullBar'), rep: !!sec.querySelector('[data-repair]'), names: [...sec.querySelectorAll('[data-weapon] .nm')].map(e => e.firstChild.textContent.trim()), fire: !!sec.querySelector('[data-arrows]') }; }")
+    check('Astillero: la barra del casco está junto a Reparar; armas Espadas, Lanzas, Escudos y Flechas, y las flechas de fuego después',
+          r['bar'] and r['rep'] and r['names'] == ['Espadas', 'Lanzas', 'Escudos', 'Flechas'] and r['fire'], r)
+    pg.click('#cityWin .x'); pg.wait_for_timeout(100)
+    pg.evaluate("() => { window.__demo.state.sailors.length = 6; }"); pg.wait_for_timeout(200)
+    r = pg.evaluate("() => ({ off: document.getElementById('dock').classList.contains('off') })")
+    pg.click('#dock'); pg.wait_for_timeout(300)
+    r2 = pg.evaluate("() => ({ mode: window.__demo.ship.mode, aviso: (document.getElementById('away') || {}).textContent || '' })")
+    check('con 6 marineros «Zarpar» sale apagado y al tocarlo avisa sin zarpar', r['off'] and r2['mode'] == 'docked' and 'Necesitas 8 marineros' in r2['aviso'], [r, r2])
+    pg.evaluate("() => { const s = window.__demo.state; s.hire(); s.hire(); }"); pg.wait_for_timeout(200)
+    pg.click('#dock'); pg.wait_for_timeout(400)
+    r = pg.evaluate("() => window.__demo.ship.mode")
+    check('con 8 marineros vuelve a zarpar', r == 'undocking', r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 

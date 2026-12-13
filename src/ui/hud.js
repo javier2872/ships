@@ -119,7 +119,11 @@ export class UI {
         const c = this.land.portNear(s.x, s.y);
         if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B));
       } // bordeando la costa
-      else if (s.mode === 'docked' && !this.state.voyage) s.undock(); // de viaje con el capitán no hay barco
+      else if (s.mode === 'docked' && !this.state.voyage) {
+        // de viaje con el capitán no hay barco; con menos de CREW_MIN marineros no se puede zarpar
+        if (this.state.canSail) s.undock();
+        else this.notice('Faltan marineros', this.state.sailBlock);
+      }
     });
   }
   openMap() {
@@ -199,7 +203,8 @@ export class UI {
     }
     this.showVoyage(v);
     if (s.mode !== 'docked' && this.cityWin.isOpen) this.cityWin.close();
-    const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id : '');
+    const short = btn === 'zarpar' && !this.state.canSail; // faltan marineros: Zarpar apagado
+    const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id : '') + '|' + short;
     if (key === this.portKey) return; // solo se toca el DOM cuando cambia
     this.portKey = key;
     this._safe = null; // el aviso cambia de tamaño: la zona libre también
@@ -209,6 +214,8 @@ export class UI {
     const label = { atracar: 'Atracar', zarpar: 'Zarpar' }[btn];
     this.el.dock.innerHTML = label ? iconLabel(btn, label) : '';
     this.el.dock.classList.toggle('on', !!btn);
+    this.el.dock.classList.toggle('off', short);
+    this.el.dock.title = short ? this.state.sailBlock : '';
     this.el.enter.textContent = enter;
     this.el.enter.classList.toggle('on', !!enter);
     this.syncSailBtn();

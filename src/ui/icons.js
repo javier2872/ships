@@ -61,6 +61,43 @@ const DRAW = {
     g.closePath();
     fs(g, '#e8dcc0', 1);
   },
+  espadas(g) {
+    // espada corta (xiphos) de hoja de laurel, con guarda y pomo
+    g.beginPath();
+    g.moveTo(20.5, 3.5);
+    g.quadraticCurveTo(19.5, 8, 11.5, 13.5);
+    g.lineTo(10.5, 12.5);
+    g.quadraticCurveTo(16, 4.5, 20.5, 3.5);
+    g.closePath();
+    fs(g, '#c9cdd2', 1);
+    g.beginPath();
+    g.moveTo(8, 11);
+    g.lineTo(13, 16);
+    g.strokeStyle = OUT;
+    g.lineWidth = 3;
+    g.stroke();
+    g.beginPath();
+    g.moveTo(8, 11);
+    g.lineTo(13, 16);
+    g.strokeStyle = '#c8a24a';
+    g.lineWidth = 1.6;
+    g.stroke();
+    g.beginPath();
+    g.moveTo(10.5, 15.5);
+    g.lineTo(5.5, 20.5);
+    g.strokeStyle = OUT;
+    g.lineWidth = 3;
+    g.stroke();
+    g.beginPath();
+    g.moveTo(10.5, 15.5);
+    g.lineTo(5.5, 20.5);
+    g.strokeStyle = '#7a4a26';
+    g.lineWidth = 1.6;
+    g.stroke();
+    g.beginPath();
+    g.arc(4.5, 21.5, 1.8, 0, Math.PI * 2);
+    fs(g, '#c8a24a', 1);
+  },
   lanzas(g) {
     // lanza
     g.beginPath();

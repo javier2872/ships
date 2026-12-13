@@ -84,8 +84,8 @@ def test_misiones(b):
     r = pg.evaluate("""() => { const s = window.__demo.state; s.influence.tiro = 0;
       const a = { buy: s.buyPrice('tiro', 'telas'), sell: s.sellPrice('tiro', 'lana') }; s.influence.tiro = 100;
       const b = { buy: s.buyPrice('tiro', 'telas'), sell: s.sellPrice('tiro', 'lana') }; return { a, b }; }""")
-    check('con 100 de influencia compras ~10 % más barato y vendes ~10 % más caro',
-          r['b']['buy'] < r['a']['buy'] and r['b']['sell'] > r['a']['sell'] and abs(r['b']['buy'] / r['a']['buy'] - 0.9) < 0.06, r)
+    check('con 100 de influencia compras ~15 % más barato y vendes ~15 % más caro',
+          r['b']['buy'] < r['a']['buy'] and r['b']['sell'] > r['a']['sell'] and abs(r['b']['buy'] / r['a']['buy'] - 0.85) < 0.06, r)
     r = pg.evaluate("() => { const s = window.__demo.state; s.influence.aco = 0; s.cargo = { ceramica: 20 }; s.sell('aco', 'ceramica', 20); return s.influenceAt('aco'); }")
     check('vender a una ciudad lo que necesita sube tu influencia (+1 por cada 10)', r == 2, r)
     levels = pg.evaluate("() => { const s = window.__demo.state, t = []; for (const i of [0, 25, 60, 90]) { s.influence.aco = i; window.__demo.cityWin.render(); t.push(document.querySelector('#cityWin .infl').textContent.split('·')[1].trim().split(/\\s/)[0]); } return t; }")

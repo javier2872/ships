@@ -22,8 +22,35 @@ export const CrewMethods = {
     this.trimWeapons(false);
   },
   // sube la moral de toda la tripulación n puntos (ronda de vino, dados, victorias)
+  // (hasta el tope de ahora, moraleTop; quien ya está por encima no baja)
   cheer(n) {
-    for (const s of this.sailors) s.morale = Math.min(100, s.morale + n);
+    const top = this.moraleTop;
+    for (const s of this.sailors) s.morale = Math.max(s.morale, Math.min(top, s.morale + n));
+  },
+  // tope de la moral: el del capitán (100 sin capitán) más lo que la sube por encima de 100
+  get moraleTop() {
+    return Math.min(M.ELATED.MAX, B.CAPTAINS[this.captainLevel].max + this.moraleBonus.total);
+  },
+  // lo que sube el tope: victoria reciente, todos bien armados, barco protegido
+  get moraleBonus() {
+    const E = M.ELATED,
+      win = this.winT ? E.WIN * Math.max(0, 1 - (this.t - this.winT) / (E.WIN_MIN * 60000)) : 0,
+      armed = this.crew > 0 && this.weapons.espadas >= this.crew && this.weapons.escudos >= this.crew ? E.ARMED : 0,
+      defended = Object.values(this.defenses).filter(Boolean).length >= E.DEFENDED_MIN ? E.DEFENDED : 0;
+    return { win, armed, defended, total: win + armed + defended };
+  },
+  // ¿se puede zarpar? Hacen falta al menos CREW_MIN marineros para gobernar el barco
+  get canSail() {
+    return this.crew >= B.CREW_MIN;
+  },
+  get sailBlock() {
+    return this.canSail
+      ? ''
+      : `Necesitas ${B.CREW_MIN} marineros para zarpar y tienes ${this.crew}. Contrata más en la pestaña Tripulación.`;
+  },
+  // ¿entusiasmados? (moral media por encima de 100)
+  get elated() {
+    return this.moraleAvg > 100;
   },
   addSailor() {
     const s = Crew.sailor(
@@ -74,7 +101,7 @@ export const CrewMethods = {
   },
   // con la moral baja se rema más despacio (lo usa main.js)
   get rowMorale() {
-    return this.moraleAvg < M.SLOW_BELOW ? M.ROW_SLOW : 1;
+    return this.moraleAvg < M.SLOW_BELOW ? M.ROW_SLOW : this.elated ? M.ELATED.ROW : 1;
   },
 
   // ---------------------------------------------------------------- paga y capitán
@@ -154,6 +181,7 @@ export const CrewMethods = {
       seaS: this.seaS,
       pay: this.payLevel,
       lvl: this.captainLevel,
+      top: this.moraleTop,
       rowing: this.rowing,
       rowS: this.rowS,
       pace: this.rowPace,

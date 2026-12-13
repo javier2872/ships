@@ -143,7 +143,7 @@ export const BALANCE = {
     GRAPPLED_SPEED: 0.1, // enganchado, tu barco casi no se mueve
     // fuerza en el abordaje: cada marinero 1, más STRENGTH por lanza y escudo que te queden y por
     // nivel de capitán; cada pirata vale PIRATE_STR[tipo]; la suerte cambia cada fuerza ±LUCK
-    STRENGTH: { lanzas: 0.5, escudos: 0.5, captain: 2 },
+    STRENGTH: { espadas: 1, lanzas: 0.5, escudos: 0.5, captain: 2 },
     PIRATE_STR: { lembos: 1, hemiolia: 1.1, gran: 1.25 },
     LUCK: 0.25,
     LOSS: { win: 0.15, lose: 0.4 }, // marineros que pierde quien gana y quien pierde
@@ -224,7 +224,21 @@ export const BALANCE = {
     // contrabando: un encargo por ciudad cada 15 min; premio = transporte normal × REWARD_K; al
     // entregarlo, CATCH de que te pillen: requisan la carga, multa = premio × FINE_K y
     // −CATCH_INFLUENCE de influencia en el destino
-    SMUGGLE: { REWARD_K: 2.5, CATCH: 0.25, FINE_K: 0.5, CATCH_INFLUENCE: 10 },
+    SMUGGLE: {
+      REWARD_K: 2.5,
+      CATCH: 0.25, // (el de la mercancía; cada tipo lleva el suyo en KINDS)
+      FINE_K: 0.5,
+      CATCH_INFLUENCE: 10,
+      // tipos de encargo de los piratas: peso al sortearlo, cantidades, premio (× el del transporte ×
+      // REWARD_K) y probabilidad de que te pillen al entregarlo. Las armas, los fardos y los pasajeros
+      // son cargas que solo dan ellos (data/goods.js SPECIAL): ocupan bodega y no se venden.
+      KINDS: {
+        goods: { weight: 4, qty: [5, 10, 15], reward: 1, catch: 0.25, what: 'mercancía de la ciudad' },
+        armas: { weight: 2, qty: [4, 8, 12], reward: 1.4, catch: 0.35, what: 'armas para alguien que no debería tenerlas' },
+        paquetes: { weight: 2, qty: [3, 5, 8], reward: 1.8, catch: 0.45, what: 'nadie te dice qué llevan' },
+        gente: { weight: 2, qty: [3, 5, 8], reward: 1.6, catch: 0.3, what: 'gente que no quiere que la vean subir a un barco' },
+      },
+    },
     // ronda de vino: ROUND_PER_SAILOR monedas por marinero, +ROUND_MORALE a todos, una vez cada ROUND_MIN
     ROUND_PER_SAILOR: 3,
     ROUND_MORALE: 15,
@@ -269,14 +283,33 @@ export const BALANCE = {
     ROW_SLOW: 0.9, // …al 90 %
     DESERT_BELOW: 25, // al atracar, los marineros con menos moral pueden desertar…
     DESERT_CHANCE: 0.5, // …con esta probabilidad cada uno (se llevan sus armas)
+    // por encima de 100: «entusiasmados», lo máximo de lo máximo. El tope del capitán sube con una
+    // victoria reciente (WIN, que se pierde poco a poco en WIN_MIN minutos), con todos armados con
+    // espada y escudo (ARMED) y con al menos DEFENDED_MIN defensas en el barco (DEFENDED), hasta MAX.
+    // La moral no sube sola hasta ahí: hay que ganársela (puerto, ronda, dados, victorias).
+    // Con la moral media por encima de 100 reman ROW más rápido y luchan BOARD mejor en un abordaje.
+    ELATED: { MAX: 120, WIN: 10, WIN_MIN: 60, ARMED: 5, DEFENDED: 5, DEFENDED_MIN: 2, ROW: 1.05, BOARD: 1.1 },
     // con la moral a 0 el marinero se va de la tripulación (en puerto en ese momento; en el mar, al
     // llegar), aunque haya capitán maestro. Nunca quedan menos de CREW_MIN.
   },
   WEAPONS: {
-    // armamento: uno de cada por marinero como máximo; se revende a la mitad
-    lanzas: { name: 'Lanzas', one: 'una lanza', price: 15 },
-    arcos: { name: 'Arcos', one: 'un arco', price: 22 },
-    escudos: { name: 'Escudos', one: 'un escudo', price: 12 },
+    // armamento: uno de cada por marinero como máximo; se revende a la mitad. El id `arcos` se
+    // queda así por las partidas guardadas, pero en el juego se llaman «Flechas» (arco y aljaba),
+    // a la par de las flechas de fuego, que se disparan con esos mismos arcos
+    espadas: { name: 'Espadas', one: 'una espada', price: 18, what: 'para luchar en cubierta si te abordan' },
+    lanzas: {
+      name: 'Lanzas',
+      one: 'una lanza',
+      price: 15,
+      what: 'se lanzan de cerca y se gastan; las que te queden ayudan en el abordaje',
+    },
+    escudos: { name: 'Escudos', one: 'un escudo', price: 12, what: 'ayudan en el abordaje' },
+    arcos: {
+      name: 'Flechas',
+      one: 'un arco con su aljaba',
+      price: 22,
+      what: 'arco y aljaba: disparan de lejos, también las flechas de fuego',
+    },
   },
 
   // ---------------------------------------------------------------- remar (hippos fenicio)
@@ -364,7 +397,10 @@ export const BALANCE = {
 
   // ---------------------------------------------------------------- mercado de cada ciudad
   PRODUCE_TARGET: 60, // existencias normales de lo que la ciudad produce
-  NEED_TARGET: 30, // existencias con las que estaría bien servida de lo que necesita
+  NEED_TARGET: 30, // existencias con las que estaría bien servida de lo que necesita…
+  // …multiplicadas por el tamaño de la ciudad (1 pequeña, 2 mediana, 3 grande): las grandes
+  // necesitan y consumen más (se les puede vender más sin hundir el precio) y piden encargos mayores
+  NEEDS_BY_SIZE: { 1: 0.7, 2: 1, 3: 1.5 },
   PRODUCE_K: 0.7, // lo que produce sale barato: 0,7 × precio base con existencias normales
   NEED_K: 1.4, // lo que necesita se paga caro: 1,4 × precio base
   RECOVER_S: 900, // en 15 min la ciudad produce (o consume) sus existencias normales
@@ -393,7 +429,9 @@ export const BALANCE = {
   // sacarías vendiéndola: así nunca compensa quedársela)
   LATE_MS: 3 * 60000, // con menos de 3 min la misión sale en naranja
   SELL_INFLUENCE: 0.1, // venderle a una ciudad lo que necesita: +1 de influencia por cada 10
-  INFLUENCE_BONUS: 0.001, // cada punto de influencia mejora tus precios un 0,1 % (100 = 10 %)
+  INFLUENCE_BONUS: 0.0015, // cada punto de influencia mejora tus precios un 0,15 % (100 = 15 %)
+  INFLUENCE_REWARD: 0.005, // …y el premio de sus misiones un 0,5 % (100 = +50 %; el contrabando no)
+  INFLUENCE_PROD: 0.002, // …y lo que producen tus edificios allí un 0,2 % (100 = +20 %)
   LEVELS: [
     [80, 'Ilustre'],
     [50, 'Respetado'],

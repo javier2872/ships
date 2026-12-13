@@ -78,6 +78,7 @@ export class GameState {
       smuggleTaken: s.smuggleTaken, // ciudad -> turno en que aceptaste su contrabando
       roundT: s.roundT, // última ronda de vino y última partida de dados (ms)
       diceT: s.diceT,
+      winT: s.winT, // última victoria contra los piratas (ms; moral por encima de 100)
       mutinyResult: null, // el último motín { lost, text, seq } (aviso en main.js)
       payS: s.payS, // segundos hasta el próximo día de paga
       unpaidCount: s.unpaidCount, // pagas seguidas sin cobrar

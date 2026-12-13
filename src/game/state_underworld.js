@@ -10,6 +10,14 @@ import { Noise } from '../core/noise.js';
 
 const U = B.UNDERWORLD;
 const MIN = 60000;
+// tipo de encargo de contrabando según su peso (x = azar 0..1)
+function pickKind(x) {
+  const kinds = Object.entries(U.SMUGGLE.KINDS),
+    total = kinds.reduce((t, [, K]) => t + K.weight, 0);
+  let acc = 0;
+  for (const [id, K] of kinds) if (x < (acc += K.weight / total)) return id;
+  return kinds[kinds.length - 1][0];
+}
 
 export const UnderworldMethods = {
   // ---------------------------------------------------------------- prestamista
@@ -69,20 +77,23 @@ export const UnderworldMethods = {
     for (const ch of cityId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const r = Noise.rng(h),
       pick = arr => arr[Math.floor(r() * arr.length)];
-    const good = pick(c.produce),
+    const kind = pickKind(r()),
+      K = U.SMUGGLE.KINDS[kind];
+    const good = kind === 'goods' ? pick(c.produce) : kind,
       to = pick(others),
-      qty = Math.min(5 + Math.floor(r() * 3) * 5, Math.floor(this.capacity / Goods.size(good)));
+      qty = Math.min(pick(K.qty), Math.floor(this.capacity / Goods.size(good)));
     const km = Missions.km(c, to),
       base = B.TRANSPORT_REWARD[0] + B.TRANSPORT_REWARD[1] * qty + (B.TRANSPORT_REWARD[2] * km) / 10;
     return {
       type: 'transport',
       smuggle: true,
+      kind,
       from: cityId,
       to: to.id,
       good,
       qty,
       mins: Missions.transportMin(km),
-      reward: Math.round(base * U.SMUGGLE.REWARD_K),
+      reward: Math.round(base * U.SMUGGLE.REWARD_K * K.reward),
       infl: 0,
     };
   },
@@ -96,9 +107,13 @@ export const UnderworldMethods = {
     this.changed();
     return true;
   },
+  // probabilidad de que te pillen con este contrabando
+  catchChance(m) {
+    return U.SMUGGLE.KINDS[m.kind || 'goods'].catch;
+  },
   // al entregar contrabando: ¿te pillan? (lo llama deliver)
   caughtSmuggling(m) {
-    if (!m.smuggle || this.rand() >= U.SMUGGLE.CATCH) return false;
+    if (!m.smuggle || this.rand() >= this.catchChance(m)) return false;
     const fine = Math.round(m.reward * U.SMUGGLE.FINE_K);
     this.addCargo(m.good, -m.qty);
     this.money -= fine;

@@ -1482,3 +1482,55 @@ body {
 #combat .fuego b {
   background: #7a2a12;
 }
+
+/* moral por encima de 100: entusiasmados (aro dorado) y lo que sube el tope */
+#cityWin .sailor.elated svg {
+  filter: drop-shadow(0 0 3px #e0b440) drop-shadow(0 0 2px #e0b440);
+}
+#cityWin b.elated {
+  color: #a8791a;
+}
+#cityWin .topMorale span {
+  white-space: nowrap;
+  margin-right: 8px;
+}
+#cityWin .topMorale .on {
+  color: #4f7a2a;
+  font-weight: bold;
+}
+#cityWin .topMorale .off {
+  opacity: 0.7;
+}
+
+/* mercado: a dónde va lo que compras (barco o almacén) */
+#cityWin .buyTo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 4px 8px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+#cityWin .buyTo button {
+  min-height: 38px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+  opacity: 0.7;
+}
+#cityWin .buyTo button small {
+  font-size: 10px;
+  opacity: 0.8;
+}
+#cityWin .buyTo button.on {
+  opacity: 1;
+  outline: 2px solid #7b2d8e;
+  font-weight: bold;
+}
+
+/* Zarpar apagado: faltan marineros (se puede tocar para ver el aviso) */
+#dock.on.off {
+  opacity: 0.55;
+  filter: grayscale(0.7);
+}

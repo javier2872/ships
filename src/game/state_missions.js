@@ -3,6 +3,7 @@
 // los números, en game/balance.js.
 import { BALANCE as B } from './balance.js';
 import { Missions } from './missions.js';
+import { Goods } from '../data/goods.js';
 
 export const MissionMethods = {
   // ---------------------------------------------------------------- influencia (0-100 por ciudad)
@@ -26,11 +27,17 @@ export const MissionMethods = {
   canAccept(m) {
     return this.active.length < B.MAX_ACTIVE && (m.type !== 'transport' || (!this.voyage && this.fitsInShip(m.good) >= m.qty));
   },
+  // premio de un encargo con tu influencia en la ciudad que lo da (el contrabando, sin cambios);
+  // al aceptarlo se queda fijo
+  rewardOf(m) {
+    return m.smuggle ? m.reward : Math.round(m.reward * (1 + this.influenceAt(m.from) * B.INFLUENCE_REWARD));
+  },
   accept(cityId, missionId) {
     const list = this.offers[cityId] || [],
       m = list.find(o => o.id === missionId);
     if (!m || !this.canAccept(m)) return false;
     list.splice(list.indexOf(m), 1);
+    m.reward = this.rewardOf(m);
     m.due = this.t + m.mins * 60000; // el plazo empieza al aceptarla
     if (m.type === 'transport') this.addCargo(m.good, m.qty); // te dan el cargamento
     this.active.push(m);
@@ -65,6 +72,8 @@ export const MissionMethods = {
   // te queda la deuda por la carga
   failMission(m, why = '') {
     this.active.splice(this.active.indexOf(m), 1);
+    // armas, fardos y pasajeros del contrabando no son tuyos: se los llevan (o se bajan) y queda la deuda
+    if (Goods.special(m.good)) this.addCargo(m.good, -Math.min(m.qty, this.have(m.good)));
     this.addInfluence(m.from, -B.FAIL_INFLUENCE);
     const debt = Missions.debt(m);
     this.money -= debt;

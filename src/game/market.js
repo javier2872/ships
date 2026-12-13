@@ -13,12 +13,16 @@ export class Market {
     const r = Noise.rng([...city.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7));
     for (const id of city.produce || [])
       this.goods[id] = { kind: 'produce', target: B.PRODUCE_TARGET, stock: Math.round(B.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
-    for (const id of city.needs || [])
-      this.goods[id] = { kind: 'need', target: B.NEED_TARGET, stock: Math.round(B.NEED_TARGET * (0.1 + 0.4 * r())) };
+    const need = Math.round(B.NEED_TARGET * Market.sizeK(city));
+    for (const id of city.needs || []) this.goods[id] = { kind: 'need', target: need, stock: Math.round(need * (0.1 + 0.4 * r())) };
     if (saved && typeof saved === 'object')
       for (const [id, s] of Object.entries(saved)) if (this.goods[id] && Number.isFinite(s) && s >= 0) this.goods[id].stock = Math.floor(s); // ignora datos guardados raros
   }
 
+  // cuánto más (o menos) necesita la ciudad según su tamaño
+  static sizeK(city) {
+    return B.NEEDS_BY_SIZE[city.size] || 1;
+  }
   get produce() {
     return Object.keys(this.goods).filter(id => this.goods[id].kind === 'produce');
   }

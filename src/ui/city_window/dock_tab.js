@@ -11,6 +11,7 @@ import { iconImg as ic, goodImg, strengthColor, escapeHTML, decimal, fireArrowIc
 import { PortTab } from './port_tab.js';
 
 const SH = B.SHIP;
+const PIR = B.PIRATES;
 const coinBtn = (act, label, p, extra = '') =>
   `<button data-act="${act}" ${extra} ${p.ok ? '' : 'disabled'}>${label}${p.ok ? ` ${ic('moneda')}${p.cost}` : ''}</button>`;
 const lower = id => Goods.name(id).toLowerCase();
@@ -87,7 +88,7 @@ function arrowsRow(w) {
   const s = w.state,
     F = SH.FIRE_ARROWS,
     p = s.arrowPlan(w.city.id, 1);
-  return `<div class="row" data-arrows>${ICON.fuego}<span class="nm">Flechas de fuego · ${s.fireArrows}<small>caja de ${F.per}: ${F.price} monedas + 1 aceite · daño ${F.damage} (las normales, ${F.normal}) · incendian el barco enemigo un ${Math.round(F.ignite * 100)} % de las veces · solo con arcos · cada caja ocupa ${decimal(F.space)}${p.ok ? '' : `<br>${p.why}`}</small></span>
+  return `<div class="row" data-arrows>${ICON.fuego}<span class="nm">Flechas de fuego · ${s.fireArrows}<small>se disparan con tus Flechas (sin arcos no se pueden lanzar: ${Math.min(s.weapons.arcos, s.crew)} a la vez) · caja de ${F.per}: ${F.price} monedas + 1 aceite · daño ${F.damage} (las normales, ${F.normal}) · incendian el barco enemigo un ${Math.round(F.ignite * 100)} % de las veces · cada caja ocupa ${decimal(F.space)}${p.ok ? '' : `<br>${p.why}`}</small></span>
     ${coinBtn('arrows', 'Comprar caja', p)}</div>`;
 }
 
@@ -114,7 +115,10 @@ function repairView(w) {
   const row = (p, label, n) =>
     `<div class="row" data-repair="${n}">${goodImg('madera')}<span class="nm">${label}<small>${p.points ? costText(p) : p.why}</small></span>
       <button data-act="repair" data-pts="${p.points}" ${p.ok ? '' : 'disabled'}>Reparar ${p.ok ? `${ic('moneda')}${p.cost}` : ''}</button></div>`;
-  return `<h3>Reparar en el astillero</h3>
+  const h = Math.ceil(s.hull);
+  return `<h3>Casco y reparación</h3>
+    <div class="hullBar"><div class="track"><div class="fill" style="width:${h}%;background:${strengthColor(h / 100)}"></div></div><b>${h}/100</b></div>
+    <p class="hint">${damageText(h)}</p>
     ${row(plan10, `Reparar ${Math.min(B.REPAIR_PER_WOOD, s.hullMissing)} puntos`, 10)}
     ${row(planAll, `Reparar todo (${s.hullMissing} puntos)`, 'all')}
     <p class="hint">Madera: ${src.cargo} en tu bodega (se usa primero), ${src.warehouse} en tu almacén de ${w.city.name}${src.sells ? ` y ${src.market} en el mercado (si falta, se compra)` : '; el mercado no vende madera (se compra en Berito)'}. Cada madera repara ${B.REPAIR_PER_WOOD} puntos; la mano de obra cuesta ${B.REPAIR_COINS * 10} monedas por cada ${B.REPAIR_PER_WOOD}.</p>`;
@@ -151,20 +155,16 @@ const ACTIONS = {
 const weaponRow = (
   s,
   [k, W],
-) => `<div class="row" data-weapon="${k}">${ic(k)}<span class="nm">${W.name}<small>${s.weapons[k]} de ${s.crew} marineros</small></span>
+) => `<div class="row" data-weapon="${k}">${ic(k)}<span class="nm">${W.name}<small>${s.weapons[k]} de ${s.crew} marineros · ${W.what}</small></span>
   <button data-act="buyWeapon" data-id="${k}" ${s.weapons[k] < s.crew && s.money >= W.price ? '' : 'disabled'}>Comprar ${ic('moneda')}${W.price}</button>
   <button data-act="sellWeapon" data-id="${k}" ${s.weapons[k] > 0 ? '' : 'disabled'}>Vender</button></div>`;
 
 export const DockTab = {
   render(w) {
-    const s = w.state,
-      h = Math.ceil(s.hull);
+    const s = w.state;
     return `<div class="port dock">
       <section class="ship"><canvas class="shipPic"></canvas>
         ${shipCard(w)}
-        <h3>Estado del casco</h3>
-        <div class="hullBar"><div class="track"><div class="fill" style="width:${h}%;background:${strengthColor(h / 100)}"></div></div><b>${h}/100</b></div>
-        <p class="hint">${damageText(h)}</p>
         <h3>Defensas</h3>${defensesView(w)}</section>
       <section class="crewArms">
         ${repairView(w)}
@@ -172,7 +172,7 @@ export const DockTab = {
           .map(e => weaponRow(s, e))
           .join('')}
         ${arrowsRow(w)}
-        <p class="hint">Las armas se revenden a mitad de precio. Servirán para defenderte de los piratas.</p>
+        <p class="hint">Una de cada arma por marinero; se revenden a mitad de precio. En un abordaje suman a tu fuerza: cada espada +${PIR.STRENGTH.espadas}, cada lanza y escudo +${PIR.STRENGTH.lanzas}.</p>
       </section></div>`;
   },
   after(body, w) {

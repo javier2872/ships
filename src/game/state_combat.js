@@ -67,6 +67,7 @@ export const CombatMethods = {
     const T = P.TYPES[type];
     this.money += T.loot;
     if (cityId) this.addInfluence(cityId, P.WIN_INFLUENCE);
+    this.winT = this.t; // victoria: la moral puede pasar de 100 un rato
     this.cheer(P.WIN_MORALE);
     this.note(`Has hundido ${T.un} ${T.name.toLowerCase()}: +${T.loot} monedas de botín.`);
     this.changed();
@@ -81,7 +82,8 @@ export const CombatMethods = {
   get boardStrength() {
     const S = P.STRENGTH,
       c = this.crew;
-    return c + S.lanzas * Math.min(this.weapons.lanzas, c) + S.escudos * Math.min(this.weapons.escudos, c) + S.captain * this.captainLevel;
+    const arms = ['espadas', 'lanzas', 'escudos'].reduce((t, w) => t + S[w] * Math.min(this.weapons[w], c), 0);
+    return (c + arms + S.captain * this.captainLevel) * (this.elated ? B.MORALE.ELATED.BOARD : 1); // entusiasmados luchan mejor
   },
   // abordaje contra `crew` piratas de tipo `type` → { win, mine, theirs, lost, theirLoss, stolen }
   // Si ganas, huyen y dejan la mitad del botín; si pierdes, se llevan toda la carga (también las
@@ -98,6 +100,7 @@ export const CombatMethods = {
     if (win) {
       loot = Math.round(P.TYPES[type].loot * P.REPEL_LOOT_K);
       this.money += loot;
+      this.winT = this.t;
       this.cheer(P.WIN_MORALE);
     } else stolen = this.loseCargo(' (te la robaron los piratas)');
     this.note(win ? `Habéis rechazado el abordaje: +${loot} monedas.` : 'Los piratas te han abordado y se han llevado toda la carga.');

@@ -1494,6 +1494,58 @@ body {
 #combat .fuego b {
   background: #7a2a12;
 }
+
+/* moral por encima de 100: entusiasmados (aro dorado) y lo que sube el tope */
+#cityWin .sailor.elated svg {
+  filter: drop-shadow(0 0 3px #e0b440) drop-shadow(0 0 2px #e0b440);
+}
+#cityWin b.elated {
+  color: #a8791a;
+}
+#cityWin .topMorale span {
+  white-space: nowrap;
+  margin-right: 8px;
+}
+#cityWin .topMorale .on {
+  color: #4f7a2a;
+  font-weight: bold;
+}
+#cityWin .topMorale .off {
+  opacity: 0.7;
+}
+
+/* mercado: a dónde va lo que compras (barco o almacén) */
+#cityWin .buyTo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 4px 8px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+#cityWin .buyTo button {
+  min-height: 38px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+  opacity: 0.7;
+}
+#cityWin .buyTo button small {
+  font-size: 10px;
+  opacity: 0.8;
+}
+#cityWin .buyTo button.on {
+  opacity: 1;
+  outline: 2px solid #7b2d8e;
+  font-weight: bold;
+}
+
+/* Zarpar apagado: faltan marineros (se puede tocar para ver el aviso) */
+#dock.on.off {
+  opacity: 0.55;
+  filter: grayscale(0.7);
+}
 </style>
 </head>
 <body>
@@ -1760,6 +1812,11 @@ body {
       ceramica: 2,
       madera: 3
     };
+    const SPECIAL = {
+      armas: { name: "Cajas de armas", size: 1, price: 20 },
+      paquetes: { name: "Fardos sin marcar", size: 2, price: 25 },
+      gente: { name: "Pasajeros", size: 1, price: 15 }
+    };
     const OUT2 = "#3a2410";
     const P3 = (g, pts) => {
       g.beginPath();
@@ -1778,6 +1835,88 @@ body {
       g.arc(x, y, r, 0, Math.PI * 2);
     };
     const DRAW2 = {
+      armas(g) {
+        g.strokeStyle = OUT2;
+        g.lineWidth = 1.3;
+        for (const [x0, y0, x1, y1] of [
+          [7, 11, 4, 3],
+          [12, 11, 12, 2.5]
+        ]) {
+          g.beginPath();
+          g.moveTo(x0, y0);
+          g.lineTo(x1, y1);
+          g.stroke();
+        }
+        P3(g, [
+          [2.5, 4.5],
+          [4, 1],
+          [5.5, 4.5]
+        ]);
+        fillStroke(g, "#c9cdd2", 0.8);
+        P3(g, [
+          [10.5, 3.5],
+          [12, 0],
+          [13.5, 3.5]
+        ]);
+        fillStroke(g, "#c9cdd2", 0.8);
+        g.beginPath();
+        g.moveTo(17, 11);
+        g.lineTo(18.5, 5);
+        g.lineWidth = 2.4;
+        g.stroke();
+        g.beginPath();
+        g.moveTo(15.5, 6.5);
+        g.lineTo(21, 7.8);
+        g.strokeStyle = "#c8a24a";
+        g.lineWidth = 1.6;
+        g.stroke();
+        g.beginPath();
+        g.rect(2, 10, 20, 11);
+        fillStroke(g, "#a8713c");
+        g.strokeStyle = "rgba(58,36,16,.6)";
+        g.lineWidth = 0.9;
+        for (const y of [13.7, 17.4]) {
+          g.beginPath();
+          g.moveTo(2, y);
+          g.lineTo(22, y);
+          g.stroke();
+        }
+      },
+      paquetes(g) {
+        g.beginPath();
+        g.moveTo(3, 8);
+        g.quadraticCurveTo(12, 4, 21, 8);
+        g.lineTo(21, 19);
+        g.quadraticCurveTo(12, 22, 3, 19);
+        g.closePath();
+        fillStroke(g, "#b9a37a");
+        g.strokeStyle = "#6e4a22";
+        g.lineWidth = 1.3;
+        g.beginPath();
+        g.moveTo(12, 5.3);
+        g.lineTo(12, 20.8);
+        g.moveTo(3, 13.5);
+        g.quadraticCurveTo(12, 11, 21, 13.5);
+        g.stroke();
+        g.fillStyle = "#3a2410";
+        g.font = "bold 8px serif";
+        g.textAlign = "center";
+        g.fillText("?", 7.3, 19);
+      },
+      gente(g) {
+        const person = (x, c) => {
+          circle(g, x, 7, 3);
+          fillStroke(g, "#c99a6e", 1);
+          g.beginPath();
+          g.moveTo(x - 5, 21);
+          g.quadraticCurveTo(x - 4.5, 11, x, 10.5);
+          g.quadraticCurveTo(x + 4.5, 11, x + 5, 21);
+          g.closePath();
+          fillStroke(g, c, 1);
+        };
+        person(15.5, "#6f7f8c");
+        person(8.5, "#8e5a3a");
+      },
       telas(g) {
         const cloth = (y, c, c2) => {
           g.beginPath();
@@ -2321,14 +2460,34 @@ body {
       return cache3[id] = cv2;
     }
     const has = (id) => Object.hasOwn(LIST, id);
-    const name = (id) => has(id) ? LIST[id] : id;
+    const special = (id) => Object.hasOwn(SPECIAL, id);
+    const isCargo = (id) => has(id) || special(id);
+    const name = (id) => has(id) ? LIST[id] : special(id) ? SPECIAL[id].name : id;
     const dataURL = (id) => icon(id).toDataURL();
     const inputs = (id) => RECIPES[id] || [];
     const isRaw = (id) => !RECIPES[id];
-    const price = (id) => PRICES[id] || 10;
-    const size = (id) => SIZE[id] || 1;
+    const price = (id) => special(id) ? SPECIAL[id].price : PRICES[id] || 10;
+    const size = (id) => special(id) ? SPECIAL[id].size : SIZE[id] || 1;
     const space = (pile) => Object.entries(pile || {}).reduce((a, [id, n]) => a + n * size(id), 0);
-    return { LIST, RECIPES, PRICES, SIZE, size, space, has, icon, name, dataURL, inputs, isRaw, price, ids: Object.keys(LIST) };
+    return {
+      LIST,
+      RECIPES,
+      PRICES,
+      SIZE,
+      SPECIAL,
+      size,
+      space,
+      has,
+      special,
+      isCargo,
+      icon,
+      name,
+      dataURL,
+      inputs,
+      isRaw,
+      price,
+      ids: Object.keys(LIST)
+    };
   })();
 
   // src/data/maps/fenicia.js
@@ -2573,7 +2732,7 @@ body {
       // enganchado, tu barco casi no se mueve
       // fuerza en el abordaje: cada marinero 1, más STRENGTH por lanza y escudo que te queden y por
       // nivel de capitán; cada pirata vale PIRATE_STR[tipo]; la suerte cambia cada fuerza ±LUCK
-      STRENGTH: { lanzas: 0.5, escudos: 0.5, captain: 2 },
+      STRENGTH: { espadas: 1, lanzas: 0.5, escudos: 0.5, captain: 2 },
       PIRATE_STR: { lembos: 1, hemiolia: 1.1, gran: 1.25 },
       LUCK: 0.25,
       LOSS: { win: 0.15, lose: 0.4 },
@@ -2684,7 +2843,22 @@ body {
       // contrabando: un encargo por ciudad cada 15 min; premio = transporte normal × REWARD_K; al
       // entregarlo, CATCH de que te pillen: requisan la carga, multa = premio × FINE_K y
       // −CATCH_INFLUENCE de influencia en el destino
-      SMUGGLE: { REWARD_K: 2.5, CATCH: 0.25, FINE_K: 0.5, CATCH_INFLUENCE: 10 },
+      SMUGGLE: {
+        REWARD_K: 2.5,
+        CATCH: 0.25,
+        // (el de la mercancía; cada tipo lleva el suyo en KINDS)
+        FINE_K: 0.5,
+        CATCH_INFLUENCE: 10,
+        // tipos de encargo de los piratas: peso al sortearlo, cantidades, premio (× el del transporte ×
+        // REWARD_K) y probabilidad de que te pillen al entregarlo. Las armas, los fardos y los pasajeros
+        // son cargas que solo dan ellos (data/goods.js SPECIAL): ocupan bodega y no se venden.
+        KINDS: {
+          goods: { weight: 4, qty: [5, 10, 15], reward: 1, catch: 0.25, what: "mercancía de la ciudad" },
+          armas: { weight: 2, qty: [4, 8, 12], reward: 1.4, catch: 0.35, what: "armas para alguien que no debería tenerlas" },
+          paquetes: { weight: 2, qty: [3, 5, 8], reward: 1.8, catch: 0.45, what: "nadie te dice qué llevan" },
+          gente: { weight: 2, qty: [3, 5, 8], reward: 1.6, catch: 0.3, what: "gente que no quiere que la vean subir a un barco" }
+        }
+      },
       // ronda de vino: ROUND_PER_SAILOR monedas por marinero, +ROUND_MORALE a todos, una vez cada ROUND_MIN
       ROUND_PER_SAILOR: 3,
       ROUND_MORALE: 15,
@@ -2738,16 +2912,35 @@ body {
       // …al 90 %
       DESERT_BELOW: 25,
       // al atracar, los marineros con menos moral pueden desertar…
-      DESERT_CHANCE: 0.5
+      DESERT_CHANCE: 0.5,
       // …con esta probabilidad cada uno (se llevan sus armas)
+      // por encima de 100: «entusiasmados», lo máximo de lo máximo. El tope del capitán sube con una
+      // victoria reciente (WIN, que se pierde poco a poco en WIN_MIN minutos), con todos armados con
+      // espada y escudo (ARMED) y con al menos DEFENDED_MIN defensas en el barco (DEFENDED), hasta MAX.
+      // La moral no sube sola hasta ahí: hay que ganársela (puerto, ronda, dados, victorias).
+      // Con la moral media por encima de 100 reman ROW más rápido y luchan BOARD mejor en un abordaje.
+      ELATED: { MAX: 120, WIN: 10, WIN_MIN: 60, ARMED: 5, DEFENDED: 5, DEFENDED_MIN: 2, ROW: 1.05, BOARD: 1.1 }
       // con la moral a 0 el marinero se va de la tripulación (en puerto en ese momento; en el mar, al
       // llegar), aunque haya capitán maestro. Nunca quedan menos de CREW_MIN.
     },
     WEAPONS: {
-      // armamento: uno de cada por marinero como máximo; se revende a la mitad
-      lanzas: { name: "Lanzas", one: "una lanza", price: 15 },
-      arcos: { name: "Arcos", one: "un arco", price: 22 },
-      escudos: { name: "Escudos", one: "un escudo", price: 12 }
+      // armamento: uno de cada por marinero como máximo; se revende a la mitad. El id `arcos` se
+      // queda así por las partidas guardadas, pero en el juego se llaman «Flechas» (arco y aljaba),
+      // a la par de las flechas de fuego, que se disparan con esos mismos arcos
+      espadas: { name: "Espadas", one: "una espada", price: 18, what: "para luchar en cubierta si te abordan" },
+      lanzas: {
+        name: "Lanzas",
+        one: "una lanza",
+        price: 15,
+        what: "se lanzan de cerca y se gastan; las que te queden ayudan en el abordaje"
+      },
+      escudos: { name: "Escudos", one: "un escudo", price: 12, what: "ayudan en el abordaje" },
+      arcos: {
+        name: "Flechas",
+        one: "un arco con su aljaba",
+        price: 22,
+        what: "arco y aljaba: disparan de lejos, también las flechas de fuego"
+      }
     },
     // ---------------------------------------------------------------- remar (hippos fenicio)
     // Solo con la vela arriada; el jugador toca «Remar» una vez por palada.
@@ -2860,7 +3053,10 @@ body {
     PRODUCE_TARGET: 60,
     // existencias normales de lo que la ciudad produce
     NEED_TARGET: 30,
-    // existencias con las que estaría bien servida de lo que necesita
+    // existencias con las que estaría bien servida de lo que necesita…
+    // …multiplicadas por el tamaño de la ciudad (1 pequeña, 2 mediana, 3 grande): las grandes
+    // necesitan y consumen más (se les puede vender más sin hundir el precio) y piden encargos mayores
+    NEEDS_BY_SIZE: { 1: 0.7, 2: 1, 3: 1.5 },
     PRODUCE_K: 0.7,
     // lo que produce sale barato: 0,7 × precio base con existencias normales
     NEED_K: 1.4,
@@ -2910,8 +3106,12 @@ body {
     // con menos de 3 min la misión sale en naranja
     SELL_INFLUENCE: 0.1,
     // venderle a una ciudad lo que necesita: +1 de influencia por cada 10
-    INFLUENCE_BONUS: 1e-3,
-    // cada punto de influencia mejora tus precios un 0,1 % (100 = 10 %)
+    INFLUENCE_BONUS: 15e-4,
+    // cada punto de influencia mejora tus precios un 0,15 % (100 = 15 %)
+    INFLUENCE_REWARD: 5e-3,
+    // …y el premio de sus misiones un 0,5 % (100 = +50 %; el contrabando no)
+    INFLUENCE_PROD: 2e-3,
+    // …y lo que producen tus edificios allí un 0,2 % (100 = +20 %)
     LEVELS: [
       [80, "Ilustre"],
       [50, "Respetado"],
@@ -4459,6 +4659,42 @@ body {
       g.closePath();
       fs(g, "#e8dcc0", 1);
     },
+    espadas(g) {
+      g.beginPath();
+      g.moveTo(20.5, 3.5);
+      g.quadraticCurveTo(19.5, 8, 11.5, 13.5);
+      g.lineTo(10.5, 12.5);
+      g.quadraticCurveTo(16, 4.5, 20.5, 3.5);
+      g.closePath();
+      fs(g, "#c9cdd2", 1);
+      g.beginPath();
+      g.moveTo(8, 11);
+      g.lineTo(13, 16);
+      g.strokeStyle = OUT;
+      g.lineWidth = 3;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(8, 11);
+      g.lineTo(13, 16);
+      g.strokeStyle = "#c8a24a";
+      g.lineWidth = 1.6;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(10.5, 15.5);
+      g.lineTo(5.5, 20.5);
+      g.strokeStyle = OUT;
+      g.lineWidth = 3;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(10.5, 15.5);
+      g.lineTo(5.5, 20.5);
+      g.strokeStyle = "#7a4a26";
+      g.lineWidth = 1.6;
+      g.stroke();
+      g.beginPath();
+      g.arc(4.5, 21.5, 1.8, 0, Math.PI * 2);
+      fs(g, "#c8a24a", 1);
+    },
     lanzas(g) {
       g.beginPath();
       g.moveTo(4, 21);
@@ -5554,7 +5790,7 @@ body {
     LEVELS: BALANCE.LEVELS,
     level: (inf) => BALANCE.LEVELS.find(([min]) => inf >= min)[1],
     bonus: (inf) => Math.floor(inf) * BALANCE.INFLUENCE_BONUS,
-    // 100 de influencia = precios un 10 % mejores
+    // 100 de influencia = precios un 15 % mejores
     // deuda si falla un transporte: la carga a TRANSPORT_DEBT_K × precio base (0 en los encargos de llevar)
     debt: (m) => m.type === "transport" ? Math.round(m.qty * Goods.price(m.good) * BALANCE.TRANSPORT_DEBT_K) : 0,
     // distancia entre dos ciudades en km (de puerto a puerto, en línea recta; 1 u = 10 m)
@@ -5576,7 +5812,7 @@ body {
       const pick = (arr) => arr[Math.floor(r() * arr.length)];
       const others = cities.filter((o) => o !== c && o.port);
       if (r() < 0.5 && (c.needs || []).length) {
-        const good2 = pick(c.needs), qty2 = 5 + Math.floor(r() * 4) * 5;
+        const good2 = pick(c.needs), qty2 = Math.max(5, Math.round((5 + Math.floor(r() * 4) * 5) * (BALANCE.NEEDS_BY_SIZE[c.size] || 1) / 5) * 5);
         const src = others.filter((o) => (o.produce || []).includes(good2));
         const far = src.length ? Math.max(...src.map((o) => Missions.km(c, o))) : 40;
         const mins2 = Missions.deliverMin(far);
@@ -5595,7 +5831,7 @@ body {
         };
       }
       const good = pick(c.produce), qty = 5 + Math.floor(r() * 3) * 5;
-      const dest = others.filter((o) => !(o.needs || []).includes(good)), to = pick(dest.length ? dest : others);
+      const dest2 = others.filter((o) => !(o.needs || []).includes(good)), to = pick(dest2.length ? dest2 : others);
       const km = Missions.km(c, to), mins = Missions.transportMin(km);
       return {
         id,
@@ -6144,7 +6380,7 @@ body {
   var holdText = (s, cap2) => s.voyage ? `Barco: de viaje hacia ${escapeHTML(s.cityName(s.voyage.to))}` : `Bodega ${decimal(s.cargoUsed)}/${cap2}`;
   var money = (m) => `<span class="${m < 0 ? "debt" : ""}">${m < 0 ? "−" + -m : m}</span>`;
   var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-  var fireArrowIcon = `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${'<path d="M4 26 L22 8" stroke="#5a3518" stroke-width="2"/><path d="M22 8 L27 4 L25 10 Z" fill="#7a7a7a"/><path d="M5 25 L2 30 M5 25 L8 28" stroke="#5a3518" stroke-width="1.5"/><path d="M19 12 Q24 4 28 10 Q30 15 24 16 Q21 16 19 12 Z" fill="#e0722a"/><path d="M21 12 Q24 8 26 11 Q27 14 24 14 Z" fill="#f6c24a"/>'}</svg>`;
+  var fireArrowIcon = `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${'<path d="M8 3 Q26 16 8 29" fill="none" stroke="#3b2412" stroke-width="3.4"/><path d="M8 3 Q26 16 8 29" fill="none" stroke="#a0703a" stroke-width="1.8"/><path d="M8 3 L8 29" stroke="#e8dcc0" stroke-width="1"/><path d="M4 16 H24" stroke="#3b2412" stroke-width="1.6"/><path d="M22 16 Q27 6 30 13 Q31 18 26 19 Q23 19 22 16 Z" fill="#e0722a"/><path d="M24 15 Q27 10 28.5 13.5 Q29 16 26.5 16.5 Z" fill="#f6c24a"/>'}</svg>`;
   var escapeHTML = (v) => String(v).replace(/[&<>"']/g, (ch) => ESC[ch]);
   var decimal = (x) => String(x).replace(".", ",");
   function timeLeft(ms) {
@@ -6189,7 +6425,7 @@ body {
       const inWh = Object.keys(s.warehouses[cid] || {}), inShip = Object.keys(s.cargo);
       const prod = Object.entries(s.buildings[cid] || {}).map(([id, n]) => {
         const B = Buildings.forGood(id);
-        const k = decimal(Math.round(n * B.perHour * 10) / 10);
+        const k = decimal(Math.round(n * s.perHourAt(cid, id) * 10) / 10);
         return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map((i) => k + " " + Goods.name(i).toLowerCase()).join(" + ")})` : ""}`;
       }).join(" · ");
       return `<h3>Tu almacén en ${w.city.name} <small>${decimal(s.storedUsed(cid))}/${cap2} de espacio</small></h3>
@@ -6238,9 +6474,8 @@ body {
       }).join("") + (s.fireArrows ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} <small>(${s.arrowBoxes} ${s.arrowBoxes === 1 ? "caja" : "cajas"}, ocupa ${decimal(s.arrowSpace)})</small></span>` : "") || '<span class="ld empty">La bodega está vacía</span>';
       return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>
-        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${s.capacity} <small>de espacio</small></h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
-      <section class="crewArms wh">${s.hasWarehouse(w.city.id) ? WarehouseView.render(w) : `<h3>Tu almacén en ${w.city.name}</h3><p class="hint">No tienes almacén en ${w.city.name}. Cómpralo en la pestaña Ciudad para guardar mercancía, construir edificios y cargarla aquí en el barco.</p>
-        <div class="row"><span class="nm">Almacén en ${w.city.name}<small>guarda hasta ${WarehouseView.capacity} de espacio</small></span><button data-tab="ciudad">Ir a Ciudad</button></div>`}</section></div>`;
+        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${s.capacity} <small>de espacio</small></h3><div class="load">${list}</div><div class="hold">${slots}</div>`}</section>
+      <section class="crewArms wh">${s.hasWarehouse(w.city.id) ? WarehouseView.render(w) : `<h3>Tu almacén en ${w.city.name}</h3><p class="hint">No tienes almacén en ${w.city.name}. Se compra en la pestaña Ciudad (guarda hasta ${WarehouseView.capacity} de espacio) para dejar mercancía y construir edificios.</p>`}</section></div>`;
     },
     // dibujo del barco atracado, visto de lado y un poco desde arriba
     after(body, w) {
@@ -6290,18 +6525,22 @@ body {
   }
 
   // src/game/market.js
-  var Market = class {
+  var Market = class _Market {
     constructor(city2, saved = null) {
       this.city = city2;
       this.goods = {};
       const r = Noise.rng([...city2.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7));
       for (const id of city2.produce || [])
         this.goods[id] = { kind: "produce", target: BALANCE.PRODUCE_TARGET, stock: Math.round(BALANCE.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
-      for (const id of city2.needs || [])
-        this.goods[id] = { kind: "need", target: BALANCE.NEED_TARGET, stock: Math.round(BALANCE.NEED_TARGET * (0.1 + 0.4 * r())) };
+      const need = Math.round(BALANCE.NEED_TARGET * _Market.sizeK(city2));
+      for (const id of city2.needs || []) this.goods[id] = { kind: "need", target: need, stock: Math.round(need * (0.1 + 0.4 * r())) };
       if (saved && typeof saved === "object") {
         for (const [id, s] of Object.entries(saved)) if (this.goods[id] && Number.isFinite(s) && s >= 0) this.goods[id].stock = Math.floor(s);
       }
+    }
+    // cuánto más (o menos) necesita la ciudad según su tamaño
+    static sizeK(city2) {
+      return BALANCE.NEEDS_BY_SIZE[city2.size] || 1;
     }
     get produce() {
       return Object.keys(this.goods).filter((id) => this.goods[id].kind === "produce");
@@ -6565,7 +6804,7 @@ body {
     // pasan d segundos jugando. ctx = { atSea, seaS (segundos seguidos en el mar), pay, lvl,
     // rowing, rowS (segundos seguidos remando), pace (ritmo) }
     step(s, d, ctx2) {
-      const top = BALANCE.CAPTAINS[ctx2.lvl].max, keep = 1 - this.calm(s, ctx2.lvl);
+      const top = ctx2.top ?? BALANCE.CAPTAINS[ctx2.lvl].max, keep = 1 - this.calm(s, ctx2.lvl);
       let dm = 0;
       if (ctx2.atSea) {
         const over = Math.min(d, Math.max(0, ctx2.seaS - M.SEA_FREE_MIN * 60));
@@ -6578,16 +6817,16 @@ body {
       const ph = BALANCE.PAY_LEVELS[ctx2.pay].moralePerHour * s.sens.pay;
       dm += (ph < 0 ? ph * keep : ph) * d / 3600;
       if (dm > 0) s.morale = Math.max(s.morale, Math.min(top, s.morale + dm));
-      else s.morale = clamp(s.morale + dm, 0, 100);
+      else s.morale = clamp(s.morale + dm, 0, M.ELATED.MAX);
       if (s.morale > top) s.morale = Math.max(top, s.morale - M.OVER_TOP_PER_MIN * d / 60);
     },
     // quedarse agotados remando: EXHAUSTED_DROP de golpe (× sensibilidad × lo que no frena el capitán)
     exhausted(s, lvl) {
-      s.morale = clamp(s.morale - M.EXHAUSTED_DROP * (s.sens.row ?? 1) * (1 - this.calm(s, lvl)), 0, 100);
+      s.morale = clamp(s.morale - M.EXHAUSTED_DROP * (s.sens.row ?? 1) * (1 - this.calm(s, lvl)), 0, M.ELATED.MAX);
     },
     // una paga sin cobrar
     unpaid(s, lvl) {
-      s.morale = clamp(s.morale - M.UNPAID * s.sens.pay * (1 - this.calm(s, lvl)), 0, 100);
+      s.morale = clamp(s.morale - M.UNPAID * s.sens.pay * (1 - this.calm(s, lvl)), 0, M.ELATED.MAX);
     },
     // lo que dice el marinero (ficha de la pestaña Tripulación) → { quote, facts, warning }
     //   quote: su frase, según lo que más le pesa y su ánimo (game/sayings.js);
@@ -6601,7 +6840,7 @@ body {
       return {
         quote: list[s.look % list.length].replaceAll("{cap}", cap2),
         facts: this.facts(s, st),
-        warning: this.warning(s, st.captainLevel).trim()
+        warning: this.warning(s, st.captainLevel, st.moraleTop).trim()
       };
     },
     // lo que más le pesa a un marinero triste o furioso
@@ -6635,9 +6874,8 @@ body {
       return out.join(" · ");
     },
     // aviso al final de la ficha: tope del capitán, se va o puede desertar
-    warning(s, lvl) {
-      const top = BALANCE.CAPTAINS[lvl].max;
-      let w = s.morale > top ? ` Con este capitán su moral irá bajando hasta ${top}.` : "";
+    warning(s, lvl, top = BALANCE.CAPTAINS[lvl].max) {
+      let w = s.morale > top ? ` ${top < 100 ? "Con este capitán su" : "Su"} moral irá bajando hasta ${Math.round(top)}.` : "";
       if (s.morale <= 0) w += " Se irá de la tripulación en cuanto pise puerto.";
       else if (s.morale < M.DESERT_BELOW && !BALANCE.CAPTAINS[lvl].noDesert) w += " Puede desertar en el próximo puerto.";
       return w;
@@ -6808,17 +7046,18 @@ body {
     }
     return out;
   };
+  var validGood = (m) => (Goods.has(m.good) || m.smuggle === true && Goods.special(m.good)) && (m.kind === void 0 || Object.hasOwn(BALANCE.UNDERWORLD.SMUGGLE.KINDS, m.kind));
   function validMission(m, cityIds) {
     return isObj(m) && (m.type === "deliver" || m.type === "transport") && (m.smuggle === void 0 || m.smuggle === true) && // contrabando de los bajos fondos
-    cityIds.has(m.from) && cityIds.has(m.to) && Goods.has(m.good) && Number.isInteger(m.qty) && m.qty > 0 && m.mins > 0 && ["id", "mins", "offered", "due", "reward", "infl"].every((k) => Number.isFinite(m[k]));
+    cityIds.has(m.from) && cityIds.has(m.to) && validGood(m) && Number.isInteger(m.qty) && m.qty > 0 && m.mins > 0 && ["id", "mins", "offered", "due", "reward", "infl"].every((k) => Number.isFinite(m[k]));
   }
   function validSailor(x) {
     return isObj(x) && typeof x.name === "string" && x.name.length < 40 && Number.isFinite(x.look) && Number.isFinite(x.morale) && isObj(x.sens) && ["cap", "sea", "pay"].every((k) => Number.isFinite(x.sens[k]));
   }
   function shipOf(s, crew, now) {
-    const S2 = BALANCE.SHIP, good = (id) => Goods.has(id);
+    const S2 = BALANCE.SHIP;
     const arrows = Number.isFinite(s.fireArrowsN) ? int(s.fireArrowsN, 0, 0, 1e5) : int(s.fireArrows, 0, 0, 1e4) * S2.FIRE_ARROWS.per;
-    const space = Goods.space(counts(s.cargo, good)) + Math.ceil(arrows / S2.FIRE_ARROWS.per) * S2.FIRE_ARROWS.space;
+    const space = Goods.space(counts(s.cargo, Goods.isCargo)) + Math.ceil(arrows / S2.FIRE_ARROWS.per) * S2.FIRE_ARROWS.space;
     const name = typeof s.shipName === "string" ? s.shipName.replace(/\s+/g, " ").trim().slice(0, S2.NAME_MAX) : "";
     const defenses = {};
     for (const id of Object.keys(S2.DEFENSES)) defenses[id] = isObj(s.defenses) && s.defenses[id] === true;
@@ -6834,7 +7073,7 @@ body {
     const sailors = (Array.isArray(s.sailors) ? s.sailors.filter(validSailor) : []).slice(0, BALANCE.CREW_MAX).map((x) => ({
       name: x.name,
       look: Math.floor(num(x.look, 0, 0, 1e6)),
-      morale: num(x.morale, BALANCE.MORALE.START, 0, 100),
+      morale: num(x.morale, BALANCE.MORALE.START, 0, BALANCE.MORALE.ELATED.MAX),
       sens: Object.fromEntries(["cap", "sea", "pay", "row"].map((k) => [k, num(x.sens[k], 1, BALANCE.MORALE.SENS[0], BALANCE.MORALE.SENS[1])]))
       // row: 1 en partidas de antes
     }));
@@ -6854,7 +7093,9 @@ body {
       loan: validLoan(s.loan, cityIds) ? s.loan : null,
       smuggleTaken: Object.fromEntries(taken),
       roundT: num(s.roundT, 0, 0, 1e15),
-      diceT: num(s.diceT, 0, 0, 1e15)
+      diceT: num(s.diceT, 0, 0, 1e15),
+      winT: num(s.winT, 0, 0, 1e15)
+      // última victoria contra los piratas (sube la moral por encima de 100)
     };
   }
   function validLoan(l, cityIds) {
@@ -6917,7 +7158,8 @@ body {
       payS: num(s.payS, 0, 0, BALANCE.WAGE_S),
       unpaidCount: int(s.unpaidCount, 0, 0, 1e3),
       weapons,
-      cargo: counts(s.cargo, good),
+      cargo: counts(s.cargo, Goods.isCargo),
+      // mercancías y cargas del contrabando
       wageAcc: num(s.wageAcc, 0, 0, 1),
       upkeepAcc: num(s.upkeepAcc, 0, 0, 1),
       warehouses: perCity(s.warehouses, cityIds, (w) => counts(w, good)),
@@ -6956,6 +7198,7 @@ body {
       loan: st.loan,
       smuggleTaken: st.smuggleTaken,
       roundT: st.roundT,
+      winT: st.winT,
       diceT: st.diceT,
       crew: st.crew,
       sailors: st.sailors,
@@ -7125,14 +7368,14 @@ body {
       return m ? m.valueToSell(id, n, this.bonus(cityId)) : 0;
     },
     // ---------------------------------------------------------------- comprar / vender
-    // solo se compra lo que la ciudad produce: tantas como quepan, haya y puedas pagar
-    maxBuy(cityId, id) {
+    // solo se compra lo que la ciudad produce: tantas como quepan, haya y puedas pagar.
+    // dest: 'ship' (a la bodega) o 'warehouse' (a tu almacén en esa ciudad, si lo tienes)
+    maxBuy(cityId, id, dest2 = "ship") {
       const m = this.market(cityId);
-      if (this.voyage) return 0;
       if (!m || !m.goods[id] || m.goods[id].kind !== "produce") return 0;
+      const room = this.roomFor(cityId, id, dest2);
       const b = this.bonus(cityId);
       let n = 0, cost = 0, s = m.stock(id);
-      const room = this.fitsInShip(id);
       while (n < room && s > 0) {
         const p = m.buyPrice(id, s, b);
         if (cost + p > this.money) break;
@@ -7142,12 +7385,20 @@ body {
       }
       return n;
     },
-    buy(cityId, id, n) {
-      n = Math.min(Math.floor(n) || 0, this.maxBuy(cityId, id));
+    // unidades de id que caben en el destino de la compra
+    roomFor(cityId, id, dest2) {
+      if (dest2 === "warehouse") return this.hasWarehouse(cityId) ? Math.floor((this.storedFree(cityId) + 1e-9) / Goods.size(id)) : 0;
+      return this.voyage ? 0 : this.fitsInShip(id);
+    },
+    buy(cityId, id, n, dest2 = "ship") {
+      n = Math.min(Math.floor(n) || 0, this.maxBuy(cityId, id, dest2));
       if (n <= 0) return 0;
       this.money -= this.costToBuy(cityId, id, n);
       this.markets[cityId].goods[id].stock -= n;
-      this.addCargo(id, n);
+      if (dest2 === "warehouse") {
+        const W = this.warehouses[cityId];
+        W[id] = (W[id] || 0) + n;
+      } else this.addCargo(id, n);
       this.changed();
       return n;
     },
@@ -7234,6 +7485,10 @@ body {
       }
       return made;
     },
+    // lo que produce cada hora un edificio de id en esa ciudad: más con tu influencia allí
+    perHourAt(cityId, id) {
+      return Math.round(Buildings.forGood(id).perHour * (1 + this.influenceAt(cityId) * BALANCE.INFLUENCE_PROD) * 10) / 10;
+    },
     // count edificios de una mercancía durante sec segundos, con free huecos en el almacén.
     // Apunta en rep si está parado y por qué; devuelve las unidades hechas
     produceOne(cityId, id, { count, sec, free, rep }) {
@@ -7243,7 +7498,7 @@ body {
       const room = Math.floor((free + 1e-9) / Goods.size(id));
       rep[id] = { short, full: room <= 0, broke: this.money <= 0 };
       if (short.length || room <= 0 || this.money <= 0) return 0;
-      P3[id] = (P3[id] || 0) + count * bld.perHour * sec / 3600;
+      P3[id] = (P3[id] || 0) + count * this.perHourAt(cityId, id) * sec / 3600;
       let n = Math.floor(P3[id]);
       if (!n) return 0;
       for (const inp of bld.inputs) n = Math.min(n, W[inp] || 0);
@@ -7300,8 +7555,30 @@ body {
       this.trimWeapons(false);
     },
     // sube la moral de toda la tripulación n puntos (ronda de vino, dados, victorias)
+    // (hasta el tope de ahora, moraleTop; quien ya está por encima no baja)
     cheer(n) {
-      for (const s of this.sailors) s.morale = Math.min(100, s.morale + n);
+      const top = this.moraleTop;
+      for (const s of this.sailors) s.morale = Math.max(s.morale, Math.min(top, s.morale + n));
+    },
+    // tope de la moral: el del capitán (100 sin capitán) más lo que la sube por encima de 100
+    get moraleTop() {
+      return Math.min(M2.ELATED.MAX, BALANCE.CAPTAINS[this.captainLevel].max + this.moraleBonus.total);
+    },
+    // lo que sube el tope: victoria reciente, todos bien armados, barco protegido
+    get moraleBonus() {
+      const E = M2.ELATED, win = this.winT ? E.WIN * Math.max(0, 1 - (this.t - this.winT) / (E.WIN_MIN * 6e4)) : 0, armed = this.crew > 0 && this.weapons.espadas >= this.crew && this.weapons.escudos >= this.crew ? E.ARMED : 0, defended = Object.values(this.defenses).filter(Boolean).length >= E.DEFENDED_MIN ? E.DEFENDED : 0;
+      return { win, armed, defended, total: win + armed + defended };
+    },
+    // ¿se puede zarpar? Hacen falta al menos CREW_MIN marineros para gobernar el barco
+    get canSail() {
+      return this.crew >= BALANCE.CREW_MIN;
+    },
+    get sailBlock() {
+      return this.canSail ? "" : `Necesitas ${BALANCE.CREW_MIN} marineros para zarpar y tienes ${this.crew}. Contrata más en la pestaña Tripulación.`;
+    },
+    // ¿entusiasmados? (moral media por encima de 100)
+    get elated() {
+      return this.moraleAvg > 100;
     },
     addSailor() {
       const s = Crew.sailor(
@@ -7352,7 +7629,7 @@ body {
     },
     // con la moral baja se rema más despacio (lo usa main.js)
     get rowMorale() {
-      return this.moraleAvg < M2.SLOW_BELOW ? M2.ROW_SLOW : 1;
+      return this.moraleAvg < M2.SLOW_BELOW ? M2.ROW_SLOW : this.elated ? M2.ELATED.ROW : 1;
     },
     // ---------------------------------------------------------------- paga y capitán
     get captainLevel() {
@@ -7426,6 +7703,7 @@ body {
         seaS: this.seaS,
         pay: this.payLevel,
         lvl: this.captainLevel,
+        top: this.moraleTop,
         rowing: this.rowing,
         rowS: this.rowS,
         pace: this.rowPace
@@ -7547,10 +7825,16 @@ body {
     canAccept(m) {
       return this.active.length < BALANCE.MAX_ACTIVE && (m.type !== "transport" || !this.voyage && this.fitsInShip(m.good) >= m.qty);
     },
+    // premio de un encargo con tu influencia en la ciudad que lo da (el contrabando, sin cambios);
+    // al aceptarlo se queda fijo
+    rewardOf(m) {
+      return m.smuggle ? m.reward : Math.round(m.reward * (1 + this.influenceAt(m.from) * BALANCE.INFLUENCE_REWARD));
+    },
     accept(cityId, missionId) {
       const list = this.offers[cityId] || [], m = list.find((o) => o.id === missionId);
       if (!m || !this.canAccept(m)) return false;
       list.splice(list.indexOf(m), 1);
+      m.reward = this.rewardOf(m);
       m.due = this.t + m.mins * 6e4;
       if (m.type === "transport") this.addCargo(m.good, m.qty);
       this.active.push(m);
@@ -7585,6 +7869,7 @@ body {
     // te queda la deuda por la carga
     failMission(m, why = "") {
       this.active.splice(this.active.indexOf(m), 1);
+      if (Goods.special(m.good)) this.addCargo(m.good, -Math.min(m.qty, this.have(m.good)));
       this.addInfluence(m.from, -BALANCE.FAIL_INFLUENCE);
       const debt = Missions.debt(m);
       this.money -= debt;
@@ -7772,6 +8057,12 @@ body {
   // src/game/state_underworld.js
   var U = BALANCE.UNDERWORLD;
   var MIN2 = 6e4;
+  function pickKind(x) {
+    const kinds = Object.entries(U.SMUGGLE.KINDS), total = kinds.reduce((t, [, K]) => t + K.weight, 0);
+    let acc = 0;
+    for (const [id, K] of kinds) if (x < (acc += K.weight / total)) return id;
+    return kinds[kinds.length - 1][0];
+  }
   var UnderworldMethods = {
     // ---------------------------------------------------------------- prestamista
     takeLoan(kind, cityId) {
@@ -7826,17 +8117,19 @@ body {
       let h = slot * 977 + 5;
       for (const ch of cityId) h = h * 31 + ch.charCodeAt(0) >>> 0;
       const r = Noise.rng(h), pick = (arr) => arr[Math.floor(r() * arr.length)];
-      const good = pick(c.produce), to = pick(others), qty = Math.min(5 + Math.floor(r() * 3) * 5, Math.floor(this.capacity / Goods.size(good)));
+      const kind = pickKind(r()), K = U.SMUGGLE.KINDS[kind];
+      const good = kind === "goods" ? pick(c.produce) : kind, to = pick(others), qty = Math.min(pick(K.qty), Math.floor(this.capacity / Goods.size(good)));
       const km = Missions.km(c, to), base = BALANCE.TRANSPORT_REWARD[0] + BALANCE.TRANSPORT_REWARD[1] * qty + BALANCE.TRANSPORT_REWARD[2] * km / 10;
       return {
         type: "transport",
         smuggle: true,
+        kind,
         from: cityId,
         to: to.id,
         good,
         qty,
         mins: Missions.transportMin(km),
-        reward: Math.round(base * U.SMUGGLE.REWARD_K),
+        reward: Math.round(base * U.SMUGGLE.REWARD_K * K.reward),
         infl: 0
       };
     },
@@ -7850,9 +8143,13 @@ body {
       this.changed();
       return true;
     },
+    // probabilidad de que te pillen con este contrabando
+    catchChance(m) {
+      return U.SMUGGLE.KINDS[m.kind || "goods"].catch;
+    },
     // al entregar contrabando: ¿te pillan? (lo llama deliver)
     caughtSmuggling(m) {
-      if (!m.smuggle || this.rand() >= U.SMUGGLE.CATCH) return false;
+      if (!m.smuggle || this.rand() >= this.catchChance(m)) return false;
       const fine = Math.round(m.reward * U.SMUGGLE.FINE_K);
       this.addCargo(m.good, -m.qty);
       this.money -= fine;
@@ -7952,6 +8249,7 @@ body {
       const T = P.TYPES[type];
       this.money += T.loot;
       if (cityId) this.addInfluence(cityId, P.WIN_INFLUENCE);
+      this.winT = this.t;
       this.cheer(P.WIN_MORALE);
       this.note(`Has hundido ${T.un} ${T.name.toLowerCase()}: +${T.loot} monedas de botín.`);
       this.changed();
@@ -7964,7 +8262,8 @@ body {
     // tu fuerza en un abordaje: marineros + lanzas y escudos que te quedan + capitán
     get boardStrength() {
       const S2 = P.STRENGTH, c = this.crew;
-      return c + S2.lanzas * Math.min(this.weapons.lanzas, c) + S2.escudos * Math.min(this.weapons.escudos, c) + S2.captain * this.captainLevel;
+      const arms = ["espadas", "lanzas", "escudos"].reduce((t, w) => t + S2[w] * Math.min(this.weapons[w], c), 0);
+      return (c + arms + S2.captain * this.captainLevel) * (this.elated ? BALANCE.MORALE.ELATED.BOARD : 1);
     },
     // abordaje contra `crew` piratas de tipo `type` → { win, mine, theirs, lost, theirLoss, stolen }
     // Si ganas, huyen y dejan la mitad del botín; si pierdes, se llevan toda la carga (también las
@@ -7978,6 +8277,7 @@ body {
       if (win) {
         loot = Math.round(P.TYPES[type].loot * P.REPEL_LOOT_K);
         this.money += loot;
+        this.winT = this.t;
         this.cheer(P.WIN_MORALE);
       } else stolen = this.loseCargo(" (te la robaron los piratas)");
       this.note(win ? `Habéis rechazado el abordaje: +${loot} monedas.` : "Los piratas te han abordado y se han llevado toda la carga.");
@@ -8067,6 +8367,8 @@ body {
         roundT: s.roundT,
         // última ronda de vino y última partida de dados (ms)
         diceT: s.diceT,
+        winT: s.winT,
+        // última victoria contra los piratas (ms; moral por encima de 100)
         mutinyResult: null,
         // el último motín { lost, text, seq } (aviso en main.js)
         payS: s.payS,
@@ -8146,6 +8448,7 @@ body {
 
   // src/ui/city_window/dock_tab.js
   var SH = BALANCE.SHIP;
+  var PIR = BALANCE.PIRATES;
   var coinBtn = (act, label, p, extra = "") => `<button data-act="${act}" ${extra} ${p.ok ? "" : "disabled"}>${label}${p.ok ? ` ${iconImg("moneda")}${p.cost}` : ""}</button>`;
   var lower = (id) => Goods.name(id).toLowerCase();
   function matsText(plan) {
@@ -8194,7 +8497,7 @@ body {
   }
   function arrowsRow(w) {
     const s = w.state, F = SH.FIRE_ARROWS, p = s.arrowPlan(w.city.id, 1);
-    return `<div class="row" data-arrows>${ICON.fuego}<span class="nm">Flechas de fuego · ${s.fireArrows}<small>caja de ${F.per}: ${F.price} monedas + 1 aceite · daño ${F.damage} (las normales, ${F.normal}) · incendian el barco enemigo un ${Math.round(F.ignite * 100)} % de las veces · solo con arcos · cada caja ocupa ${decimal(F.space)}${p.ok ? "" : `<br>${p.why}`}</small></span>
+    return `<div class="row" data-arrows>${ICON.fuego}<span class="nm">Flechas de fuego · ${s.fireArrows}<small>se disparan con tus Flechas (sin arcos no se pueden lanzar: ${Math.min(s.weapons.arcos, s.crew)} a la vez) · caja de ${F.per}: ${F.price} monedas + 1 aceite · daño ${F.damage} (las normales, ${F.normal}) · incendian el barco enemigo un ${Math.round(F.ignite * 100)} % de las veces · cada caja ocupa ${decimal(F.space)}${p.ok ? "" : `<br>${p.why}`}</small></span>
     ${coinBtn("arrows", "Comprar caja", p)}</div>`;
   }
   function damageText(h) {
@@ -8213,7 +8516,10 @@ body {
     };
     const row3 = (p, label, n) => `<div class="row" data-repair="${n}">${goodImg("madera")}<span class="nm">${label}<small>${p.points ? costText(p) : p.why}</small></span>
       <button data-act="repair" data-pts="${p.points}" ${p.ok ? "" : "disabled"}>Reparar ${p.ok ? `${iconImg("moneda")}${p.cost}` : ""}</button></div>`;
-    return `<h3>Reparar en el astillero</h3>
+    const h = Math.ceil(s.hull);
+    return `<h3>Casco y reparación</h3>
+    <div class="hullBar"><div class="track"><div class="fill" style="width:${h}%;background:${strengthColor(h / 100)}"></div></div><b>${h}/100</b></div>
+    <p class="hint">${damageText(h)}</p>
     ${row3(plan10, `Reparar ${Math.min(BALANCE.REPAIR_PER_WOOD, s.hullMissing)} puntos`, 10)}
     ${row3(planAll, `Reparar todo (${s.hullMissing} puntos)`, "all")}
     <p class="hint">Madera: ${src.cargo} en tu bodega (se usa primero), ${src.warehouse} en tu almacén de ${w.city.name}${src.sells ? ` y ${src.market} en el mercado (si falta, se compra)` : "; el mercado no vende madera (se compra en Berito)"}. Cada madera repara ${BALANCE.REPAIR_PER_WOOD} puntos; la mano de obra cuesta ${BALANCE.REPAIR_COINS * 10} monedas por cada ${BALANCE.REPAIR_PER_WOOD}.</p>`;
@@ -8241,24 +8547,21 @@ body {
       return n ? `Tu barco se llama ahora «${escapeHTML(n)}».` : "Escribe un nombre.";
     }
   };
-  var weaponRow = (s, [k, W]) => `<div class="row" data-weapon="${k}">${iconImg(k)}<span class="nm">${W.name}<small>${s.weapons[k]} de ${s.crew} marineros</small></span>
+  var weaponRow = (s, [k, W]) => `<div class="row" data-weapon="${k}">${iconImg(k)}<span class="nm">${W.name}<small>${s.weapons[k]} de ${s.crew} marineros · ${W.what}</small></span>
   <button data-act="buyWeapon" data-id="${k}" ${s.weapons[k] < s.crew && s.money >= W.price ? "" : "disabled"}>Comprar ${iconImg("moneda")}${W.price}</button>
   <button data-act="sellWeapon" data-id="${k}" ${s.weapons[k] > 0 ? "" : "disabled"}>Vender</button></div>`;
   var DockTab = {
     render(w) {
-      const s = w.state, h = Math.ceil(s.hull);
+      const s = w.state;
       return `<div class="port dock">
       <section class="ship"><canvas class="shipPic"></canvas>
         ${shipCard(w)}
-        <h3>Estado del casco</h3>
-        <div class="hullBar"><div class="track"><div class="fill" style="width:${h}%;background:${strengthColor(h / 100)}"></div></div><b>${h}/100</b></div>
-        <p class="hint">${damageText(h)}</p>
         <h3>Defensas</h3>${defensesView(w)}</section>
       <section class="crewArms">
         ${repairView(w)}
         <h3>Armamento</h3>${Object.entries(WEAPONS).map((e) => weaponRow(s, e)).join("")}
         ${arrowsRow(w)}
-        <p class="hint">Las armas se revenden a mitad de precio. Servirán para defenderte de los piratas.</p>
+        <p class="hint">Una de cada arma por marinero; se revenden a mitad de precio. En un abordaje suman a tu fuerza: cada espada +${PIR.STRENGTH.espadas}, cada lanza y escudo +${PIR.STRENGTH.lanzas}.</p>
       </section></div>`;
     },
     after(body, w) {
@@ -8278,32 +8581,43 @@ body {
 
   // src/ui/city_window/market_tab.js
   var coin2 = () => coin("c");
+  var dest = (w) => w.state.hasWarehouse(w.city.id) ? w.buyTo || "ship" : "ship";
+  function destPicker(w) {
+    const s = w.state, cid = w.city.id;
+    if (!s.hasWarehouse(cid)) return "";
+    const opt = (to, label, extra) => `<button data-act="buyTo" data-to="${to}" class="${dest(w) === to ? "on" : ""}">${label}<small>${extra}</small></button>`;
+    return `<div class="buyTo"><span>Llevar lo que compres a:</span>${opt("ship", "Barco", s.voyage ? "de viaje" : `${decimal(s.cargoUsed)}/${s.capacity}`)}${opt("warehouse", "Almacén", `${decimal(s.storedUsed(cid))}/${Buildings.WAREHOUSE.capacity}`)}</div>`;
+  }
   function row2(w, id, mode) {
     const s = w.state, m = s.markets[w.city.id], cid = w.city.id;
     const price = mode === "buy" ? s.buyPrice(cid, id) : s.sellPrice(cid, id);
-    const can = mode === "buy" ? s.maxBuy(cid, id) : s.maxSell(cid, id);
+    const can = mode === "buy" ? s.maxBuy(cid, id, dest(w)) : s.maxSell(cid, id);
     const btn2 = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
     const btns = mode === "buy" ? btn2(1, "+1") + btn2(5, "+5") : btn2(1, "−1") + btn2(999, "Todo");
     return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · ocupa ${decimal(Goods.size(id))}${s.voyage ? "" : " · " + held(s, id)}</small></span>
+    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · ocupa ${decimal(Goods.size(id))}${mode === "buy" && s.hasWarehouse(cid) ? ` · almacén ${s.stored(cid, id)}` : ""}${s.voyage ? "" : " · " + held(s, id)}</small></span>
     <span class="pr">${coin2()}${price}</span>${btns}</div>`;
   }
   var MarketTab = {
     render(w) {
       const m = w.state.markets[w.city.id], bonus = Math.round(w.state.bonus(w.city.id) * 100);
       return `${bonus ? `<p class="hint top">Por tu influencia en ${w.city.name}: compras un ${bonus} % más barato y vendes un ${bonus} % más caro.</p>` : ""}<div class="market">
-      <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${m.produce.map((id) => row2(w, id, "buy")).join("")}</section>
+      <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${destPicker(w)}${m.produce.map((id) => row2(w, id, "buy")).join("")}</section>
       <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${shipAway(w.state)}${m.needs.map((id) => row2(w, id, "sell")).join("")}</section>
     </div>`;
     },
     act(act, d, w) {
       const s = w.state, cid = w.city.id, id = d.id, n = +d.n;
       const before = s.money;
+      if (act === "buyTo") {
+        w.buyTo = d.to === "warehouse" ? "warehouse" : "ship";
+        return "";
+      }
       if (act === "buy") {
-        const k = s.buy(cid, id, n);
+        const to = dest(w), k = s.buy(cid, id, n, to);
         if (!k)
-          return "No puedes comprar más: " + (s.fitsInShip(id) <= 0 ? "la bodega está llena." : s.markets[cid].stock(id) <= 0 ? "no quedan existencias." : "no tienes monedas suficientes.");
-        return `Has comprado ${k} de ${Goods.name(id)} por ${before - s.money} monedas.`;
+          return "No puedes comprar más: " + (s.roomFor(cid, id, to) <= 0 ? to === "warehouse" ? "el almacén está lleno." : s.voyage ? "tu barco está de viaje." : "la bodega está llena." : s.markets[cid].stock(id) <= 0 ? "no quedan existencias." : "no tienes monedas suficientes.");
+        return `Has comprado ${k} de ${Goods.name(id)} por ${before - s.money} monedas${to === "warehouse" ? " (al almacén)" : ""}.`;
       }
       if (act === "sell") {
         const k = s.sell(cid, id, n);
@@ -8329,7 +8643,7 @@ body {
         let status = "";
         if (n && r) status = " · " + (stopReason(r) || "produciendo");
         return `<div class="row" data-building="${B.id}">${goodImg(B.good)}<span class="nm">${B.name}${n ? ` ×${n}` : ""}
-          <small>${decimal(B.perHour)} ${Goods.name(B.good).toLowerCase()}/hora${recipe} · mantenimiento ${B.upkeep}/hora${status}</small></span>
+          <small>${decimal(s.perHourAt(c.id, B.id))} ${Goods.name(B.good).toLowerCase()}/hora${recipe} · mantenimiento ${B.upkeep}/hora${status}</small></span>
           <button data-act="build" data-id="${B.id}" ${s.canBuild(c, B.id) ? "" : "disabled"}>Construir ${coin()}${B.cost}</button></div>`;
       };
       const note = has ? "" : '<p class="hint">Primero compra un almacén: los edificios dejan ahí lo que producen.</p>';
@@ -8389,18 +8703,25 @@ body {
   var stars = (n) => `<span class="stars">${"★".repeat(n)}<i>${"★".repeat(3 - n)}</i></span>`;
   var pct = (x) => Math.round(x * 100);
   var plural = (n, one) => n === 1 ? one : one.replace(/o$/, "os").replace(/e$/, "es");
-  var sailorCard = (m, t) => `<div class="sailorCard">${faceSVG(m.look, Crew.mood(m.morale), 40)}<div><b>${m.name}</b> · moral ${Math.round(m.morale)}/100
+  var sailorCard = (m, t) => `<div class="sailorCard">${faceSVG(m.look, Crew.mood(m.morale), 40)}<div><b>${m.name}</b> · moral ${Math.round(m.morale)}/100${m.morale > 100 ? ' <b class="elated">¡entusiasmado!</b>' : ""}
     <q>${t.quote}</q><small>${t.facts}</small>${t.warning ? `<small class="warn">${t.warning}</small>` : ""}</div></div>`;
+  function topView(s) {
+    const E = BALANCE.MORALE.ELATED, b = s.moraleBonus;
+    const part = (ok, txt, n) => `<span class="${ok ? "on" : "off"}">${ok ? "✓" : "·"} ${txt} +${n}</span>`;
+    return `<p class="hint topMorale">Moral máxima ${Math.round(s.moraleTop)}: ${part(b.win > 0, "victoria reciente", Math.round(b.win) || E.WIN)} ${part(b.armed, "todos con espada y escudo", E.ARMED)} ${part(b.defended, `${E.DEFENDED_MIN} defensas en el barco`, E.DEFENDED)}</p>`;
+  }
   function crewView(w) {
     const s = w.state, sel = Math.min(w.sailorSel ?? s.unhappiest(), s.crew - 1);
     const faces = s.sailors.map(
-      (m2, i) => `<button class="sailor${i === sel ? " on" : ""}" data-act="sailor" data-i="${i}" aria-label="${m2.name}">${faceSVG(m2.look, Crew.mood(m2.morale))}<small>${m2.name}</small></button>`
+      (m2, i) => `<button class="sailor${i === sel ? " on" : ""}${m2.morale > 100 ? " elated" : ""}" data-act="sailor" data-i="${i}" aria-label="${m2.name}">${faceSVG(m2.look, Crew.mood(m2.morale))}<small>${m2.name}</small></button>`
     ).join("");
     const count = Object.entries(s.moods()).filter(([, n]) => n).map(([k, n]) => `<b style="color:${MOOD_COLOR[k]}">${n} ${plural(n, k)}</b>`).join(" · ");
     const m = s.sailors[sel];
     const riot = s.mutinyRisk() ? `<p class="hint warn mutiny">¡Peligro de motín! Solo te quedan ${BALANCE.CREW_MIN} marineros y están furiosos: si la moral media baja de ${BALANCE.MORALE.MUTINY_BELOW}, al llegar a puerto se llevarán la carga, lo de tus almacenes y tus edificios. Si no tienes nada, perderás la partida.</p>` : "";
-    return `<h3>Tripulación</h3>${riot}<div class="faces">${faces}</div>
-    <p class="hint">${count}. Moral media ${Math.round(s.moraleAvg)}${s.moraleAvg < BALANCE.MORALE.SLOW_BELOW ? ": reman más despacio" : ""}. Toca a un marinero para ver qué dice.</p>
+    const short = s.canSail ? "" : `<p class="hint warn">${s.sailBlock}</p>`;
+    return `<h3>Tripulación</h3>${short}${riot}<div class="faces">${faces}</div>
+    <p class="hint">${count}. Moral media ${Math.round(s.moraleAvg)}${s.moraleAvg < BALANCE.MORALE.SLOW_BELOW ? ": reman más despacio" : s.elated ? ": ¡entusiasmados! reman más rápido y luchan mejor" : ""}. Toca a un marinero para ver qué dice.</p>
+    ${topView(s)}
     ${sailorCard(m, s.talk(sel))}`;
   }
   function hireView(w) {
@@ -8515,7 +8836,8 @@ body {
     const o = s.smuggleOffer(cid);
     if (!o) return '<p class="hint">«Ya te dimos trabajo, patrón. Vuelve dentro de un rato.»</p>';
     const ok = !s.voyage && s.active.length < BALANCE.MAX_ACTIVE && s.fitsInShip(o.good) >= o.qty;
-    return `<div class="row">${ICON2.bandera}<span class="nm">Contrabando: ${o.qty} ${Goods.name(o.good)} a ${s.cityName(o.to)}<small>premio ${o.reward} monedas · ${o.mins} min · ocupa ${decimal(o.qty * Goods.size(o.good))} · ${Math.round(U2.SMUGGLE.CATCH * 100)} % de que te pillen (requisan la carga, multa de ${Math.round(o.reward * U2.SMUGGLE.FINE_K)} y −${U2.SMUGGLE.CATCH_INFLUENCE} de influencia)</small></span>
+    const K = U2.SMUGGLE.KINDS[o.kind];
+    return `<div class="row"><img src="${Goods.dataURL(o.good)}" alt=""><span class="nm">Contrabando: ${o.qty} ${Goods.name(o.good).toLowerCase()} a ${s.cityName(o.to)}<small>${K.what} · premio ${o.reward} monedas · ${o.mins} min · ocupa ${decimal(o.qty * Goods.size(o.good))} de bodega · ${Math.round(s.catchChance(o) * 100)} % de que te pillen (requisan la carga, multa de ${Math.round(o.reward * U2.SMUGGLE.FINE_K)} y −${U2.SMUGGLE.CATCH_INFLUENCE} de influencia)</small></span>
     ${btn("smuggle", "Aceptar", ok)}</div>`;
   }
   function rounds(s) {
@@ -8575,7 +8897,7 @@ body {
       const left = (m) => `quedan ${timeLeft(s.left(m)).text}`;
       const offer = (m) => `<div class="row" data-offer="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${Missions.text(m, name)}<small>${m.type === "transport" ? `Te dan la carga (bloqueada; si fallas, debes ${Missions.debt(m)} monedas) · ` : ""}plazo ${m.mins} min · +${m.infl} de influencia</small></span>
-        <span class="pr">${coin()}${m.reward}</span>
+        <span class="pr">${coin()}${s.rewardOf(m)}</span>
         <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? "" : "disabled"}>Aceptar</button></div>`;
       const active = (m) => {
         const here = s.canDeliver(m, c.id);
@@ -8590,7 +8912,7 @@ body {
       const log = s.log.length ? `<p class="hint">${s.log.slice(0, 3).map((l) => `${clock(l.t)}: ${escapeHTML(l.text)}`).join("<br>")}</p>` : "";
       return `<div class="infl"><b>Tu influencia en ${c.name}: ${Math.floor(inf)}</b> · ${Missions.level(inf)}
         <span class="bar"><i style="width:${inf}%"></i></span>
-        <small>Mejora tus precios aquí (hasta un 10 %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>
+        <small>Ahora: misiones con un +${Math.round(inf * BALANCE.INFLUENCE_REWARD * 100)} % de premio, edificios que producen un +${Math.round(inf * BALANCE.INFLUENCE_PROD * 100)} % y precios un ${Math.round(inf * BALANCE.INFLUENCE_BONUS * 100)} % mejores (con 100: +${Math.round(100 * BALANCE.INFLUENCE_REWARD * 100)} %, +${Math.round(100 * BALANCE.INFLUENCE_PROD * 100)} % y ${Math.round(100 * BALANCE.INFLUENCE_BONUS * 100)} %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>
       <div class="market">
         <section class="buy"><h3>Encargos de ${c.name}</h3>${full}${offers.map(offer).join("") || '<p class="hint">No hay encargos ahora: vuelve en unos minutos.</p>'}</section>
         <section class="sell"><h3>Tus misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${s.active.map(active).join("") || '<p class="hint">No tienes misiones en curso.</p>'}${log}</section>
@@ -8807,8 +9129,8 @@ body {
     render() {
       const s = this.state, gi = (id) => goodImg(id);
       let prod = 0;
-      for (const bs of Object.values(s.buildings))
-        for (const [id, n] of Object.entries(bs)) prod += n * Buildings.forGood(id).perHour * Goods.price(id);
+      for (const [cid, bs] of Object.entries(s.buildings))
+        for (const [id, n] of Object.entries(bs)) prod += n * s.perHourAt(cid, id) * Goods.price(id);
       const wages = s.wagePerHour;
       const arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
       const ship2 = `<div class="m"><b>«${escapeHTML(s.shipName)}»</b><small>${s.shipInfo.name} · ${this.where()} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? " y capitán" : ""} · ${arms}</small></div>`;
@@ -8941,7 +9263,10 @@ body {
         if (s.mode === "sail") {
           const c = this.land.portNear(s.x, s.y);
           if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B));
-        } else if (s.mode === "docked" && !this.state.voyage) s.undock();
+        } else if (s.mode === "docked" && !this.state.voyage) {
+          if (this.state.canSail) s.undock();
+          else this.notice("Faltan marineros", this.state.sailBlock);
+        }
       });
     }
     openMap() {
@@ -9016,7 +9341,8 @@ body {
       }
       this.showVoyage(v);
       if (s.mode !== "docked" && this.cityWin.isOpen) this.cityWin.close();
-      const key = msg + "|" + btn2 + "|" + enter + "|" + (msg && c ? c.id : "");
+      const short = btn2 === "zarpar" && !this.state.canSail;
+      const key = msg + "|" + btn2 + "|" + enter + "|" + (msg && c ? c.id : "") + "|" + short;
       if (key === this.portKey) return;
       this.portKey = key;
       this._safe = null;
@@ -9026,6 +9352,8 @@ body {
       const label = { atracar: "Atracar", zarpar: "Zarpar" }[btn2];
       this.el.dock.innerHTML = label ? iconLabel(btn2, label) : "";
       this.el.dock.classList.toggle("on", !!btn2);
+      this.el.dock.classList.toggle("off", short);
+      this.el.dock.title = short ? this.state.sailBlock : "";
       this.el.enter.textContent = enter;
       this.el.enter.classList.toggle("on", !!enter);
       this.syncSailBtn();
@@ -9441,7 +9769,7 @@ body {
     canAttack(kind, ship2, state2) {
       const n = state2.volleySize(kind), tg = this.target(ship2), cool = this.cool[kind] / P2.RELOAD[kind];
       let why = "";
-      if (!n) why = { flechas: "sin arcos", fuego: "sin flechas de fuego", lanzas: "sin lanzas" }[kind];
+      if (!n) why = { flechas: "sin flechas", fuego: "sin flechas de fuego", lanzas: "sin lanzas" }[kind];
       else if (!tg) why = "no hay piratas";
       else if (tg.d > this.range(kind)) why = "muy lejos";
       else if (cool > 0) why = "recargando";

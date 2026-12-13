@@ -29,6 +29,11 @@ const perCity = (v, cityIds, f) => {
   return out;
 };
 
+// su mercancía: las armas, los fardos y los pasajeros solo en el contrabando (con su tipo)
+const validGood = m =>
+  (Goods.has(m.good) || (m.smuggle === true && Goods.special(m.good))) &&
+  (m.kind === undefined || Object.hasOwn(B.UNDERWORLD.SMUGGLE.KINDS, m.kind));
+
 // una misión guardada es válida si tiene todos sus campos con sentido
 function validMission(m, cityIds) {
   return (
@@ -37,7 +42,7 @@ function validMission(m, cityIds) {
     (m.smuggle === undefined || m.smuggle === true) && // contrabando de los bajos fondos
     cityIds.has(m.from) &&
     cityIds.has(m.to) &&
-    Goods.has(m.good) &&
+    validGood(m) &&
     Number.isInteger(m.qty) &&
     m.qty > 0 &&
     m.mins > 0 &&
@@ -60,11 +65,10 @@ function validSailor(x) {
 // el barco: nivel (en partidas de antes, el que da cabida a sus marineros y su carga), nombre,
 // defensas y cajas de flechas de fuego
 function shipOf(s, crew, now) {
-  const S = B.SHIP,
-    good = id => Goods.has(id);
+  const S = B.SHIP;
   // flechas de fuego: antes se guardaban cajas (fireArrows), ahora flechas sueltas (fireArrowsN)
   const arrows = Number.isFinite(s.fireArrowsN) ? int(s.fireArrowsN, 0, 0, 1e5) : int(s.fireArrows, 0, 0, 1e4) * S.FIRE_ARROWS.per;
-  const space = Goods.space(counts(s.cargo, good)) + Math.ceil(arrows / S.FIRE_ARROWS.per) * S.FIRE_ARROWS.space;
+  const space = Goods.space(counts(s.cargo, Goods.isCargo)) + Math.ceil(arrows / S.FIRE_ARROWS.per) * S.FIRE_ARROWS.space;
   const name = typeof s.shipName === 'string' ? s.shipName.replace(/\s+/g, ' ').trim().slice(0, S.NAME_MAX) : '';
   const defenses = {};
   for (const id of Object.keys(S.DEFENSES)) defenses[id] = isObj(s.defenses) && s.defenses[id] === true;
@@ -81,7 +85,7 @@ function crewOf(s) {
   const sailors = (Array.isArray(s.sailors) ? s.sailors.filter(validSailor) : []).slice(0, B.CREW_MAX).map(x => ({
     name: x.name,
     look: Math.floor(num(x.look, 0, 0, 1e6)),
-    morale: num(x.morale, B.MORALE.START, 0, 100),
+    morale: num(x.morale, B.MORALE.START, 0, B.MORALE.ELATED.MAX),
     sens: Object.fromEntries(['cap', 'sea', 'pay', 'row'].map(k => [k, num(x.sens[k], 1, B.MORALE.SENS[0], B.MORALE.SENS[1])])), // row: 1 en partidas de antes
   }));
   // con los que haya (tras un combate pueden ser menos de CREW_MIN); sin lista, el número de antes
@@ -103,6 +107,7 @@ function underworldOf(s, cityIds) {
     smuggleTaken: Object.fromEntries(taken),
     roundT: num(s.roundT, 0, 0, 1e15),
     diceT: num(s.diceT, 0, 0, 1e15),
+    winT: num(s.winT, 0, 0, 1e15), // última victoria contra los piratas (sube la moral por encima de 100)
   };
 }
 // préstamo: de los que hay, en una ciudad conocida y con números con sentido
@@ -198,7 +203,7 @@ export function sanitize(s, cities, now) {
     payS: num(s.payS, 0, 0, B.WAGE_S),
     unpaidCount: int(s.unpaidCount, 0, 0, 1000),
     weapons,
-    cargo: counts(s.cargo, good),
+    cargo: counts(s.cargo, Goods.isCargo), // mercancías y cargas del contrabando
     wageAcc: num(s.wageAcc, 0, 0, 1),
     upkeepAcc: num(s.upkeepAcc, 0, 0, 1),
     warehouses: perCity(s.warehouses, cityIds, w => counts(w, good)),
@@ -239,6 +244,7 @@ export function serialize(st) {
     loan: st.loan,
     smuggleTaken: st.smuggleTaken,
     roundT: st.roundT,
+    winT: st.winT,
     diceT: st.diceT,
     crew: st.crew,
     sailors: st.sailors,

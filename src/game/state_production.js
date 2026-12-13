@@ -4,6 +4,7 @@
 // o sin monedas, se para (lastReport dice por qué). Lo que está a medio producir va en prog.
 import { Buildings } from '../data/buildings.js';
 import { Goods } from '../data/goods.js';
+import { BALANCE as B } from './balance.js';
 
 export const ProductionMethods = {
   hasWarehouse(cityId) {
@@ -76,6 +77,10 @@ export const ProductionMethods = {
     }
     return made;
   },
+  // lo que produce cada hora un edificio de id en esa ciudad: más con tu influencia allí
+  perHourAt(cityId, id) {
+    return Math.round(Buildings.forGood(id).perHour * (1 + this.influenceAt(cityId) * B.INFLUENCE_PROD) * 10) / 10;
+  },
   // count edificios de una mercancía durante sec segundos, con free huecos en el almacén.
   // Apunta en rep si está parado y por qué; devuelve las unidades hechas
   produceOne(cityId, id, { count, sec, free, rep }) {
@@ -86,7 +91,7 @@ export const ProductionMethods = {
     const room = Math.floor((free + 1e-9) / Goods.size(id)); // unidades que caben
     rep[id] = { short, full: room <= 0, broke: this.money <= 0 };
     if (short.length || room <= 0 || this.money <= 0) return 0;
-    P[id] = (P[id] || 0) + (count * bld.perHour * sec) / 3600;
+    P[id] = (P[id] || 0) + (count * this.perHourAt(cityId, id) * sec) / 3600;
     let n = Math.floor(P[id]);
     if (!n) return 0;
     for (const inp of bld.inputs) n = Math.min(n, W[inp] || 0); // materias que hay

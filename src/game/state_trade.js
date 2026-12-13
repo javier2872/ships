@@ -60,16 +60,16 @@ export const TradeMethods = {
   },
 
   // ---------------------------------------------------------------- comprar / vender
-  // solo se compra lo que la ciudad produce: tantas como quepan, haya y puedas pagar
-  maxBuy(cityId, id) {
+  // solo se compra lo que la ciudad produce: tantas como quepan, haya y puedas pagar.
+  // dest: 'ship' (a la bodega) o 'warehouse' (a tu almacén en esa ciudad, si lo tienes)
+  maxBuy(cityId, id, dest = 'ship') {
     const m = this.market(cityId);
-    if (this.voyage) return 0; // tu barco está de viaje con el capitán
     if (!m || !m.goods[id] || m.goods[id].kind !== 'produce') return 0;
+    const room = this.roomFor(cityId, id, dest);
     const b = this.bonus(cityId);
     let n = 0,
       cost = 0,
       s = m.stock(id);
-    const room = this.fitsInShip(id);
     while (n < room && s > 0) {
       const p = m.buyPrice(id, s, b);
       if (cost + p > this.money) break;
@@ -79,12 +79,20 @@ export const TradeMethods = {
     }
     return n;
   },
-  buy(cityId, id, n) {
-    n = Math.min(Math.floor(n) || 0, this.maxBuy(cityId, id));
+  // unidades de id que caben en el destino de la compra
+  roomFor(cityId, id, dest) {
+    if (dest === 'warehouse') return this.hasWarehouse(cityId) ? Math.floor((this.storedFree(cityId) + 1e-9) / Goods.size(id)) : 0;
+    return this.voyage ? 0 : this.fitsInShip(id); // con el barco de viaje con el capitán, a la bodega no
+  },
+  buy(cityId, id, n, dest = 'ship') {
+    n = Math.min(Math.floor(n) || 0, this.maxBuy(cityId, id, dest));
     if (n <= 0) return 0;
     this.money -= this.costToBuy(cityId, id, n);
     this.markets[cityId].goods[id].stock -= n;
-    this.addCargo(id, n);
+    if (dest === 'warehouse') {
+      const W = this.warehouses[cityId];
+      W[id] = (W[id] || 0) + n;
+    } else this.addCargo(id, n);
     this.changed();
     return n;
   },

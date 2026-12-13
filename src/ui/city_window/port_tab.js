@@ -1,6 +1,6 @@
 // Pestaña Muelle: donde se carga y descarga el barco. A la izquierda, tu barco con su bodega (cada
 // hueco, un espacio; cada mercancía ocupa según su tamaño, Goods.size); a la derecha, tu almacén
-// en la ciudad para cargar y descargar (warehouse_tab.js) o, si no lo tienes, cómo conseguirlo.
+// en la ciudad para cargar y descargar (warehouse_tab.js) o, si no lo tienes, un aviso.
 // El armamento está en el Astillero (dock_tab.js) y los marineros en Tripulación (crew_tab.js).
 import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
@@ -43,12 +43,11 @@ export const PortTab = {
           : '') || '<span class="ld empty">La bodega está vacía</span>';
     return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>
-        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${s.capacity} <small>de espacio</small></h3><div class="hold">${slots}</div><div class="load">${list}</div>`}</section>
+        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${s.capacity} <small>de espacio</small></h3><div class="load">${list}</div><div class="hold">${slots}</div>`}</section>
       <section class="crewArms wh">${
         s.hasWarehouse(w.city.id)
           ? WarehouseView.render(w)
-          : `<h3>Tu almacén en ${w.city.name}</h3><p class="hint">No tienes almacén en ${w.city.name}. Cómpralo en la pestaña Ciudad para guardar mercancía, construir edificios y cargarla aquí en el barco.</p>
-        <div class="row"><span class="nm">Almacén en ${w.city.name}<small>guarda hasta ${WarehouseView.capacity} de espacio</small></span><button data-tab="ciudad">Ir a Ciudad</button></div>`
+          : `<h3>Tu almacén en ${w.city.name}</h3><p class="hint">No tienes almacén en ${w.city.name}. Se compra en la pestaña Ciudad (guarda hasta ${WarehouseView.capacity} de espacio) para dejar mercancía y construir edificios.</p>`
       }</section></div>`;
   },
 

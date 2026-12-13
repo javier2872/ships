@@ -54,8 +54,8 @@ export class ProfilePanel {
     const s = this.state,
       gi = id => goodImg(id);
     let prod = 0;
-    for (const bs of Object.values(s.buildings))
-      for (const [id, n] of Object.entries(bs)) prod += n * Buildings.forGood(id).perHour * Goods.price(id);
+    for (const [cid, bs] of Object.entries(s.buildings))
+      for (const [id, n] of Object.entries(bs)) prod += n * s.perHourAt(cid, id) * Goods.price(id);
     const wages = s.wagePerHour; // marineros (según la paga) y capitán
     const arms = Object.entries(WEAPONS)
       .map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`)

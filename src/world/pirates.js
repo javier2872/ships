@@ -278,7 +278,7 @@ export class Pirates {
       tg = this.target(ship),
       cool = this.cool[kind] / P.RELOAD[kind];
     let why = '';
-    if (!n) why = { flechas: 'sin arcos', fuego: 'sin flechas de fuego', lanzas: 'sin lanzas' }[kind];
+    if (!n) why = { flechas: 'sin flechas', fuego: 'sin flechas de fuego', lanzas: 'sin lanzas' }[kind];
     else if (!tg) why = 'no hay piratas';
     else if (tg.d > this.range(kind)) why = 'muy lejos';
     else if (cool > 0) why = 'recargando';

@@ -72,6 +72,13 @@ export const Goods = (() => {
     ceramica: 2,
     madera: 3,
   };
+  // cargas que solo dan los piratas de los bajos fondos (contrabando): no se compran ni se venden
+  // en ningún mercado ni se guardan en el almacén; ocupan bodega como las mercancías
+  const SPECIAL = {
+    armas: { name: 'Cajas de armas', size: 1, price: 20 },
+    paquetes: { name: 'Fardos sin marcar', size: 2, price: 25 },
+    gente: { name: 'Pasajeros', size: 1, price: 15 },
+  };
   const OUT = '#3a2410';
   const P = (g, pts) => {
     g.beginPath();
@@ -91,6 +98,91 @@ export const Goods = (() => {
   };
 
   const DRAW = {
+    armas(g) {
+      // caja de madera con puntas de lanza y una empuñadura asomando
+      g.strokeStyle = OUT;
+      g.lineWidth = 1.3;
+      for (const [x0, y0, x1, y1] of [
+        [7, 11, 4, 3],
+        [12, 11, 12, 2.5],
+      ]) {
+        g.beginPath();
+        g.moveTo(x0, y0);
+        g.lineTo(x1, y1);
+        g.stroke();
+      }
+      P(g, [
+        [2.5, 4.5],
+        [4, 1],
+        [5.5, 4.5],
+      ]);
+      fillStroke(g, '#c9cdd2', 0.8);
+      P(g, [
+        [10.5, 3.5],
+        [12, 0],
+        [13.5, 3.5],
+      ]);
+      fillStroke(g, '#c9cdd2', 0.8);
+      g.beginPath();
+      g.moveTo(17, 11);
+      g.lineTo(18.5, 5);
+      g.lineWidth = 2.4;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(15.5, 6.5);
+      g.lineTo(21, 7.8);
+      g.strokeStyle = '#c8a24a';
+      g.lineWidth = 1.6;
+      g.stroke();
+      g.beginPath();
+      g.rect(2, 10, 20, 11);
+      fillStroke(g, '#a8713c');
+      g.strokeStyle = 'rgba(58,36,16,.6)';
+      g.lineWidth = 0.9;
+      for (const y of [13.7, 17.4]) {
+        g.beginPath();
+        g.moveTo(2, y);
+        g.lineTo(22, y);
+        g.stroke();
+      }
+    },
+    paquetes(g) {
+      // fardo atado con cuerda y una marca de interrogación: nadie sabe qué lleva
+      g.beginPath();
+      g.moveTo(3, 8);
+      g.quadraticCurveTo(12, 4, 21, 8);
+      g.lineTo(21, 19);
+      g.quadraticCurveTo(12, 22, 3, 19);
+      g.closePath();
+      fillStroke(g, '#b9a37a');
+      g.strokeStyle = '#6e4a22';
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(12, 5.3);
+      g.lineTo(12, 20.8);
+      g.moveTo(3, 13.5);
+      g.quadraticCurveTo(12, 11, 21, 13.5);
+      g.stroke();
+      g.fillStyle = '#3a2410';
+      g.font = 'bold 8px serif';
+      g.textAlign = 'center';
+      g.fillText('?', 7.3, 19);
+    },
+    gente(g) {
+      // dos pasajeros con manto
+      const person = (x, c) => {
+        circle(g, x, 7, 3);
+        fillStroke(g, '#c99a6e', 1);
+        g.beginPath();
+        g.moveTo(x - 5, 21);
+        g.quadraticCurveTo(x - 4.5, 11, x, 10.5);
+        g.quadraticCurveTo(x + 4.5, 11, x + 5, 21);
+        g.closePath();
+        fillStroke(g, c, 1);
+      };
+      person(15.5, '#6f7f8c');
+      person(8.5, '#8e5a3a');
+    },
     telas(g) {
       // pila de telas dobladas con aguja e hilo
       const cloth = (y, c, c2) => {
@@ -656,13 +748,34 @@ export const Goods = (() => {
   }
   // ¿es una mercancía? (solo las propias: 'toString' o 'constructor' no lo son)
   const has = id => Object.hasOwn(LIST, id);
-  const name = id => (has(id) ? LIST[id] : id);
+  const special = id => Object.hasOwn(SPECIAL, id);
+  // ¿puede ir en la bodega? (las mercancías y las cargas del contrabando)
+  const isCargo = id => has(id) || special(id);
+  const name = id => (has(id) ? LIST[id] : special(id) ? SPECIAL[id].name : id);
   const dataURL = id => icon(id).toDataURL();
   const inputs = id => RECIPES[id] || [];
   const isRaw = id => !RECIPES[id];
-  const price = id => PRICES[id] || 10;
-  const size = id => SIZE[id] || 1;
+  const price = id => (special(id) ? SPECIAL[id].price : PRICES[id] || 10);
+  const size = id => (special(id) ? SPECIAL[id].size : SIZE[id] || 1);
   // espacio que ocupa un montón { mercancía: unidades }
   const space = pile => Object.entries(pile || {}).reduce((a, [id, n]) => a + n * size(id), 0);
-  return { LIST, RECIPES, PRICES, SIZE, size, space, has, icon, name, dataURL, inputs, isRaw, price, ids: Object.keys(LIST) };
+  return {
+    LIST,
+    RECIPES,
+    PRICES,
+    SIZE,
+    SPECIAL,
+    size,
+    space,
+    has,
+    special,
+    isCargo,
+    icon,
+    name,
+    dataURL,
+    inputs,
+    isRaw,
+    price,
+    ids: Object.keys(LIST),
+  };
 })();

@@ -16,7 +16,7 @@ export const Missions = {
   MAX_ACTIVE: B.MAX_ACTIVE,
   LEVELS: B.LEVELS,
   level: inf => B.LEVELS.find(([min]) => inf >= min)[1],
-  bonus: inf => Math.floor(inf) * B.INFLUENCE_BONUS, // 100 de influencia = precios un 10 % mejores
+  bonus: inf => Math.floor(inf) * B.INFLUENCE_BONUS, // 100 de influencia = precios un 15 % mejores
   // deuda si falla un transporte: la carga a TRANSPORT_DEBT_K × precio base (0 en los encargos de llevar)
   debt: m => (m.type === 'transport' ? Math.round(m.qty * Goods.price(m.good) * B.TRANSPORT_DEBT_K) : 0),
 
@@ -41,7 +41,7 @@ export const Missions = {
     const others = cities.filter(o => o !== c && o.port);
     if (r() < 0.5 && (c.needs || []).length) {
       const good = pick(c.needs),
-        qty = 5 + Math.floor(r() * 4) * 5; // 5, 10, 15 o 20
+        qty = Math.max(5, Math.round(((5 + Math.floor(r() * 4) * 5) * (B.NEEDS_BY_SIZE[c.size] || 1)) / 5) * 5); // 5-20, más en las ciudades grandes
       const src = others.filter(o => (o.produce || []).includes(good));
       const far = src.length ? Math.max(...src.map(o => Missions.km(c, o))) : 40;
       const mins = Missions.deliverMin(far);

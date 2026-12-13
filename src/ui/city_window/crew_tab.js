@@ -12,8 +12,16 @@ const plural = (n, one) => (n === 1 ? one : one.replace(/o$/, 'os').replace(/e$/
 
 // ficha del marinero: su frase, los datos en corto y el aviso en rojo
 const sailorCard = (m, t) =>
-  `<div class="sailorCard">${faceSVG(m.look, Crew.mood(m.morale), 40)}<div><b>${m.name}</b> · moral ${Math.round(m.morale)}/100
+  `<div class="sailorCard">${faceSVG(m.look, Crew.mood(m.morale), 40)}<div><b>${m.name}</b> · moral ${Math.round(m.morale)}/100${m.morale > 100 ? ' <b class="elated">¡entusiasmado!</b>' : ''}
     <q>${t.quote}</q><small>${t.facts}</small>${t.warning ? `<small class="warn">${t.warning}</small>` : ''}</div></div>`;
+
+// hasta dónde puede llegar la moral: por encima de 100 con victorias, armas y defensas
+function topView(s) {
+  const E = B.MORALE.ELATED,
+    b = s.moraleBonus;
+  const part = (ok, txt, n) => `<span class="${ok ? 'on' : 'off'}">${ok ? '✓' : '·'} ${txt} +${n}</span>`;
+  return `<p class="hint topMorale">Moral máxima ${Math.round(s.moraleTop)}: ${part(b.win > 0, 'victoria reciente', Math.round(b.win) || E.WIN)} ${part(b.armed, 'todos con espada y escudo', E.ARMED)} ${part(b.defended, `${E.DEFENDED_MIN} defensas en el barco`, E.DEFENDED)}</p>`;
+}
 
 // caras de la tripulación, recuento por ánimo y ficha del marinero elegido
 function crewView(w) {
@@ -22,7 +30,7 @@ function crewView(w) {
   const faces = s.sailors
     .map(
       (m, i) =>
-        `<button class="sailor${i === sel ? ' on' : ''}" data-act="sailor" data-i="${i}" aria-label="${m.name}">${faceSVG(m.look, Crew.mood(m.morale))}<small>${m.name}</small></button>`,
+        `<button class="sailor${i === sel ? ' on' : ''}${m.morale > 100 ? ' elated' : ''}" data-act="sailor" data-i="${i}" aria-label="${m.name}">${faceSVG(m.look, Crew.mood(m.morale))}<small>${m.name}</small></button>`,
     )
     .join('');
   const count = Object.entries(s.moods())
@@ -33,8 +41,10 @@ function crewView(w) {
   const riot = s.mutinyRisk()
     ? `<p class="hint warn mutiny">¡Peligro de motín! Solo te quedan ${B.CREW_MIN} marineros y están furiosos: si la moral media baja de ${B.MORALE.MUTINY_BELOW}, al llegar a puerto se llevarán la carga, lo de tus almacenes y tus edificios. Si no tienes nada, perderás la partida.</p>`
     : '';
-  return `<h3>Tripulación</h3>${riot}<div class="faces">${faces}</div>
-    <p class="hint">${count}. Moral media ${Math.round(s.moraleAvg)}${s.moraleAvg < B.MORALE.SLOW_BELOW ? ': reman más despacio' : ''}. Toca a un marinero para ver qué dice.</p>
+  const short = s.canSail ? '' : `<p class="hint warn">${s.sailBlock}</p>`;
+  return `<h3>Tripulación</h3>${short}${riot}<div class="faces">${faces}</div>
+    <p class="hint">${count}. Moral media ${Math.round(s.moraleAvg)}${s.moraleAvg < B.MORALE.SLOW_BELOW ? ': reman más despacio' : s.elated ? ': ¡entusiasmados! reman más rápido y luchan mejor' : ''}. Toca a un marinero para ver qué dice.</p>
+    ${topView(s)}
     ${sailorCard(m, s.talk(sel))}`;
 }
 

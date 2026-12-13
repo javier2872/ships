@@ -29,7 +29,7 @@ export const MissionsTab = {
     const left = m => `quedan ${timeLeft(s.left(m)).text}`;
     const offer = m => `<div class="row" data-offer="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${Missions.text(m, name)}<small>${m.type === 'transport' ? `Te dan la carga (bloqueada; si fallas, debes ${Missions.debt(m)} monedas) · ` : ''}plazo ${m.mins} min · +${m.infl} de influencia</small></span>
-        <span class="pr">${coin()}${m.reward}</span>
+        <span class="pr">${coin()}${s.rewardOf(m)}</span>
         <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? '' : 'disabled'}>Aceptar</button></div>`;
     const active = m => {
       const here = s.canDeliver(m, c.id);
@@ -57,7 +57,7 @@ export const MissionsTab = {
       : '';
     return `<div class="infl"><b>Tu influencia en ${c.name}: ${Math.floor(inf)}</b> · ${Missions.level(inf)}
         <span class="bar"><i style="width:${inf}%"></i></span>
-        <small>Mejora tus precios aquí (hasta un 10 %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>
+        <small>Ahora: misiones con un +${Math.round(inf * B.INFLUENCE_REWARD * 100)} % de premio, edificios que producen un +${Math.round(inf * B.INFLUENCE_PROD * 100)} % y precios un ${Math.round(inf * B.INFLUENCE_BONUS * 100)} % mejores (con 100: +${Math.round(100 * B.INFLUENCE_REWARD * 100)} %, +${Math.round(100 * B.INFLUENCE_PROD * 100)} % y ${Math.round(100 * B.INFLUENCE_BONUS * 100)} %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>
       <div class="market">
         <section class="buy"><h3>Encargos de ${c.name}</h3>${full}${offers.map(offer).join('') || '<p class="hint">No hay encargos ahora: vuelve en unos minutos.</p>'}</section>
         <section class="sell"><h3>Tus misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${s.active.map(active).join('') || '<p class="hint">No tienes misiones en curso.</p>'}${log}</section>

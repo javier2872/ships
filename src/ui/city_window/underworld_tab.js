@@ -64,7 +64,8 @@ function pirates(s, cid) {
   const o = s.smuggleOffer(cid);
   if (!o) return '<p class="hint">«Ya te dimos trabajo, patrón. Vuelve dentro de un rato.»</p>';
   const ok = !s.voyage && s.active.length < B.MAX_ACTIVE && s.fitsInShip(o.good) >= o.qty;
-  return `<div class="row">${ICON.bandera}<span class="nm">Contrabando: ${o.qty} ${Goods.name(o.good)} a ${s.cityName(o.to)}<small>premio ${o.reward} monedas · ${o.mins} min · ocupa ${decimal(o.qty * Goods.size(o.good))} · ${Math.round(U.SMUGGLE.CATCH * 100)} % de que te pillen (requisan la carga, multa de ${Math.round(o.reward * U.SMUGGLE.FINE_K)} y −${U.SMUGGLE.CATCH_INFLUENCE} de influencia)</small></span>
+  const K = U.SMUGGLE.KINDS[o.kind];
+  return `<div class="row"><img src="${Goods.dataURL(o.good)}" alt=""><span class="nm">Contrabando: ${o.qty} ${Goods.name(o.good).toLowerCase()} a ${s.cityName(o.to)}<small>${K.what} · premio ${o.reward} monedas · ${o.mins} min · ocupa ${decimal(o.qty * Goods.size(o.good))} de bodega · ${Math.round(s.catchChance(o) * 100)} % de que te pillen (requisan la carga, multa de ${Math.round(o.reward * U.SMUGGLE.FINE_K)} y −${U.SMUGGLE.CATCH_INFLUENCE} de influencia)</small></span>
     ${btn('smuggle', 'Aceptar', ok)}</div>`;
 }
 

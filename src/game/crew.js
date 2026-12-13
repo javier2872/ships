@@ -2,7 +2,7 @@
 // que se pueden contratar en cada ciudad. Solo datos y cálculos (sin interfaz); la partida los usa
 // en game/state_crew.js. Los números, en game/balance.js (MORALE, PAY_LEVELS, CAPTAINS).
 //
-// Moral de un marinero (0-100), cada paso de tiempo jugando:
+// Moral de un marinero (0-100, y hasta 120 «entusiasmado»: MORALE.ELATED), cada paso de tiempo jugando:
 //   - en el mar, tras MORALE.SEA_FREE_MIN minutos seguidos, baja SEA_DROP_PER_MIN por minuto;
 //     atracado, sube PORT_RECOVER_PER_MIN por minuto;
 //   - la paga la sube o la baja un poco cada hora (PAY_LEVELS.*.moralePerHour); una paga sin
@@ -88,7 +88,7 @@ export const Crew = {
   // pasan d segundos jugando. ctx = { atSea, seaS (segundos seguidos en el mar), pay, lvl,
   // rowing, rowS (segundos seguidos remando), pace (ritmo) }
   step(s, d, ctx) {
-    const top = B.CAPTAINS[ctx.lvl].max,
+    const top = ctx.top ?? B.CAPTAINS[ctx.lvl].max,
       keep = 1 - this.calm(s, ctx.lvl); // parte de cada bajada que se nota
     let dm = 0;
     if (ctx.atSea) {
@@ -103,18 +103,18 @@ export const Crew = {
     dm += ((ph < 0 ? ph * keep : ph) * d) / 3600;
     // la subida no pasa del tope; la bajada sí puede dejarla bajo él
     if (dm > 0) s.morale = Math.max(s.morale, Math.min(top, s.morale + dm));
-    else s.morale = clamp(s.morale + dm, 0, 100);
+    else s.morale = clamp(s.morale + dm, 0, M.ELATED.MAX);
     // por encima del tope del capitán (un capitán poco experto recién contratado): baja poco a poco
     if (s.morale > top) s.morale = Math.max(top, s.morale - (M.OVER_TOP_PER_MIN * d) / 60);
   },
 
   // quedarse agotados remando: EXHAUSTED_DROP de golpe (× sensibilidad × lo que no frena el capitán)
   exhausted(s, lvl) {
-    s.morale = clamp(s.morale - M.EXHAUSTED_DROP * (s.sens.row ?? 1) * (1 - this.calm(s, lvl)), 0, 100);
+    s.morale = clamp(s.morale - M.EXHAUSTED_DROP * (s.sens.row ?? 1) * (1 - this.calm(s, lvl)), 0, M.ELATED.MAX);
   },
   // una paga sin cobrar
   unpaid(s, lvl) {
-    s.morale = clamp(s.morale - M.UNPAID * s.sens.pay * (1 - this.calm(s, lvl)), 0, 100);
+    s.morale = clamp(s.morale - M.UNPAID * s.sens.pay * (1 - this.calm(s, lvl)), 0, M.ELATED.MAX);
   },
 
   // lo que dice el marinero (ficha de la pestaña Tripulación) → { quote, facts, warning }
@@ -130,7 +130,7 @@ export const Crew = {
     return {
       quote: list[s.look % list.length].replaceAll('{cap}', cap),
       facts: this.facts(s, st),
-      warning: this.warning(s, st.captainLevel).trim(),
+      warning: this.warning(s, st.captainLevel, st.moraleTop).trim(),
     };
   },
   // lo que más le pesa a un marinero triste o furioso
@@ -166,9 +166,8 @@ export const Crew = {
   },
 
   // aviso al final de la ficha: tope del capitán, se va o puede desertar
-  warning(s, lvl) {
-    const top = B.CAPTAINS[lvl].max;
-    let w = s.morale > top ? ` Con este capitán su moral irá bajando hasta ${top}.` : '';
+  warning(s, lvl, top = B.CAPTAINS[lvl].max) {
+    let w = s.morale > top ? ` ${top < 100 ? 'Con este capitán su' : 'Su'} moral irá bajando hasta ${Math.round(top)}.` : '';
     if (s.morale <= 0) w += ' Se irá de la tripulación en cuanto pise puerto.';
     else if (s.morale < M.DESERT_BELOW && !B.CAPTAINS[lvl].noDesert) w += ' Puede desertar en el próximo puerto.';
     return w;

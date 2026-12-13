@@ -25,7 +25,7 @@ def test_robustez(b):
                inf: s.influence.tiro, stock: s.markets.tiro.stock('purpura'), active: s.active.length, offers: s.offers.tiro.length,
                finite: [s.money, s.t, s.nextMissionId, s.upkeep()].every(Number.isFinite) }; }""")
     check('partida guardada con datos raros: valores por defecto y sin NaN',
-          r['money'] == 1000 and r['crew'] == 20 and r['weapons'] == {'lanzas': 0, 'arcos': 0, 'escudos': 0}
+          r['money'] == 1000 and r['crew'] == 20 and r['weapons'] == {'espadas': 0, 'lanzas': 0, 'arcos': 0, 'escudos': 0}
           and r['cargo'] == {'trigo': 5, 'lana': 2} and r['wh'] == ['tiro'] and r['bs'] == {'purpura': 3}
           and r['inf'] == 100 and r['stock'] >= 0 and r['active'] == 0 and r['offers'] == 3 and r['finite'], r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)

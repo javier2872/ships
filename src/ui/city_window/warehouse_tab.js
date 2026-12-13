@@ -24,7 +24,7 @@ export const WarehouseView = {
     const prod = Object.entries(s.buildings[cid] || {})
       .map(([id, n]) => {
         const B = Buildings.forGood(id);
-        const k = decimal(Math.round(n * B.perHour * 10) / 10);
+        const k = decimal(Math.round(n * s.perHourAt(cid, id) * 10) / 10);
         return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map(i => k + ' ' + Goods.name(i).toLowerCase()).join(' + ')})` : ''}`;
       })
       .join(' · ');

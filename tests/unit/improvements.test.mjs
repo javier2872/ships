@@ -1,0 +1,157 @@
+// Pruebas unitarias de las mejoras del 2026-12-13: espadas, contrabando de armas / fardos /
+// pasajeros, moral por encima de 100, efectos de la influencia, necesidades según el tamaño de la
+// ciudad, comprar al almacén y no zarpar con menos de 8 marineros. Números exactos de balance.js.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { BALANCE as B } from '../../src/game/balance.js';
+import { Goods } from '../../src/data/goods.js';
+import { Market } from '../../src/game/market.js';
+import { serialize, sanitize } from '../../src/game/save.js';
+import { fresh, tick, withRand, city, CITIES } from './helpers.mjs';
+
+const E = B.MORALE.ELATED,
+  K = B.UNDERWORLD.SMUGGLE.KINDS,
+  MIN = 60000;
+
+test('espadas: se compran (una por marinero) y suman +1 en el abordaje', () => {
+  const s = fresh();
+  s.money = 1000;
+  assert.ok(s.buyWeapon('espadas'));
+  assert.equal(s.weapons.espadas, 1);
+  assert.equal(s.money, 1000 - B.WEAPONS.espadas.price);
+  s.weapons.espadas = s.crew;
+  assert.equal(s.buyWeapon('espadas'), false); // una por marinero
+  s.weapons = { espadas: 8, lanzas: 0, escudos: 0, arcos: 0 };
+  assert.equal(s.boardStrength, 8 + 8 * B.PIRATES.STRENGTH.espadas);
+  assert.equal(B.WEAPONS.arcos.name, 'Flechas'); // los arcos se llaman Flechas, a la par de las de fuego
+});
+
+test('contrabando: cada tipo con su carga, premio y riesgo; si falla, se llevan la carga especial', () => {
+  const s = fresh();
+  let o;
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    o = s.smuggleOffer('tiro');
+    seen.add(o.kind);
+    if (o.kind === 'gente' && seen.size === 4) break;
+    tick(15 * MIN);
+    s.update();
+  }
+  assert.deepEqual([...seen].sort(), ['armas', 'gente', 'goods', 'paquetes']); // salen los cuatro
+  assert.equal(o.good, 'gente');
+  assert.equal(s.catchChance(o), K.gente.catch);
+  assert.ok(s.acceptSmuggle('tiro'));
+  assert.equal(s.cargo.gente, o.qty);
+  assert.equal(s.cargoUsed, o.qty * Goods.size('gente'));
+  assert.equal(s.free('gente'), 0); // no se vende ni se descarga
+  // guardar y volver a abrir: la misión y su carga siguen
+  const back = sanitize(JSON.parse(JSON.stringify(serialize(s))), CITIES, s.t);
+  assert.equal(back.active.length, 1);
+  assert.equal(back.cargo.gente, o.qty);
+  // vence el plazo: los pasajeros se bajan y queda la deuda
+  const m = s.active[0],
+    money = s.money;
+  tick((m.mins + 1) * MIN);
+  s.update();
+  assert.equal(s.active.length, 0);
+  assert.equal(s.cargo.gente || 0, 0);
+  assert.equal(s.money, money - Math.round(m.qty * Goods.price('gente') * B.TRANSPORT_DEBT_K));
+});
+
+test('contrabando: si te pillan con armas, la probabilidad es la de su tipo', () => {
+  const s = fresh();
+  const m = {
+    id: 1,
+    type: 'transport',
+    smuggle: true,
+    kind: 'armas',
+    from: 'tiro',
+    to: 'sidon',
+    good: 'armas',
+    qty: 4,
+    reward: 300,
+    infl: 0,
+    mins: 20,
+    offered: s.t,
+    due: s.t + 20 * MIN,
+  };
+  s.active.push(m);
+  s.addCargo('armas', 4);
+  assert.equal(
+    withRand(K.armas.catch - 0.01, () => s.deliver(1, 'sidon')),
+    'caught',
+  );
+  assert.equal(s.cargo.armas || 0, 0);
+});
+
+test('moral por encima de 100: tope con victoria (que se pierde en una hora), armas y defensas', () => {
+  const s = fresh();
+  assert.equal(s.moraleTop, 100);
+  s.weapons.espadas = s.weapons.escudos = s.crew;
+  assert.equal(s.moraleTop, 100 + E.ARMED);
+  s.defenses.escudos = s.defenses.pieles = true;
+  assert.equal(s.moraleTop, 100 + E.ARMED + E.DEFENDED);
+  s.winT = s.t;
+  assert.equal(s.moraleTop, 100 + E.ARMED + E.DEFENDED + E.WIN);
+  tick((E.WIN_MIN / 2) * MIN);
+  s.update();
+  assert.equal(Math.round(s.moraleBonus.win), E.WIN / 2); // a la mitad de la hora, la mitad
+  // la moral no pasa sola de su tope y cheer no la baja si ya está por encima
+  for (const x of s.sailors) x.morale = 100;
+  s.cheer(50);
+  assert.ok(s.sailors.every(x => Math.abs(x.morale - s.moraleTop) < 1e-9));
+  assert.ok(s.elated);
+  assert.equal(s.rowMorale, E.ROW);
+  s.weapons.espadas = 0;
+  const top = s.moraleTop;
+  s.cheer(5);
+  assert.ok(s.sailors.every(x => x.morale > top)); // por encima del tope nuevo: no baja de golpe
+});
+
+test('influencia: misiones con más premio, edificios que producen más y precios mejores', () => {
+  const s = fresh();
+  const offer = s.offers.tiro.find(m => !m.smuggle);
+  const base = offer.reward;
+  s.influence.tiro = 100;
+  assert.equal(s.rewardOf(offer), Math.round(base * (1 + 100 * B.INFLUENCE_REWARD)));
+  assert.ok(s.accept('tiro', offer.id));
+  assert.equal(s.active[0].reward, Math.round(base * 1.5)); // queda fijo al aceptarla
+  const ph = s.perHourAt('tiro', 'purpura');
+  s.influence.tiro = 0;
+  assert.ok(ph > s.perHourAt('tiro', 'purpura'));
+  assert.ok(Math.abs(ph / s.perHourAt('tiro', 'purpura') - 1.2) < 0.03);
+  assert.equal(B.INFLUENCE_BONUS * 100, 0.15); // hasta un 15 % en el mercado
+});
+
+test('las ciudades grandes necesitan más', () => {
+  const need = id => Object.values(new Market(city(id)).goods).find(g => g.kind === 'need').target;
+  assert.equal(need('tiro'), Math.round(B.NEED_TARGET * B.NEEDS_BY_SIZE[3]));
+  assert.equal(need('aco'), B.NEED_TARGET);
+  assert.equal(need('sarepta'), Math.round(B.NEED_TARGET * B.NEEDS_BY_SIZE[1]));
+});
+
+test('comprar al almacén: va al almacén, no ocupa bodega y respeta su espacio', () => {
+  const s = fresh();
+  s.money = 5000;
+  assert.equal(s.maxBuy('tiro', 'telas', 'warehouse'), 0); // sin almacén
+  s.buyWarehouse('tiro');
+  assert.equal(s.buy('tiro', 'telas', 5, 'warehouse'), 5);
+  assert.equal(s.stored('tiro', 'telas'), 5);
+  assert.equal(s.cargo.telas || 0, 0);
+  s.voyage = { id: 1, from: 'tiro', to: 'sidon', start: s.t, end: s.t + MIN, ok: true, dmg: 0, via: null };
+  assert.equal(s.maxBuy('tiro', 'telas'), 0); // con el barco de viaje, a la bodega no…
+  assert.ok(s.maxBuy('tiro', 'telas', 'warehouse') > 0); // …al almacén sí
+});
+
+test('con menos de 8 marineros no se puede zarpar', () => {
+  const s = fresh();
+  assert.ok(s.canSail);
+  assert.equal(s.sailBlock, '');
+  s.killSailors(2);
+  assert.equal(s.canSail, false);
+  assert.match(s.sailBlock, /Necesitas 8 marineros para zarpar y tienes 6/);
+  tick(MIN);
+  s.hire();
+  s.hire();
+  assert.ok(s.canSail);
+});
