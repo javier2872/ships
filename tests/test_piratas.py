@@ -109,7 +109,7 @@ def test_piratas(b):
 
     # te hunden: vuelves a Tiro con el gaulo pequeño
     pg.evaluate(SEA)
-    pg.evaluate("() => { const d = window.__demo; d.state.hull = 1; d.state.money = 555; const p = d.pirates.add('gran', d.ship.x + 230, d.ship.y, Math.PI); p.mode = 'chase'; p.reload = 0; }")
+    pg.evaluate("() => { const d = window.__demo; d.state.hull = 1; d.state.money = 555; d.state.payS = 0; /* que no caiga el día de paga (1 moneda) en medio de la prueba */ const p = d.pirates.add('gran', d.ship.x + 230, d.ship.y, Math.PI); p.mode = 'chase'; p.reload = 0; }")
     pg.wait_for_timeout(1500)
     r = pg.evaluate("""() => { const d = window.__demo, s = d.state;
       return { nivel: s.shipLevel, marineros: s.crew, monedas: s.money, modo: d.ship.mode, puerto: d.ship.port && d.ship.port.id, piratas: d.pirates.list.length,
