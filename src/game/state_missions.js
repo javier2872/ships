@@ -14,7 +14,7 @@ export const MissionMethods = {
     this.influence[cityId] = Math.max(0, Math.min(100, this.influenceAt(cityId) + d));
   },
   cityName(id) {
-    const c = this.cities.find(c => c.id === id);
+    const c = this.cities.find(x => x.id === id);
     return c ? c.name : id;
   },
   // registro de avisos (los 8 últimos), con la hora

@@ -2,6 +2,8 @@
 // Iconos dibujados con canvas en un estilo sencillo y antiguo
 // (se ven igual en todos los móviles). Cada icono se pinta una vez en un lienzo de 24×24
 // unidades a 3× y luego se copia donde haga falta.
+import { iconMaker } from '../core/icon_canvas.js';
+
 export const Goods = (() => {
   const LIST = {
     telas: 'Telas',
@@ -728,24 +730,15 @@ export const Goods = (() => {
     },
   };
 
-  const SCALE = 3,
-    cache = {};
-  function icon(id) {
-    if (cache[id]) return cache[id];
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 24 * SCALE;
-    const g = cv.getContext('2d');
-    g.scale(SCALE, SCALE);
-    g.lineJoin = 'round';
+  const icon = iconMaker((id, g) =>
     (
       DRAW[id] ||
       (gg => {
         circle(gg, 12, 12, 8);
         fillStroke(gg, '#999');
       })
-    )(g);
-    return (cache[id] = cv);
-  }
+    )(g),
+  );
   // ¿es una mercancía? (solo las propias: 'toString' o 'constructor' no lo son)
   const has = id => Object.hasOwn(LIST, id);
   const special = id => Object.hasOwn(SPECIAL, id);

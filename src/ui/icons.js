@@ -1,6 +1,8 @@
 // Iconos de la interfaz que no son mercancías (moneda, marinero, armas, símbolos de las facciones),
 // dibujados con canvas en
 // el mismo estilo que los de las mercancías (24×24 unidades a 3×, cacheados).
+import { iconMaker } from '../core/icon_canvas.js';
+
 const OUT = '#3a2410';
 const fs = (g, fill, lw = 1.2) => {
   g.fillStyle = fill;
@@ -195,23 +197,11 @@ const DRAW = {
   },
 };
 
-const SCALE = 3,
-  cache = {};
 // símbolo de cada facción, delante del nombre de sus ciudades
 export const FACTION_EMBLEM = { fenicios: 'alef' };
 
 export const Icons = {
-  icon(id) {
-    if (cache[id]) return cache[id];
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 24 * SCALE;
-    const g = cv.getContext('2d');
-    g.scale(SCALE, SCALE);
-    g.lineJoin = 'round';
-    g.lineCap = 'round';
-    DRAW[id](g);
-    return (cache[id] = cv);
-  },
+  icon: iconMaker((id, g) => DRAW[id](g), { lineCap: 'round' }),
   dataURL(id) {
     return Icons.icon(id).toDataURL();
   },

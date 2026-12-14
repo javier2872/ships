@@ -531,3 +531,51 @@ test('piratas armados: cómo salen, cuánto pelean y cuánto botín dejan', () =
   const r2 = withRand(0.5, () => fresh().board('hemiolia', 1, null, 'mal'));
   assert.equal(r2.loot, Math.round(P.TYPES.hemiolia.loot * P.REPEL_LOOT_K * 0.8));
 });
+
+test('combate (exacto): andanadas según arcos, flechas y marineros; rendirse da la mitad justa', () => {
+  const s = fresh();
+  s.crew = 10;
+  s.weapons.arcos = 6;
+  s.weapons.lanzas = 4;
+  s.arrows = 9;
+  s.fireArrows = 3;
+  assert.equal(s.volleySize('flechas'), 6, 'una flecha por arco');
+  assert.equal(s.volleySize('fuego'), 3, 'tantas como flechas de fuego');
+  assert.equal(s.volleySize('lanzas'), 4);
+  assert.equal(s.volleySize('otra'), 0);
+  let r = withRand(0.99, () => s.shoot('flechas'));
+  assert.equal(r.n, 6);
+  assert.equal(r.damage, 6 * B.PIRATES.DAMAGE.flechas);
+  assert.equal(r.ignite, false);
+  assert.equal(s.arrows, 3);
+  assert.equal(s.volleySize('flechas'), 3, 'quedan 3 flechas: solo 3 arcos disparan');
+  r = withRand(0, () => s.shoot('fuego'));
+  assert.equal(r.n, 3);
+  assert.equal(r.damage, 3 * B.PIRATES.DAMAGE.fuego);
+  assert.equal(r.ignite, true, 'con azar 0 prende');
+  assert.equal(s.fireArrows, 0);
+  assert.equal(s.shoot('fuego'), null, 'sin flechas de fuego no hay andanada');
+  s.shoot('lanzas');
+  assert.equal(s.weapons.lanzas, 0, 'las lanzas se gastan');
+  s.sailors.length = 2; // tras las bajas (el setter de crew no baja de CREW_MIN)
+  s.arrows = 50;
+  assert.equal(s.volleySize('flechas'), 2, 'no más arqueros que marineros');
+  // rendirse: la mitad (hacia abajo) de la carga libre y de las flechas
+  s.cargo = { trigo: 5, plata: 4 };
+  s.arrows = 7;
+  s.fireArrows = 5;
+  const given = s.surrender();
+  assert.deepEqual(given, { trigo: 2, plata: 2, fuego: 2, flechas: 3 });
+  assert.deepEqual(s.cargo, { trigo: 3, plata: 2 });
+  assert.equal(s.arrows, 4);
+  assert.equal(s.fireArrows, 3);
+});
+
+test('combate (exacto): fuerza de los piratas según cómo van armados', () => {
+  const S = B.PIRATES.STRENGTH,
+    A = B.PIRATES.ARMS;
+  for (const k of ['mal', 'armados', 'dientes'])
+    assert.ok(Math.abs(pirateStrength(k) - (1 + S.espadas * A[k].espadas + S.lanzas * A[k].lanzas + S.escudos * A[k].escudos)) < 1e-9, k);
+  assert.ok(pirateStrength('mal') < pirateStrength('armados') && pirateStrength('armados') < pirateStrength('dientes'));
+  assert.equal(pirateStrength('raro'), pirateStrength('armados'));
+});

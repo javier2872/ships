@@ -170,6 +170,23 @@ def test_ui(b):
     pg.mouse.click(at['x'], at['y']); pg.wait_for_timeout(400)
     r = pg.evaluate("() => ({ mapa: window.__demo.regionMap.isOpen, ciudad: window.__demo.cityWin.isOpen && window.__demo.cityWin.city.id })")
     check('tocar tu barco atracado en el mapa te lleva a esa ciudad', r == {'mapa': False, 'ciudad': 'tiro'}, r)
+    # con el barco atracado, la etiqueta de la ciudad sigue abriendo su ficha (las etiquetas van primero)
+    pg.evaluate("() => window.__demo.cityWin.close()")
+    pg.click('#minimap'); pg.wait_for_timeout(700)
+    lab = pg.evaluate("() => { const h = window.__demo.regionMap.hits.find(h => h.label && h.c.id === 'tiro'); return [(h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2]; }")
+    pg.mouse.click(*lab); pg.wait_for_timeout(400)
+    r = pg.evaluate("() => ({ ficha: document.getElementById('cityCard').dataset.city, on: document.getElementById('cityCard').classList.contains('on'), mapa: window.__demo.regionMap.isOpen })")
+    check('atracado, tocar la etiqueta de la ciudad abre su ficha (no entra en la ciudad)', r == {'ficha': 'tiro', 'on': True, 'mapa': True}, r)
+    pg.evaluate("() => window.__demo.ui.closeCard()")
+    # el préstamo se ve arriba del panel (cuánto, dónde y cuánto queda)
+    r = pg.evaluate("""() => { const d = window.__demo, s = d.state, P = d.ui.profile;
+      const sin = document.querySelector('#regionMap .profile .head').textContent.includes('Préstamo');
+      s.takeLoan('pequeno', 'sidon'); P.t = 1; P.update(0);
+      const head = document.querySelector('#regionMap .profile .head').textContent;
+      s.loan.due = s.t - 1; P.t = 1; P.update(0);
+      const late = !!document.querySelector('#regionMap .profile .head .loan.late');
+      return { sin, debe: head.includes('Préstamo') && head.includes('−' + s.loan.owe) && head.includes('Sidón') && head.includes('quedan 1 h'), late }; }""")
+    check('el préstamo se ve en el resumen del mapa: cuánto debes, dónde se devuelve, cuánto queda y si ha vencido', r == {'sin': False, 'debe': True, 'late': True}, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 

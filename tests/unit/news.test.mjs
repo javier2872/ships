@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { makeNews, newsText, validNews } from '../../src/game/news.js';
+import { rumorOf, rumorText } from '../../src/game/rumors.js';
 import { serialize } from '../../src/game/save.js';
 import { CITIES, city, fresh, withRand } from './helpers.mjs';
 
@@ -171,4 +172,120 @@ test('rumores: en la zona salen piratas más a menudo, de un barco más grande y
   inside.update(10, { x: 5000, y: 0, mode: 'sail' }, st);
   outside.update(10, { x: 9000, y: 0, mode: 'sail' }, st);
   assert.equal(100 - inside.next, (100 - outside.next) * B.RUMORS.SPAWN_K);
+});
+
+// ---- números exactos (pruebas de mutación): qué noticia sale con un azar fijo, sus límites y los rumores
+test('noticias (exacto): con el azar fijo sale la misma noticia, con su plazo y solo de las mercancías de la ciudad', () => {
+  const seq = vals => {
+    let i = 0;
+    return () => vals[i++ % vals.length];
+  };
+  const t = 1e9,
+    n0 = makeNews(CITIES, [], t, seq([0, 0, 0])),
+    n1 = makeNews(CITIES, [], t, seq([0.999999, 1, 0.999]));
+  const [a, b] = B.NEWS.LAST_MIN;
+  assert.equal(n0.end - n0.start, a * 60000, 'azar 0 → la duración mínima');
+  assert.equal(n1.end - n1.start, b * 60000, 'azar 1 → la máxima');
+  assert.equal(n0.v, 0);
+  assert.equal(n1.v, 5);
+  assert.equal(n0.start, t);
+  for (const n of [n0, n1]) {
+    const c = city(n.city),
+      K = B.NEWS.KINDS[n.kind];
+    assert.ok((K.side === 'need' ? c.needs : c.produce).includes(n.good), `${n.kind} ${n.city} ${n.good}`);
+    assert.equal(n.k, K.k);
+  }
+  assert.notDeepEqual([n0.kind, n0.city, n0.good], [n1.kind, n1.city, n1.good], 'el azar elige otra');
+  // sin candidatas (todas las mercancías ya tienen noticia) no sale ninguna
+  const all = [];
+  for (const c of CITIES) for (const g of [...c.needs, ...c.produce]) all.push({ city: c.id, good: g });
+  assert.equal(
+    makeNews(CITIES, all, t, () => 0.5),
+    null,
+  );
+});
+
+test('noticias (exacto): textos, la última que llega, las de una ciudad y la de una mercancía', () => {
+  const up = { kind: 'fiesta', city: 'tiro', good: 'vino', k: 1.8, v: 0 },
+    down = { kind: 'cosecha', city: 'aco', good: 'trigo', k: 0.6, v: 0 };
+  assert.match(newsText(up, 'Tiro'), /Melqart/);
+  assert.match(newsText(up, 'Tiro'), / · se paga bien: vino$/);
+  assert.match(newsText(down, 'Aco'), / · barato: trigo$/);
+  assert.match(newsText({ ...up, k: 1 }, 'Tiro'), / · barato: vino$/, 'k = 1 no sube');
+  const s = fresh();
+  s.news = [
+    { ...up, start: s.t, end: s.t + 60000, seq: 3 },
+    { ...down, start: s.t, end: s.t + 60000, seq: 7 },
+    { kind: 'sequia', city: 'tiro', good: 'trigo', k: 1.7, v: 1, start: s.t, end: s.t + 60000, seq: 5 },
+  ];
+  assert.equal(s.latestNews.seq, 7);
+  assert.equal(s.latestNews.city, 'aco');
+  assert.match(s.latestNews.text, /trigo/);
+  assert.deepEqual(
+    s.newsList('tiro').map(n => n.seq),
+    [3, 5],
+  );
+  assert.equal(s.newsList().length, 3);
+  assert.ok(s.newsList('tiro').every(n => typeof n.text === 'string' && n.text.length > 10));
+  assert.equal(s.newsFor('tiro', 'vino').seq, 3);
+  assert.equal(s.newsFor('tiro', 'aceite'), null, 'misma ciudad, otra mercancía');
+  assert.equal(s.newsFor('aco', 'vino'), null, 'misma mercancía, otra ciudad');
+  s.news = [];
+  assert.equal(s.latestNews, null);
+});
+
+test('noticias (exacto): una noticia se acaba justo a su hora y el precio vuelve', () => {
+  const s = fresh();
+  s.newsNext = 1e15;
+  const g0 = s.markets.tiro.goods.vino;
+  s.news = [{ kind: 'fiesta', city: 'tiro', good: 'vino', k: 1.8, v: 0, start: s.t, end: s.t + 1000, seq: 1 }];
+  s.applyNews();
+  assert.equal(g0.news, 1.8);
+  s.t += 999;
+  s.newsStep();
+  assert.equal(s.news.length, 1, 'aún no ha acabado');
+  assert.equal(g0.news, 1.8);
+  s.t += 1;
+  s.newsStep();
+  assert.equal(s.news.length, 0, 'a su hora se acaba');
+  assert.equal(g0.news, 1, 'y el precio vuelve');
+  // la siguiente llega justo a su hora
+  s.newsNext = s.t;
+  const n = withRand(0.3, () => s.newsStep());
+  assert.equal(n, 1);
+  assert.equal(s.news.length, 1);
+});
+
+test('rumores (exacto): el mismo turno da el mismo rumor, su texto y el vino cuesta justo RUMORS.PRICE', () => {
+  const a = rumorOf(42, CITIES),
+    b = rumorOf(42, CITIES),
+    c = rumorOf(43, CITIES);
+  assert.deepEqual(a, b);
+  assert.equal(a.slot, 42);
+  assert.ok(B.RUMORS.ARMS.includes(a.arms));
+  assert.ok(a.v >= 0 && a.v <= 2);
+  assert.ok(CITIES.some(x => x.id === a.city));
+  const many = Array.from({ length: 400 }, (_, i) => rumorOf(i, CITIES));
+  const real = many.filter(r => r.real).length / many.length;
+  assert.ok(Math.abs(real - B.RUMORS.TRUE) < 0.08, `ciertos ${real}`);
+  assert.equal(new Set(many.map(r => r.city)).size, CITIES.length, 'salen todas las ciudades');
+  assert.equal(new Set(many.map(r => r.v)).size, 3);
+  assert.ok(many.some(r => r.arms !== many[0].arms));
+  assert.equal(c.slot, 43);
+  const txt = rumorText({ arms: 'dientes', v: 0 }, 'Aczib');
+  assert.match(txt, /Aczib/);
+  assert.doesNotMatch(txt, /\{c\}/);
+  assert.equal(rumorText({ arms: 'nada', v: 0 }, 'Tiro'), rumorText({ arms: 'armados', v: 0 }, 'Tiro'), 'nivel raro → armados');
+  assert.notEqual(rumorText({ arms: 'armados', v: 0 }, 'Tiro'), rumorText({ arms: 'armados', v: 1 }, 'Tiro'));
+  // el vino: con justo el precio se puede; con una moneda menos, no
+  const s = fresh();
+  s.money = B.RUMORS.PRICE;
+  assert.ok(s.hearRumor());
+  assert.equal(s.money, 0);
+  assert.ok(s.hearRumor(), 'ya oído: gratis');
+  assert.equal(s.money, 0);
+  const s2 = fresh();
+  s2.money = B.RUMORS.PRICE - 1;
+  assert.equal(s2.hearRumor(), null);
+  assert.equal(s2.money, B.RUMORS.PRICE - 1);
 });

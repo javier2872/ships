@@ -170,7 +170,10 @@ export class Sfx {
       C.call = rnd(1.2, 3.5); // un vendedor pregona (o, en la taberna, alguien habla alto)
       this.cry(t, rnd(150, 260));
     }
-    if (s.tavern) return this.tavernEvents(C, t);
+    if (s.tavern) {
+      this.tavernEvents(C, t);
+      return;
+    }
     if (C.coins <= 0) {
       C.coins = rnd(2.5, 6);
       this.coins(t);

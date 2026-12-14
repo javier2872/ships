@@ -23,4 +23,14 @@ export const MathX = {
     }
     return { item, d };
   },
+  // ¿está (x, y) dentro del polígono pts [[x, y], …]? (regla par-impar)
+  pip(x, y, pts) {
+    let c = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [x1, y1] = pts[i],
+        [x2, y2] = pts[j];
+      if (y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) c = !c;
+    }
+    return c;
+  },
 };

@@ -1,6 +1,8 @@
 // Pruebas exploratorias de las misiones (fuzzing): miles de partidas con acciones al azar —viajar,
 // comprar, vender, aceptar encargos y contrabando, entregar, cargar y descargar del almacén, dejar
-// pasar el tiempo, naufragios, piratas, viajes con el capitán, guardar y volver a abrir— y, después
+// pasar el tiempo, naufragios, piratas, viajes con el capitán, astillero (flechas, ampliar,
+// defensas, reparar, armas), bajos fondos (préstamos, ronda, dados, rumor, contratar y despedir,
+// paga), combate (disparos, andanadas, embestidas, fuego y agua), guardar y volver a abrir— y, después
 // de cada acción, se comprueba que la partida cuadra (invariantes). Si algo falla, se imprime la
 // semilla y los últimos pasos para reproducirlo.
 //   node tools/qa/fuzz_missions.mjs [partidas=300] [pasos=250] [semilla=1]
@@ -53,6 +55,21 @@ function check(s) {
   }
   for (const [cid, list] of Object.entries(s.offers))
     for (const m of list) if (m.from !== cid) bad.push(`encargo de ${m.from} en la lista de ${cid}`);
+  for (const k of ['arrows', 'fireArrows', 'hull', 'shipLevel', 'crew']) if (!Number.isFinite(s[k]) || s[k] < 0) bad.push(`${k} = ${s[k]}`);
+  if (s.hull > 100) bad.push(`casco ${s.hull}`);
+  if (s.crew > s.crewMax) bad.push(`marineros ${s.crew} > ${s.crewMax}`);
+  for (const [w, n] of Object.entries(s.weapons))
+    if (!Number.isInteger(n) || n < 0 || n > s.crew) bad.push(`arma ${w} = ${n} (marineros ${s.crew})`);
+  for (const x of s.sailors) if (!Number.isFinite(x.morale) || x.morale < 0 || x.morale > 120) bad.push(`moral ${x.morale}`);
+  if (s.loan && !(Number.isFinite(s.loan.owe) && s.loan.owe > 0)) bad.push(`préstamo ${JSON.stringify(s.loan)}`);
+  for (const m of Object.values(s.markets))
+    for (const [id, g] of Object.entries(m.goods)) {
+      const p = m.priceAt(id, g.stock);
+      if (!Number.isFinite(p) || p <= 0) bad.push(`precio ${m.city?.id} ${id} = ${p}`);
+      if (!(g.news > 0)) bad.push(`news ${id} ${g.news}`);
+    }
+  // (flechas, casco, armas por marinero, moral, préstamo, precios con las noticias)
+  if (s.news.length > B.NEWS.MAX) bad.push(`${s.news.length} noticias`);
   return bad;
 }
 
@@ -189,6 +206,52 @@ function game(seed) {
             k = s.fence(id, 1 + Math.floor(r() * 5));
           return { expect: k ? { [id]: -k } : {}, what: `${id} → ${k}` };
         }
+      },
+    ],
+    [
+      'astillero',
+      () => {
+        const k = Math.floor(r() * 6);
+        if (k === 0) return { what: 'haces ' + s.buyBundles(here, 1 + Math.floor(r() * 3)) };
+        if (k === 1) return { what: 'fuego ' + s.buyArrows(here, 1 + Math.floor(r() * 2)) };
+        if (k === 2) return { what: 'ampliar ' + s.upgradeShip(here) };
+        if (k === 3) return { what: 'defensa ' + s.buyDefense(here, pick(['escudos', 'pieles', 'plomo'])) };
+        if (k === 4) {
+          s.damageHull(r() * 60);
+          return { what: 'reparar ' + s.repair(here, Math.floor(r() * 80)) };
+        }
+        return {
+          what:
+            'arma ' +
+            s.buyWeapon(pick(['lanzas', 'arcos', 'escudos', 'espadas'])) +
+            ' ' +
+            s.sellWeapon(pick(['lanzas', 'arcos', 'escudos', 'espadas'])),
+        };
+      },
+    ],
+    [
+      'bajos',
+      () => {
+        const k = Math.floor(r() * 6);
+        if (k === 0) return { what: 'préstamo ' + s.takeLoan(pick(['pequeno', 'grande']), here) };
+        if (k === 1) return { what: 'devolver ' + s.repayLoan(here) };
+        if (k === 2) return { what: 'ronda ' + s.buyRound() };
+        if (k === 3) return { what: 'dados ' + s.playDice() };
+        if (k === 4) return { what: 'rumor ' + JSON.stringify(s.hearRumor()) };
+        return {
+          what:
+            'contratar ' + s.hire() + ' despedir ' + (r() < 0.5 && s.fire()) + ' paga ' + s.setPay(pick(['baja', 'normal', 'generosa'])),
+        };
+      },
+    ],
+    [
+      'combate',
+      () => {
+        const k = Math.floor(r() * 4);
+        if (k === 0) return { what: 'disparo ' + JSON.stringify(s.shoot(pick(['flechas', 'fuego', 'lanzas']))) };
+        if (k === 1) return { what: 'andanada ' + JSON.stringify(s.takeVolley(Math.floor(r() * 12), r() < 0.5)) };
+        if (k === 2) return { what: 'embestida ' + s.rammed(r() * 30) };
+        return { what: 'agua ' + s.douse() + ' ' + s.burnStep(r() * 5) };
       },
     ],
     [

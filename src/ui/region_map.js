@@ -48,12 +48,10 @@ export class RegionMap {
     this.cv.addEventListener('pointerup', e => {
       if (!this.down || Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 12) return;
       if (this.isBlocked && this.isBlocked()) {
-        this.onBlockedTap && this.onBlockedTap();
+        if (this.onBlockedTap) this.onBlockedTap();
         return;
       } // cierra la ficha
-      if (this.shipHit(e.clientX, e.clientY)) return this.onShipTap && this.onShipTap(); // tu barco: ir a él
-      const c = this.hitAt(e.clientX, e.clientY);
-      if (c) this.onCity(c); // tocar fuera NO cierra el mapa
+      this.tap(e.clientX, e.clientY);
     });
     el.querySelector('.close').addEventListener('click', () => this.close());
     addEventListener('resize', () => {
@@ -136,8 +134,7 @@ export class RegionMap {
       // pantalla estrecha: el ancho manda, así que se aprovecha el alto que sobra mostrando más
       // costa al sur (y, si no hay más mapa, al norte): las etiquetas tienen más sitio
       s = availW / (this.x1 - this.x0);
-      const want = (VH - top - bottom) / s,
-        M = this.land.map;
+      const want = (VH - top - bottom) / s;
       this.y1 = Math.min(M.h, this.y0 + want);
       this.y0 = Math.max(0, this.y1 - want);
     }
@@ -156,8 +153,24 @@ export class RegionMap {
   shipHit(x, y) {
     return !!this.shipAt && Math.hypot(x - this.shipAt.x, y - this.shipAt.y) < 22;
   }
-  hitAt(x, y) {
-    for (const h of this.hits) if (x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return h.c;
+  // lo que hay en (x, y): primero las etiquetas, luego tu barco y por último el punto de la ciudad
+  // (atracado, el barco está encima del punto: el punto lleva a la ciudad y la etiqueta, a su ficha)
+  tap(x, y) {
+    const label = this.hitAt(x, y, true);
+    if (label) {
+      this.onCity(label);
+      return;
+    }
+    if (this.shipHit(x, y)) {
+      // tu barco: ir a él
+      if (this.onShipTap) this.onShipTap();
+      return;
+    }
+    const c = this.hitAt(x, y);
+    if (c) this.onCity(c); // tocar fuera NO cierra el mapa
+  }
+  hitAt(x, y, labelsOnly = false) {
+    for (const h of this.hits) if ((!labelsOnly || h.label) && x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return h.c;
     return null;
   }
 
@@ -210,7 +223,8 @@ export class RegionMap {
       g.beginPath();
       p.pts.forEach(([x, y], k) => {
         const q = this.toM(x, y);
-        k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]);
+        if (k) g.lineTo(q[0], q[1]);
+        else g.moveTo(q[0], q[1]);
       });
       g.closePath();
       g.strokeStyle = 'rgba(160,225,225,.6)';
@@ -451,7 +465,7 @@ export class RegionMap {
         g.fillStyle = '#f6ecd4';
         g.font = 'bold 9px Georgia';
         g.fillText(mark, x + 9, ry + (IS + 4) / 2);
-        ids.forEach((id, k) => g.drawImage(Goods.icon(id), x + 18 + k * (IS + 2), ry + 2, IS, IS));
+        for (const [k, id] of ids.entries()) g.drawImage(Goods.icon(id), x + 18 + k * (IS + 2), ry + 2, IS, IS);
         ry += IS + 6;
       }
     }

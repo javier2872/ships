@@ -158,7 +158,10 @@ export class Pirates {
       p.burnT = Math.max(0, p.burnT - dt);
       p.hull -= P.BURN_DPS * dt;
     }
-    if (p.hull <= 0) return this.sink(p, ctx.events);
+    if (p.hull <= 0) {
+      this.sink(p, ctx.events);
+      return;
+    }
     const d = Math.hypot(ctx.ship.x - p.x, ctx.ship.y - p.y),
       T = P.TYPES[p.type];
     p.ramFx = Math.max(0, p.ramFx - dt);
@@ -194,7 +197,10 @@ export class Pirates {
   }
   // rumbo y velocidad: hacia el punto de patrulla, hacia ti (y a tu alrededor a tiro de flecha) o lejos
   move(p, dt, d, T, ship) {
-    if (p.mode === 'board') return this.stickTo(p, ship);
+    if (p.mode === 'board') {
+      this.stickTo(p, ship);
+      return;
+    }
     const { want, speed } = this.course(p, d, T, ship),
       oars = p.oarsT > 0 ? P.OAR_BREAK.SLOW : 1; // sin remos van mucho más despacio
     const turn = P.TURN * dt;
@@ -335,7 +341,10 @@ export class Pirates {
     p.reload = P.RELOAD.pirate;
     const fire = T.fire && ++p.volleys % 2 === 0;
     const n = Math.min(this.archers(p), p.arrows);
-    if (!n) return this.outOfArrows(p, events);
+    if (!n) {
+      this.outOfArrows(p, events);
+      return;
+    }
     p.arrows -= n;
     this.shots.push({ x0: p.x, y0: p.y, x1: ship.x, y1: ship.y, t: 0, dur: 0.9, fire, n: Math.min(P.VOLLEY_SHOWN, n) });
     const r = state.takeVolley(n, fire);

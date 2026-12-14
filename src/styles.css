@@ -2013,6 +2013,24 @@ svg.papiro {
   margin-left: auto;
   color: #7a5a32;
 }
+#regionMap .profile .head .loan {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed #c9ad78;
+}
+#regionMap .profile .head .loan b {
+  color: #a5402a;
+}
+#regionMap .profile .head .loanAt {
+  display: block;
+  color: #7a5a32;
+  font-size: 11px;
+}
+#regionMap .profile .head .loan.late b,
+#regionMap .profile .head .loan.late + .loanAt {
+  color: #c0301c;
+  font-weight: bold;
+}
 #regionMap .profile .setBtn {
   min-height: 34px;
   padding: 4px 12px;

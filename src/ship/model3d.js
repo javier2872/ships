@@ -124,10 +124,10 @@ export const ShipModel = (() => {
     line([x, -w, zg(x) - 2.6], [x, w, zg(x) - 2.6], '#7a4a22', 1.6, { bias: 0.1 });
   }
   // escudos
-  let i = 0;
-  for (let x = -40; x < 46; x += 9, i++)
+  let si = 0;
+  for (let x = -40; x < 46; x += 9, si++)
     for (const s of [1, -1])
-      disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, i % 2 === 0 ? [217, 180, 74] : [47, 95, 138], {
+      disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, si % 2 === 0 ? [217, 180, 74] : [47, 95, 138], {
         bias: -0.6,
         gear: 'shields',
       });

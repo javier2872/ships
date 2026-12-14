@@ -21,9 +21,13 @@ export class CityCard {
       e.stopPropagation(); // tocar dentro no llega al mar ni al mapa
       if (e.target.closest('.whpop .x')) {
         e.preventDefault();
-        return this.showWarehouse(false);
+        this.showWarehouse(false);
+        return;
       }
-      if (e.target.closest('.x')) return this.close();
+      if (e.target.closest('.x')) {
+        this.close();
+        return;
+      }
       if (e.target.closest('[data-act=almacen]')) this.showWarehouse(true);
     });
   }

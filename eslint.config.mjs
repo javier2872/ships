@@ -1,6 +1,7 @@
 // ESLint (revisión automática del código): avisa de variables no usadas o no definidas, comparaciones
 // con == y otros descuidos, y vigila las normas de tamaño del código (docs/arquitectura.md):
-// funciones de ≤ 15 caminos, ≤ 80 líneas y ≤ 5 parámetros. `npm run lint`; en GitHub se ejecuta
+// funciones de ≤ 12 caminos, ≤ 80 líneas y ≤ 5 parámetros, más claridad: nombres que no tapan a otro,
+// funciones que devuelven siempre o nunca, `if` en vez de `a && b()` y funciones creadas en un bucle. `npm run lint`; en GitHub se ejecuta
 // antes de las pruebas.
 import js from '@eslint/js';
 import globals from 'globals';
@@ -25,6 +26,10 @@ export default [
       'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
       'max-params': ['error', 5],
       'max-depth': ['error', 4],
+      'no-shadow': 'error', // un nombre que tapa a otro de fuera (B, i, c…) confunde al leer
+      'consistent-return': 'error', // devolver un valor siempre o nunca
+      'no-unused-expressions': 'error', // `a && b()` como orden: mejor un if
+      'no-loop-func': 'error', // funciones creadas en un bucle que usan variables que cambian
     },
   },
 ];

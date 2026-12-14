@@ -50,17 +50,8 @@ export class Land {
   }
 
   // ---------------------------------------------------------------- geometría
-  static pip(x, y, pts) {
-    let c = false;
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      const [x1, y1] = pts[i],
-        [x2, y2] = pts[j];
-      if (y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) c = !c;
-    }
-    return c;
-  }
   inside(x, y) {
-    for (const p of this.polys) if (x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1 && Land.pip(x, y, p.pts)) return true;
+    for (const p of this.polys) if (x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1 && MathX.pip(x, y, p.pts)) return true;
     return false;
   }
   buildMask() {
@@ -137,7 +128,8 @@ export class Land {
       for (const p of this.polys)
         p.pts.forEach(([x, y], k) => {
           const s = toS(x, y);
-          k ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]);
+          if (k) ctx.lineTo(s[0], s[1]);
+          else ctx.moveTo(s[0], s[1]);
         });
     };
     ctx.save();

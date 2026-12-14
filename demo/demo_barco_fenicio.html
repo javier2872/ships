@@ -2025,6 +2025,24 @@ svg.papiro {
   margin-left: auto;
   color: #7a5a32;
 }
+#regionMap .profile .head .loan {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed #c9ad78;
+}
+#regionMap .profile .head .loan b {
+  color: #a5402a;
+}
+#regionMap .profile .head .loanAt {
+  display: block;
+  color: #7a5a32;
+  font-size: 11px;
+}
+#regionMap .profile .head .loan.late b,
+#regionMap .profile .head .loan.late + .loanAt {
+  color: #c0301c;
+  font-weight: bold;
+}
 #regionMap .profile .setBtn {
   min-height: 34px;
   padding: 4px 12px;
@@ -2570,6 +2588,9 @@ svg.papiro {
         async setStyle() {
           this.unavailable("not available for web");
         }
+        async getStyle() {
+          throw this.unavailable("not available for web");
+        }
         async setAnimation() {
           this.unavailable("not available for web");
         }
@@ -2711,6 +2732,15 @@ svg.papiro {
         if (k < d) [item, d] = [o, k];
       }
       return { item, d };
+    },
+    // ¿está (x, y) dentro del polígono pts [[x, y], …]? (regla par-impar)
+    pip(x, y, pts) {
+      let c = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [x1, y1] = pts[i], [x2, y2] = pts[j];
+        if (y1 > y !== y2 > y && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) c = !c;
+      }
+      return c;
     }
   };
 
@@ -2861,6 +2891,23 @@ svg.papiro {
       if (this.joy) this.ship.idle = 0;
     }
   };
+
+  // src/core/icon_canvas.js
+  var ICON_SCALE = 3;
+  function iconMaker(paint, { lineCap = null } = {}) {
+    const cache2 = {};
+    return (id) => {
+      if (cache2[id]) return cache2[id];
+      const cv2 = document.createElement("canvas");
+      cv2.width = cv2.height = 24 * ICON_SCALE;
+      const g = cv2.getContext("2d");
+      g.scale(ICON_SCALE, ICON_SCALE);
+      g.lineJoin = "round";
+      if (lineCap) g.lineCap = lineCap;
+      paint(id, g);
+      return cache2[id] = cv2;
+    };
+  }
 
   // src/data/goods.js
   var Goods = (() => {
@@ -3563,20 +3610,12 @@ svg.papiro {
         }
       }
     };
-    const SCALE2 = 3, cache3 = {};
-    function icon(id) {
-      if (cache3[id]) return cache3[id];
-      const cv2 = document.createElement("canvas");
-      cv2.width = cv2.height = 24 * SCALE2;
-      const g = cv2.getContext("2d");
-      g.scale(SCALE2, SCALE2);
-      g.lineJoin = "round";
-      (DRAW2[id] || ((gg) => {
+    const icon = iconMaker(
+      (id, g) => (DRAW2[id] || ((gg) => {
         circle(gg, 12, 12, 8);
         fillStroke(gg, "#999");
-      }))(g);
-      return cache3[id] = cv2;
-    }
+      }))(g)
+    );
     const has = (id) => Object.hasOwn(LIST, id);
     const special = (id) => Object.hasOwn(SPECIAL, id);
     const isCargo = (id) => has(id) || special(id);
@@ -4393,7 +4432,10 @@ svg.papiro {
       const w = wind2.sample(this.x, this.y);
       this.wind = w;
       this.rest(dt);
-      if (this.mode !== "sail") return this.maneuver(dt, w);
+      if (this.mode !== "sail") {
+        this.maneuver(dt, w);
+        return;
+      }
       this.driftWithWind(dt, w);
       const furled = this.helm(dt);
       const rel = MathX.wrap(w.dir - this.h), c = Math.cos(rel);
@@ -4579,23 +4621,23 @@ svg.papiro {
     }
     undock() {
       if (this.mode !== "docked") return false;
-      const B = this.berth;
-      this.path = _Ship.linePath(B.x, B.y, B.ax, B.ay);
+      const berth = this.berth;
+      this.path = _Ship.linePath(berth.x, berth.y, berth.ax, berth.ay);
       this.ps = 0;
       this.v = 0;
       this.mode = "undocking";
       return true;
     }
     // trayectoria directa (sin mirar la costa): curva suave hasta la entrada del muelle (A) y recta pegada al muelle
-    static directPts(x, y, h, B) {
+    static directPts(x, y, h, berth) {
       const pts = [], fx = Math.cos(h), fy = -Math.sin(h);
-      const d = Math.hypot(B.ax - x, B.ay - y), k0 = Math.min(90, d * 0.35), k1 = Math.min(160, d * 0.45);
-      const P0 = [x, y], P1 = [x + fx * k0, y + fy * k0], P22 = [B.ax - B.ux * k1, B.ay - B.uy * k1], P32 = [B.ax, B.ay];
+      const d = Math.hypot(berth.ax - x, berth.ay - y), k0 = Math.min(90, d * 0.35), k1 = Math.min(160, d * 0.45);
+      const P0 = [x, y], P1 = [x + fx * k0, y + fy * k0], P22 = [berth.ax - berth.ux * k1, berth.ay - berth.uy * k1], P32 = [berth.ax, berth.ay];
       for (let i = 0; i <= 40; i++) {
         const t = i / 40, u = 1 - t;
         pts.push([0, 1].map((j) => u * u * u * P0[j] + 3 * u * u * t * P1[j] + 3 * u * t * t * P22[j] + t * t * t * P32[j]));
       }
-      for (let i = 1; i <= 20; i++) pts.push([B.ax + (B.x - B.ax) * i / 20, B.ay + (B.y - B.ay) * i / 20]);
+      for (let i = 1; i <= 20; i++) pts.push([berth.ax + (berth.x - berth.ax) * i / 20, berth.ay + (berth.y - berth.ay) * i / 20]);
       return pts;
     }
     static linePath(x0, y0, x1, y1) {
@@ -4616,8 +4658,8 @@ svg.papiro {
     }
     maneuver(dt, w) {
       const { clamp: clamp2, wrap, approach } = MathX;
-      const B = this.berth;
-      if (!B || (this.mode === "docking" || this.mode === "undocking") && !this.path) {
+      const berth = this.berth;
+      if (!berth || (this.mode === "docking" || this.mode === "undocking") && !this.path) {
         Object.assign(this, { mode: "sail", berth: null, path: null, v: 0, desired: this.h });
         return;
       }
@@ -4626,11 +4668,11 @@ svg.papiro {
       this.fill = approach(this.fill, 0, dt, 0.8);
       this.luff = approach(this.luff, 0, dt, 0.8);
       let row4 = 0;
-      if (this.mode === "docking" || this.mode === "undocking") row4 = this.followPath(dt, B);
+      if (this.mode === "docking" || this.mode === "undocking") row4 = this.followPath(dt, berth);
       else {
-        this.x = approach(this.x, B.x, dt, 0.6);
-        this.y = approach(this.y, B.y, dt, 0.6);
-        this.h = wrap(this.h + clamp2(wrap(B.h - this.h), -0.5 * dt, 0.5 * dt));
+        this.x = approach(this.x, berth.x, dt, 0.6);
+        this.y = approach(this.y, berth.y, dt, 0.6);
+        this.h = wrap(this.h + clamp2(wrap(berth.h - this.h), -0.5 * dt, 0.5 * dt));
         this.v = 0;
       }
       this.dvx = this.dvy = 0;
@@ -4647,7 +4689,7 @@ svg.papiro {
     }
     // atracando o zarpando: recorre la trayectoria a remo (frena al llegar). Devuelve 1 si rema
     // hacia delante (atracar) o -1 si cía (zarpar, con la proa hacia tierra)
-    followPath(dt, B) {
+    followPath(dt, berth) {
       const { clamp: clamp2, wrap, approach } = MathX;
       const P4 = this.path, left = P4.total - this.ps, docking = this.mode === "docking";
       const target = clamp2(left * 0.43, 5.2, docking ? 61 : 34);
@@ -4656,7 +4698,7 @@ svg.papiro {
       const q = _Ship.pathAt(P4, this.ps);
       this.x = q.x;
       this.y = q.y;
-      this.h = wrap(this.h + clamp2(wrap((docking ? q.h : B.h) - this.h), -1.2 * dt, 1.2 * dt));
+      this.h = wrap(this.h + clamp2(wrap((docking ? q.h : berth.h) - this.h), -1.2 * dt, 1.2 * dt));
       if (left < 1) {
         if (docking) {
           this.mode = "docked";
@@ -4668,9 +4710,9 @@ svg.papiro {
     // amarras hacia el muelle (en coordenadas relativas al barco), solo atracado
     moorLines() {
       if (this.mode !== "docked" || !this.berth) return null;
-      const B = this.berth, portX = -Math.sin(this.h), portY = -Math.cos(this.h);
-      const side = -B.nx * portX + -B.ny * portY > 0 ? 1 : -1;
-      return { side, pts: B.rings.map(([x, y]) => [x - this.x, y - this.y]) };
+      const berth = this.berth, portX = -Math.sin(this.h), portY = -Math.cos(this.h);
+      const side = -berth.nx * portX + -berth.ny * portY > 0 ? 1 : -1;
+      return { side, pts: berth.rings.map(([x, y]) => [x - this.x, y - this.y]) };
     }
     renderState() {
       return {
@@ -4734,14 +4776,14 @@ svg.papiro {
     const poly = (p, c, o = {}) => P4.push(Object.assign({ k: "poly", p, c }, TAG ? { gear: TAG } : {}, o));
     const line = (a, b, col, w, o = {}) => P4.push(Object.assign({ k: "line", a, b, col, w }, TAG ? { gear: TAG } : {}, o));
     const polyline = (pts, col, w, o) => {
-      for (let i2 = 0; i2 < pts.length - 1; i2++) line(pts[i2], pts[i2 + 1], col, w, o);
+      for (let i = 0; i < pts.length - 1; i++) line(pts[i], pts[i + 1], col, w, o);
     };
     function disc(center, n, rx, ry, c, o = {}) {
       n = norm(n);
       const u = Math.abs(n[2]) < 0.95 ? norm(cross([0, 0, 1], n)) : [1, 0, 0];
       const v = cross(n, u), p = [];
-      for (let i2 = 0; i2 < 16; i2++) {
-        const a = 2 * Math.PI * i2 / 16;
+      for (let i = 0; i < 16; i++) {
+        const a = 2 * Math.PI * i / 16;
         p.push([0, 1, 2].map((j) => center[j] + u[j] * rx * Math.cos(a) + v[j] * ry * Math.sin(a)));
       }
       poly(
@@ -4751,9 +4793,9 @@ svg.papiro {
       );
     }
     const xs = [];
-    for (let i2 = 0; i2 <= 22; i2++) xs.push(-L * Math.cos(Math.PI * i2 / 22));
-    for (let i2 = 0; i2 < xs.length - 1; i2++) {
-      const a = xs[i2], b = xs[i2 + 1], wa = halfW(a), wb = halfW(b), ga = zg(a), gb = zg(b);
+    for (let i = 0; i <= 22; i++) xs.push(-L * Math.cos(Math.PI * i / 22));
+    for (let i = 0; i < xs.length - 1; i++) {
+      const a = xs[i], b = xs[i + 1], wa = halfW(a), wb = halfW(b), ga = zg(a), gb = zg(b);
       for (const s of [1, -1]) {
         const top_a = [a, s * wa, ga], top_b = [b, s * wb, gb];
         const band_a = [a, s * wa * 0.96, ga - 3], band_b = [b, s * wb * 0.96, gb - 3];
@@ -4798,10 +4840,10 @@ svg.papiro {
       const w = halfW(x) * 0.86;
       line([x, -w, zg(x) - 2.6], [x, w, zg(x) - 2.6], "#7a4a22", 1.6, { bias: 0.1 });
     }
-    let i = 0;
-    for (let x = -40; x < 46; x += 9, i++)
+    let si = 0;
+    for (let x = -40; x < 46; x += 9, si++)
       for (const s of [1, -1])
-        disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, i % 2 === 0 ? [217, 180, 74] : [47, 95, 138], {
+        disc([x, s * (halfW(x) + 0.4), zg(x) - 0.6], [0, s, 0.25], 3.1, 3.1, si % 2 === 0 ? [217, 180, 74] : [47, 95, 138], {
           bias: -0.6,
           gear: "shields"
         });
@@ -4825,8 +4867,8 @@ svg.papiro {
       const k = Math.max(1, Math.floor(n / 2));
       if (OAR_SETS[k]) return OAR_SETS[k];
       const out = [];
-      for (let i2 = 0; i2 < k; i2++) {
-        const x = k === 1 ? 0 : -36 + 72 * i2 / (k - 1), w = halfW(x);
+      for (let i = 0; i < k; i++) {
+        const x = k === 1 ? 0 : -36 + 72 * i / (k - 1), w = halfW(x);
         for (const s of [1, -1]) out.push({ s, a: [x, s * w * 0.97, zg(x) - 2.2], b: [x - 9, s * (w + 25), -3.5] });
       }
       return OAR_SETS[k] = out;
@@ -4967,10 +5009,10 @@ svg.papiro {
     }
     function drawFire({ ctx: ctx2, zoom, st, Tw, proj }) {
       const t = st.fireT || 0;
-      for (const [i2, x] of [-30, -12, 8, 26, 40].entries()) {
-        if (i2 >= st.fire) break;
-        const b = proj(Tw([x, (i2 % 2 ? 1 : -1) * 4, zg(x) - 2]));
-        for (let k = 0; k < 3; k++) drawFlame(ctx2, b, zoom, { t, i: i2, k });
+      for (const [i, x] of [-30, -12, 8, 26, 40].entries()) {
+        if (i >= st.fire) break;
+        const b = proj(Tw([x, (i % 2 ? 1 : -1) * 4, zg(x) - 2]));
+        for (let k = 0; k < 3; k++) drawFlame(ctx2, b, zoom, { t, i, k });
         for (let k = 0; k < 4; k++) {
           ctx2.fillStyle = `rgba(60,55,50,${0.35 - k * 0.07})`;
           ctx2.beginPath();
@@ -4980,12 +5022,12 @@ svg.papiro {
       }
     }
     const FLAME = ["rgba(255,120,30,.85)", "rgba(255,190,60,.9)", "rgba(255,245,180,.95)"];
-    function drawFlame(ctx2, b, zoom, { t, i: i2, k }) {
-      const hgt = (14 + 6 * Math.sin(t * 9 + i2 * 2 + k)) * zoom * (1 - k * 0.25), wid = (5 - k) * zoom;
+    function drawFlame(ctx2, b, zoom, { t, i, k }) {
+      const hgt = (14 + 6 * Math.sin(t * 9 + i * 2 + k)) * zoom * (1 - k * 0.25), wid = (5 - k) * zoom;
       ctx2.fillStyle = FLAME[k];
       ctx2.beginPath();
       ctx2.moveTo(b[0] - wid, b[1]);
-      ctx2.quadraticCurveTo(b[0] - wid * 1.1, b[1] - hgt * 0.55, b[0] + Math.sin(t * 7 + i2) * 2 * zoom, b[1] - hgt);
+      ctx2.quadraticCurveTo(b[0] - wid * 1.1, b[1] - hgt * 0.55, b[0] + Math.sin(t * 7 + i) * 2 * zoom, b[1] - hgt);
       ctx2.quadraticCurveTo(b[0] + wid * 1.1, b[1] - hgt * 0.55, b[0] + wid, b[1]);
       ctx2.fill();
     }
@@ -5775,7 +5817,8 @@ svg.papiro {
         ctx2.beginPath();
         isl.forEach(([x, y], k) => {
           const s = toS(x, y);
-          k ? ctx2.lineTo(s[0], s[1] - dy) : ctx2.moveTo(s[0], s[1] - dy);
+          if (k) ctx2.lineTo(s[0], s[1] - dy);
+          else ctx2.moveTo(s[0], s[1] - dy);
         });
         ctx2.closePath();
       };
@@ -6046,21 +6089,9 @@ svg.papiro {
       fs(g, "#d9c27a", 1);
     }
   };
-  var SCALE = 3;
-  var cache = {};
   var FACTION_EMBLEM = { fenicios: "alef" };
   var Icons = {
-    icon(id) {
-      if (cache[id]) return cache[id];
-      const cv2 = document.createElement("canvas");
-      cv2.width = cv2.height = 24 * SCALE;
-      const g = cv2.getContext("2d");
-      g.scale(SCALE, SCALE);
-      g.lineJoin = "round";
-      g.lineCap = "round";
-      DRAW[id](g);
-      return cache[id] = cv2;
-    },
+    icon: iconMaker((id, g) => DRAW[id](g), { lineCap: "round" }),
     dataURL(id) {
       return Icons.icon(id).toDataURL();
     }
@@ -6186,12 +6217,12 @@ svg.papiro {
     // L = { bw, bh } tamaño de la etiqueta; view = { z, VW, VH, safe }
     labelSide(c, { bw, bh }, { z, VW: VW2, VH: VH2, safe }) {
       const key = [VW2, VH2, z.toFixed(3), bw, bh, safe ? [safe.x0, safe.y0, safe.x1, safe.y1].join(",") : 0].join("|");
-      const cache3 = this._labelSide || (this._labelSide = {});
-      if (cache3[c.id] && cache3[c.id].key === key) return cache3[c.id].off;
+      const cache2 = this._labelSide || (this._labelSide = {});
+      if (cache2[c.id] && cache2[c.id].key === key) return cache2[c.id].off;
       const cands = labelCandidates(c.pier, { bw, bh }, z);
       let off = cands[0];
       if (safe && c.berths && c.berths.length) off = bestLabel(c, cands, { bw, bh }, { z, VW: VW2, VH: VH2, safe });
-      cache3[c.id] = { key, off };
+      cache2[c.id] = { key, off };
       return off;
     }
   };
@@ -6469,14 +6500,6 @@ svg.papiro {
     return { x, y, r, pts, x0: x - r, y0: y - r, x1: x + r, y1: y + r };
   }
   var inBox = (o, x, y, m = 0) => x >= o.x0 - m && x <= o.x1 + m && y >= o.y0 - m && y <= o.y1 + m;
-  function pip(x, y, pts) {
-    let c = false;
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      const [x1, y1] = pts[i], [x2, y2] = pts[j];
-      if (y1 > y !== y2 > y && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) c = !c;
-    }
-    return c;
-  }
   var Hazards = class _Hazards {
     constructor(land2) {
       this.land = land2;
@@ -6522,13 +6545,13 @@ svg.papiro {
     // ¿hay roca o islote en (x, y)?
     solidAt(x, y) {
       for (const o of this.rocks) if (Math.hypot(x - o.x, y - o.y) < o.r) return true;
-      for (const o of this.islets) if (inBox(o, x, y) && pip(x, y, o.pts)) return true;
+      for (const o of this.islets) if (inBox(o, x, y) && MathX.pip(x, y, o.pts)) return true;
       return false;
     }
     // arrecife o bajo de arena en (x, y): 'reef', 'bank' o null
     zoneAt(x, y) {
-      for (const o of this.reefs) if (inBox(o, x, y) && pip(x, y, o.pts)) return "reef";
-      for (const o of this.banks) if (inBox(o, x, y) && pip(x, y, o.pts)) return "bank";
+      for (const o of this.reefs) if (inBox(o, x, y) && MathX.pip(x, y, o.pts)) return "reef";
+      for (const o of this.banks) if (inBox(o, x, y) && MathX.pip(x, y, o.pts)) return "bank";
       return null;
     }
     // distancia aproximada al obstáculo sólido más cercano (para dejar salir al barco que ya lo toca)
@@ -6551,7 +6574,8 @@ svg.papiro {
       ctx2.beginPath();
       pts.forEach(([x, y], i) => {
         const s = toS(x, y);
-        i ? ctx2.lineTo(s[0], s[1]) : ctx2.moveTo(s[0], s[1]);
+        if (i) ctx2.lineTo(s[0], s[1]);
+        else ctx2.moveTo(s[0], s[1]);
       });
       ctx2.closePath();
     }
@@ -6659,7 +6683,8 @@ svg.papiro {
         g.beginPath();
         o.pts.forEach(([x, y], i) => {
           const [a, b] = toM(x, y);
-          i ? g.lineTo(a, b) : g.moveTo(a, b);
+          if (i) g.lineTo(a, b);
+          else g.moveTo(a, b);
         });
         g.closePath();
         g.fillStyle = col;
@@ -6714,16 +6739,8 @@ svg.papiro {
       this.hazards = new Hazards(this);
     }
     // ---------------------------------------------------------------- geometría
-    static pip(x, y, pts) {
-      let c = false;
-      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-        const [x1, y1] = pts[i], [x2, y2] = pts[j];
-        if (y1 > y !== y2 > y && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) c = !c;
-      }
-      return c;
-    }
     inside(x, y) {
-      for (const p of this.polys) if (x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1 && _Land.pip(x, y, p.pts)) return true;
+      for (const p of this.polys) if (x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1 && MathX.pip(x, y, p.pts)) return true;
       return false;
     }
     buildMask() {
@@ -6784,7 +6801,8 @@ svg.papiro {
         for (const p of this.polys)
           p.pts.forEach(([x, y], k2) => {
             const s = toS(x, y);
-            k2 ? ctx2.lineTo(s[0], s[1]) : ctx2.moveTo(s[0], s[1]);
+            if (k2) ctx2.lineTo(s[0], s[1]);
+            else ctx2.moveTo(s[0], s[1]);
           });
       };
       ctx2.save();
@@ -7031,18 +7049,18 @@ svg.papiro {
     pescado: "Saladero",
     purpura: "Pesquería de múrice"
   };
-  var cache2 = {};
+  var cache = {};
   var Buildings = {
     MAX_PER_TYPE: BALANCE.MAX_PER_TYPE,
     WAREHOUSE: BALANCE.WAREHOUSE,
     // edificio que produce la mercancía id: coste, producción por hora (se paga en PAYBACK_H horas a
     // precio base) y mantenimiento por hora (UPKEEP_K de lo que produce). Ver game/balance.js.
     forGood(id) {
-      if (cache2[id]) return cache2[id];
+      if (cache[id]) return cache[id];
       const base = Goods.price(id), raw = Goods.isRaw(id);
       const [k, plus] = raw ? BALANCE.RAW_COST : BALANCE.WORKSHOP_COST, cost = k * base + plus;
       const perHour = Math.round(cost / (BALANCE.PAYBACK_H * base) * 10) / 10;
-      return cache2[id] = Object.freeze({
+      return cache[id] = Object.freeze({
         id,
         good: id,
         name: NAMES[id] || "Taller de " + Goods.name(id).toLowerCase(),
@@ -7158,9 +7176,13 @@ svg.papiro {
         e.stopPropagation();
         if (e.target.closest(".whpop .x")) {
           e.preventDefault();
-          return this.showWarehouse(false);
+          this.showWarehouse(false);
+          return;
         }
-        if (e.target.closest(".x")) return this.close();
+        if (e.target.closest(".x")) {
+          this.close();
+          return;
+        }
         if (e.target.closest("[data-act=almacen]")) this.showWarehouse(true);
       });
     }
@@ -7337,12 +7359,10 @@ svg.papiro {
       this.cv.addEventListener("pointerup", (e) => {
         if (!this.down || Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 12) return;
         if (this.isBlocked && this.isBlocked()) {
-          this.onBlockedTap && this.onBlockedTap();
+          if (this.onBlockedTap) this.onBlockedTap();
           return;
         }
-        if (this.shipHit(e.clientX, e.clientY)) return this.onShipTap && this.onShipTap();
-        const c = this.hitAt(e.clientX, e.clientY);
-        if (c) this.onCity(c);
+        this.tap(e.clientX, e.clientY);
       });
       el.querySelector(".close").addEventListener("click", () => this.close());
       addEventListener("resize", () => {
@@ -7399,8 +7419,8 @@ svg.papiro {
         this.x0 = this.x1 - need;
       } else {
         s = availW / (this.x1 - this.x0);
-        const want = (VH2 - top - bottom) / s, M4 = this.land.map;
-        this.y1 = Math.min(M4.h, this.y0 + want);
+        const want = (VH2 - top - bottom) / s;
+        this.y1 = Math.min(M3.h, this.y0 + want);
         this.y0 = Math.max(0, this.y1 - want);
       }
       this.s = s;
@@ -7416,8 +7436,23 @@ svg.papiro {
     shipHit(x, y) {
       return !!this.shipAt && Math.hypot(x - this.shipAt.x, y - this.shipAt.y) < 22;
     }
-    hitAt(x, y) {
-      for (const h of this.hits) if (x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return h.c;
+    // lo que hay en (x, y): primero las etiquetas, luego tu barco y por último el punto de la ciudad
+    // (atracado, el barco está encima del punto: el punto lleva a la ciudad y la etiqueta, a su ficha)
+    tap(x, y) {
+      const label = this.hitAt(x, y, true);
+      if (label) {
+        this.onCity(label);
+        return;
+      }
+      if (this.shipHit(x, y)) {
+        if (this.onShipTap) this.onShipTap();
+        return;
+      }
+      const c = this.hitAt(x, y);
+      if (c) this.onCity(c);
+    }
+    hitAt(x, y, labelsOnly = false) {
+      for (const h of this.hits) if ((!labelsOnly || h.label) && x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return h.c;
       return null;
     }
     // tamaño de la etiqueta de una ciudad (nombre arriba, filas ▲ y ▼ debajo), ya multiplicado por
@@ -7462,7 +7497,8 @@ svg.papiro {
         g.beginPath();
         p.pts.forEach(([x, y], k) => {
           const q = this.toM(x, y);
-          k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]);
+          if (k) g.lineTo(q[0], q[1]);
+          else g.moveTo(q[0], q[1]);
         });
         g.closePath();
         g.strokeStyle = "rgba(160,225,225,.6)";
@@ -7687,7 +7723,7 @@ svg.papiro {
           g.fillStyle = "#f6ecd4";
           g.font = "bold 9px Georgia";
           g.fillText(mark, x + 9, ry + (IS + 4) / 2);
-          ids.forEach((id, k) => g.drawImage(Goods.icon(id), x + 18 + k * (IS + 2), ry + 2, IS, IS));
+          for (const [k, id] of ids.entries()) g.drawImage(Goods.icon(id), x + 18 + k * (IS + 2), ry + 2, IS, IS);
           ry += IS + 6;
         }
       }
@@ -9289,7 +9325,7 @@ svg.papiro {
       this.influence[cityId] = Math.max(0, Math.min(100, this.influenceAt(cityId) + d));
     },
     cityName(id) {
-      const c = this.cities.find((c2) => c2.id === id);
+      const c = this.cities.find((x) => x.id === id);
       return c ? c.name : id;
     },
     // registro de avisos (los 8 últimos), con la hora
@@ -10664,9 +10700,15 @@ svg.papiro {
       this.$ = (sel) => el.querySelector(sel);
       el.addEventListener("pointerdown", (e) => e.stopPropagation());
       el.addEventListener("click", (e) => {
-        if (e.target.closest(".x")) return this.close();
+        if (e.target.closest(".x")) {
+          this.close();
+          return;
+        }
         const t = e.target.closest("[data-tab]");
-        if (t) return this.show(t.dataset.tab);
+        if (t) {
+          this.show(t.dataset.tab);
+          return;
+        }
         const a = e.target.closest("[data-act]");
         if (a && !a.disabled) {
           this.note = this.tab.act(a.dataset.act, a.dataset, this) || "";
@@ -10989,6 +11031,12 @@ svg.papiro {
       for (const [id, n] of Object.entries(bs)) prod += n * s.perHourAt(cid, id) * Goods.price(id);
     return Math.round(prod);
   }
+  function loanLine(s) {
+    const L = s.loan;
+    if (!L) return "";
+    const left = L.due - s.t, when = left > 0 ? `quedan ${timeLeft(left).text}` : `¡vencido! sube cada ${BALANCE.UNDERWORLD.LATE_MIN} min`;
+    return `<div class="kv loan${left > 0 ? "" : " late"}">Préstamo <b>−${L.owe}</b></div><small class="loanAt">se devuelve en ${s.cityName(L.city)} · ${when}</small>`;
+  }
   var ProfilePanel = class {
     constructor(el, { state: state2, land: land2, getShip, onCity, onBlank, onShip, onResize, sound }) {
       this.el = el;
@@ -11053,17 +11101,24 @@ svg.papiro {
         /** @type {HTMLElement} */
         e.target
       );
-      if (t.closest('[data-act="ship"]')) return this.onShip && this.onShip();
+      if (t.closest('[data-act="ship"]')) {
+        if (this.onShip) this.onShip();
+        return;
+      }
       if (t.closest('[data-act="sound"]')) {
         if (this.sound) this.sound.toggle();
         this.t = 1;
-        return this.update(0);
+        this.update(0);
+        return;
       }
       const b = (
         /** @type {HTMLElement} */
         t.closest("[data-city]")
       );
-      if (!b) return this.onBlank && this.onBlank();
+      if (!b) {
+        if (this.onBlank) this.onBlank();
+        return;
+      }
       const c = this.land.cities.find((x) => x.id === b.dataset.city);
       if (c) this.onCity(c);
     }
@@ -11109,7 +11164,7 @@ svg.papiro {
     head() {
       const s = this.state, out = s.upkeep() + s.wagePerHour;
       return `<div class="head"><div class="kv">Monedas <b>${money(s.money)}</b></div>
-      <div class="kv bal"><span class="up">+${production(s)}</span><span class="down">−${out}</span><small>por hora</small></div></div>`;
+      <div class="kv bal"><span class="up">+${production(s)}</span><span class="down">−${out}</span><small>por hora</small></div>${loanLine(s)}</div>`;
     }
     render() {
       const view = {
@@ -11128,7 +11183,8 @@ svg.papiro {
       <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
       <div class="kv">Sueldos <span>−${s.wagePerHour} /hora</span></div>
       <div class="kv">Almacenes <span>${Object.keys(s.warehouses).length}</span></div>
-      <div class="kv">Misiones <span>${s.active.length}/${Missions.MAX_ACTIVE}</span></div>`;
+      <div class="kv">Misiones <span>${s.active.length}/${Missions.MAX_ACTIVE}</span></div>
+      <div class="kv">Préstamo <span>${s.loan ? `${s.loan.owe} monedas` : "ninguno"}</span></div>`;
     }
     barcos(s) {
       const arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
@@ -11809,7 +11865,10 @@ svg.papiro {
         p.burnT = Math.max(0, p.burnT - dt);
         p.hull -= P3.BURN_DPS * dt;
       }
-      if (p.hull <= 0) return this.sink(p, ctx2.events);
+      if (p.hull <= 0) {
+        this.sink(p, ctx2.events);
+        return;
+      }
       const d = Math.hypot(ctx2.ship.x - p.x, ctx2.ship.y - p.y), T = P3.TYPES[p.type];
       p.ramFx = Math.max(0, p.ramFx - dt);
       p.oarsT = Math.max(0, p.oarsT - dt);
@@ -11844,7 +11903,10 @@ svg.papiro {
     }
     // rumbo y velocidad: hacia el punto de patrulla, hacia ti (y a tu alrededor a tiro de flecha) o lejos
     move(p, dt, d, T, ship2) {
-      if (p.mode === "board") return this.stickTo(p, ship2);
+      if (p.mode === "board") {
+        this.stickTo(p, ship2);
+        return;
+      }
       const { want, speed } = this.course(p, d, T, ship2), oars = p.oarsT > 0 ? P3.OAR_BREAK.SLOW : 1;
       const turn = P3.TURN * dt;
       p.h += MathX.clamp(angDiff(this.clear(p, want), p.h), -turn, turn);
@@ -11978,7 +12040,10 @@ svg.papiro {
       p.reload = P3.RELOAD.pirate;
       const fire = T.fire && ++p.volleys % 2 === 0;
       const n = Math.min(this.archers(p), p.arrows);
-      if (!n) return this.outOfArrows(p, events);
+      if (!n) {
+        this.outOfArrows(p, events);
+        return;
+      }
       p.arrows -= n;
       this.shots.push({ x0: p.x, y0: p.y, x1: ship2.x, y1: ship2.y, t: 0, dur: 0.9, fire, n: Math.min(P3.VOLLEY_SHOWN, n) });
       const r = state2.takeVolley(n, fire);
@@ -12791,7 +12856,10 @@ svg.papiro {
         C2.call = rnd(1.2, 3.5);
         this.cry(t, rnd(150, 260));
       }
-      if (s.tavern) return this.tavernEvents(C2, t);
+      if (s.tavern) {
+        this.tavernEvents(C2, t);
+        return;
+      }
       if (C2.coins <= 0) {
         C2.coins = rnd(2.5, 6);
         this.coins(t);

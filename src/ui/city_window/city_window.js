@@ -42,9 +42,15 @@ export class CityWindow {
     this.$ = sel => el.querySelector(sel);
     el.addEventListener('pointerdown', e => e.stopPropagation()); // no llega al mar
     el.addEventListener('click', e => {
-      if (e.target.closest('.x')) return this.close();
+      if (e.target.closest('.x')) {
+        this.close();
+        return;
+      }
       const t = e.target.closest('[data-tab]');
-      if (t) return this.show(t.dataset.tab);
+      if (t) {
+        this.show(t.dataset.tab);
+        return;
+      }
       const a = e.target.closest('[data-act]');
       if (a && !a.disabled) {
         this.note = this.tab.act(a.dataset.act, a.dataset, this) || '';

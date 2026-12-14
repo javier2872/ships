@@ -27,15 +27,6 @@ function blob(x, y, r, n, rnd) {
   return { x, y, r, pts, x0: x - r, y0: y - r, x1: x + r, y1: y + r };
 }
 const inBox = (o, x, y, m = 0) => x >= o.x0 - m && x <= o.x1 + m && y >= o.y0 - m && y <= o.y1 + m;
-function pip(x, y, pts) {
-  let c = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [x1, y1] = pts[i],
-      [x2, y2] = pts[j];
-    if (y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) c = !c;
-  }
-  return c;
-}
 
 export class Hazards {
   constructor(land) {
@@ -89,13 +80,13 @@ export class Hazards {
   // ¿hay roca o islote en (x, y)?
   solidAt(x, y) {
     for (const o of this.rocks) if (Math.hypot(x - o.x, y - o.y) < o.r) return true;
-    for (const o of this.islets) if (inBox(o, x, y) && pip(x, y, o.pts)) return true;
+    for (const o of this.islets) if (inBox(o, x, y) && MathX.pip(x, y, o.pts)) return true;
     return false;
   }
   // arrecife o bajo de arena en (x, y): 'reef', 'bank' o null
   zoneAt(x, y) {
-    for (const o of this.reefs) if (inBox(o, x, y) && pip(x, y, o.pts)) return 'reef';
-    for (const o of this.banks) if (inBox(o, x, y) && pip(x, y, o.pts)) return 'bank';
+    for (const o of this.reefs) if (inBox(o, x, y) && MathX.pip(x, y, o.pts)) return 'reef';
+    for (const o of this.banks) if (inBox(o, x, y) && MathX.pip(x, y, o.pts)) return 'bank';
     return null;
   }
   // distancia aproximada al obstáculo sólido más cercano (para dejar salir al barco que ya lo toca)
@@ -119,7 +110,8 @@ export class Hazards {
     ctx.beginPath();
     pts.forEach(([x, y], i) => {
       const s = toS(x, y);
-      i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]);
+      if (i) ctx.lineTo(s[0], s[1]);
+      else ctx.moveTo(s[0], s[1]);
     });
     ctx.closePath();
   }
@@ -234,7 +226,8 @@ export class Hazards {
       g.beginPath();
       o.pts.forEach(([x, y], i) => {
         const [a, b] = toM(x, y);
-        i ? g.lineTo(a, b) : g.moveTo(a, b);
+        if (i) g.lineTo(a, b);
+        else g.moveTo(a, b);
       });
       g.closePath();
       g.fillStyle = col;

@@ -103,7 +103,8 @@ export const CityMethods = {
       ctx.beginPath();
       isl.forEach(([x, y], k) => {
         const s = toS(x, y);
-        k ? ctx.lineTo(s[0], s[1] - dy) : ctx.moveTo(s[0], s[1] - dy);
+        if (k) ctx.lineTo(s[0], s[1] - dy);
+        else ctx.moveTo(s[0], s[1] - dy);
       });
       ctx.closePath();
     };

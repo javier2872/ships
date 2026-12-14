@@ -135,7 +135,8 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
   - Arriba del panel, siempre: **monedas** y lo que **ganas** (producción) y **gastas** (mantenimiento y sueldos) **por hora**.
   - **Casa**: el resumen de tu casa comercial. **Barcos**: dónde está cada uno, bodega, marineros, armas y «Ver barco». **Ciudades**: almacenes y edificios de cada ciudad (y si alguno está parado); tocar una abre su ficha. **Misiones**: con el tiempo que queda y el premio. **Noticias**: las que mueven los precios y el rumor de piratas que hayas oído.
   - **Ajustes**: encender y apagar el sonido (igual que la lira) e idioma (por ahora español; más idiomas, más adelante).
-- **Tocar tu barco en el mapa** (lleva un halo amarillo): si está atracado, **entras en esa ciudad** (en el Muelle); si navega o va de viaje con el capitán, se abre su ficha.
+- **Tocar tu barco en el mapa** (lleva un halo amarillo): si está atracado, **entras en esa ciudad** (en el Muelle); si navega o va de viaje con el capitán, se abre su ficha. La **etiqueta** de una ciudad siempre abre su ficha, aunque tu barco esté atracado allí.
+  - Si tienes un **préstamo**, arriba del panel se ve cuánto debes, en qué ciudad se devuelve y cuánto tiempo te queda (en rojo si ha vencido).
 - Las ciudades siguen con su etiqueta: nombre y lo que **▲ producen** y **▼ necesitan**.
 - Las ciudades donde tienes **almacén** llevan una pequeña **ánfora** en la esquina de su etiqueta.
 
@@ -467,6 +468,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | 2026-12-10 | Cansancio más lento (la barra baja cada ~10 paladas rápidas), **descanso activo** (a ritmo normal o lento se recuperan remando) y con la barra vacía los remeros dejan de remar hasta recuperar el 30 % |
 | 2026-12-14 | Más música (piezas del mar, del puerto, de la ciudad, de la taberna y de la batalla), el bullicio de la ciudad, los personajes hablan en voz alta, el préstamo solo se devuelve donde se pidió y el arma se llama «Arcos» (su munición, «Flechas» y «Flechas de fuego») |
 | 2026-12-14 | Mapa de la región ordenado (columna de iconos, panel plegable, monedas y ganancias por hora, Ajustes, tocar tu barco para ir a él) y voz de los personajes también en el APK |
+| 2026-12-14 | Revisión del código (reglas más estrictas, código repetido fuera, más pruebas); en el mapa, la etiqueta de la ciudad abre su ficha aunque tu barco esté allí, y el préstamo se ve en el resumen |
 | 2026-12-14 | **Vela arreglada** (gira la mitad del ángulo del viento, sin saltos), **noticias de la costa** que mueven los precios, **rumores de piratas** en la taberna (zona roja en el mapa; allí, más piratas y más fuertes) y **música y sonido** (música alegre según mar, puerto o batalla; olas, gaviotas, remos, flechas, espadas, espolón y fuego) |
 | 2026-12-14 | **Piratas armados**: mal armados, armados o armados hasta los dientes; cuanto mejor armados, más fuertes en el abordaje y más botín; se ve en su rótulo y un marinero tuyo lo grita al avistarlos |
 | 2026-12-13 | **Batallas 1**: aviso «¡Van a embestir!» con flecha (de proa o de popa solo te rozan), romper los remos pasando pegado a su costado, «¡Cortad los cabos!» al engancharte, órdenes en el abordaje (defender la carga, al ataque o rendirse) y «Agua» para apagar el fuego, que crece si no lo apagas |

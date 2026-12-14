@@ -76,7 +76,10 @@ export class Ship {
     const w = wind.sample(this.x, this.y);
     this.wind = w;
     this.rest(dt);
-    if (this.mode !== 'sail') return this.maneuver(dt, w);
+    if (this.mode !== 'sail') {
+      this.maneuver(dt, w);
+      return;
+    }
     this.driftWithWind(dt, w);
     const furled = this.helm(dt);
     // ángulo del viento respecto a la proa: 0 = de popa (a favor), ±π = de proa (en contra)
@@ -282,8 +285,8 @@ export class Ship {
   }
   undock() {
     if (this.mode !== 'docked') return false;
-    const B = this.berth;
-    this.path = Ship.linePath(B.x, B.y, B.ax, B.ay); // sale marcha atrás por el mismo carril
+    const berth = this.berth;
+    this.path = Ship.linePath(berth.x, berth.y, berth.ax, berth.ay); // sale marcha atrás por el mismo carril
     this.ps = 0;
     this.v = 0;
     this.mode = 'undocking';
@@ -291,23 +294,23 @@ export class Ship {
   }
 
   // trayectoria directa (sin mirar la costa): curva suave hasta la entrada del muelle (A) y recta pegada al muelle
-  static directPts(x, y, h, B) {
+  static directPts(x, y, h, berth) {
     const pts = [],
       fx = Math.cos(h),
       fy = -Math.sin(h);
-    const d = Math.hypot(B.ax - x, B.ay - y),
+    const d = Math.hypot(berth.ax - x, berth.ay - y),
       k0 = Math.min(90, d * 0.35),
       k1 = Math.min(160, d * 0.45);
     const P0 = [x, y],
       P1 = [x + fx * k0, y + fy * k0],
-      P2 = [B.ax - B.ux * k1, B.ay - B.uy * k1],
-      P3 = [B.ax, B.ay];
+      P2 = [berth.ax - berth.ux * k1, berth.ay - berth.uy * k1],
+      P3 = [berth.ax, berth.ay];
     for (let i = 0; i <= 40; i++) {
       const t = i / 40,
         u = 1 - t;
       pts.push([0, 1].map(j => u * u * u * P0[j] + 3 * u * u * t * P1[j] + 3 * u * t * t * P2[j] + t * t * t * P3[j]));
     }
-    for (let i = 1; i <= 20; i++) pts.push([B.ax + ((B.x - B.ax) * i) / 20, B.ay + ((B.y - B.ay) * i) / 20]);
+    for (let i = 1; i <= 20; i++) pts.push([berth.ax + ((berth.x - berth.ax) * i) / 20, berth.ay + ((berth.y - berth.ay) * i) / 20]);
     return pts;
   }
   static linePath(x0, y0, x1, y1) {
@@ -333,8 +336,8 @@ export class Ship {
 
   maneuver(dt, w) {
     const { clamp, wrap, approach } = MathX;
-    const B = this.berth;
-    if (!B || ((this.mode === 'docking' || this.mode === 'undocking') && !this.path)) {
+    const berth = this.berth;
+    if (!berth || ((this.mode === 'docking' || this.mode === 'undocking') && !this.path)) {
       // sin amarradero o sin trayectoria: vuelve a navegar
       Object.assign(this, { mode: 'sail', berth: null, path: null, v: 0, desired: this.h });
       return;
@@ -345,12 +348,12 @@ export class Ship {
     this.fill = approach(this.fill, 0, dt, 0.8);
     this.luff = approach(this.luff, 0, dt, 0.8);
     let row = 0;
-    if (this.mode === 'docking' || this.mode === 'undocking') row = this.followPath(dt, B);
+    if (this.mode === 'docking' || this.mode === 'undocking') row = this.followPath(dt, berth);
     else {
       // atracado
-      this.x = approach(this.x, B.x, dt, 0.6);
-      this.y = approach(this.y, B.y, dt, 0.6);
-      this.h = wrap(this.h + clamp(wrap(B.h - this.h), -0.5 * dt, 0.5 * dt));
+      this.x = approach(this.x, berth.x, dt, 0.6);
+      this.y = approach(this.y, berth.y, dt, 0.6);
+      this.h = wrap(this.h + clamp(wrap(berth.h - this.h), -0.5 * dt, 0.5 * dt));
       this.v = 0;
     }
     this.dvx = this.dvy = 0;
@@ -371,7 +374,7 @@ export class Ship {
 
   // atracando o zarpando: recorre la trayectoria a remo (frena al llegar). Devuelve 1 si rema
   // hacia delante (atracar) o -1 si cía (zarpar, con la proa hacia tierra)
-  followPath(dt, B) {
+  followPath(dt, berth) {
     const { clamp, wrap, approach } = MathX;
     const P = this.path,
       left = P.total - this.ps,
@@ -382,7 +385,7 @@ export class Ship {
     const q = Ship.pathAt(P, this.ps);
     this.x = q.x;
     this.y = q.y;
-    this.h = wrap(this.h + clamp(wrap((docking ? q.h : B.h) - this.h), -1.2 * dt, 1.2 * dt));
+    this.h = wrap(this.h + clamp(wrap((docking ? q.h : berth.h) - this.h), -1.2 * dt, 1.2 * dt));
     if (left < 1) {
       if (docking) {
         this.mode = 'docked';
@@ -395,11 +398,11 @@ export class Ship {
   // amarras hacia el muelle (en coordenadas relativas al barco), solo atracado
   moorLines() {
     if (this.mode !== 'docked' || !this.berth) return null;
-    const B = this.berth,
+    const berth = this.berth,
       portX = -Math.sin(this.h),
       portY = -Math.cos(this.h);
-    const side = -B.nx * portX + -B.ny * portY > 0 ? 1 : -1; // banda que da al muelle
-    return { side, pts: B.rings.map(([x, y]) => [x - this.x, y - this.y]) };
+    const side = -berth.nx * portX + -berth.ny * portY > 0 ? 1 : -1; // banda que da al muelle
+    return { side, pts: berth.rings.map(([x, y]) => [x - this.x, y - this.y]) };
   }
 
   renderState() {

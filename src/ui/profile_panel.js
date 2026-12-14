@@ -10,6 +10,7 @@ import { Buildings } from '../data/buildings.js';
 import { Missions } from '../game/missions.js';
 import { WEAPONS } from '../game/state.js';
 import { MathX } from '../core/math.js';
+import { BALANCE } from '../game/balance.js';
 import { goodImg, timeLeft, stopReason, money, decimal, escapeHTML, newsTag, NEWS_ICON } from './format.js';
 import { shipWhere } from './ship_card.js';
 
@@ -61,6 +62,15 @@ function production(s) {
   for (const [cid, bs] of Object.entries(s.buildings))
     for (const [id, n] of Object.entries(bs)) prod += n * s.perHourAt(cid, id) * Goods.price(id);
   return Math.round(prod);
+}
+
+// el préstamo del prestamista (si tienes): cuánto debes, dónde se devuelve y cuánto te queda
+function loanLine(s) {
+  const L = s.loan;
+  if (!L) return '';
+  const left = L.due - s.t,
+    when = left > 0 ? `quedan ${timeLeft(left).text}` : `¡vencido! sube cada ${BALANCE.UNDERWORLD.LATE_MIN} min`;
+  return `<div class="kv loan${left > 0 ? '' : ' late'}">Préstamo <b>−${L.owe}</b></div><small class="loanAt">se devuelve en ${s.cityName(L.city)} · ${when}</small>`;
 }
 
 export class ProfilePanel {
@@ -122,14 +132,22 @@ export class ProfilePanel {
   }
   click(e) {
     const t = /** @type {HTMLElement} */ (e.target);
-    if (t.closest('[data-act="ship"]')) return this.onShip && this.onShip();
+    if (t.closest('[data-act="ship"]')) {
+      if (this.onShip) this.onShip();
+      return;
+    }
     if (t.closest('[data-act="sound"]')) {
       if (this.sound) this.sound.toggle();
       this.t = 1;
-      return this.update(0);
+      this.update(0);
+      return;
     }
     const b = /** @type {HTMLElement} */ (t.closest('[data-city]'));
-    if (!b) return this.onBlank && this.onBlank(); // como tocar el mapa: cierra la ficha
+    if (!b) {
+      // como tocar el mapa: cierra la ficha
+      if (this.onBlank) this.onBlank();
+      return;
+    }
     const c = this.land.cities.find(x => x.id === b.dataset.city);
     if (c) this.onCity(c);
   }
@@ -185,7 +203,7 @@ export class ProfilePanel {
     const s = this.state,
       out = s.upkeep() + s.wagePerHour;
     return `<div class="head"><div class="kv">Monedas <b>${money(s.money)}</b></div>
-      <div class="kv bal"><span class="up">+${production(s)}</span><span class="down">−${out}</span><small>por hora</small></div></div>`;
+      <div class="kv bal"><span class="up">+${production(s)}</span><span class="down">−${out}</span><small>por hora</small></div>${loanLine(s)}</div>`;
   }
   render() {
     const view = {
@@ -204,7 +222,8 @@ export class ProfilePanel {
       <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
       <div class="kv">Sueldos <span>−${s.wagePerHour} /hora</span></div>
       <div class="kv">Almacenes <span>${Object.keys(s.warehouses).length}</span></div>
-      <div class="kv">Misiones <span>${s.active.length}/${Missions.MAX_ACTIVE}</span></div>`;
+      <div class="kv">Misiones <span>${s.active.length}/${Missions.MAX_ACTIVE}</span></div>
+      <div class="kv">Préstamo <span>${s.loan ? `${s.loan.owe} monedas` : 'ninguno'}</span></div>`;
   }
   barcos(s) {
     const arms = Object.entries(WEAPONS)
