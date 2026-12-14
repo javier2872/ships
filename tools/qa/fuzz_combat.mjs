@@ -30,6 +30,8 @@ function check(s, pr, ship) {
   for (const [w, n] of Object.entries(s.weapons))
     if (!Number.isInteger(n) || n < 0 || n > s.crew) bad.push(`arma ${w} = ${n} con ${s.crew} marineros`);
   if (!Number.isInteger(s.fireArrows) || s.fireArrows < 0) bad.push(`flechas de fuego = ${s.fireArrows}`);
+  if (!Number.isInteger(s.arrows) || s.arrows < 0) bad.push(`flechas = ${s.arrows}`);
+  for (const p of pr.list) if (!Number.isInteger(p.arrows) || p.arrows < 0) bad.push(`flechas del pirata = ${p.arrows}`);
   for (const [id, n] of Object.entries(s.cargo)) if (!Number.isInteger(n) || n <= 0) bad.push(`bodega ${id} = ${n}`);
   if (s.cargoUsed > s.capacity + 1e-9) bad.push(`bodega de más ${s.cargoUsed}/${s.capacity}`);
   const boards = pr.list.filter(p => p.mode === 'board');
@@ -56,13 +58,14 @@ function battle(seed) {
   s.money = 5000;
   for (const w of Object.keys(s.weapons)) s.weapons[w] = Math.floor(r() * (s.crew + 1));
   s.fireArrows = Math.floor(r() * 60);
+  s.arrows = Math.floor(r() * 120); // a veces se acaban en plena batalla
   s.cargo = { telas: 5, vino: 4 };
   for (const d of Object.keys(s.defenses)) s.defenses[d] = r() < 0.5;
   const pr = new Pirates(sea, r);
   const ship = { x: 5000, y: 0, h: r() * 6.28, v: 0, mode: 'sail' };
   const types = Object.keys(P.TYPES);
   for (let i = 0; i < 1 + Math.floor(r() * 2); i++) {
-    const p = pr.add(pick(types), ship.x + (r() - 0.5) * 900, ship.y + (r() - 0.5) * 900, r() * 6.28);
+    const p = pr.add(pick(types), ship.x + (r() - 0.5) * 900, ship.y + (r() - 0.5) * 900, r() * 6.28, pick(Object.keys(B.PIRATES.ARMS)));
     p.mode = pick(['chase', 'close', 'patrol']);
   }
   const ACTIONS = [

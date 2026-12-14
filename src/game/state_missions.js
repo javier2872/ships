@@ -88,8 +88,10 @@ export const MissionMethods = {
     for (const m of this.active.filter(a => a.type === 'transport')) this.failMission(m, why);
     const lost = { ...this.cargo };
     if (this.fireArrows) lost.fuego = this.fireArrows;
+    if (this.arrows) lost.flechas = this.arrows;
     this.cargo = {};
     this.fireArrows = 0;
+    this.arrows = 0;
     return lost;
   },
   expireMissions() {

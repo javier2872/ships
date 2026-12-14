@@ -23,12 +23,16 @@ export const ShipMethods = {
   get shipSpeedK() {
     return this.defenses.plomo ? S.DEFENSES.plomo.speed : 1;
   },
-  // espacio que ocupan las flechas de fuego en la bodega (cada caja empezada ocupa FIRE_ARROWS.space)
+  // espacio que ocupan las flechas en la bodega: cada caja empezada de flechas de fuego
+  // (FIRE_ARROWS.space) y cada haz empezado de flechas normales (ARROWS.space)
   get arrowSpace() {
-    return this.arrowBoxes * S.FIRE_ARROWS.space;
+    return this.arrowBoxes * S.FIRE_ARROWS.space + this.arrowBundles * S.ARROWS.space;
   },
   get arrowBoxes() {
     return Math.ceil(this.fireArrows / S.FIRE_ARROWS.per);
+  },
+  get arrowBundles() {
+    return Math.ceil(this.arrows / S.ARROWS.per);
   },
 
   // ---------------------------------------------------------------- materiales (madera, cuero, aceite)
@@ -138,6 +142,22 @@ export const ShipMethods = {
     if (!p.ok) return false;
     this.payPlan(cityId, p, S.FIRE_ARROWS.price * n);
     this.fireArrows += n * S.FIRE_ARROWS.per;
+    this.changed();
+    return true;
+  },
+
+  // ---------------------------------------------------------------- flechas normales (por haces)
+  // cada haz nuevo ocupa ARROWS.space en la bodega (state.arrows cuenta flechas sueltas)
+  bundlePlan(cityId, n = 1) {
+    const p = this.purchasePlanFor(cityId, {}, S.ARROWS.price * n, n);
+    if (p.ok && n * S.ARROWS.space > this.cargoFree + 1e-9) return { ...p, ok: false, why: 'No caben en la bodega.' };
+    return p;
+  },
+  buyBundles(cityId, n = 1) {
+    const p = this.bundlePlan(cityId, n);
+    if (!p.ok) return false;
+    this.payPlan(cityId, p, S.ARROWS.price * n);
+    this.arrows += n * S.ARROWS.per;
     this.changed();
     return true;
   },

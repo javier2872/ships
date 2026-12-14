@@ -63,12 +63,16 @@ function validSailor(x) {
   );
 }
 // el barco: nivel (en partidas de antes, el que da cabida a sus marineros y su carga), nombre,
-// defensas y cajas de flechas de fuego
+// defensas, flechas de fuego y flechas normales
 function shipOf(s, crew, now) {
   const S = B.SHIP;
   // flechas de fuego: antes se guardaban cajas (fireArrows), ahora flechas sueltas (fireArrowsN)
   const arrows = Number.isFinite(s.fireArrowsN) ? int(s.fireArrowsN, 0, 0, 1e5) : int(s.fireArrows, 0, 0, 1e4) * S.FIRE_ARROWS.per;
-  const space = Goods.space(counts(s.cargo, Goods.isCargo)) + Math.ceil(arrows / S.FIRE_ARROWS.per) * S.FIRE_ARROWS.space;
+  const plain = plainArrowsOf(s, crew);
+  const space =
+    Goods.space(counts(s.cargo, Goods.isCargo)) +
+    Math.ceil(arrows / S.FIRE_ARROWS.per) * S.FIRE_ARROWS.space +
+    Math.ceil(plain / S.ARROWS.per) * S.ARROWS.space;
   const name = typeof s.shipName === 'string' ? s.shipName.replace(/\s+/g, ' ').trim().slice(0, S.NAME_MAX) : '';
   const defenses = {};
   for (const id of Object.keys(S.DEFENSES)) defenses[id] = isObj(s.defenses) && s.defenses[id] === true;
@@ -77,7 +81,15 @@ function shipOf(s, crew, now) {
     shipName: name || S.NAMES[Math.abs(Math.floor(now / 1000)) % S.NAMES.length],
     defenses,
     fireArrows: arrows,
+    arrows: plain,
   };
+}
+// flechas normales (arrowsN). En las partidas de antes eran infinitas: se empieza con ARROWS.legacy
+// por cada arco (como mucho uno por marinero)
+function plainArrowsOf(s, crew) {
+  if (Number.isFinite(s.arrowsN)) return int(s.arrowsN, 0, 0, 1e5);
+  const bows = isObj(s.weapons) ? int(s.weapons.arcos, 0, 0, crew) : 0;
+  return bows * B.SHIP.ARROWS.legacy;
 }
 
 function crewOf(s) {
@@ -243,6 +255,7 @@ export function serialize(st) {
     shipName: st.shipName,
     defenses: st.defenses,
     fireArrowsN: st.fireArrows,
+    arrowsN: st.arrows,
     loan: st.loan,
     smuggleTaken: st.smuggleTaken,
     roundT: st.roundT,

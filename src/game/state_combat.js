@@ -12,16 +12,17 @@ export const CombatMethods = {
   // cuántos disparan o lanzan en una andanada de cada tipo (0 = no se puede)
   volleySize(kind) {
     const archers = Math.min(this.weapons.arcos, this.crew);
-    if (kind === 'flechas') return archers;
+    if (kind === 'flechas') return Math.min(archers, this.arrows); // una flecha por arco y andanada
     if (kind === 'fuego') return Math.min(archers, this.fireArrows);
     if (kind === 'lanzas') return Math.min(this.weapons.lanzas, this.crew);
     return 0;
   },
-  // dispara (gasta flechas de fuego o lanzas) → { n, damage, kills, ignite } o null si no hay con qué
+  // dispara (gasta flechas, flechas de fuego o lanzas) → { n, damage, kills, ignite } o null si no hay con qué
   shoot(kind) {
     const n = this.volleySize(kind);
     if (!n) return null;
     if (kind === 'fuego') this.fireArrows -= n;
+    if (kind === 'flechas') this.arrows -= n;
     if (kind === 'lanzas') this.weapons.lanzas -= n; // cada lanza se usa una vez
     const fire = kind === 'fuego' && this.rand() < B.SHIP.FIRE_ARROWS.ignite;
     this.changed();
@@ -104,23 +105,23 @@ export const CombatMethods = {
     const arms = ['espadas', 'lanzas', 'escudos'].reduce((t, w) => t + S[w] * Math.min(this.weapons[w], c), 0);
     return (c + arms + S.captain * this.captainLevel) * (this.elated ? B.MORALE.ELATED.BOARD : 1); // entusiasmados luchan mejor
   },
-  // abordaje contra `crew` piratas de tipo `type`, con tu orden (ORDERS: 'defend', 'attack' o
-  // nada) → { win, mine, theirs, lost, theirLoss, stolen, loot }
+  // abordaje contra `crew` piratas de tipo `type`, armados como `arms` (PIRATES.ARMS), con tu orden
+  // (ORDERS: 'defend', 'attack' o nada) → { win, mine, theirs, lost, theirLoss, stolen, loot }
   // Si ganas, huyen y dejan parte del botín (la mitad; al ataque, todo); si pierdes, se llevan la
   // carga (toda; defendiéndola, la mitad) y los transportes que se quedan sin su carga fallan. Los
   // dos bandos pierden marineros (al ataque, tú más).
-  board(type, crew, order = null) {
+  board(type, crew, order = null, arms = 'armados') {
     const O = P.ORDERS[order] || { strength: 1, loss: 1, steal: 1, loot: P.REPEL_LOOT_K };
     const luck = () => 1 + P.LUCK * (2 * this.rand() - 1);
     const mine = this.boardStrength * O.strength * luck(),
-      theirs = crew * P.PIRATE_STR[type] * luck(),
+      theirs = crew * pirateStrength(arms) * luck(),
       win = mine >= theirs;
     const lost = this.killSailors(Math.round(this.crew * P.LOSS[win ? 'win' : 'lose'] * O.loss));
     const theirLoss = Math.round(crew * P.LOSS[win ? 'lose' : 'win']);
     let stolen = {},
       loot = 0;
     if (win) {
-      loot = Math.round(P.TYPES[type].loot * O.loot);
+      loot = Math.round(P.TYPES[type].loot * O.loot * (P.ARMS[arms] || P.ARMS.armados).loot); // los bien armados llevan más
       this.money += loot;
       this.winT = this.t;
       this.cheer(P.WIN_MORALE);
@@ -147,8 +148,8 @@ export const CombatMethods = {
     for (const m of this.active.filter(a => a.type === 'transport' && this.have(a.good) < this.need(a.good))) this.failMission(m, why);
     return stolen;
   },
-  // quita de la bodega howMany(id) de cada carga y la parte k de las flechas de fuego → lo quitado
-  // ({ mercancía: n, fuego: flechas })
+  // quita de la bodega howMany(id) de cada carga y la parte k de las flechas de fuego y de las
+  // normales → lo quitado ({ mercancía: n, fuego: flechas de fuego, flechas: flechas })
   takeFromHold(howMany, k) {
     const out = {};
     for (const id of Object.keys(this.cargo)) {
@@ -161,6 +162,11 @@ export const CombatMethods = {
     if (f) {
       out.fuego = f;
       this.fireArrows -= f;
+    }
+    const a = Math.floor(this.arrows * k);
+    if (a) {
+      out.flechas = a;
+      this.arrows -= a;
     }
     return out;
   },
@@ -182,3 +188,10 @@ export const CombatMethods = {
     this.changed();
   },
 };
+
+// lo que vale en un abordaje cada pirata armado como `arms`: 1 más sus espadas, lanzas y escudos
+// (la parte de ellos que los lleva × lo que vale cada arma, igual que en tu tripulación)
+export function pirateStrength(arms) {
+  const A = P.ARMS[arms] || P.ARMS.armados;
+  return 1 + ['espadas', 'lanzas', 'escudos'].reduce((t, w) => t + P.STRENGTH[w] * A[w], 0);
+}

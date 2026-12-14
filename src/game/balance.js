@@ -52,6 +52,10 @@ export const BALANCE = {
     // flechas de fuego para los arcos de tus marineros: se compran por cajas de `per` y ocupan
     // bodega (`space` por caja empezada); state.fireArrows cuenta flechas sueltas
     FIRE_ARROWS: { per: 20, price: 60, goods: { aceite: 1 }, space: 0.5, damage: 2, normal: 1, ignite: 0.2 },
+    // flechas normales: se gastan (una por arco en cada andanada); se compran por haces de `per` y
+    // cada haz empezado ocupa `space` de bodega; state.arrows cuenta flechas sueltas. Las partidas de
+    // antes (flechas infinitas) empiezan con `legacy` por cada arco
+    ARROWS: { per: 50, price: 25, space: 0.5, legacy: 20 },
   },
   // piratas (world/pirates.js, game/state_combat.js). Distancias en u (100 u = 1 km)
   PIRATES: {
@@ -67,6 +71,7 @@ export const BALANCE = {
         hull: 40,
         crew: 10,
         archers: 6,
+        arrows: 60, // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
         len: 0.75,
         oars: 8,
         speed: 62,
@@ -82,6 +87,7 @@ export const BALANCE = {
         hull: 70,
         crew: 16,
         archers: 9,
+        arrows: 100, // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
         len: 1,
         oars: 14,
         speed: 58,
@@ -97,6 +103,7 @@ export const BALANCE = {
         hull: 100,
         crew: 24,
         archers: 12,
+        arrows: 150, // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
         len: 1.25,
         oars: 20,
         speed: 56,
@@ -147,9 +154,19 @@ export const BALANCE = {
     BOARD_S: 4,
     GRAPPLED_SPEED: 0.1, // enganchado, tu barco casi no se mueve
     // fuerza en el abordaje: cada marinero 1, más STRENGTH por lanza y escudo que te queden y por
-    // nivel de capitán; cada pirata vale PIRATE_STR[tipo]; la suerte cambia cada fuerza ±LUCK
+    // nivel de capitán; cada pirata vale 1 más lo que le den sus armas (ARMS); la suerte cambia cada
+    // fuerza ±LUCK
     STRENGTH: { espadas: 1, lanzas: 0.5, escudos: 0.5, captain: 2 },
-    PIRATE_STR: { lembos: 1, hemiolia: 1.1, gran: 1.25 },
+    // cómo van armados los piratas: qué parte de ellos lleva espada, lanza y escudo (cuentan con
+    // STRENGTH, igual que los tuyos), cuánto más botín dejan (`loot`) y el color del rótulo. Al
+    // aparecer, cada barco sale con un nivel al azar según su tipo (ARMS_BY_TYPE: mal / armados /
+    // hasta los dientes)
+    ARMS: {
+      mal: { name: 'Mal armados', espadas: 0.1, lanzas: 0.1, escudos: 0.1, loot: 0.8, color: '#9fc27a' },
+      armados: { name: 'Armados', espadas: 0.3, lanzas: 0.2, escudos: 0.2, loot: 1, color: '#e3c46a' },
+      dientes: { name: 'Armados hasta los dientes', espadas: 0.7, lanzas: 0.4, escudos: 0.7, loot: 1.4, color: '#ff8a6a' },
+    },
+    ARMS_BY_TYPE: { lembos: [0.6, 0.35, 0.05], hemiolia: [0.3, 0.5, 0.2], gran: [0.15, 0.5, 0.35] },
     LUCK: 0.25,
     LOSS: { win: 0.15, lose: 0.4 }, // marineros que pierde quien gana y quien pierde
     REPEL_LOOT_K: 0.5, // si los rechazas, huyen y dejan la mitad del botín

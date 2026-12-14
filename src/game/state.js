@@ -61,6 +61,7 @@ export class GameState {
       shipName: s.shipName,
       defenses: s.defenses, // { escudos, pieles, plomo }: true si la tienes
       fireArrows: s.fireArrows, // flechas de fuego (se compran por cajas de SHIP.FIRE_ARROWS.per)
+      arrows: s.arrows, // flechas normales (se gastan; se compran por haces de SHIP.ARROWS.per)
       burnT: 0, // segundos que le quedan ardiendo a tu barco (flechas de fuego de los piratas)
       burnAge: 0, // segundos que lleva ardiendo (el fuego crece)
       waterCool: 0, // segundos para el siguiente cubo de agua

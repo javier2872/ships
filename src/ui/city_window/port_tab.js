@@ -4,7 +4,8 @@
 // El armamento está en el Astillero (dock_tab.js) y los marineros en Tripulación (crew_tab.js).
 import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
-import { lock, shipAway, decimal, fireArrowIcon } from '../format.js';
+import { lock, shipAway, decimal, fireArrowIcon, iconImg } from '../format.js';
+import { BALANCE as B } from '../../game/balance.js';
 import { WarehouseView } from './warehouse_tab.js';
 
 export const PortTab = {
@@ -23,13 +24,17 @@ export const PortTab = {
       fill(id, (n - k) * Goods.size(id), false);
       fill(id, k * Goods.size(id), true);
     }
-    if (s.fireArrows) fill('fuego', s.arrowSpace, false); // cajas de flechas de fuego
+    const A = B.SHIP;
+    if (s.fireArrows) fill('fuego', s.arrowBoxes * A.FIRE_ARROWS.space, false); // cajas de flechas de fuego
+    if (s.arrows) fill('flechas', s.arrowBundles * A.ARROWS.space, false); // haces de flechas
     const slots = Array.from({ length: s.capacity }, (_, i) =>
       units[i] && units[i][0] === 'fuego'
         ? `<span class="slot full">${fireArrowIcon}</span>`
-        : units[i]
-          ? `<span class="slot full${units[i][1] ? ' locked' : ''}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ''}</span>`
-          : '<span class="slot"></span>',
+        : units[i] && units[i][0] === 'flechas'
+          ? `<span class="slot full">${iconImg('arcos')}</span>`
+          : units[i]
+            ? `<span class="slot full${units[i][1] ? ' locked' : ''}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ''}</span>`
+            : '<span class="slot"></span>',
     ).join('');
     const list =
       Object.entries(s.cargo)
@@ -38,8 +43,11 @@ export const PortTab = {
           return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ''}</span>`;
         })
         .join('') +
+        (s.arrows
+          ? `<span class="ld">${iconImg('arcos')}Flechas ${s.arrows} <small>(${s.arrowBundles} ${s.arrowBundles === 1 ? 'haz' : 'haces'}, ocupa ${decimal(s.arrowBundles * A.ARROWS.space)})</small></span>`
+          : '') +
         (s.fireArrows
-          ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} <small>(${s.arrowBoxes} ${s.arrowBoxes === 1 ? 'caja' : 'cajas'}, ocupa ${decimal(s.arrowSpace)})</small></span>`
+          ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} <small>(${s.arrowBoxes} ${s.arrowBoxes === 1 ? 'caja' : 'cajas'}, ocupa ${decimal(s.arrowBoxes * A.FIRE_ARROWS.space)})</small></span>`
           : '') || '<span class="ld empty">La bodega está vacía</span>';
     return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>

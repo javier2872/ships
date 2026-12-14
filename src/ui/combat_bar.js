@@ -34,10 +34,10 @@ export class CombatBar {
     }
     this.shown = '';
   }
-  // cuántos quedan de cada uno (arcos, flechas de fuego, lanzas)
+  // cuántos quedan de cada uno (flechas, flechas de fuego, lanzas)
   count(k) {
     const s = this.state;
-    return { flechas: Math.min(s.weapons.arcos, s.crew), fuego: s.fireArrows, lanzas: s.weapons.lanzas }[k];
+    return { flechas: s.arrows, fuego: s.fireArrows, lanzas: s.weapons.lanzas }[k];
   }
   // cada fotograma: solo toca el DOM cuando algo cambia
   update() {

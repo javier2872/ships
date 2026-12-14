@@ -8,6 +8,8 @@ import { BALANCE as B } from '../../src/game/balance.js';
 import { Pirates } from '../../src/world/pirates.js';
 import { MathX } from '../../src/core/math.js';
 import { fresh, withRand } from './helpers.mjs';
+import { serialize } from '../../src/game/save.js';
+import { pirateStrength } from '../../src/game/state_combat.js';
 
 const P = B.PIRATES;
 const sea = (port = [0, 0]) => ({ ports: [{ id: 'tiro', port }], inside: () => false, seaDist: () => 1000 });
@@ -98,6 +100,7 @@ test('tus andanadas: flechas, fuego (gasta flechas) y lanzas (cada una una vez),
   s.crew = 12;
   s.weapons.arcos = 10;
   s.weapons.lanzas = 6;
+  s.arrows = 100;
   s.fireArrows = 25;
   const p = pr.add('hemiolia', 5000 + P.ARROW_RANGE - 10, 0, Math.PI);
   assert.equal(pr.canAttack('lanzas', ship, s).why, 'muy lejos');
@@ -263,6 +266,7 @@ test('combate con números exactos: andanadas, sus flechas, fuego, abordaje y ba
   const s = fresh();
   s.crew = 10;
   Object.assign(s.weapons, { arcos: 6, lanzas: 4, escudos: 3 });
+  s.arrows = 100;
   s.fireArrows = 5;
   assert.deepEqual(
     ['flechas', 'fuego', 'lanzas', 'otra'].map(k => s.volleySize(k)),
@@ -305,7 +309,7 @@ test('combate con números exactos: andanadas, sus flechas, fuego, abordaje y ba
   s.weapons.lanzas = 2;
   s.captain = null;
   assert.equal(s.boardStrength, 7 + P.STRENGTH.lanzas * 2 + P.STRENGTH.escudos * 3);
-  const crew = s.boardStrength / P.PIRATE_STR.lembos;
+  const crew = s.boardStrength / pirateStrength('armados');
   const r = withRand(0.5, () => s.board('lembos', crew)); // suerte 0,5 → ×1 a los dos
   assert.equal(r.mine, r.theirs);
   assert.equal(r.win, true);
@@ -421,4 +425,109 @@ test('fallos arreglados: un solo abordaje a la vez, la orden no sobrevive al hun
     warns += pr.update(0.01, ship, s).filter(e => e.type === 'ramWarn').length;
   }
   assert.equal(warns, 1);
+});
+
+// ---------------------------------------------------------------- flechas que se gastan
+test('flechas: se compran por haces, ocupan bodega, se gastan una por arco y sin ellas no se dispara', () => {
+  const s = fresh(),
+    A = B.SHIP.ARROWS;
+  assert.equal(s.arrows, 0); // partida nueva: sin flechas (y sin arcos)
+  s.money = 1000;
+  s.crew = 8;
+  s.weapons.arcos = 8;
+  assert.equal(s.volleySize('flechas'), 0); // arcos sin flechas: no se dispara
+  const free = s.cargoFree;
+  assert.ok(s.buyBundles('tiro', 1));
+  assert.equal(s.arrows, A.per);
+  assert.equal(s.money, 1000 - A.price);
+  assert.equal(s.cargoFree, free - A.space); // un haz empezado ocupa su sitio
+  assert.equal(s.volleySize('flechas'), 8);
+  assert.equal(s.shoot('flechas').n, 8);
+  assert.equal(s.arrows, A.per - 8);
+  s.arrows = 3; // quedan menos flechas que arcos: disparan solo 3
+  assert.equal(s.volleySize('flechas'), 3);
+  s.shoot('flechas');
+  assert.equal(s.arrows, 0);
+  assert.equal(s.shoot('flechas'), null);
+  // sin sitio en la bodega no caben
+  s.cargo = { madera: Math.floor(s.capacity / 3) };
+  s.money = 1000;
+  assert.equal(s.bundlePlan('tiro', 1).ok, s.cargoFree >= A.space);
+});
+
+test('flechas: se pierden en un naufragio, los piratas se llevan su parte y se guardan; las partidas de antes reciben las suyas', () => {
+  const s = fresh(),
+    A = B.SHIP.ARROWS;
+  s.crew = 8;
+  s.weapons.arcos = 6;
+  s.arrows = 80;
+  assert.deepEqual(
+    s.takeFromHold(() => 0, 0.5),
+    { flechas: 40 },
+  );
+  assert.equal(s.arrows, 40);
+  const again = fresh(serialize(s)); // guardar y volver a abrir
+  assert.equal(again.arrows, 40);
+  assert.equal(s.loseCargo('').flechas, 40);
+  assert.equal(s.arrows, 0);
+  // una partida de antes (flechas infinitas, sin arrowsN) recibe ARROWS.legacy por cada arco
+  const old = fresh({ last: Date.now(), money: 500, weapons: { arcos: 5 }, sailors: [] });
+  assert.equal(old.arrows, Math.min(5, old.crew) * A.legacy);
+});
+
+test('piratas: cada uno lleva sus flechas, las gasta al disparar y sin ellas se lanza al abordaje', () => {
+  const s = fresh();
+  s.crew = 12;
+  const pr = new Pirates(sea(), seq([0.5]));
+  const p = pr.add('lembos', 5100, 0, Math.PI);
+  assert.equal(p.arrows, P.TYPES.lembos.arrows);
+  p.mode = 'chase';
+  p.reload = 0;
+  const ship = atSea();
+  const events = [];
+  pr.fireAt(p, 0.1, 100, P.TYPES.lembos, { ship, state: s, events });
+  assert.equal(p.arrows, P.TYPES.lembos.arrows - P.TYPES.lembos.archers); // una por arquero
+  p.arrows = 0;
+  p.reload = 0;
+  const hull = s.hull;
+  pr.fireAt(p, 0.1, 100, P.TYPES.lembos, { ship, state: s, events });
+  assert.equal(s.hull, hull); // sin flechas no te daña
+  assert.equal(p.mode, 'close'); // y viene a abordarte
+  assert.ok(events.some(e => e.type === 'noArrows'));
+});
+
+test('piratas armados: cómo salen, cuánto pelean y cuánto botín dejan', () => {
+  // la fuerza de cada pirata: 1 + espadas × 1 + lanzas × 0,5 + escudos × 0,5 (como tus marineros)
+  assert.equal(pirateStrength('mal'), 1.2);
+  assert.equal(pirateStrength('armados'), 1.5);
+  assert.ok(Math.abs(pirateStrength('dientes') - 2.25) < 1e-9);
+  assert.equal(pirateStrength('raro'), 1.5, 'un nivel desconocido cuenta como «armados»');
+  // al azar según el tipo (ARMS_BY_TYPE: [mal, armados, dientes])
+  const pr = new Pirates(sea(), seq([0]));
+  assert.equal(pr.pickArms('lembos'), 'mal');
+  pr.rand = seq([0.7]);
+  assert.equal(pr.pickArms('lembos'), 'armados');
+  assert.equal(pr.pickArms('gran'), 'dientes', 'la gran hemiolia: 15 % mal, 50 % armados, 35 % hasta los dientes');
+  pr.rand = seq([0.96]);
+  assert.equal(pr.pickArms('lembos'), 'dientes');
+  pr.rand = seq([0.999999]);
+  assert.equal(pr.pickArms('hemiolia'), 'dientes');
+  // un pirata que aparece lleva su nivel
+  const p = new Pirates(sea([0, 0]), () => 0.5).spawn(atSea(5000, 0), 2);
+  assert.ok(p && p.arms in P.ARMS);
+  // el abordaje: con la suerte en el centro (rand 0,5 → ×1), mi fuerza contra crew × fuerza
+  const s = fresh();
+  const mine = s.boardStrength;
+  const crew = Math.floor(mine / 1.5) + 1; // pierdo contra «armados»…
+  withRand(0.5, () => assert.equal(s.board('lembos', crew, null, 'armados').win, false));
+  const s2 = fresh();
+  const crew2 = Math.floor(s2.boardStrength / 1.5); // …pero no contra los mismos «mal armados»
+  withRand(0.5, () => assert.equal(s2.board('lembos', crew2, null, 'mal').win, true));
+  // botín al rechazarlos: × REPEL_LOOT_K y × loot del armamento
+  const s3 = fresh();
+  const r = withRand(0.5, () => s3.board('hemiolia', 1, null, 'dientes')); // contra 1 pirata, gano seguro
+  assert.equal(r.win, true);
+  assert.equal(r.loot, Math.round(P.TYPES.hemiolia.loot * P.REPEL_LOOT_K * 1.4), 'los bien armados dejan más');
+  const r2 = withRand(0.5, () => fresh().board('hemiolia', 1, null, 'mal'));
+  assert.equal(r2.loot, Math.round(P.TYPES.hemiolia.loot * P.REPEL_LOOT_K * 0.8));
 });

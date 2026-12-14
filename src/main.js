@@ -18,6 +18,7 @@ import { Pirates } from './world/pirates.js';
 import { drawPirates } from './world/pirates_draw.js';
 import { GameState } from './game/state.js';
 import { BALANCE } from './game/balance.js';
+import { PIRATE_SHOUTS } from './game/sayings.js';
 import { Resolution } from './core/resolution.js';
 import { PerfMeter } from './ui/perf_meter.js';
 import { Buildings } from './data/buildings.js';
@@ -141,13 +142,14 @@ function shipwreck() {
 // ---- piratas: avisos y consecuencias de lo que pasa en el combate (eventos de pirates.update)
 const cap = w => w[0].toUpperCase() + w.slice(1);
 const PIRATE_EVENTS = {
-  seen: (e, T) => ui.notice('¡Piratas!', `${cap(T.un)} ${T.name.toLowerCase()} te ha visto. Huye a un puerto o defiéndete.`),
+  seen: (e, T) => ui.notice('¡Piratas!', `${cap(T.un)} ${T.name.toLowerCase()} te ha visto. ${lookoutShout(e.p.arms)}`),
   flee: (e, T) => ui.notice('Los piratas se retiran', `${cap(T.el)} ${T.name.toLowerCase()} no se atreve a seguirte hasta el puerto.`),
   sunk: (e, T) => {
     const loot = state.pirateSunk(e.p.type, e.city && e.city.id);
     ui.notice('¡Pirata hundido!', `Has hundido ${T.un} ${T.name.toLowerCase()}: +${loot} monedas de botín y tus marineros lo celebran.`);
   },
   hit: e => e.killed.length && ui.notice('¡Bajas!', `Las flechas piratas han matado a ${e.killed.join(', ')}.`),
+  noArrows: (e, T) => ui.notice('¡Se han quedado sin flechas!', `${cap(T.el)} ${T.name.toLowerCase()} ya no dispara: viene a abordarte.`),
   ramWarn: (e, T) =>
     ui.notice('¡Van a embestir!', `${cap(T.el)} ${T.name.toLowerCase()} carga con el espolón: gira para recibirlo de proa o de popa.`),
   ram: (e, T) =>
@@ -166,6 +168,13 @@ const PIRATE_EVENTS = {
   boarded: e => ui.notice(e.win ? '¡Abordaje rechazado!' : 'Te han abordado', boardText(e)),
   destroyed: () => shipDestroyed(),
 };
+// el vigía grita cómo vienen armados: «Abdmelqart grita: “¡Por Baal! ¡Vienen armados hasta los dientes!”»
+function lookoutShout(arms) {
+  const lines = PIRATE_SHOUTS[arms] || PIRATE_SHOUTS.armados,
+    s = state.sailors[Math.floor(Math.random() * state.sailors.length)];
+  const line = lines[Math.floor(Math.random() * lines.length)];
+  return s ? `${s.name} grita: «${line}»` : `«${line}»`;
+}
 function pirateEvent(e) {
   PIRATE_EVENTS[e.type](e, e.p && pirates.T[e.p.type]);
 }
@@ -328,4 +337,5 @@ if (SHIPS_TESTS)
     Buildings,
     ShipModel,
     GameState,
+    PIRATE_SHOUTS,
   };

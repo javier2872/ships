@@ -957,12 +957,12 @@ body {
   grid-template-areas: 'id' 'bar';
   grid-template-columns: minmax(0, 1fr); /* la columna no pasa del ancho del recuadro aunque el nombre sea largo */
   row-gap: 3px;
-  width: 124px;
+  width: 156px; /* largo para que quepa el nombre del barco */
   pointer-events: none; /* solo enseña: el estado del barco está en el mapa (Ver barco) */
   background: rgba(30, 22, 14, 0.72);
   border: 1.5px solid #b08f3c;
   border-radius: 8px;
-  padding: 4px 6px 5px;
+  padding: 3px 7px 5px;
   box-sizing: border-box;
   min-height: 44px;
   font:
@@ -979,8 +979,8 @@ body {
 #hull .track {
   grid-area: bar;
   position: relative;
-  height: 16px;
-  border-radius: 8px;
+  height: 12px; /* fina, pero con sitio para los números de 11 px dentro */
+  border-radius: 6px;
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid rgba(246, 236, 212, 0.35);
   overflow: hidden;
@@ -1008,7 +1008,7 @@ body {
   z-index: 1;
   text-align: center;
   font:
-    bold 11px/16px Georgia,
+    bold 11px/12px Georgia,
     serif;
   color: #fff;
   text-shadow:
@@ -1536,10 +1536,10 @@ body {
     height: 15px;
   }
   #hull .track {
-    height: 14px;
+    height: 12px;
   }
   #hull .num {
-    line-height: 14px;
+    line-height: 12px;
   }
 }
 

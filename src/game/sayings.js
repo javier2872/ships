@@ -147,3 +147,27 @@ export const SAYINGS = {
     contento: ['¡Buen barco, buena gente y buen mar!', '¡Que sople el viento y que no pare!', '¡Hoy hasta el agua sabe menos salada!'],
   },
 };
+
+// lo que grita un marinero al avistar un barco pirata, según cómo vengan armados (PIRATES.ARMS).
+// Habla un marinero fenicio: sus dioses son Baal, Melqart (el de Tiro), Eshmún (el que cura, de
+// Sidón), Astarté y Resef (el de la guerra y la peste). Se elige una al azar
+export const PIRATE_SHOUTS = {
+  mal: [
+    '¡Mirad esa chusma: palos y cuchillos de destripar pescado! Melqart se ríe de ellos.',
+    'Esos no llevan ni un escudo. ¡Traen más hambre que bronce!',
+    '¡Por Baal, si van armados con remos rotos! Que vengan, que vengan…',
+    'Cuatro harapientos y una espada oxidada. Esta noche cenamos tranquilos.',
+  ],
+  armados: [
+    'Llevan espadas y escudos, patrón. Estos saben pelear: ¡ojo avizor!',
+    'Veo brillar el bronce en esa cubierta. ¡Afilad las lanzas!',
+    '¡Por Melqart, que traen lanzas! Aquí no se duerme nadie.',
+    'Escudos colgados de la borda… esos no vienen a comprar púrpura.',
+  ],
+  dientes: [
+    '¡Por Baal! ¡Vienen armados hasta los dientes!',
+    '¡Que Eshmún nos guarde: espadas, lanzas y escudos para todos!',
+    'Brilla el bronce como el sol sobre Tiro… ¡son muchos y bien armados!',
+    '¡Resef navega con ellos, patrón! Mejor buscar un puerto, y rápido.',
+  ],
+};

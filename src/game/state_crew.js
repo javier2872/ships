@@ -210,7 +210,10 @@ export const CrewMethods = {
   mutiny() {
     const seq = (this.mutinyResult ? this.mutinyResult.seq : 0) + 1;
     const goods =
-      Object.keys(this.cargo).length + this.fireArrows + Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
+      Object.keys(this.cargo).length +
+      this.fireArrows +
+      this.arrows +
+      Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
     const works = Object.values(this.buildings).reduce((a, bs) => a + Object.keys(bs).length, 0);
     if (!goods && !works) {
       this.resetAll();
@@ -226,6 +229,7 @@ export const CrewMethods = {
       if (m.type === 'transport' && this.locked(m.good)) this.failMission(m, ' (se la llevaron los amotinados)');
     this.cargo = {};
     this.fireArrows = 0;
+    this.arrows = 0;
     for (const id of Object.keys(this.warehouses)) this.warehouses[id] = {};
     this.buildings = {};
     this.prog = {};

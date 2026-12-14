@@ -83,6 +83,15 @@ function defensesView(w) {
     .join('');
 }
 
+// flechas normales (por haces): se gastan una por arco en cada andanada
+function bundlesRow(w) {
+  const s = w.state,
+    A = SH.ARROWS,
+    p = s.bundlePlan(w.city.id, 1);
+  return `<div class="row" data-bundles>${ic('arcos')}<span class="nm">Flechas para los arcos · ${s.arrows}<small>cada andanada gasta una por arco (${Math.min(s.weapons.arcos, s.crew)} a la vez) · haz de ${A.per}: ${A.price} monedas · cada haz ocupa ${decimal(A.space)}${p.ok ? '' : `<br>${p.why}`}</small></span>
+    ${coinBtn('bundles', 'Comprar haz', p)}</div>`;
+}
+
 // flechas de fuego (por cajas)
 function arrowsRow(w) {
   const s = w.state,
@@ -135,6 +144,7 @@ const ACTIONS = {
   upgrade: (s, d, w) =>
     s.upgradeShip(w.city.id) ? `¡Barco ampliado! Ahora es un ${s.shipInfo.name.toLowerCase()}.` : 'No se ha podido ampliar.',
   defense: (s, d, w) => (s.buyDefense(w.city.id, d.id) ? `${SH.DEFENSES[d.id].name}: instalada.` : 'No se ha podido comprar.'),
+  bundles: (s, d, w) => (s.buyBundles(w.city.id, 1) ? `Has comprado un haz de ${SH.ARROWS.per} flechas.` : 'No se han podido comprar.'),
   arrows: (s, d, w) =>
     s.buyArrows(w.city.id, 1) ? `Has comprado una caja de ${SH.FIRE_ARROWS.per} flechas de fuego.` : 'No se han podido comprar.',
   rename(s, d, w) {
@@ -171,6 +181,7 @@ export const DockTab = {
         <h3>Armamento</h3>${Object.entries(WEAPONS)
           .map(e => weaponRow(s, e))
           .join('')}
+        ${bundlesRow(w)}
         ${arrowsRow(w)}
         <p class="hint">Una de cada arma por marinero; se revenden a mitad de precio. En un abordaje suman a tu fuerza: cada espada +${PIR.STRENGTH.espadas}, cada lanza y escudo +${PIR.STRENGTH.lanzas}.</p>
       </section></div>`;

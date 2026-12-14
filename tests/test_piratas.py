@@ -4,7 +4,7 @@ gaulo pequeño."""
 from helpers import check, open_page
 
 SEA = """() => { const d = window.__demo, s = d.state, B = d.ship.berth || d.land.cities.find(c => c.id === 'tiro').berths[0];
-  s.weapons.arcos = 10; s.weapons.lanzas = 8; s.fireArrows = 40; s.changed();
+  s.weapons.arcos = 10; s.weapons.lanzas = 8; s.fireArrows = 40; s.arrows = 100; s.changed();
   Object.assign(d.ship, { mode: 'sail', berth: null, port: null, stow: 0, x: B.ax - 1700, y: B.ay + 200, h: 0.3, desired: 0.3, v: 0, sailUp: false });
   d.cam.x = d.ship.x; d.cam.y = d.ship.y; d.pirates.reset(); d.pirates.next = 1e9; }"""
 BAR = """() => { const c = document.getElementById('combat');
@@ -18,20 +18,24 @@ def test_piratas(b):
     pg.wait_for_timeout(300)
     r = pg.evaluate(BAR)
     check('sin piratas no hay botones de combate', not r['on'], r)
-    pg.evaluate("() => { const d = window.__demo; d.pirates.add('hemiolia', d.ship.x + 400, d.ship.y, Math.PI); }")
+    pg.evaluate("() => { const d = window.__demo; d.pirates.add('hemiolia', d.ship.x + 400, d.ship.y, Math.PI, 'dientes'); }")
     pg.wait_for_timeout(2500)
-    r = pg.evaluate("() => ({ modo: window.__demo.pirates.list[0].mode, aviso: document.getElementById('away').textContent })")
+    r = pg.evaluate("() => ({ modo: window.__demo.pirates.list[0].mode, aviso: document.getElementById('away').textContent, "
+                    "nombres: window.__demo.state.sailors.map(s => s.name) })")
     check('la hemiolia te ve y te persigue, con el aviso «¡Piratas!»', r['modo'] == 'chase' and 'Una hemiolia pirata te ha visto' in r['aviso'], r)
+    gritos = pg.evaluate("() => window.__demo.PIRATE_SHOUTS.dientes")
+    check('un marinero tuyo grita cómo vienen armados (hasta los dientes)',
+          any(f'{n} grita: «' in r['aviso'] for n in r['nombres']) and any(g in r['aviso'] for g in gritos), r['aviso'])
     pg.evaluate("() => { const d = window.__demo, p = d.pirates.list[0]; p.x = d.ship.x + 250; p.y = d.ship.y; }")
     pg.wait_for_timeout(200)
     r = pg.evaluate(BAR)
-    check('botones Flechas (10 arcos), Fuego (40) y Lanzas (8, apagado: lejos)',
-          r['on'] and r['b']['flechas'] == {'off': False, 'n': '10'} and r['b']['fuego'] == {'off': False, 'n': '40'} and r['b']['lanzas']['off'], r)
+    check('botones Flechas (100 flechas), Fuego (40) y Lanzas (8, apagado: lejos)',
+          r['on'] and r['b']['flechas'] == {'off': False, 'n': '100'} and r['b']['fuego'] == {'off': False, 'n': '40'} and r['b']['lanzas']['off'], r)
     h0 = pg.evaluate('() => window.__demo.pirates.list[0].hull')
     pg.click('#combat [data-k=flechas]'); pg.wait_for_timeout(150)
     r = pg.evaluate("""() => { const d = window.__demo, p = d.pirates.list[0], b = document.querySelector('#combat [data-k=flechas]');
-      return { hull: p.hull, ring: b.style.getPropertyValue('--p'), shots: d.pirates.shots.length }; }""")
-    check('Flechas: 10 de daño, el anillo de recarga se vacía y las flechas vuelan', h0 - r['hull'] == 10 and r['ring'] != '100%' and r['shots'] > 0, [h0, r])
+      return { hull: p.hull, ring: b.style.getPropertyValue('--p'), shots: d.pirates.shots.length, flechas: d.state.arrows }; }""")
+    check('Flechas: 10 de daño, gasta 10 flechas, el anillo de recarga se vacía y las flechas vuelan', h0 - r['hull'] == 10 and r['flechas'] == 90 and r['ring'] != '100%' and r['shots'] > 0, [h0, r])
     pg.evaluate("() => { const d = window.__demo; d.state.constructor.rand = () => 0; }")
     pg.click('#combat [data-k=fuego]'); pg.wait_for_timeout(150)
     r = pg.evaluate("() => { const d = window.__demo, p = d.pirates.list[0]; d.state.constructor.rand = Math.random; return { fuego: d.state.fireArrows, arde: p.burnT > 0 }; }")

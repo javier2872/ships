@@ -50,6 +50,14 @@ export class Pirates {
     for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0 && w[i] > 0) return TYPE_IDS[i];
     return TYPE_IDS[w.findLastIndex(x => x > 0)];
   }
+  // cómo van armados los piratas de un barco nuevo de tipo `type` (al azar, ARMS_BY_TYPE)
+  pickArms(type) {
+    const w = P.ARMS_BY_TYPE[type],
+      ids = Object.keys(P.ARMS);
+    let r = this.rand();
+    for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ids[i];
+    return ids[w.length - 1];
+  }
   // un pirata nuevo a SPAWN_DIST de ti, en mar abierto y lejos de los puertos (null si no hay sitio)
   spawn(ship, level, type = this.pickType(level)) {
     for (let k = 0; k < 16; k++) {
@@ -57,11 +65,11 @@ export class Pirates {
         x = ship.x + Math.cos(a) * P.SPAWN_DIST,
         y = ship.y + Math.sin(a) * P.SPAWN_DIST;
       if (this.land.inside(x, y) || this.land.seaDist(x, y) < P.SPAWN_SEA_DIST || this.portDist(x, y) < P.PORT_SAFE) continue;
-      return this.add(type, x, y, headingTo(x, y, ship.x, ship.y));
+      return this.add(type, x, y, headingTo(x, y, ship.x, ship.y), this.pickArms(type));
     }
     return null;
   }
-  add(type, x, y, h = 0) {
+  add(type, x, y, h = 0, arms = 'armados') {
     const T = P.TYPES[type];
     const p = {
       id: ++this.seq,
@@ -76,6 +84,8 @@ export class Pirates {
       crew: T.crew,
       reload: P.RELOAD.pirate, // segundos para su próxima andanada
       volleys: 0, // andanadas disparadas (la gran hemiolia, una de cada dos con fuego)
+      arrows: T.arrows, // flechas que le quedan (una por arquero y andanada)
+      arms, // cómo van armados (PIRATES.ARMS: mal, armados, dientes)
       burnT: 0, // segundos que le quedan ardiendo
       sinkT: 0, // segundos hundiéndose
       chaseT: 0, // segundos persiguiéndote (al rato se lanzan a por ti)
@@ -265,7 +275,7 @@ export class Pirates {
   // decide con tu orden (state.board) o rindiéndote (order('surrender'))
   boarding(p, dt, { state, events }) {
     if ((p.boardT += dt) < P.CUT_S + P.BOARD_S) return;
-    const r = state.board(p.type, p.crew, this.order);
+    const r = state.board(p.type, p.crew, this.order, p.arms);
     p.crew = Math.max(0, p.crew - r.theirLoss);
     this.endBoarding(p, !r.win);
     events.push({ type: 'boarded', p, ...r });
@@ -309,12 +319,19 @@ export class Pirates {
     if ((p.reload -= dt) > 0 || d > P.ARROW_RANGE) return;
     p.reload = P.RELOAD.pirate;
     const fire = T.fire && ++p.volleys % 2 === 0;
-    const n = this.archers(p);
-    if (!n) return;
+    const n = Math.min(this.archers(p), p.arrows);
+    if (!n) return this.outOfArrows(p, events);
+    p.arrows -= n;
     this.shots.push({ x0: p.x, y0: p.y, x1: ship.x, y1: ship.y, t: 0, dur: 0.9, fire, n: Math.min(P.VOLLEY_SHOWN, n) });
     const r = state.takeVolley(n, fire);
     events.push({ type: 'hit', p, fire, killed: r.killed });
     if (r.destroyed) events.push({ type: 'destroyed', p });
+  }
+  // sin flechas: deja de disparar y se lanza al abordaje (una vez)
+  outOfArrows(p, events) {
+    if (p.mode !== 'chase') return;
+    p.mode = 'close';
+    events.push({ type: 'noArrows', p });
   }
   sink(p, events) {
     if (p.mode === 'board') this.order = null; // hundido en pleno abordaje: tu orden ya no vale

@@ -68,10 +68,11 @@ function shipState(p, t) {
   };
 }
 
-// rótulo sobre el barco: nombre, estrellas y vida del casco (y «¡ARDE!»)
+// rótulo sobre el barco: nombre, estrellas, cómo van armados (en su color) y vida del casco (y «¡ARDE!»)
 function drawLabel(ctx, p, x, y, VW) {
   const T = B.PIRATES.TYPES[p.type],
-    w = 150;
+    A = B.PIRATES.ARMS[p.arms] || B.PIRATES.ARMS.armados,
+    w = 176;
   x = Math.max(w / 2 + 8, Math.min(VW - w / 2 - 8, x)); // dentro de la pantalla
   y = Math.max(8, y);
   ctx.save();
@@ -79,20 +80,23 @@ function drawLabel(ctx, p, x, y, VW) {
   ctx.strokeStyle = '#9a3324';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(x - w / 2, y, w, 40, 8);
+  ctx.roundRect(x - w / 2, y, w, 54, 8);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#f3e7c9';
   ctx.font = 'bold 13px Georgia, serif';
   ctx.fillText(`${T.name} ${'★'.repeat(T.stars)}`, x - w / 2 + 8, y + 16);
+  ctx.fillStyle = A.color;
+  ctx.font = 'italic bold 11px Georgia, serif';
+  ctx.fillText(A.name, x - w / 2 + 8, y + 31);
   ctx.fillStyle = '#4a3a2c';
-  ctx.fillRect(x - w / 2 + 8, y + 24, w - 16, 8);
+  ctx.fillRect(x - w / 2 + 8, y + 38, w - 16, 8);
   ctx.fillStyle = '#b0482c';
-  ctx.fillRect(x - w / 2 + 8, y + 24, ((w - 16) * Math.max(0, p.hull)) / T.hull, 8);
+  ctx.fillRect(x - w / 2 + 8, y + 38, ((w - 16) * Math.max(0, p.hull)) / T.hull, 8);
   if (p.burnT > 0) {
     ctx.fillStyle = '#ffcf6a';
-    ctx.font = 'bold 9px Georgia, serif';
-    ctx.fillText('¡ARDE!', x + w / 2 - 44, y + 32);
+    ctx.font = 'bold 11px Georgia, serif';
+    ctx.fillText('¡ARDE!', x + w / 2 - 52, y + 47); // sobre la barra de vida
   }
   ctx.restore();
 }

@@ -969,12 +969,12 @@ body {
   grid-template-areas: 'id' 'bar';
   grid-template-columns: minmax(0, 1fr); /* la columna no pasa del ancho del recuadro aunque el nombre sea largo */
   row-gap: 3px;
-  width: 124px;
+  width: 156px; /* largo para que quepa el nombre del barco */
   pointer-events: none; /* solo enseña: el estado del barco está en el mapa (Ver barco) */
   background: rgba(30, 22, 14, 0.72);
   border: 1.5px solid #b08f3c;
   border-radius: 8px;
-  padding: 4px 6px 5px;
+  padding: 3px 7px 5px;
   box-sizing: border-box;
   min-height: 44px;
   font:
@@ -991,8 +991,8 @@ body {
 #hull .track {
   grid-area: bar;
   position: relative;
-  height: 16px;
-  border-radius: 8px;
+  height: 12px; /* fina, pero con sitio para los números de 11 px dentro */
+  border-radius: 6px;
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid rgba(246, 236, 212, 0.35);
   overflow: hidden;
@@ -1020,7 +1020,7 @@ body {
   z-index: 1;
   text-align: center;
   font:
-    bold 11px/16px Georgia,
+    bold 11px/12px Georgia,
     serif;
   color: #fff;
   text-shadow:
@@ -1548,10 +1548,10 @@ body {
     height: 15px;
   }
   #hull .track {
-    height: 14px;
+    height: 12px;
   }
   #hull .num {
-    line-height: 14px;
+    line-height: 12px;
   }
 }
 
@@ -2960,7 +2960,11 @@ body {
       },
       // flechas de fuego para los arcos de tus marineros: se compran por cajas de `per` y ocupan
       // bodega (`space` por caja empezada); state.fireArrows cuenta flechas sueltas
-      FIRE_ARROWS: { per: 20, price: 60, goods: { aceite: 1 }, space: 0.5, damage: 2, normal: 1, ignite: 0.2 }
+      FIRE_ARROWS: { per: 20, price: 60, goods: { aceite: 1 }, space: 0.5, damage: 2, normal: 1, ignite: 0.2 },
+      // flechas normales: se gastan (una por arco en cada andanada); se compran por haces de `per` y
+      // cada haz empezado ocupa `space` de bodega; state.arrows cuenta flechas sueltas. Las partidas de
+      // antes (flechas infinitas) empiezan con `legacy` por cada arco
+      ARROWS: { per: 50, price: 25, space: 0.5, legacy: 20 }
     },
     // piratas (world/pirates.js, game/state_combat.js). Distancias en u (100 u = 1 km)
     PIRATES: {
@@ -2976,6 +2980,8 @@ body {
           hull: 40,
           crew: 10,
           archers: 6,
+          arrows: 60,
+          // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
           len: 0.75,
           oars: 8,
           speed: 62,
@@ -2991,6 +2997,8 @@ body {
           hull: 70,
           crew: 16,
           archers: 9,
+          arrows: 100,
+          // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
           len: 1,
           oars: 14,
           speed: 58,
@@ -3006,6 +3014,8 @@ body {
           hull: 100,
           crew: 24,
           archers: 12,
+          arrows: 150,
+          // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
           len: 1.25,
           oars: 20,
           speed: 56,
@@ -3070,9 +3080,19 @@ body {
       GRAPPLED_SPEED: 0.1,
       // enganchado, tu barco casi no se mueve
       // fuerza en el abordaje: cada marinero 1, más STRENGTH por lanza y escudo que te queden y por
-      // nivel de capitán; cada pirata vale PIRATE_STR[tipo]; la suerte cambia cada fuerza ±LUCK
+      // nivel de capitán; cada pirata vale 1 más lo que le den sus armas (ARMS); la suerte cambia cada
+      // fuerza ±LUCK
       STRENGTH: { espadas: 1, lanzas: 0.5, escudos: 0.5, captain: 2 },
-      PIRATE_STR: { lembos: 1, hemiolia: 1.1, gran: 1.25 },
+      // cómo van armados los piratas: qué parte de ellos lleva espada, lanza y escudo (cuentan con
+      // STRENGTH, igual que los tuyos), cuánto más botín dejan (`loot`) y el color del rótulo. Al
+      // aparecer, cada barco sale con un nivel al azar según su tipo (ARMS_BY_TYPE: mal / armados /
+      // hasta los dientes)
+      ARMS: {
+        mal: { name: "Mal armados", espadas: 0.1, lanzas: 0.1, escudos: 0.1, loot: 0.8, color: "#9fc27a" },
+        armados: { name: "Armados", espadas: 0.3, lanzas: 0.2, escudos: 0.2, loot: 1, color: "#e3c46a" },
+        dientes: { name: "Armados hasta los dientes", espadas: 0.7, lanzas: 0.4, escudos: 0.7, loot: 1.4, color: "#ff8a6a" }
+      },
+      ARMS_BY_TYPE: { lembos: [0.6, 0.35, 0.05], hemiolia: [0.3, 0.5, 0.2], gran: [0.15, 0.5, 0.35] },
       LUCK: 0.25,
       LOSS: { win: 0.15, lose: 0.4 },
       // marineros que pierde quien gana y quien pierde
@@ -6902,15 +6922,17 @@ body {
         fill(id, (n - k) * Goods.size(id), false);
         fill(id, k * Goods.size(id), true);
       }
-      if (s.fireArrows) fill("fuego", s.arrowSpace, false);
+      const A = BALANCE.SHIP;
+      if (s.fireArrows) fill("fuego", s.arrowBoxes * A.FIRE_ARROWS.space, false);
+      if (s.arrows) fill("flechas", s.arrowBundles * A.ARROWS.space, false);
       const slots = Array.from(
         { length: s.capacity },
-        (_, i) => units[i] && units[i][0] === "fuego" ? `<span class="slot full">${fireArrowIcon}</span>` : units[i] ? `<span class="slot full${units[i][1] ? " locked" : ""}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ""}</span>` : '<span class="slot"></span>'
+        (_, i) => units[i] && units[i][0] === "fuego" ? `<span class="slot full">${fireArrowIcon}</span>` : units[i] && units[i][0] === "flechas" ? `<span class="slot full">${iconImg("arcos")}</span>` : units[i] ? `<span class="slot full${units[i][1] ? " locked" : ""}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ""}</span>` : '<span class="slot"></span>'
       ).join("");
       const list = Object.entries(s.cargo).map(([id, n]) => {
         const k = Math.min(n, s.locked(id));
         return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ""}</span>`;
-      }).join("") + (s.fireArrows ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} <small>(${s.arrowBoxes} ${s.arrowBoxes === 1 ? "caja" : "cajas"}, ocupa ${decimal(s.arrowSpace)})</small></span>` : "") || '<span class="ld empty">La bodega está vacía</span>';
+      }).join("") + (s.arrows ? `<span class="ld">${iconImg("arcos")}Flechas ${s.arrows} <small>(${s.arrowBundles} ${s.arrowBundles === 1 ? "haz" : "haces"}, ocupa ${decimal(s.arrowBundles * A.ARROWS.space)})</small></span>` : "") + (s.fireArrows ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} <small>(${s.arrowBoxes} ${s.arrowBoxes === 1 ? "caja" : "cajas"}, ocupa ${decimal(s.arrowBoxes * A.FIRE_ARROWS.space)})</small></span>` : "") || '<span class="ld empty">La bodega está vacía</span>';
       return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>
         ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${s.capacity} <small>de espacio</small></h3><div class="load">${list}</div><div class="hold">${slots}</div>`}</section>
@@ -7178,6 +7200,26 @@ body {
       contento: ["¡Buen barco, buena gente y buen mar!", "¡Que sople el viento y que no pare!", "¡Hoy hasta el agua sabe menos salada!"]
     }
   };
+  var PIRATE_SHOUTS = {
+    mal: [
+      "¡Mirad esa chusma: palos y cuchillos de destripar pescado! Melqart se ríe de ellos.",
+      "Esos no llevan ni un escudo. ¡Traen más hambre que bronce!",
+      "¡Por Baal, si van armados con remos rotos! Que vengan, que vengan…",
+      "Cuatro harapientos y una espada oxidada. Esta noche cenamos tranquilos."
+    ],
+    armados: [
+      "Llevan espadas y escudos, patrón. Estos saben pelear: ¡ojo avizor!",
+      "Veo brillar el bronce en esa cubierta. ¡Afilad las lanzas!",
+      "¡Por Melqart, que traen lanzas! Aquí no se duerme nadie.",
+      "Escudos colgados de la borda… esos no vienen a comprar púrpura."
+    ],
+    dientes: [
+      "¡Por Baal! ¡Vienen armados hasta los dientes!",
+      "¡Que Eshmún nos guarde: espadas, lanzas y escudos para todos!",
+      "Brilla el bronce como el sol sobre Tiro… ¡son muchos y bien armados!",
+      "¡Resef navega con ellos, patrón! Mejor buscar un puerto, y rápido."
+    ]
+  };
 
   // src/game/crew.js
   var M = BALANCE.MORALE;
@@ -7353,12 +7395,16 @@ body {
     get shipSpeedK() {
       return this.defenses.plomo ? S.DEFENSES.plomo.speed : 1;
     },
-    // espacio que ocupan las flechas de fuego en la bodega (cada caja empezada ocupa FIRE_ARROWS.space)
+    // espacio que ocupan las flechas en la bodega: cada caja empezada de flechas de fuego
+    // (FIRE_ARROWS.space) y cada haz empezado de flechas normales (ARROWS.space)
     get arrowSpace() {
-      return this.arrowBoxes * S.FIRE_ARROWS.space;
+      return this.arrowBoxes * S.FIRE_ARROWS.space + this.arrowBundles * S.ARROWS.space;
     },
     get arrowBoxes() {
       return Math.ceil(this.fireArrows / S.FIRE_ARROWS.per);
+    },
+    get arrowBundles() {
+      return Math.ceil(this.arrows / S.ARROWS.per);
     },
     // ---------------------------------------------------------------- materiales (madera, cuero, aceite)
     // de dónde sale una mercancía en esta ciudad: tu bodega (la libre), tu almacén y el mercado (solo
@@ -7459,6 +7505,21 @@ body {
       this.fireArrows += n * S.FIRE_ARROWS.per;
       this.changed();
       return true;
+    },
+    // ---------------------------------------------------------------- flechas normales (por haces)
+    // cada haz nuevo ocupa ARROWS.space en la bodega (state.arrows cuenta flechas sueltas)
+    bundlePlan(cityId, n = 1) {
+      const p = this.purchasePlanFor(cityId, {}, S.ARROWS.price * n, n);
+      if (p.ok && n * S.ARROWS.space > this.cargoFree + 1e-9) return { ...p, ok: false, why: "No caben en la bodega." };
+      return p;
+    },
+    buyBundles(cityId, n = 1) {
+      const p = this.bundlePlan(cityId, n);
+      if (!p.ok) return false;
+      this.payPlan(cityId, p, S.ARROWS.price * n);
+      this.arrows += n * S.ARROWS.per;
+      this.changed();
+      return true;
     }
   };
   function levelFor(saved, crew, space) {
@@ -7498,7 +7559,8 @@ body {
   function shipOf(s, crew, now) {
     const S2 = BALANCE.SHIP;
     const arrows = Number.isFinite(s.fireArrowsN) ? int(s.fireArrowsN, 0, 0, 1e5) : int(s.fireArrows, 0, 0, 1e4) * S2.FIRE_ARROWS.per;
-    const space = Goods.space(counts(s.cargo, Goods.isCargo)) + Math.ceil(arrows / S2.FIRE_ARROWS.per) * S2.FIRE_ARROWS.space;
+    const plain = plainArrowsOf(s, crew);
+    const space = Goods.space(counts(s.cargo, Goods.isCargo)) + Math.ceil(arrows / S2.FIRE_ARROWS.per) * S2.FIRE_ARROWS.space + Math.ceil(plain / S2.ARROWS.per) * S2.ARROWS.space;
     const name = typeof s.shipName === "string" ? s.shipName.replace(/\s+/g, " ").trim().slice(0, S2.NAME_MAX) : "";
     const defenses = {};
     for (const id of Object.keys(S2.DEFENSES)) defenses[id] = isObj(s.defenses) && s.defenses[id] === true;
@@ -7506,8 +7568,14 @@ body {
       shipLevel: levelFor(s.shipLevel, crew, space),
       shipName: name || S2.NAMES[Math.abs(Math.floor(now / 1e3)) % S2.NAMES.length],
       defenses,
-      fireArrows: arrows
+      fireArrows: arrows,
+      arrows: plain
     };
+  }
+  function plainArrowsOf(s, crew) {
+    if (Number.isFinite(s.arrowsN)) return int(s.arrowsN, 0, 0, 1e5);
+    const bows = isObj(s.weapons) ? int(s.weapons.arcos, 0, 0, crew) : 0;
+    return bows * BALANCE.SHIP.ARROWS.legacy;
   }
   function crewOf(s) {
     let sailorSeq = int(s.sailorSeq, 1, 1);
@@ -7643,6 +7711,7 @@ body {
       shipName: st.shipName,
       defenses: st.defenses,
       fireArrowsN: st.fireArrows,
+      arrowsN: st.arrows,
       loan: st.loan,
       smuggleTaken: st.smuggleTaken,
       roundT: st.roundT,
@@ -8181,7 +8250,7 @@ body {
     // partida. Deja mutinyResult { lost, text, seq } para el aviso de main.js
     mutiny() {
       const seq = (this.mutinyResult ? this.mutinyResult.seq : 0) + 1;
-      const goods = Object.keys(this.cargo).length + this.fireArrows + Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
+      const goods = Object.keys(this.cargo).length + this.fireArrows + this.arrows + Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
       const works = Object.values(this.buildings).reduce((a, bs) => a + Object.keys(bs).length, 0);
       if (!goods && !works) {
         this.resetAll();
@@ -8197,6 +8266,7 @@ body {
         if (m.type === "transport" && this.locked(m.good)) this.failMission(m, " (se la llevaron los amotinados)");
       this.cargo = {};
       this.fireArrows = 0;
+      this.arrows = 0;
       for (const id of Object.keys(this.warehouses)) this.warehouses[id] = {};
       this.buildings = {};
       this.prog = {};
@@ -8333,8 +8403,10 @@ body {
       for (const m of this.active.filter((a) => a.type === "transport")) this.failMission(m, why);
       const lost = { ...this.cargo };
       if (this.fireArrows) lost.fuego = this.fireArrows;
+      if (this.arrows) lost.flechas = this.arrows;
       this.cargo = {};
       this.fireArrows = 0;
+      this.arrows = 0;
       return lost;
     },
     expireMissions() {
@@ -8647,16 +8719,17 @@ body {
     // cuántos disparan o lanzan en una andanada de cada tipo (0 = no se puede)
     volleySize(kind) {
       const archers = Math.min(this.weapons.arcos, this.crew);
-      if (kind === "flechas") return archers;
+      if (kind === "flechas") return Math.min(archers, this.arrows);
       if (kind === "fuego") return Math.min(archers, this.fireArrows);
       if (kind === "lanzas") return Math.min(this.weapons.lanzas, this.crew);
       return 0;
     },
-    // dispara (gasta flechas de fuego o lanzas) → { n, damage, kills, ignite } o null si no hay con qué
+    // dispara (gasta flechas, flechas de fuego o lanzas) → { n, damage, kills, ignite } o null si no hay con qué
     shoot(kind) {
       const n = this.volleySize(kind);
       if (!n) return null;
       if (kind === "fuego") this.fireArrows -= n;
+      if (kind === "flechas") this.arrows -= n;
       if (kind === "lanzas") this.weapons.lanzas -= n;
       const fire = kind === "fuego" && this.rand() < BALANCE.SHIP.FIRE_ARROWS.ignite;
       this.changed();
@@ -8735,20 +8808,20 @@ body {
       const arms = ["espadas", "lanzas", "escudos"].reduce((t, w) => t + S2[w] * Math.min(this.weapons[w], c), 0);
       return (c + arms + S2.captain * this.captainLevel) * (this.elated ? BALANCE.MORALE.ELATED.BOARD : 1);
     },
-    // abordaje contra `crew` piratas de tipo `type`, con tu orden (ORDERS: 'defend', 'attack' o
-    // nada) → { win, mine, theirs, lost, theirLoss, stolen, loot }
+    // abordaje contra `crew` piratas de tipo `type`, armados como `arms` (PIRATES.ARMS), con tu orden
+    // (ORDERS: 'defend', 'attack' o nada) → { win, mine, theirs, lost, theirLoss, stolen, loot }
     // Si ganas, huyen y dejan parte del botín (la mitad; al ataque, todo); si pierdes, se llevan la
     // carga (toda; defendiéndola, la mitad) y los transportes que se quedan sin su carga fallan. Los
     // dos bandos pierden marineros (al ataque, tú más).
-    board(type, crew, order = null) {
+    board(type, crew, order = null, arms = "armados") {
       const O = P.ORDERS[order] || { strength: 1, loss: 1, steal: 1, loot: P.REPEL_LOOT_K };
       const luck = () => 1 + P.LUCK * (2 * this.rand() - 1);
-      const mine = this.boardStrength * O.strength * luck(), theirs = crew * P.PIRATE_STR[type] * luck(), win = mine >= theirs;
+      const mine = this.boardStrength * O.strength * luck(), theirs = crew * pirateStrength(arms) * luck(), win = mine >= theirs;
       const lost = this.killSailors(Math.round(this.crew * P.LOSS[win ? "win" : "lose"] * O.loss));
       const theirLoss = Math.round(crew * P.LOSS[win ? "lose" : "win"]);
       let stolen = {}, loot = 0;
       if (win) {
-        loot = Math.round(P.TYPES[type].loot * O.loot);
+        loot = Math.round(P.TYPES[type].loot * O.loot * (P.ARMS[arms] || P.ARMS.armados).loot);
         this.money += loot;
         this.winT = this.t;
         this.cheer(P.WIN_MORALE);
@@ -8775,8 +8848,8 @@ body {
       for (const m of this.active.filter((a) => a.type === "transport" && this.have(a.good) < this.need(a.good))) this.failMission(m, why);
       return stolen;
     },
-    // quita de la bodega howMany(id) de cada carga y la parte k de las flechas de fuego → lo quitado
-    // ({ mercancía: n, fuego: flechas })
+    // quita de la bodega howMany(id) de cada carga y la parte k de las flechas de fuego y de las
+    // normales → lo quitado ({ mercancía: n, fuego: flechas de fuego, flechas: flechas })
     takeFromHold(howMany, k) {
       const out = {};
       for (const id of Object.keys(this.cargo)) {
@@ -8789,6 +8862,11 @@ body {
       if (f) {
         out.fuego = f;
         this.fireArrows -= f;
+      }
+      const a = Math.floor(this.arrows * k);
+      if (a) {
+        out.flechas = a;
+        this.arrows -= a;
       }
       return out;
     },
@@ -8810,6 +8888,10 @@ body {
       this.changed();
     }
   };
+  function pirateStrength(arms) {
+    const A = P.ARMS[arms] || P.ARMS.armados;
+    return 1 + ["espadas", "lanzas", "escudos"].reduce((t, w) => t + P.STRENGTH[w] * A[w], 0);
+  }
 
   // src/game/state.js
   var WEAPONS = BALANCE.WEAPONS;
@@ -8848,6 +8930,8 @@ body {
         // { escudos, pieles, plomo }: true si la tienes
         fireArrows: s.fireArrows,
         // flechas de fuego (se compran por cajas de SHIP.FIRE_ARROWS.per)
+        arrows: s.arrows,
+        // flechas normales (se gastan; se compran por haces de SHIP.ARROWS.per)
         burnT: 0,
         // segundos que le quedan ardiendo a tu barco (flechas de fuego de los piratas)
         burnAge: 0,
@@ -9013,6 +9097,11 @@ body {
       return `<div class="row" data-defense="${id}">${ICON[id]}<span class="nm">${D2.name}<small>${D2.what}${how}</small></span>${btn2}</div>`;
     }).join("");
   }
+  function bundlesRow(w) {
+    const s = w.state, A = SH.ARROWS, p = s.bundlePlan(w.city.id, 1);
+    return `<div class="row" data-bundles>${iconImg("arcos")}<span class="nm">Flechas para los arcos · ${s.arrows}<small>cada andanada gasta una por arco (${Math.min(s.weapons.arcos, s.crew)} a la vez) · haz de ${A.per}: ${A.price} monedas · cada haz ocupa ${decimal(A.space)}${p.ok ? "" : `<br>${p.why}`}</small></span>
+    ${coinBtn("bundles", "Comprar haz", p)}</div>`;
+  }
   function arrowsRow(w) {
     const s = w.state, F = SH.FIRE_ARROWS, p = s.arrowPlan(w.city.id, 1);
     return `<div class="row" data-arrows>${ICON.fuego}<span class="nm">Flechas de fuego · ${s.fireArrows}<small>se disparan con tus Flechas (sin arcos no se pueden lanzar: ${Math.min(s.weapons.arcos, s.crew)} a la vez) · caja de ${F.per}: ${F.price} monedas + 1 aceite · daño ${F.damage} (las normales, ${F.normal}) · incendian el barco enemigo un ${Math.round(F.ignite * 100)} % de las veces · cada caja ocupa ${decimal(F.space)}${p.ok ? "" : `<br>${p.why}`}</small></span>
@@ -9051,6 +9140,7 @@ body {
     sellWeapon: (s, d) => s.sellWeapon(d.id) ? "Has vendido " + WEAPONS[d.id].one + "." : "",
     upgrade: (s, d, w) => s.upgradeShip(w.city.id) ? `¡Barco ampliado! Ahora es un ${s.shipInfo.name.toLowerCase()}.` : "No se ha podido ampliar.",
     defense: (s, d, w) => s.buyDefense(w.city.id, d.id) ? `${SH.DEFENSES[d.id].name}: instalada.` : "No se ha podido comprar.",
+    bundles: (s, d, w) => s.buyBundles(w.city.id, 1) ? `Has comprado un haz de ${SH.ARROWS.per} flechas.` : "No se han podido comprar.",
     arrows: (s, d, w) => s.buyArrows(w.city.id, 1) ? `Has comprado una caja de ${SH.FIRE_ARROWS.per} flechas de fuego.` : "No se han podido comprar.",
     rename(s, d, w) {
       w.renaming = true;
@@ -9078,6 +9168,7 @@ body {
       <section class="crewArms">
         ${repairView(w)}
         <h3>Armamento</h3>${Object.entries(WEAPONS).map((e) => weaponRow(s, e)).join("")}
+        ${bundlesRow(w)}
         ${arrowsRow(w)}
         <p class="hint">Una de cada arma por marinero; se revenden a mitad de precio. En un abordaje suman a tu fuerza: cada espada +${PIR.STRENGTH.espadas}, cada lanza y escudo +${PIR.STRENGTH.lanzas}.</p>
       </section></div>`;
@@ -9629,6 +9720,7 @@ body {
         s.weapons,
         s.defenses,
         s.fireArrows,
+        s.arrows,
         Math.ceil(s.hull),
         s.crew,
         Math.round(s.moraleAvg),
@@ -9679,6 +9771,7 @@ body {
       const items = Object.entries(BALANCE.WEAPONS).map(
         ([k, W]) => `<span class="it">${iconImg(k)}${W.name} <b>${s.weapons[k]}</b><small>/${s.crew}</small></span>`
       );
+      items.push(`<span class="it">${iconImg("arcos")}Flechas para los arcos <b>${s.arrows}</b></span>`);
       items.push(`<span class="it">${fireArrowIcon}Flechas de fuego <b>${s.fireArrows}</b></span>`);
       return `<div class="g">${items.join("")}</div>`;
     }
@@ -10196,10 +10289,10 @@ body {
       }
       this.shown = "";
     }
-    // cuántos quedan de cada uno (arcos, flechas de fuego, lanzas)
+    // cuántos quedan de cada uno (flechas, flechas de fuego, lanzas)
     count(k) {
       const s = this.state;
-      return { flechas: Math.min(s.weapons.arcos, s.crew), fuego: s.fireArrows, lanzas: s.weapons.lanzas }[k];
+      return { flechas: s.arrows, fuego: s.fireArrows, lanzas: s.weapons.lanzas }[k];
     }
     // cada fotograma: solo toca el DOM cuando algo cambia
     update() {
@@ -10311,16 +10404,23 @@ body {
       for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0 && w[i] > 0) return TYPE_IDS[i];
       return TYPE_IDS[w.findLastIndex((x) => x > 0)];
     }
+    // cómo van armados los piratas de un barco nuevo de tipo `type` (al azar, ARMS_BY_TYPE)
+    pickArms(type) {
+      const w = P3.ARMS_BY_TYPE[type], ids = Object.keys(P3.ARMS);
+      let r = this.rand();
+      for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ids[i];
+      return ids[w.length - 1];
+    }
     // un pirata nuevo a SPAWN_DIST de ti, en mar abierto y lejos de los puertos (null si no hay sitio)
     spawn(ship2, level, type = this.pickType(level)) {
       for (let k = 0; k < 16; k++) {
         const a = this.rand() * Math.PI * 2, x = ship2.x + Math.cos(a) * P3.SPAWN_DIST, y = ship2.y + Math.sin(a) * P3.SPAWN_DIST;
         if (this.land.inside(x, y) || this.land.seaDist(x, y) < P3.SPAWN_SEA_DIST || this.portDist(x, y) < P3.PORT_SAFE) continue;
-        return this.add(type, x, y, headingTo(x, y, ship2.x, ship2.y));
+        return this.add(type, x, y, headingTo(x, y, ship2.x, ship2.y), this.pickArms(type));
       }
       return null;
     }
-    add(type, x, y, h = 0) {
+    add(type, x, y, h = 0, arms = "armados") {
       const T = P3.TYPES[type];
       const p = {
         id: ++this.seq,
@@ -10341,6 +10441,10 @@ body {
         // segundos para su próxima andanada
         volleys: 0,
         // andanadas disparadas (la gran hemiolia, una de cada dos con fuego)
+        arrows: T.arrows,
+        // flechas que le quedan (una por arquero y andanada)
+        arms,
+        // cómo van armados (PIRATES.ARMS: mal, armados, dientes)
         burnT: 0,
         // segundos que le quedan ardiendo
         sinkT: 0,
@@ -10535,7 +10639,7 @@ body {
     // decide con tu orden (state.board) o rindiéndote (order('surrender'))
     boarding(p, dt, { state: state2, events }) {
       if ((p.boardT += dt) < P3.CUT_S + P3.BOARD_S) return;
-      const r = state2.board(p.type, p.crew, this.order);
+      const r = state2.board(p.type, p.crew, this.order, p.arms);
       p.crew = Math.max(0, p.crew - r.theirLoss);
       this.endBoarding(p, !r.win);
       events.push({ type: "boarded", p, ...r });
@@ -10579,12 +10683,19 @@ body {
       if ((p.reload -= dt) > 0 || d > P3.ARROW_RANGE) return;
       p.reload = P3.RELOAD.pirate;
       const fire = T.fire && ++p.volleys % 2 === 0;
-      const n = this.archers(p);
-      if (!n) return;
+      const n = Math.min(this.archers(p), p.arrows);
+      if (!n) return this.outOfArrows(p, events);
+      p.arrows -= n;
       this.shots.push({ x0: p.x, y0: p.y, x1: ship2.x, y1: ship2.y, t: 0, dur: 0.9, fire, n: Math.min(P3.VOLLEY_SHOWN, n) });
       const r = state2.takeVolley(n, fire);
       events.push({ type: "hit", p, fire, killed: r.killed });
       if (r.destroyed) events.push({ type: "destroyed", p });
+    }
+    // sin flechas: deja de disparar y se lanza al abordaje (una vez)
+    outOfArrows(p, events) {
+      if (p.mode !== "chase") return;
+      p.mode = "close";
+      events.push({ type: "noArrows", p });
     }
     sink(p, events) {
       if (p.mode === "board") this.order = null;
@@ -10712,7 +10823,7 @@ body {
     };
   }
   function drawLabel(ctx2, p, x, y, VW2) {
-    const T = BALANCE.PIRATES.TYPES[p.type], w = 150;
+    const T = BALANCE.PIRATES.TYPES[p.type], A = BALANCE.PIRATES.ARMS[p.arms] || BALANCE.PIRATES.ARMS.armados, w = 176;
     x = Math.max(w / 2 + 8, Math.min(VW2 - w / 2 - 8, x));
     y = Math.max(8, y);
     ctx2.save();
@@ -10720,20 +10831,23 @@ body {
     ctx2.strokeStyle = "#9a3324";
     ctx2.lineWidth = 2;
     ctx2.beginPath();
-    ctx2.roundRect(x - w / 2, y, w, 40, 8);
+    ctx2.roundRect(x - w / 2, y, w, 54, 8);
     ctx2.fill();
     ctx2.stroke();
     ctx2.fillStyle = "#f3e7c9";
     ctx2.font = "bold 13px Georgia, serif";
     ctx2.fillText(`${T.name} ${"★".repeat(T.stars)}`, x - w / 2 + 8, y + 16);
+    ctx2.fillStyle = A.color;
+    ctx2.font = "italic bold 11px Georgia, serif";
+    ctx2.fillText(A.name, x - w / 2 + 8, y + 31);
     ctx2.fillStyle = "#4a3a2c";
-    ctx2.fillRect(x - w / 2 + 8, y + 24, w - 16, 8);
+    ctx2.fillRect(x - w / 2 + 8, y + 38, w - 16, 8);
     ctx2.fillStyle = "#b0482c";
-    ctx2.fillRect(x - w / 2 + 8, y + 24, (w - 16) * Math.max(0, p.hull) / T.hull, 8);
+    ctx2.fillRect(x - w / 2 + 8, y + 38, (w - 16) * Math.max(0, p.hull) / T.hull, 8);
     if (p.burnT > 0) {
       ctx2.fillStyle = "#ffcf6a";
-      ctx2.font = "bold 9px Georgia, serif";
-      ctx2.fillText("¡ARDE!", x + w / 2 - 44, y + 32);
+      ctx2.font = "bold 11px Georgia, serif";
+      ctx2.fillText("¡ARDE!", x + w / 2 - 52, y + 47);
     }
     ctx2.restore();
   }
@@ -11112,13 +11226,14 @@ body {
   }
   var cap = (w) => w[0].toUpperCase() + w.slice(1);
   var PIRATE_EVENTS = {
-    seen: (e, T) => ui.notice("¡Piratas!", `${cap(T.un)} ${T.name.toLowerCase()} te ha visto. Huye a un puerto o defiéndete.`),
+    seen: (e, T) => ui.notice("¡Piratas!", `${cap(T.un)} ${T.name.toLowerCase()} te ha visto. ${lookoutShout(e.p.arms)}`),
     flee: (e, T) => ui.notice("Los piratas se retiran", `${cap(T.el)} ${T.name.toLowerCase()} no se atreve a seguirte hasta el puerto.`),
     sunk: (e, T) => {
       const loot = state.pirateSunk(e.p.type, e.city && e.city.id);
       ui.notice("¡Pirata hundido!", `Has hundido ${T.un} ${T.name.toLowerCase()}: +${loot} monedas de botín y tus marineros lo celebran.`);
     },
     hit: (e) => e.killed.length && ui.notice("¡Bajas!", `Las flechas piratas han matado a ${e.killed.join(", ")}.`),
+    noArrows: (e, T) => ui.notice("¡Se han quedado sin flechas!", `${cap(T.el)} ${T.name.toLowerCase()} ya no dispara: viene a abordarte.`),
     ramWarn: (e, T) => ui.notice("¡Van a embestir!", `${cap(T.el)} ${T.name.toLowerCase()} carga con el espolón: gira para recibirlo de proa o de popa.`),
     ram: (e, T) => ui.notice(
       e.glance ? "¡Solo te ha rozado!" : "¡Embestida!",
@@ -11134,6 +11249,11 @@ body {
     boarded: (e) => ui.notice(e.win ? "¡Abordaje rechazado!" : "Te han abordado", boardText(e)),
     destroyed: () => shipDestroyed()
   };
+  function lookoutShout(arms) {
+    const lines = PIRATE_SHOUTS[arms] || PIRATE_SHOUTS.armados, s = state.sailors[Math.floor(Math.random() * state.sailors.length)];
+    const line = lines[Math.floor(Math.random() * lines.length)];
+    return s ? `${s.name} grita: «${line}»` : `«${line}»`;
+  }
   function pirateEvent(e) {
     PIRATE_EVENTS[e.type](e, e.p && pirates2.T[e.p.type]);
   }
@@ -11266,7 +11386,8 @@ body {
       Goods,
       Buildings,
       ShipModel,
-      GameState
+      GameState,
+      PIRATE_SHOUTS
     };
 })();
 </script>
