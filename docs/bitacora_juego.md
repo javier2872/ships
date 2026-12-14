@@ -134,7 +134,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 - **Columna de iconos** a la izquierda (pensada para cuando haya varios barcos y ciudades): **Casa** (con tus monedas a la vista), **Barcos**, **Ciudades**, **Misiones** (con cuántas llevas), **Noticias** y **Ajustes**. Tocar un icono abre su panel al lado; tocar otra vez el mismo lo **pliega** y el mapa se agranda. Se recuerda la última sección.
   - Arriba del panel, siempre: **monedas** y lo que **ganas** (producción) y **gastas** (mantenimiento y sueldos) **por hora**.
   - **Casa**: el resumen de tu casa comercial. **Barcos**: dónde está cada uno, bodega, marineros, armas y «Ver barco». **Ciudades**: almacenes y edificios de cada ciudad (y si alguno está parado); tocar una abre su ficha. **Misiones**: con el tiempo que queda y el premio. **Noticias**: las que mueven los precios y el rumor de piratas que hayas oído.
-  - **Ajustes**: encender y apagar el sonido (igual que la lira) e idioma (por ahora español; más idiomas, más adelante).
+  - **Ajustes**: encender y apagar el sonido e idioma (por ahora español; más idiomas, más adelante).
 - **Tocar tu barco en el mapa** (lleva un halo amarillo): si está atracado, **entras en esa ciudad** (en el Muelle); si navega o va de viaje con el capitán, se abre su ficha. La **etiqueta** de una ciudad siempre abre su ficha, aunque tu barco esté atracado allí.
   - Si tienes un **préstamo**, arriba del panel se ve cuánto debes, en qué ciudad se devuelve y cuánto tiempo te queda (en rojo si ha vencido).
 - Las ciudades siguen con su etiqueta: nombre y lo que **▲ producen** y **▼ necesitan**.
@@ -322,7 +322,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 - **Botones de combate** (redondos, encima de la vela, solo cuando te persigue un pirata): **Flechas** (dispara un marinero por arco y gasta una flecha cada uno; daño 1 cada flecha; recarga 4 s; la pastilla dice cuántas flechas te quedan), **Fuego** (gasta flechas de fuego; daño 2 y prende el barco pirata un 20 % de las veces; recarga 5 s) y **Lanzas** (solo a poca distancia, ~1,2 km; daño 3 y matan más; **cada lanza se usa una vez**; recarga 6 s). Cada botón dice cuántos te quedan y tiene un anillo que se llena mientras recarga; se apaga si no tienes con qué o si el pirata está lejos. Disparan al pirata más cercano.
 - **Barco ardiendo**: llamas y humo sobre la cubierta; pierde 2 de casco por segundo durante 8 s.
 - **Hundir un pirata**: botín (lembos 120, hemiolia 300, gran hemiolia 600 monedas), +5 de influencia en el puerto más cercano y +10 de moral a la tripulación.
-- **Si te hunden** (en combate): vuelves **atracado en Tiro con un gaulo pequeño** (8 marineros, sin defensas, sin armas y sin carga; los transportes fallan con su deuda). Conservas las monedas, el capitán, los almacenes y los edificios. Chocar con rocas sigue siendo un naufragio normal (no pierdes el barco).
+- **Si te hunden** (en combate o por el fuego): el barco **se hunde ardiendo** y después eliges si pagas el **rescate** (ver 5.8, «Hundimiento y rescate»).
 - Los piratas se ven en el minimapa como puntos rojos. No se guardan: al volver a abrir el juego, el mar está despejado.
 - **Se lanzan a por ti** tras disparar un rato (el lembos a los 8 s, la hemiolia a los 14 s, la gran hemiolia a los 20 s): reman más deprisa directos a ti.
 - **Espolón** (hemiolia y gran hemiolia; el lembos no lo tiene): cuando cargan de frente contra ti sale el aviso **«¡Van a embestir!»** con una **flecha roja que late** junto a tu barco, señalando de dónde viene el golpe. Te **embisten** una vez por carga: **de costado**, el golpe entero (−18 la hemiolia, −26 la gran hemiolia); si giras a tiempo y te pillan **de proa o de popa, solo te rozan** (una cuarta parte). Salpicadura en el golpe y aviso «¡Embestida!» o «¡Solo te ha rozado!».
@@ -345,11 +345,15 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
   - Las maniobras automáticas de atracar y zarpar no hacen daño.
 - **Obstáculos del mar**, siempre en el mismo sitio, sobre todo cerca de la costa y nunca a menos de 10 km de un puerto ni en el camino de atraque:
   - **Rocas** (~30 grupos de 2-4) e **islotes** (6, con playa y árboles): sólidos, como la costa.
-  - **Arrecifes** (10, agua turquesa con rompiente y corales): se pueden cruzar, pero el barco va al **60 %** y pierde ~3 puntos/s a velocidad normal.
-  - **Bajos de arena** (8, zonas grandes de agua color arena): el barco **encalla**: va muy despacio (**35 %**) dañándose (~1,5 puntos/s), pero **no se para**.
+  - **Arrecifes** (10, agua turquesa con rompiente y corales): se pueden cruzar, pero el barco va al **60 %** y pierde ~3 puntos/s a velocidad normal (parado, aunque lleve la vela izada, no se daña).
+  - **Bajos de arena** (8, zonas grandes de agua color arena): el barco **encalla**: va muy despacio (**35 %**) dañándose (~1,5 puntos/s a velocidad normal; parado, nada), pero **no se para**.
   - Se ven también en el minimapa y en el mapa de la región.
 - **Un casco dañado frena**: por debajo de 50 el barco va un 15 % más lento (vía de agua) y por debajo de 25, un 30 %.
-- **Naufragio**: si el casco llega a 0, el barco se hunde: **pierdes toda la carga** (los transportes fallan con su deuda) y te rescatan, atracado, en el **puerto más cercano** con el casco a 25.
+- **El barco se ve dañado** según su casco: por debajo de **75**, manchas y rozaduras en el costado y la cubierta y un desgarrón en la vela; por debajo de **50**, boquetes, tablas rotas, la borda partida, la vela con agujeros, la madera más apagada y algo de escora; por debajo de **25**, boquetes grandes, agua en cubierta, la vela en jirones, más escora y **marineros achicando agua** con cubos por la borda.
+- **Hundimiento y rescate**: si el casco llega a 0 (costa, rocas, piratas o fuego), el barco **se hunde poco a poco** (se escora, mete la proa, se va bajo el agua con burbujas y tablas flotando; si es por el fuego, **se hunde ardiendo** y ennegrecido) y los piratas se van. Después sale la ventana del **rescate**:
+  - **Pagar el rescate**: cuesta el **6,7 % de tus monedas** (200 si tienes 3.000) y **al menos 50**; si no las tienes, no hay rescate. Salvas a **tu tripulación**: el capitán y los marineros más leales que caben en un gaulo pequeño (los demás se quedan en tierra).
+  - **No pagar**: 8 marineros nuevos y sin capitán.
+  - En los dos casos pierdes el barco y todo lo que llevaba (carga, armas, flechas y defensas; los transportes fallan con su deuda) y sigues con un **gaulo pequeño** atracado en el **puerto más cercano**. Si cierras el juego sin decidir, la pregunta sale al volver.
 
 ## 6. Viento ✅
 
@@ -375,7 +379,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 | Abajo centro | Botón grande **Atracar** (noray con cabo, junto a un puerto) / **Zarpar** (atracado); atracado, también **«Entrar en …»** (ventana de la ciudad) |
 | Arriba izquierda | Debajo de la brújula, la **barra de vida del casco**. **Brújula** (más pequeña): silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
 | Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo se abre el **mapa de la región** |
-| Derecha, bajo el minimapa | **Música** (lira: tócala para apagarla; tachada si está apagada) y **zoom** (− / +) |
+| (sin botones) | El **zoom** se hace pellizcando con los dedos (o con la rueda del ratón) y el **sonido** se enciende y apaga en **Ajustes**, en el mapa de la región |
 | Izquierda, bajo la brújula | **Barra del casco**: icono y nombre del barco y, debajo, la vida con los números dentro (no es un botón) |
 | Abajo izquierda | **Joystick** para el rumbo |
 | Abajo derecha | Botones grandes **Remar** (una palada por toque, con la vela arriada) y **Arriar / Izar vela** |
@@ -392,7 +396,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
   - **remando**: cada palada suena con el chapoteo de los remos, el golpe del tambor que marca el ritmo y el «¡ho!» de los remeros;
   - **batalla**: las flechas silban y se clavan en la madera (las de fuego, con un rugido), las lanzas, el golpe del espolón, los garfios del abordaje, las **espadas** que chocan y los gritos, los hachazos al cortar los cabos, el fuego que crepita y el barco que se hunde.
 - **Los personajes hablan en voz alta** ✅, con voz grave de marinero (cada uno con su tono): el vigía al avistar piratas, cada marinero al tocarlo en la pestaña Tripulación, el viejo de la taberna al contarte el rumor y los personajes de la ciudad cuando te responden (el prestamista, los piratas de la taberna…). Usa la voz del navegador o, en el APK, el motor de voz del propio móvil (casi todos los Android traen el de Google con español).
-- Empieza al primer toque (los móviles no dejan sonar antes), se calla con el juego en segundo plano y se apaga con el botón de la lira (se recuerda).
+- Empieza al primer toque (los móviles no dejan sonar antes), se calla con el juego en segundo plano y se apaga en Ajustes del mapa de la región (se recuerda).
 
 ## 9. Cámara ✅
 
@@ -469,6 +473,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | 2026-12-14 | Más música (piezas del mar, del puerto, de la ciudad, de la taberna y de la batalla), el bullicio de la ciudad, los personajes hablan en voz alta, el préstamo solo se devuelve donde se pidió y el arma se llama «Arcos» (su munición, «Flechas» y «Flechas de fuego») |
 | 2026-12-14 | Mapa de la región ordenado (columna de iconos, panel plegable, monedas y ganancias por hora, Ajustes, tocar tu barco para ir a él) y voz de los personajes también en el APK |
 | 2026-12-14 | Revisión del código (reglas más estrictas, código repetido fuera, más pruebas); en el mapa, la etiqueta de la ciudad abre su ficha aunque tu barco esté allí, y el préstamo se ve en el resumen |
+| 2026-12-14 | Sin botones de sonido ni de zoom en el mar (zoom con los dedos, sonido en Ajustes); parado en un arrecife o un bajo no se daña; el barco se ve más roto cuanto más dañado está; con el casco a 0 se hunde (ardiendo si es por el fuego) y puedes pagar un rescate para salvar a tu tripulación |
 | 2026-12-14 | **Vela arreglada** (gira la mitad del ángulo del viento, sin saltos), **noticias de la costa** que mueven los precios, **rumores de piratas** en la taberna (zona roja en el mapa; allí, más piratas y más fuertes) y **música y sonido** (música alegre según mar, puerto o batalla; olas, gaviotas, remos, flechas, espadas, espolón y fuego) |
 | 2026-12-14 | **Piratas armados**: mal armados, armados o armados hasta los dientes; cuanto mejor armados, más fuertes en el abordaje y más botín; se ve en su rótulo y un marinero tuyo lo grita al avistarlos |
 | 2026-12-13 | **Batallas 1**: aviso «¡Van a embestir!» con flecha (de proa o de popa solo te rozan), romper los remos pasando pegado a su costado, «¡Cortad los cabos!» al engancharte, órdenes en el abordaje (defender la carga, al ataque o rendirse) y «Agua» para apagar el fuego, que crece si no lo apagas |

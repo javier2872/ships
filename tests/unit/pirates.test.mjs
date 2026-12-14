@@ -143,10 +143,11 @@ test('hundir un pirata da botín, influencia y moral; si te hunden vuelves con e
   s.cargo = { trigo: 5 };
   s.fireArrows = 20;
   s.weapons.lanzas = 9;
-  s.shipDestroyed();
+  s.startWreck('tiro', true);
+  s.resolveWreck(false);
   assert.equal(s.shipLevel, 1);
   assert.equal(s.crew, 8);
-  assert.equal(s.money, 777, 'las monedas se conservan');
+  assert.equal(s.money, 777, 'sin rescate, las monedas se conservan');
   assert.deepEqual(s.cargo, {});
   assert.equal(s.fireArrows, 0);
   assert.equal(s.weapons.lanzas, 0);
@@ -314,9 +315,11 @@ test('combate con números exactos: andanadas, sus flechas, fuego, abordaje y ba
   assert.equal(r.mine, r.theirs);
   assert.equal(r.win, true);
   assert.equal(r.loot, Math.round(P.TYPES.lembos.loot * P.REPEL_LOOT_K));
-  // barco destruido con más marineros que los del gaulo pequeño: se queda con CREW_MIN
+  // barco hundido con más marineros que los del gaulo pequeño: con rescate se quedan CREW_MIN
   s.crew = 15;
-  s.shipDestroyed();
+  s.money = 3000;
+  s.startWreck('tiro');
+  s.resolveWreck(true);
   assert.equal(s.crew, B.CREW_MIN);
   assert.equal(s.shipLevel, 1);
 });

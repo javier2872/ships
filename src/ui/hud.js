@@ -1,5 +1,5 @@
 // Interfaz del juego (todo lo que va encima del mar): brújula, minimapa (tocarlo abre el mapa de
-// la región), botones (vela, zoom), aviso de puerto con los botones Atracar / Zarpar y «Entrar en …», ficha de ciudad,
+// la región), botones (vela y remar; el zoom se hace pellizcando), aviso de puerto con los botones Atracar / Zarpar y «Entrar en …», ficha de ciudad,
 // ventana de la ciudad (cuando estás atracado) y mapa de la región.
 // main.js la crea y la llama en cada fotograma con ui.update().
 import { Compass } from './compass.js';
@@ -31,7 +31,7 @@ export function press(el, fn) {
 }
 
 export class UI {
-  constructor({ ship, land, wind, cam, world, zoomBy, state, music = null }) {
+  constructor({ ship, land, wind, cam, world, state, music = null }) {
     this.ship = ship;
     /** @type {any} la música (audio/music.js) */
     this.music = music;
@@ -40,7 +40,6 @@ export class UI {
     this.wind = wind;
     this.cam = cam;
     this.world = world;
-    this.zoomBy = zoomBy;
     /** @type {any} GameState con los métodos de sus mixins */
     this.state = state;
     const $ = id => document.getElementById(id);
@@ -99,11 +98,8 @@ export class UI {
       e.stopPropagation();
       this.stroke();
     });
-    // sonido: encender / apagar con la lira (o en Ajustes, en el mapa de la región; se recuerda)
-    this.syncMusic();
-    press($('music'), () => this.toggleSound());
-    press($('zin'), () => this.zoomBy(1.25));
-    press($('zout'), () => this.zoomBy(1 / 1.25));
+    // sin botones de zoom ni de sonido en el mar: el zoom, pellizcando (o con la rueda); el sonido,
+    // en Ajustes del mapa de la región
     press(this.el.enter, () => this.openCity());
     // panel de recursos bajo el aviso del puerto: abre la ficha de la ciudad (también atracado)
     press(this.el.res, () => {
@@ -187,17 +183,9 @@ export class UI {
       return c ? { x: c.port[0], y: c.port[1], r: BALANCE.RUMORS.R } : null;
     };
   }
-  // la lira: tachada si el sonido está apagado
-  syncMusic() {
-    const mus = document.getElementById('music'),
-      on = !!this.music && this.music.enabled;
-    mus.innerHTML = on ? BUTTON_ICONS.lira : BUTTON_ICONS.liraOff;
-    mus.classList.toggle('off', !on);
-    mus.setAttribute('aria-label', on ? 'Apagar la música' : 'Encender la música');
-  }
+  // encender / apagar todo el sonido (Ajustes del mapa de la región; se recuerda)
   toggleSound() {
     if (this.music) this.music.toggle();
-    this.syncMusic();
   }
   openMap() {
     this.closeCard();
@@ -338,7 +326,7 @@ export class UI {
     const t = this.el.toast,
       top = t.classList.contains('on') ? t.offsetTop + t.offsetHeight + 8 : 64; // debajo del aviso (y sus recursos)
     const R = id => document.getElementById(id).getBoundingClientRect();
-    const right = Math.min(R('minimap').left, R('zoom').left); // el panel de misiones no cuenta: aparece y desaparece
+    const right = R('minimap').left;
     this._safe = { VW, VH, x0: Math.max(R('compass').right, R('hull').right) + 8, x1: right - 8, y0: top, y1: VH - 92 };
     return this._safe;
   }

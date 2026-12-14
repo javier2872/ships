@@ -85,16 +85,6 @@ body {
   font-size: 14px;
   margin-bottom: 2px;
 }
-/* misiones aceptadas: panel desplegable bajo el zoom */
-#btns {
-  position: absolute;
-  right: max(12px, env(safe-area-inset-right));
-  top: calc(max(12px, env(safe-area-inset-top)) + var(--mmh, 150px) + 12px);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-end;
-}
 /* abajo a la derecha: Remar (una palada por toque) e Izar / Arriar vela */
 #sailBar {
   position: absolute;
@@ -165,7 +155,6 @@ body {
     margin: 0;
   }
 }
-#btns button,
 #sail,
 #row {
   font:
@@ -179,14 +168,9 @@ body {
   min-width: 52px;
   min-height: 46px;
 }
-#btns button:active,
 #sail:active,
 #row:not(.off):active {
   filter: brightness(1.25);
-}
-#zoom {
-  display: flex;
-  gap: 8px;
 }
 #stick {
   position: absolute;
@@ -1927,20 +1911,6 @@ svg.papiro {
   font-style: italic;
 }
 
-/* botón de la música (junto al zoom) */
-#music {
-  padding: 6px 10px;
-}
-#music .bi {
-  width: 26px;
-  height: 26px;
-  margin: 0;
-  vertical-align: middle;
-}
-#music.off {
-  color: rgba(246, 236, 212, 0.75);
-}
-
 /* mapa de la región: columna de iconos (Casa, Barcos, Ciudades, Misiones, Noticias y Ajustes) y
    cabecera del panel con las monedas y lo que ganas y gastas por hora */
 #regionMap .rail {
@@ -2060,6 +2030,95 @@ svg.papiro {
 #regionMap .rail .coins.neg {
   color: #b0482c;
 }
+
+/* hundimiento: ventana del rescate (ui/wreck_dialog.js), encima de todo */
+#wreck {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(8, 18, 28, 0.55);
+  align-items: center;
+  justify-content: center;
+}
+#wreck.on {
+  display: flex;
+}
+#wreck .box {
+  max-width: min(560px, 88vw);
+  max-height: 90vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #f3e6c4;
+  border: 3px solid #7b2d8e;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  color: #3a2414;
+  font:
+    14px Georgia,
+    serif;
+  text-align: center;
+  line-height: 1.4;
+}
+#wreck h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  color: #6a1f1f;
+}
+#wreck p {
+  margin: 4px 0;
+}
+#wreck .acts {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+#wreck button {
+  min-height: 52px;
+  min-width: 180px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 2px solid #5a3518;
+  background: #7b2d8e;
+  color: #f6ecd4;
+  font:
+    bold 15px Georgia,
+    serif;
+}
+#wreck button[data-act='none'] {
+  background: #6b5a44;
+}
+#wreck button:disabled {
+  opacity: 0.45;
+}
+#wreck button img {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin: 0 2px 0 4px;
+}
+#wreck button small {
+  display: block;
+  font:
+    12px Georgia,
+    serif;
+  opacity: 0.9;
+}
+@media (max-height: 380px) {
+  #wreck .box {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  #wreck h2 {
+    font-size: 16px;
+  }
+  #wreck button {
+    min-height: 46px;
+  }
+}
 </style>
 </head>
 <body>
@@ -2068,9 +2127,6 @@ svg.papiro {
 <div id="hull" aria-label="Tu barco"><span class="shipId"><span class="ico"></span><b class="nm"></b></span><div class="track"><div class="fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div><span class="num"></span></div>
 <div id="sailBar"><button id="row"></button><button id="sail"></button></div>
 <div id="combat"></div>
-<div id="btns">
-  <div id="zoom"><button id="music" aria-label="Música"></button><button id="zout">−</button><button id="zin">+</button></div>
-</div>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="minimap"></canvas>
 <div id="away"></div>
@@ -4251,11 +4307,11 @@ svg.papiro {
     SCRAPE_DPS: 1,
     // …y se pierde 1 punto/s a velocidad normal (parado, nada)
     REEF_DPS: 3,
-    // sobre un arrecife: 3 puntos/s a velocidad normal (mín. 20 % aunque vaya despacio)
+    // sobre un arrecife: 3 puntos/s a velocidad normal (según la velocidad; parado, nada)
     REEF_SLOW: 0.6,
     // y el barco va al 60 %
     BANK_DPS: 1.5,
-    // encallado en un bajo de arena: 1,5 puntos/s a velocidad normal (mín. 25 %)
+    // encallado en un bajo de arena: 1,5 puntos/s a velocidad normal (parado, nada)
     BANK_SLOW: 0.35,
     // y va muy despacio (35 %), pero no se para
     HULL_SLOW: [
@@ -4264,8 +4320,10 @@ svg.papiro {
       [50, 0.85]
       // por debajo de 50: 85 %
     ],
-    SHIPWRECK_HULL: 25,
-    // tras un naufragio te rescatan en el puerto más cercano con el casco a 25
+    // con el casco a 0 el barco se hunde; el rescate (salvar a la tripulación) cuesta una parte de
+    // tus monedas: K = 200 / 3000 (≈ 6,7 %, 200 si tienes 3.000) y al menos MIN; si no lo tienes, no hay
+    RESCUE: { K: 200 / 3e3, MIN: 50, SINK_S: 4.5 },
+    // SINK_S: lo que tarda en hundirse (la animación)
     REPAIR_PER_WOOD: 10,
     // reparar: cada madera repara 10 puntos…
     REPAIR_COINS: 1.5,
@@ -4415,6 +4473,7 @@ svg.papiro {
       this.len = 1;
       this.gear = {};
       this.burning = false;
+      this.hullPct = 100;
       this.hazard = null;
       this.exhausted = false;
       this.mode = "sail";
@@ -4717,7 +4776,8 @@ svg.papiro {
     renderState() {
       return {
         h: this.h,
-        heel: this.heel + this.rollOsc,
+        heel: this.heel + this.rollOsc + _Ship.listFor(this.hullPct),
+        // muy dañado, escora (hace agua)
         pitch: this.pitchOsc,
         bob: this.bobZ,
         yard: this.yard,
@@ -4744,8 +4804,18 @@ svg.papiro {
         shields: this.gear.escudos,
         // defensas que se ven (lo pone main.js)
         hides: this.gear.pieles,
-        lead: this.gear.plomo
+        lead: this.gear.plomo,
+        dmg1: this.hullPct < 75,
+        // daños que se ven (model3d.js): manchas y rozaduras, vela con un desgarrón
+        dmg2: this.hullPct < 50,
+        // boquetes, borda partida y vela rota
+        dmg3: this.hullPct < 25
+        // boquetes grandes, vela en jirones y marineros achicando agua
       };
+    }
+    // escora por el agua que entra: nada hasta 50 de casco, ~4° por debajo y ~7,5° por debajo de 25
+    static listFor(hull) {
+      return hull < 25 ? 0.13 : hull < 50 ? 0.07 : 0;
     }
   };
 
@@ -4986,9 +5056,133 @@ svg.papiro {
     poly(hi.slice().reverse(), [70, 42, 18], { cull: true, bias: 0.3 });
     line([MX, 0, 70], [L + 3, 0, 19], "#2e1f12", 0.6, { bias: -0.1 });
     line([MX, 0, 70], [-L - 3, 0, 22], "#2e1f12", 0.6, { bias: -0.1 });
+    const JAG = [1, 0.7, 1.12, 0.8, 1.2, 0.74, 1.05, 0.86, 1.16];
+    const onHull = (x, side, z, out = 0.45) => {
+      const t = Math.min(1, Math.max(0, z / (zg(x) - 3)));
+      return [x, side * (halfW(x) * (0.78 + 0.18 * t) + out), z];
+    };
+    function patch(x, side, z, size, c) {
+      const [rx, rz] = [size[0] * 1.9, size[1] * 1.5], pts = JAG.map((k, i) => {
+        const a = 2 * Math.PI * i / JAG.length;
+        return onHull(x + Math.cos(a) * rx * k, side, z + Math.sin(a) * rz * k);
+      });
+      poly(side === 1 ? pts : pts.slice().reverse(), c, {
+        n: [0, side, 0.15],
+        cull: true,
+        bias: -6.5,
+        stroke: "rgba(20,12,6,.55)",
+        sw: 0.35
+      });
+    }
+    function deckPatch(x, y, size, c) {
+      const [rx, ry] = [size[0] * 1.4, size[1] * 1.4], z = zg(x) - 3.05;
+      const pts = JAG.map((k, i) => {
+        const a = 2 * Math.PI * i / JAG.length;
+        return [x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k, z];
+      });
+      poly(pts.slice().reverse(), c, { n: [0, 0, 1], cull: true, bias: 0.15, stroke: "rgba(20,12,6,.5)", sw: 0.3 });
+    }
+    const plank = (a, b) => line([a[0], a[1], zg(a[0]) - 2.9], [b[0], b[1], zg(b[0]) - 2.9], "#5e3a1c", 1.8, { bias: 0.1 });
+    const scratch = (side, a, b) => line(onHull(a[0], side, a[1], 0.5), onHull(b[0], side, b[1], 0.5), "#e6cc9f", 0.9, { bias: -6.6 });
+    const STAIN = [74, 44, 20], HOLE = [26, 17, 10], RAW = [122, 80, 41], WATER = [70, 128, 156];
+    TAG = "dmg1";
+    for (const [x, side, z, rx, rz] of [
+      [-35, 1, 5, 6, 2.2],
+      [20, -1, 4, 7, 2],
+      [42, 1, 6.5, 4, 1.5],
+      [-14, -1, 6, 5, 1.8]
+    ])
+      patch(x, side, z, [rx, rz], STAIN);
+    scratch(1, [-6, 3], [10, 5.5]);
+    scratch(-1, [24, 2.5], [38, 4.5]);
+    scratch(-1, [-46, 4.5], [-32, 3]);
+    scratch(1, [28, 3], [40, 2]);
+    deckPatch(-24, 4, [5, 3], STAIN);
+    deckPatch(30, -5, [4, 2.5], STAIN);
+    deckPatch(2, -7, [3.5, 2], STAIN);
+    plank([12, -6], [20, -3]);
+    plank([-40, 2], [-33, 6]);
+    TAG = "dmg2";
+    for (const [x, side, z, rx, rz] of [
+      [10, 1, 5, 3.2, 2.4],
+      [-28, -1, 4.5, 3, 2.2],
+      [35, -1, 6, 2.6, 2]
+    ])
+      patch(x, side, z, [rx, rz], HOLE);
+    for (const [x, side] of [
+      [-8, 1],
+      [30, -1]
+    ]) {
+      const g = zg(x);
+      const top = [-5, -2.5, 0, 2.5, 5].map((d, i) => onHull(x + d, side, g - (i % 2 ? 0.2 : 2.6), 0.5));
+      const pts = [onHull(x - 6, side, g - 3.4, 0.5), ...top, onHull(x + 6, side, g - 3.4, 0.5)];
+      poly(side === 1 ? pts : pts.slice().reverse(), RAW, { n: [0, side, 0.3], cull: true, bias: -6.5, stroke: "#3e2410", sw: 0.4 });
+    }
+    deckPatch(16, 3, [4.5, 3.2], HOLE);
+    deckPatch(-36, -4, [3.5, 2.6], HOLE);
+    plank([18, 7], [26, 10]);
+    plank([-30, -9], [-21, -6]);
+    plank([4, 8], [-3, 11]);
+    TAG = "dmg3";
+    for (const [x, side, z, rx, rz, c] of [
+      [-5, -1, 4, 5, 3, HOLE],
+      [-42, 1, 4, 4, 2.6, HOLE],
+      [25, 1, 3.6, 4.2, 2.8, HOLE],
+      [48, -1, 5, 3.5, 1.8, STAIN],
+      [-22, 1, 6.5, 6, 2, STAIN]
+    ])
+      patch(x, side, z, [rx, rz], c);
+    deckPatch(-8, -2, [9, 5], WATER);
+    deckPatch(34, 3, [6, 4], WATER);
+    deckPatch(-12, 6, [4.5, 3], HOLE);
+    TAG = null;
     function render(ctx2, cx, cy, zoom, st) {
+      if (st.sink) {
+        renderSinking(ctx2, cx, cy, zoom, st);
+        return;
+      }
       const F = scene(ctx2, cx, cy, zoom, st);
-      const pal = st.pal || NO_PAL;
+      addHull(F);
+      drawWater(F);
+      addSail(F);
+      addMoorings(F);
+      paint(ctx2, F.items);
+      drawOverlays(F);
+    }
+    let sinkCanvas = null;
+    function renderSinking(ctx2, cx, cy, zoom, st) {
+      const CW = ctx2.canvas.width, CH = ctx2.canvas.height;
+      if (!sinkCanvas) sinkCanvas = document.createElement("canvas");
+      if (sinkCanvas.width !== CW || sinkCanvas.height !== CH) Object.assign(sinkCanvas, { width: CW, height: CH });
+      const g = sinkCanvas.getContext("2d");
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, CW, CH);
+      g.setTransform(ctx2.getTransform());
+      const F = scene(g, cx, cy, zoom, st);
+      addHull(F);
+      addSail(F);
+      paint(g, F.items);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = "source-atop";
+      g.fillStyle = `rgba(28,96,132,${Math.min(0.9, st.sink * 1.15)})`;
+      g.fillRect(0, 0, CW, CH);
+      g.globalCompositeOperation = "source-over";
+      ctx2.save();
+      ctx2.setTransform(1, 0, 0, 1, 0, 0);
+      ctx2.globalAlpha = st.sink > 0.7 ? Math.max(0, 1 - (st.sink - 0.7) / 0.3) : 1;
+      ctx2.drawImage(sinkCanvas, 0, 0);
+      ctx2.restore();
+      const M3 = Object.assign({}, F, { ctx: ctx2 });
+      if (st.fire) {
+        ctx2.save();
+        ctx2.globalAlpha = Math.max(0, 1 - st.sink * 1.1);
+        drawFire(M3);
+        ctx2.restore();
+      }
+      drawWreck(M3);
+    }
+    function addHull(F) {
+      const { st } = F, pal = st.pal || NO_PAL;
       for (const q of P4) {
         if (q.gear && !st[q.gear]) continue;
         if (q.k === "poly") {
@@ -4996,16 +5190,73 @@ svg.papiro {
           F.addPoly(c ? Object.assign({}, q, { c }) : q, q.p.map(F.Tw));
         } else F.addLine(F.Tw(q.a), F.Tw(q.b), pal[q.col] || q.col, q.w, q.bias || 0, q.op || 1);
       }
-      ctx2.save();
+    }
+    function drawWater(F) {
+      F.ctx.save();
       drawWaterline(F);
       drawUnderwater(F);
       drawOars(F);
       drawBowWave(F);
-      ctx2.restore();
-      addSail(F);
-      addMoorings(F);
-      paint(ctx2, F.items);
+      F.ctx.restore();
+    }
+    function drawOverlays(F) {
+      const { st } = F;
       if (st.fire) drawFire(F);
+      if (st.dmg3) drawBailing(F);
+    }
+    function drawBailing({ ctx: ctx2, zoom, st, Tw, proj }) {
+      const t = (st.fireT || 0) * 1.3;
+      for (const [k, x, side] of [
+        [0, -12, 1],
+        [1, 18, -1],
+        [2, 30, 1]
+      ]) {
+        const ph = (t + k * 0.37) % 1;
+        if (ph > 0.55) continue;
+        const a = proj(Tw([x, side * (halfW(x) + 1), zg(x)])), b = proj(Tw([x, side * (halfW(x) + 9), 0]));
+        for (let i = 0; i < 5; i++) {
+          const u = Math.min(1, ph / 0.55 + i * 0.06), px = a[0] + (b[0] - a[0]) * u, py = a[1] + (b[1] - a[1]) * u - Math.sin(Math.PI * u) * 6 * zoom;
+          ctx2.fillStyle = `rgba(215,238,250,${0.85 - i * 0.12})`;
+          ctx2.beginPath();
+          ctx2.arc(px, py, (2.6 - i * 0.3) * zoom, 0, Math.PI * 2);
+          ctx2.fill();
+        }
+      }
+    }
+    const DEBRIS = [
+      [-40, 22, 0.4],
+      [-12, -30, -0.6],
+      [18, 26, 1.1],
+      [44, -18, 0.2],
+      [2, 8, -1.2],
+      [-28, -10, 0.9]
+    ];
+    function drawWreck({ ctx: ctx2, zoom, st, G }) {
+      const sink = st.sink, t = st.fireT || 0;
+      const at = (x, y) => G([x, y, 0]);
+      ctx2.save();
+      for (const [i, [x, y, a]] of DEBRIS.entries()) {
+        const k = Math.min(1, Math.max(0, sink * 2 - 0.3 - i * 0.08));
+        if (!k) continue;
+        const p = at(x * (0.6 + 0.6 * sink), y * (0.6 + 0.6 * sink));
+        ctx2.save();
+        ctx2.globalAlpha = k;
+        ctx2.fillStyle = st.char ? "#2b1d14" : "#7a5230";
+        ctx2.translate(p[0], p[1]);
+        ctx2.rotate(a + Math.sin(t * 0.8 + i) * 0.15);
+        ctx2.fillRect(-7 * zoom, -1.6 * zoom, 14 * zoom, 3.2 * zoom);
+        ctx2.restore();
+      }
+      ctx2.globalAlpha = 1;
+      for (let i = 0; i < 10; i++) {
+        const u = (t * 0.9 + i * 0.37) % 1, p = at(Math.sin(i * 2.1) * 40, (i % 2 ? 1 : -1) * (19 + 6 * Math.abs(Math.cos(i * 1.7))));
+        ctx2.strokeStyle = `rgba(230,245,255,${(1 - u) * 0.7 * Math.min(1, sink * 3)})`;
+        ctx2.lineWidth = 1.2 * zoom;
+        ctx2.beginPath();
+        ctx2.arc(p[0], p[1] - u * 4 * zoom, (1.5 + u * 5) * zoom, 0, Math.PI * 2);
+        ctx2.stroke();
+      }
+      ctx2.restore();
     }
     function drawFire({ ctx: ctx2, zoom, st, Tw, proj }) {
       const t = st.fireT || 0;
@@ -5032,8 +5283,10 @@ svg.papiro {
       ctx2.fill();
     }
     function scene(ctx2, cx, cy, zoom, st) {
-      const ch = Math.cos(st.h), sh = Math.sin(st.h), cr = Math.cos(st.heel), sr = Math.sin(st.heel);
-      const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+      const sink = st.sink || 0;
+      const heel = st.heel + sink * 0.55, pitch = st.pitch + sink * 0.3, bob = st.bob - sink * sink * 34;
+      const ch = Math.cos(st.h), sh = Math.sin(st.h), cr = Math.cos(heel), sr = Math.sin(heel);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
       const R2 = (p) => {
         const y1 = p[1] * cr - p[2] * sr, z1 = p[1] * sr + p[2] * cr;
         const x2 = p[0] * cp + z1 * sp, z2 = -p[0] * sp + z1 * cp;
@@ -5048,7 +5301,7 @@ svg.papiro {
       };
       const Ts = (p) => {
         const r = R2(p);
-        r[2] += st.bob;
+        r[2] += bob;
         return r;
       };
       const Tw = (p) => Ts(S3(p));
@@ -5059,10 +5312,11 @@ svg.papiro {
         return proj(w);
       };
       const items = [];
+      const dark = (1 - 0.62 * (st.char || 0)) * (st.dmg2 ? st.dmg3 ? 0.86 : 0.93 : 1);
       const shade = (n, two) => {
         let d = dot(n, LIGHT);
         if (two) d = Math.abs(d);
-        return 0.62 + 0.45 * Math.max(0, d);
+        return (0.62 + 0.45 * Math.max(0, d)) * dark;
       };
       const addPoly = (q, wpts) => {
         let n = q.n ? R2(q.n) : norm(cross(sub(wpts[1], wpts[0]), sub(wpts[2], wpts[0])));
@@ -5201,17 +5455,45 @@ svg.papiro {
       return grid;
     }
     function addSailCloth({ st, addPoly, addLine }, grid) {
-      const { NC, NR } = SAIL;
+      const { NC, NR } = SAIL, torn = sailTears(st);
       for (let ii = 0; ii < NC; ii++) {
         const col = ii % 2 === 0 ? st.sailA || SAILRED : st.sailB || CREAM;
-        for (let j = 0; j < NR; j++)
-          addPoly({ c: col, two: true, sw: 0.6 }, [grid[ii][j], grid[ii + 1][j], grid[ii + 1][j + 1], grid[ii][j + 1]]);
+        for (let j = 0; j < NR; j++) {
+          const cut = torn.get(ii * 10 + j);
+          if (cut === 2) continue;
+          const q = [grid[ii][j], grid[ii + 1][j], grid[ii + 1][j + 1], grid[ii][j + 1]];
+          addPoly({ c: col, two: true, sw: 0.6 }, cut === 1 ? [q[0], q[1], q[2]] : q);
+        }
       }
       for (let ii = 0; ii < NC; ii++) addLine(grid[ii][NR], grid[ii + 1][NR], "#4a2c12", 0.9, -0.05);
       for (let j = 0; j < NR; j++) {
         addLine(grid[0][j], grid[0][j + 1], "#4a2c12", 0.9, -0.05);
         addLine(grid[NC][j], grid[NC][j + 1], "#4a2c12", 0.9, -0.05);
       }
+    }
+    const TEARS = [
+      [1, 9, 1, 1],
+      [1, 4, 3, 1],
+      [2, 3, 2, 2],
+      [2, 11, 3, 2],
+      [2, 6, 1, 2],
+      [2, 8, 2, 1],
+      [2, 12, 1, 1],
+      [3, 1, 3, 2],
+      [3, 7, 2, 2],
+      [3, 5, 0, 2],
+      [3, 10, 2, 2],
+      [3, 2, 1, 1]
+    ];
+    const NO_TEARS = /* @__PURE__ */ new Map();
+    function sailTears(st) {
+      if (!st.dmg1) return NO_TEARS;
+      const out = /* @__PURE__ */ new Map();
+      for (const [lvl, ii, j, cut] of TEARS) if (st["dmg" + lvl]) out.set(ii * 10 + j, cut);
+      if (st.dmg3) {
+        for (let ii = 0; ii < SAIL.NC; ii++) if (ii % 3 !== 1) out.set(ii * 10 + SAIL.NR - 1, ii % 2 ? 1 : 2);
+      }
+      return out;
     }
     function addYard({ Tw, Ts, addLine }, grid, { acr, yc }) {
       const { NC, NR } = SAIL;
@@ -6104,13 +6386,6 @@ svg.papiro {
   var POST = `<rect x="10" y="13" width="12" height="13" rx="2" fill="${C}"/><rect x="7" y="9" width="18" height="5" rx="2.5" fill="${C}"/>`;
   var GROUND = `<line x1="4" y1="29" x2="28" y2="29" stroke="${C}" stroke-width="2"/>`;
   var BUTTON_ICONS = {
-    // lira (música encendida) y lira tachada (apagada)
-    lira: svg(
-      `<path d="M9 6 Q6 14 10 22 L22 22 Q26 14 23 6" fill="none" stroke="${C}" stroke-width="2.4" stroke-linecap="round"/><line x1="8" y1="10" x2="24" y2="10" stroke="${C}" stroke-width="2.2"/><path d="M12 10 V22 M16 10 V22 M20 10 V22" stroke="${C}" stroke-width="1.2"/><rect x="9" y="22" width="14" height="4" rx="1.5" fill="${C}"/>`
-    ),
-    liraOff: svg(
-      `<path d="M9 6 Q6 14 10 22 L22 22 Q26 14 23 6" fill="none" stroke="${C}" stroke-width="2.4" stroke-linecap="round" opacity=".55"/><line x1="8" y1="10" x2="24" y2="10" stroke="${C}" stroke-width="2.2" opacity=".55"/><rect x="9" y="22" width="14" height="4" rx="1.5" fill="${C}" opacity=".55"/><line x1="5" y1="27" x2="27" y2="5" stroke="#e0705a" stroke-width="3" stroke-linecap="round"/>`
-    ),
     // R3: casco de hippos con los remos en el agua
     remar: svg(
       `<g fill="${C}" stroke="${C}" stroke-linecap="round"><path d="M3 13 Q16 19 29 13 L27 17 Q16 22 5 17 Z" stroke-width="1"/><path d="M3 13 q-1 -4 1 -6" fill="none" stroke-width="1.8"/><circle cx="4.6" cy="6.4" r="1.6"/><line x1="9" y1="18" x2="6" y2="27" stroke-width="1.6"/><line x1="14" y1="19" x2="11" y2="28" stroke-width="1.6"/><line x1="19" y1="19" x2="16" y2="28" stroke-width="1.6"/><line x1="24" y1="18" x2="21" y2="27" stroke-width="1.6"/><path d="M2 30 q3 -1.6 6 0 t6 0 t6 0 t6 0 t6 0" fill="none" stroke-width="1.3"/></g>`
@@ -6889,10 +7164,10 @@ svg.papiro {
       const zone = pts.map(([x, y]) => hz2.zoneAt(x, y)).find(Boolean) || null;
       out.zone = zone;
       if (zone === "reef") {
-        out.damage += BALANCE.REEF_DPS * Math.max(0.2, k) * dt;
+        out.damage += BALANCE.REEF_DPS * k * dt;
         out.slow = BALANCE.REEF_SLOW;
       } else if (zone === "bank") {
-        out.damage += BALANCE.BANK_DPS * Math.max(0.25, k) * dt;
+        out.damage += BALANCE.BANK_DPS * k * dt;
         out.slow = BALANCE.BANK_SLOW;
       } else if (pts.some(([x, y]) => land2.seaDist(x, y) < BALANCE.SCRAPE_DIST)) {
         out.scraping = true;
@@ -8643,6 +8918,8 @@ svg.papiro {
       // nivel, nombre, defensas y flechas de fuego
       voyage: validVoyage(s.voyage, cityIds, active) ? s.voyage : null,
       // viaje con el capitán
+      wreck: validWreck(s.wreck, cityIds) ? { city: s.wreck.city, fire: !!s.wreck.fire } : null,
+      // hundido, sin decidir el rescate
       ...underworldOf(s, cityIds),
       // préstamo, contrabando y rondas (bajos fondos)
       ...newsOf(s, cityIds, now),
@@ -8688,12 +8965,16 @@ svg.papiro {
       log: oldVersion || !Array.isArray(s.log) ? [] : s.log.filter((l) => isObj(l) && Number.isFinite(l.t) && typeof l.text === "string").slice(0, 8)
     };
   }
+  function validWreck(w, cityIds) {
+    return !!w && typeof w === "object" && cityIds.has(w.city);
+  }
   function serialize(st) {
     return {
       last: st.t,
       money: st.money,
       hull: st.hull,
       voyage: st.voyage,
+      wreck: st.wreck,
       shipLevel: st.shipLevel,
       shipName: st.shipName,
       defenses: st.defenses,
@@ -9422,14 +9703,69 @@ svg.papiro {
       if (Math.ceil(this.hull) !== before) this.changed();
       return this.hull <= 0;
     },
-    // naufragio: se pierde toda la carga (los transportes fallan con su deuda) y te rescatan en el
-    // puerto cityId con el casco a SHIPWRECK_HULL
-    shipwreck(cityId) {
-      this.loseCargo(" por el naufragio");
-      this.hull = BALANCE.SHIPWRECK_HULL;
-      this.seaS = 0;
-      this.note(`¡Naufragio! Has perdido la carga. Te rescatan en ${this.cityName(cityId)} con el casco a ${BALANCE.SHIPWRECK_HULL}.`);
+    // ---------------------------------------------------------------- hundimiento y rescate
+    // Con el casco a 0 (por la costa, las rocas, los piratas o el fuego) el barco se hunde: main.js
+    // lo enseña hundiéndose y después pregunta si pagas el rescate. Mientras no decides, queda
+    // apuntado en `wreck` (se guarda: si cierras el juego, la pregunta sale al volver).
+    get rescueCost() {
+      return Math.max(BALANCE.RESCUE.MIN, Math.round(this.money * BALANCE.RESCUE.K));
+    },
+    get canRescue() {
+      return this.money >= this.rescueCost;
+    },
+    // el barco se hunde cerca de cityId (el puerto más cercano); fire: se ha hundido ardiendo
+    startWreck(cityId, fire = false) {
+      if (this.wreck) return;
+      this.wreck = { city: cityId, fire: !!fire };
+      this.burnT = 0;
+      this.burnAge = 0;
+      this.hull = 0;
       this.changed();
+    },
+    // pagas el rescate (rescue) o no. Pierdes siempre el barco y todo lo que llevaba (carga, armas,
+    // flechas y defensas; los transportes fallan con su deuda) y sigues con un gaulo pequeño en el
+    // puerto más cercano. Con rescate salvas a tu tripulación (el capitán y los marineros que caben en
+    // el gaulo pequeño, los más leales primero); sin él, contratas 8 marineros nuevos y sin capitán.
+    // → { rescued, cost, city, lost: marineros que no caben }
+    resolveWreck(rescue) {
+      const w = this.wreck;
+      if (!w) return null;
+      const rescued = !!rescue && this.canRescue, cost = rescued ? this.rescueCost : 0, name = this.shipName;
+      this.loseCargo(" por el naufragio");
+      this.money -= cost;
+      this.resetShip();
+      const lost = rescued ? this.keepLoyal() : this.newCrew();
+      this.wreck = null;
+      this.seaS = 0;
+      const where = this.cityName(w.city);
+      this.note(
+        rescued ? `Se hundió el «${name}». Pagaste ${cost} monedas de rescate: tu tripulación está a salvo en ${where} con un gaulo pequeño.` : `Se hundió el «${name}». Sin rescate: empiezas en ${where} con un gaulo pequeño y 8 marineros nuevos.`
+      );
+      this.changed();
+      return { rescued, cost, city: w.city, lost };
+    },
+    // el barco nuevo: gaulo pequeño, casco entero, sin defensas, armas ni flechas
+    resetShip() {
+      Object.assign(this, { shipLevel: 1, hull: BALANCE.HULL_MAX, burnT: 0, burnAge: 0, arrows: 0, fireArrows: 0 });
+      this.defenses = { escudos: false, pieles: false, plomo: false };
+      for (const w of Object.keys(this.weapons)) this.weapons[w] = 0;
+    },
+    // con rescate: el capitán y los más leales que caben en el gaulo pequeño (los demás se quedan en
+    // tierra); si son menos de CREW_MIN, se contratan hasta tenerlos → marineros que no caben
+    keepLoyal() {
+      const room = this.crewMax, lost = Math.max(0, this.crew - room);
+      this.sailors.sort((a, b) => b.morale - a.morale);
+      this.sailors.length = Math.min(this.sailors.length, room);
+      if (this.crew < BALANCE.CREW_MIN) this.crew = BALANCE.CREW_MIN;
+      return lost;
+    },
+    // sin rescate: 8 marineros nuevos y sin capitán (la tripulación se ha perdido con el barco)
+    newCrew() {
+      const lost = this.crew;
+      this.sailors = [];
+      this.crew = BALANCE.CREW_MIN;
+      this.captain = null;
+      return lost;
     },
     // ---------------------------------------------------------------- reparar en el astillero
     get hullMissing() {
@@ -9866,19 +10202,6 @@ svg.papiro {
     // unidades de id que necesitan tus transportes en curso
     need(id) {
       return this.active.filter((m) => m.type === "transport" && m.good === id).reduce((t, m) => t + m.qty, 0);
-    },
-    // los piratas han destruido tu barco: vuelves a Tiro con el gaulo pequeño (8 marineros, sin
-    // defensas, sin armas y sin carga); conservas las monedas, el capitán, los almacenes y los edificios
-    shipDestroyed() {
-      this.loseCargo(" (los piratas hundieron tu barco)");
-      const name = this.shipName;
-      Object.assign(this, { burnT: 0, burnAge: 0, shipLevel: 1, hull: BALANCE.HULL_MAX, seaS: 0 });
-      this.defenses = { escudos: false, pieles: false, plomo: false };
-      for (const w of Object.keys(this.weapons)) this.weapons[w] = 0;
-      if (this.crew > BALANCE.CREW_MIN) this.sailors.length = BALANCE.CREW_MIN;
-      else this.crew = BALANCE.CREW_MIN;
-      this.note(`Los piratas han hundido el «${name}». Vuelves a Tiro con un gaulo pequeño.`);
-      this.changed();
     }
   };
   function pirateStrength(arms) {
@@ -10029,6 +10352,8 @@ svg.papiro {
         // segundos para el siguiente cubo de agua
         waterT: 0,
         // segundos que los marineros siguen con los cubos (reman menos)
+        wreck: s.wreck,
+        // barco hundido esperando a que decidas el rescate { city, fire } o null (state_hull.js)
         voyage: s.voyage,
         // viaje con el capitán { id, from, to, via, start, end, ok, dmg } o null (state_voyage.js)
         voyageResult: null,
@@ -11251,14 +11576,13 @@ svg.papiro {
     });
   }
   var UI = class _UI {
-    constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2, music: music2 = null }) {
+    constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, state: state2, music: music2 = null }) {
       this.ship = ship2;
       this.music = music2;
       this.land = land2;
       this.wind = wind2;
       this.cam = cam2;
       this.world = world;
-      this.zoomBy = zoomBy;
       this.state = state2;
       const $ = (id) => document.getElementById(id);
       this.el = {
@@ -11315,10 +11639,6 @@ svg.papiro {
         e.stopPropagation();
         this.stroke();
       });
-      this.syncMusic();
-      press($("music"), () => this.toggleSound());
-      press($("zin"), () => this.zoomBy(1.25));
-      press($("zout"), () => this.zoomBy(1 / 1.25));
       press(this.el.enter, () => this.openCity());
       press(this.el.res, () => {
         const s = this.ship, c = s.mode === "sail" ? this.land.portNear(s.x, s.y) : s.port;
@@ -11393,16 +11713,9 @@ svg.papiro {
         return c ? { x: c.port[0], y: c.port[1], r: BALANCE.RUMORS.R } : null;
       };
     }
-    // la lira: tachada si el sonido está apagado
-    syncMusic() {
-      const mus = document.getElementById("music"), on = !!this.music && this.music.enabled;
-      mus.innerHTML = on ? BUTTON_ICONS.lira : BUTTON_ICONS.liraOff;
-      mus.classList.toggle("off", !on);
-      mus.setAttribute("aria-label", on ? "Apagar la música" : "Encender la música");
-    }
+    // encender / apagar todo el sonido (Ajustes del mapa de la región; se recuerda)
     toggleSound() {
       if (this.music) this.music.toggle();
-      this.syncMusic();
     }
     openMap() {
       this.closeCard();
@@ -11532,7 +11845,7 @@ svg.papiro {
       if (this._safe && this._safe.VW === VW2 && this._safe.VH === VH2) return this._safe;
       const t = this.el.toast, top = t.classList.contains("on") ? t.offsetTop + t.offsetHeight + 8 : 64;
       const R2 = (id) => document.getElementById(id).getBoundingClientRect();
-      const right = Math.min(R2("minimap").left, R2("zoom").left);
+      const right = R2("minimap").left;
       this._safe = { VW: VW2, VH: VH2, x0: Math.max(R2("compass").right, R2("hull").right) + 8, x1: right - 8, y0: top, y1: VH2 - 92 };
       return this._safe;
     }
@@ -11703,6 +12016,42 @@ svg.papiro {
       const btn2 = (k, sub) => `<button data-order="${k}" class="${b.order === k ? "on" : ""}${k === "surrender" ? " give" : ""}">${O[k].name}<small>${sub}</small></button>`;
       return `<p>¡Lucha en cubierta! ${Math.ceil(b.left)} s · tu orden:</p>
       ${btn2("defend", "si perdéis, solo la mitad de la carga")}${btn2("attack", "más fuerza y todo el botín, más bajas")}${btn2("surrender", "les das la mitad y nadie muere")}`;
+    }
+  };
+
+  // src/ui/wreck_dialog.js
+  var WreckDialog = class {
+    // onChoose(rescue): el jugador ha decidido (true: paga el rescate)
+    constructor({ state: state2, press: press2, onChoose }) {
+      this.state = state2;
+      this.press = press2;
+      this.onChoose = onChoose;
+      this.el = document.createElement("div");
+      this.el.id = "wreck";
+      this.el.setAttribute("role", "dialog");
+      document.body.append(this.el);
+    }
+    get isOpen() {
+      return this.el.classList.contains("on");
+    }
+    // name: el barco hundido; city: el nombre del puerto más cercano
+    open({ name, city: city2 }) {
+      const s = this.state, w = s.wreck || {}, cost = s.rescueCost, saved = Math.min(s.crew, BALANCE.SHIP.LEVELS[0].crew);
+      const how = w.fire ? "se ha hundido entre las llamas" : "se ha hundido";
+      const who = `${s.captain ? "tu capitán y " : ""}${saved} marineros`;
+      this.el.innerHTML = `<div class="box"><h2>El «${escapeHTML(name)}» ${how}</h2>
+      <p>Se pierden el barco y todo lo que llevaba: la carga, las armas, las flechas y las defensas.</p>
+      <p>Unos pescadores de ${escapeHTML(city2)} pueden rescatar a ${who} por ${cost} monedas.</p>
+      <div class="acts"><button data-act="rescue" ${s.canRescue ? "" : "disabled"}>Pagar el rescate · ${coin()}${cost}
+        <small>${s.canRescue ? `sigues con tu tripulación en un gaulo pequeño` : "no tienes bastantes monedas"}</small></button>
+      <button data-act="none">No pagar<small>8 marineros nuevos y un gaulo pequeño</small></button></div></div>`;
+      this.el.querySelectorAll("button").forEach((b) => this.press(b, () => this.choose(b)));
+      this.el.classList.add("on");
+    }
+    choose(b) {
+      if (b.disabled || !this.isOpen) return;
+      this.el.classList.remove("on");
+      this.onChoose(b.dataset.act === "rescue");
     }
   };
 
@@ -13402,11 +13751,12 @@ svg.papiro {
   window.addEventListener("pointerdown", () => music.unlock(), true);
   window.addEventListener("keydown", () => music.unlock(), true);
   document.addEventListener("visibilitychange", () => music.pause(document.hidden));
-  var ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: (f) => cam.zoomBy(f), state, music });
+  var ui = new UI({ ship, land, wind, cam, world: WORLD, state, music });
   perf.attach(document.getElementById("compass"));
   var pirates2 = new Pirates(land);
   var combat = new CombatBar(document.getElementById("combat"), { state, ship, pirates: pirates2, press });
   var boardBar = new BoardBar({ state, pirates: pirates2, press, onEvent: (e) => pirateEvent(e) });
+  var wreckDialog = new WreckDialog({ state, press, onChoose: (rescue) => endSink(rescue) });
   ui.minimap.pirates = pirates2.list;
   var input = new Input({
     canvas: cv,
@@ -13433,13 +13783,32 @@ svg.papiro {
       show(r);
     };
   }
-  function shipwreck() {
+  var sinking = { on: false, t: 0, fire: false, name: "" };
+  function beginSink(fire = ship.burning) {
+    if (sinking.on) return;
     const c = land.berthNear(ship.x, ship.y);
-    relocate(c);
-    state.shipwreck(c.id);
+    Object.assign(sinking, { on: true, t: 0, fire: !!fire, name: state.shipName });
+    state.startWreck(c.id, fire);
+    pirates2.reset();
+    if (ui.cityWin.isOpen) ui.cityWin.close();
+    ship.mode = "wreck";
+    ship.v = 0;
+    if (music.fx) music.fx.event({ type: "sunk" });
+  }
+  var sinkNow = () => state.hull <= 0 && !sinking.on && !state.voyage && ship.mode === "sail";
+  function stepSink(dt) {
+    sinking.t += dt;
+    if (sinking.t >= BALANCE.RESCUE.SINK_S && !wreckDialog.isOpen && state.wreck)
+      wreckDialog.open({ name: sinking.name, city: city(state.wreck.city).name });
+  }
+  function endSink(rescue) {
+    const r = state.resolveWreck(rescue);
+    sinking.on = false;
+    ship.mode = "sail";
+    relocate(city(r.city));
     ui.notice(
-      "¡Naufragio!",
-      `El «${state.shipName}» se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en el astillero.`
+      r.rescued ? "Tripulación a salvo" : "Sin rescate",
+      r.rescued ? `Has pagado ${r.cost} monedas: tu tripulación sigue contigo en un gaulo pequeño, en ${city(r.city).name}.${r.lost ? ` ${r.lost} marineros no caben y se quedan en tierra.` : ""}` : `Empiezas de nuevo en ${city(r.city).name} con un gaulo pequeño y 8 marineros nuevos.`
     );
   }
   var cap = (w) => w[0].toUpperCase() + w.slice(1);
@@ -13465,7 +13834,8 @@ svg.papiro {
     cut: () => ui.notice("¡Cabos cortados!", "Os habéis soltado. Volverán a intentarlo en unos segundos: aléjate o dispara."),
     surrendered: () => ui.notice("Te has rendido", "Les das la mitad de tu carga libre y se van sin luchar. Nadie ha muerto."),
     boarded: (e) => ui.notice(e.win ? "¡Abordaje rechazado!" : "Te han abordado", boardText(e)),
-    destroyed: () => shipDestroyed()
+    destroyed: (e) => beginSink(!e.p || ship.burning)
+    // sin pirata: lo ha hundido el fuego
   };
   function lookoutShout(arms) {
     const lines = PIRATE_SHOUTS[arms] || PIRATE_SHOUTS.armados, s = state.sailors[Math.floor(Math.random() * state.sailors.length)];
@@ -13483,13 +13853,6 @@ svg.papiro {
     const n = Object.keys(e.stolen).length;
     const what = e.order === "defend" ? "la mitad de la carga (la habéis defendido)" : "toda la carga";
     return `${fuerzas}${bajas} ${n ? `Se han llevado ${what}.` : "No llevabas carga que robar."}`;
-  }
-  function shipDestroyed() {
-    const name = state.shipName;
-    state.shipDestroyed();
-    pirates2.reset();
-    relocate(city("tiro"));
-    ui.notice("¡Tu barco ha sido destruido!", `Los piratas han hundido el «${name}». Vuelves a Tiro con un gaulo pequeño.`);
   }
   var crewGoneNotice = watcher(
     () => state.crewGone,
@@ -13608,6 +13971,12 @@ svg.papiro {
     row3.phase = ship.rowPhase;
   }
   function stepShip(dt) {
+    ship.hullPct = state.hull;
+    if (sinkNow()) beginSink();
+    if (sinking.on) {
+      stepSink(dt);
+      return;
+    }
     const px = ship.x, py = ship.y;
     ship.oars = 2 * Math.floor(state.crew / 2);
     ship.len = state.shipLen;
@@ -13621,9 +13990,18 @@ svg.papiro {
     const v0 = Math.abs(ship.v), hit = ship.mode === "sail" && land.collide(ship, px, py);
     const hz2 = Hull.step(dt, ship, land, hit, v0);
     ship.hazard = hz2;
-    if (state.damageHull(hz2.damage)) shipwreck();
+    if (state.damageHull(hz2.damage)) beginSink();
     ship.burning = state.burnT > 0;
     ship.speedMul = hz2.slow * Hull.speedFactor(state.hull) * state.shipSpeedK;
+  }
+  function sinkState(st) {
+    if (!sinking.on) return st;
+    const k = Math.min(1, sinking.t / BALANCE.RESCUE.SINK_S);
+    return Object.assign(st, {
+      sink: Math.max(1e-3, k),
+      char: sinking.fire ? Math.min(1, sinking.t / 2) : 0,
+      fire: sinking.fire && k < 0.8 ? 3 : 0
+    });
   }
   function draw(t) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -13632,10 +14010,15 @@ svg.papiro {
     land.draw(ctx, cam, VW, VH, t);
     perf.mark("dibujo: tierra");
     const z = cam.z, sx = (ship.x - cam.x) * z + VW / 2, sy = (ship.y - cam.y) * SE3 * z + VH / 2;
-    if (!state.voyage) ShipModel.render(ctx, sx, sy, z, ship.renderState());
+    if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinkState(ship.renderState()));
     drawPirates(ctx, { cam, VW, VH, t, ship }, pirates2);
     perf.mark("dibujo: barcos");
     land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === "sail" ? null : ship.port, safe: ui.safeRect(VW, VH) });
+  }
+  if (state.wreck) {
+    relocate(city(state.wreck.city));
+    Object.assign(sinking, { on: true, t: BALANCE.RESCUE.SINK_S, fire: state.wreck.fire, name: state.shipName });
+    ship.mode = "wreck";
   }
   requestAnimationFrame(frame);
   if (true)

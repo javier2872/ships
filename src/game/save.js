@@ -214,6 +214,7 @@ export function sanitize(s, cities, now) {
     hull: num(s.hull, B.HULL_MAX, 1, B.HULL_MAX), // vida del casco
     ...shipOf(s, crew, now), // nivel, nombre, defensas y flechas de fuego
     voyage: validVoyage(s.voyage, cityIds, active) ? s.voyage : null, // viaje con el capitán
+    wreck: validWreck(s.wreck, cityIds) ? { city: s.wreck.city, fire: !!s.wreck.fire } : null, // hundido, sin decidir el rescate
     ...underworldOf(s, cityIds), // préstamo, contrabando y rondas (bajos fondos)
     ...newsOf(s, cityIds, now), // noticias que mueven los precios y el último rumor oído
     crew, // = sailors.length (state.crew es un getter)
@@ -258,12 +259,18 @@ function economyOf(s, { cityIds, good, missions, oldVersion }) {
 }
 
 // ---------------------------------------------------------------- escribir
+// barco hundido sin decidir el rescate: { city: una ciudad del mapa, fire }
+function validWreck(w, cityIds) {
+  return !!w && typeof w === 'object' && cityIds.has(w.city);
+}
+
 export function serialize(st) {
   return {
     last: st.t,
     money: st.money,
     hull: st.hull,
     voyage: st.voyage,
+    wreck: st.wreck,
     shipLevel: st.shipLevel,
     shipName: st.shipName,
     defenses: st.defenses,

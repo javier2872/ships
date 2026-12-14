@@ -175,11 +175,11 @@ function game(seed) {
         s.update();
       },
     ],
-    ['naufragio', () => r() < 0.3 && s.shipwreck(here)],
+    ['naufragio', () => r() < 0.3 && (s.startWreck(here, r() < 0.5), s.resolveWreck(r() < 0.5))],
     ['piratas', () => r() < 0.3 && s.loseCargo(' (prueba)')],
     ['abordaje', () => r() < 0.2 && s.board(pick(['lembos', 'hemiolia', 'gran']), Math.floor(r() * 30), pick([null, 'defend', 'attack']))],
     ['rendirse', () => r() < 0.1 && s.surrender()],
-    ['destruido', () => r() < 0.05 && s.shipDestroyed()],
+    ['naufragio sin decidir', () => r() < 0.05 && s.startWreck(here)],
     [
       'motín',
       () => {

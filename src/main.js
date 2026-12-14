@@ -14,6 +14,7 @@ import { Hull } from './ship/hull.js';
 import { UI, press } from './ui/hud.js';
 import { CombatBar } from './ui/combat_bar.js';
 import { BoardBar } from './ui/board_bar.js';
+import { WreckDialog } from './ui/wreck_dialog.js';
 import { Pirates } from './world/pirates.js';
 import { drawPirates } from './world/pirates_draw.js';
 import { GameState } from './game/state.js';
@@ -99,12 +100,13 @@ music.voice.native = nativeSpeaker(); // en el APK, la voz del móvil
 window.addEventListener('pointerdown', () => music.unlock(), true); // en captura: el joystick y los botones paran el toque
 window.addEventListener('keydown', () => music.unlock(), true);
 document.addEventListener('visibilitychange', () => music.pause(document.hidden));
-const ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: f => cam.zoomBy(f), state, music });
+const ui = new UI({ ship, land, wind, cam, world: WORLD, state, music });
 perf.attach(document.getElementById('compass')); // tres toques en la brújula: panel de fps
 // piratas: aparecen, te persiguen y disparan (world/pirates.js); botones de combate encima de la vela
 const pirates = new Pirates(land);
 const combat = new CombatBar(document.getElementById('combat'), { state, ship, pirates, press });
 const boardBar = new BoardBar({ state, pirates, press, onEvent: e => pirateEvent(e) }); // «Agua», cortar los cabos y órdenes del abordaje
+const wreckDialog = new WreckDialog({ state, press, onChoose: rescue => endSink(rescue) }); // ¿pagas el rescate?
 ui.minimap.pirates = pirates.list;
 const input = new Input({
   canvas: cv,
@@ -136,14 +138,38 @@ function watcher(get, show, seq = 0) {
   };
 }
 
-// ---- naufragio: te rescatan en el puerto más cercano, atracado
-function shipwreck() {
+// ---- hundimiento: con el casco a 0 (costa, rocas, piratas o fuego) el barco se hunde poco a poco
+// (ardiendo si era por el fuego) y después la ventana del rescate (ui/wreck_dialog.js)
+const sinking = { on: false, t: 0, fire: false, name: '' };
+function beginSink(fire = ship.burning) {
+  if (sinking.on) return;
   const c = land.berthNear(ship.x, ship.y);
-  relocate(c);
-  state.shipwreck(c.id);
+  Object.assign(sinking, { on: true, t: 0, fire: !!fire, name: state.shipName });
+  state.startWreck(c.id, fire);
+  pirates.reset(); // los piratas se van con lo suyo
+  if (ui.cityWin.isOpen) ui.cityWin.close();
+  ship.mode = 'wreck'; // sin control ni física mientras se hunde
+  ship.v = 0;
+  if (music.fx) music.fx.event({ type: 'sunk' });
+}
+// el casco ha llegado a 0 navegando y aún no se está hundiendo
+const sinkNow = () => state.hull <= 0 && !sinking.on && !state.voyage && ship.mode === 'sail';
+// el hundimiento avanza; al acabar, la pregunta del rescate
+function stepSink(dt) {
+  sinking.t += dt;
+  if (sinking.t >= BALANCE.RESCUE.SINK_S && !wreckDialog.isOpen && state.wreck)
+    wreckDialog.open({ name: sinking.name, city: city(state.wreck.city).name });
+}
+function endSink(rescue) {
+  const r = state.resolveWreck(rescue);
+  sinking.on = false;
+  ship.mode = 'sail';
+  relocate(city(r.city));
   ui.notice(
-    '¡Naufragio!',
-    `El «${state.shipName}» se ha hundido y has perdido la carga. Te han rescatado en ${c.name}: repáralo en el astillero.`,
+    r.rescued ? 'Tripulación a salvo' : 'Sin rescate',
+    r.rescued
+      ? `Has pagado ${r.cost} monedas: tu tripulación sigue contigo en un gaulo pequeño, en ${city(r.city).name}.${r.lost ? ` ${r.lost} marineros no caben y se quedan en tierra.` : ''}`
+      : `Empiezas de nuevo en ${city(r.city).name} con un gaulo pequeño y 8 marineros nuevos.`,
   );
 }
 
@@ -174,7 +200,7 @@ const PIRATE_EVENTS = {
   cut: () => ui.notice('¡Cabos cortados!', 'Os habéis soltado. Volverán a intentarlo en unos segundos: aléjate o dispara.'),
   surrendered: () => ui.notice('Te has rendido', 'Les das la mitad de tu carga libre y se van sin luchar. Nadie ha muerto.'),
   boarded: e => ui.notice(e.win ? '¡Abordaje rechazado!' : 'Te han abordado', boardText(e)),
-  destroyed: () => shipDestroyed(),
+  destroyed: e => beginSink(!e.p || ship.burning), // sin pirata: lo ha hundido el fuego
 };
 // el vigía grita cómo vienen armados: «Abdmelqart grita: “¡Por Baal! ¡Vienen armados hasta los dientes!”»
 function lookoutShout(arms) {
@@ -196,14 +222,6 @@ function boardText(e) {
   const n = Object.keys(e.stolen).length;
   const what = e.order === 'defend' ? 'la mitad de la carga (la habéis defendido)' : 'toda la carga';
   return `${fuerzas}${bajas} ${n ? `Se han llevado ${what}.` : 'No llevabas carga que robar.'}`;
-}
-// los piratas hunden tu barco: vuelves a Tiro con el gaulo pequeño
-function shipDestroyed() {
-  const name = state.shipName;
-  state.shipDestroyed();
-  pirates.reset();
-  relocate(city('tiro'));
-  ui.notice('¡Tu barco ha sido destruido!', `Los piratas han hundido el «${name}». Vuelves a Tiro con un gaulo pequeño.`);
 }
 
 // ---- avisos de la tripulación: alguien se va (al llegar a puerto o con la moral a 0 en puerto)
@@ -342,6 +360,12 @@ function rowSound(fx) {
 // el barco: lo que pone la partida (remos, largo, defensas, moral), la física, la llegada a
 // puerto y el casco (choques, roces, arrecifes y bajos; el sitio y un casco dañado lo frenan)
 function stepShip(dt) {
+  ship.hullPct = state.hull; // cuanto más dañado, más roto se ve
+  if (sinkNow()) beginSink(); // por si lo hundió otra cosa (los piratas, el fuego…)
+  if (sinking.on) {
+    stepSink(dt);
+    return;
+  }
   const px = ship.x,
     py = ship.y;
   ship.oars = 2 * Math.floor(state.crew / 2); // un remo por marinero, siempre par
@@ -360,9 +384,19 @@ function stepShip(dt) {
     hit = ship.mode === 'sail' && land.collide(ship, px, py);
   const hz = Hull.step(dt, ship, land, hit, v0);
   ship.hazard = hz;
-  if (state.damageHull(hz.damage)) shipwreck();
+  if (state.damageHull(hz.damage)) beginSink();
   ship.burning = state.burnT > 0;
   ship.speedMul = hz.slow * Hull.speedFactor(state.hull) * state.shipSpeedK; // + forro de plomo
+}
+// hundiéndose: baja, escora y se desvanece; si fue por el fuego, arde y se ennegrece
+function sinkState(st) {
+  if (!sinking.on) return st;
+  const k = Math.min(1, sinking.t / BALANCE.RESCUE.SINK_S);
+  return Object.assign(st, {
+    sink: Math.max(0.001, k),
+    char: sinking.fire ? Math.min(1, sinking.t / 2) : 0,
+    fire: sinking.fire && k < 0.8 ? 3 : 0,
+  });
 }
 // el mar, la tierra, tu barco (no está si va de viaje con el capitán), los piratas y los nombres
 function draw(t) {
@@ -374,10 +408,16 @@ function draw(t) {
   const z = cam.z,
     sx = (ship.x - cam.x) * z + VW / 2,
     sy = (ship.y - cam.y) * SE * z + VH / 2;
-  if (!state.voyage) ShipModel.render(ctx, sx, sy, z, ship.renderState());
+  if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinkState(ship.renderState()));
   drawPirates(ctx, { cam, VW, VH, t, ship }, pirates);
   perf.mark('dibujo: barcos');
   land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === 'sail' ? null : ship.port, safe: ui.safeRect(VW, VH) });
+}
+// se cerró el juego con el barco hundido y sin decidir el rescate: la pregunta sale al volver
+if (state.wreck) {
+  relocate(city(state.wreck.city));
+  Object.assign(sinking, { on: true, t: BALANCE.RESCUE.SINK_S, fire: state.wreck.fire, name: state.shipName });
+  ship.mode = 'wreck';
 }
 requestAnimationFrame(frame);
 

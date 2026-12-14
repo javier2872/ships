@@ -22,11 +22,12 @@ export const Hull = {
     const hz = land.hazards;
     const zone = pts.map(([x, y]) => hz.zoneAt(x, y)).find(Boolean) || null;
     out.zone = zone;
+    // en arrecifes y bajos el daño va con la velocidad: parado (aunque lleve la vela izada) no se daña
     if (zone === 'reef') {
-      out.damage += B.REEF_DPS * Math.max(0.2, k) * dt;
+      out.damage += B.REEF_DPS * k * dt;
       out.slow = B.REEF_SLOW;
     } else if (zone === 'bank') {
-      out.damage += B.BANK_DPS * Math.max(0.25, k) * dt;
+      out.damage += B.BANK_DPS * k * dt;
       out.slow = B.BANK_SLOW;
     } else if (pts.some(([x, y]) => land.seaDist(x, y) < B.SCRAPE_DIST)) {
       out.scraping = true; // pegado a la orilla: roza el fondo

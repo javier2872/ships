@@ -63,9 +63,9 @@ def test_robustez(b):
     # 6. minimapa al cambiar el tamaño de la pantalla
     h0 = pg.evaluate("() => document.getElementById('minimap').getBoundingClientRect().height")
     pg.set_viewport_size({'width': 640, 'height': 320}); pg.wait_for_timeout(400)
-    r = pg.evaluate("""() => { const R = id => document.getElementById(id).getBoundingClientRect(), b = R('btns'), s = R('sail');
+    r = pg.evaluate("""() => { const R = id => document.getElementById(id).getBoundingClientRect(), b = R('minimap'), s = R('sail');
       return { h: R('minimap').height, pisa: b.bottom > s.top && b.left < s.right && s.left < b.right }; }""")
-    check('al cambiar el tamaño de la pantalla el minimapa se adapta y los botones no pisan la vela',
+    check('al cambiar el tamaño de la pantalla el minimapa se adapta y no pisa la vela',
           r['h'] < h0 - 15 and not r['pisa'], (h0, r))
     # 7. con un dedo en el joystick, el otro puede usar la vela (sin «click»: solo pointerdown)
     pg.set_viewport_size({'width': 844, 'height': 390}); pg.wait_for_timeout(300)

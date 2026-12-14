@@ -174,19 +174,6 @@ export const CombatMethods = {
   need(id) {
     return this.active.filter(m => m.type === 'transport' && m.good === id).reduce((t, m) => t + m.qty, 0);
   },
-  // los piratas han destruido tu barco: vuelves a Tiro con el gaulo pequeño (8 marineros, sin
-  // defensas, sin armas y sin carga); conservas las monedas, el capitán, los almacenes y los edificios
-  shipDestroyed() {
-    this.loseCargo(' (los piratas hundieron tu barco)');
-    const name = this.shipName;
-    Object.assign(this, { burnT: 0, burnAge: 0, shipLevel: 1, hull: B.HULL_MAX, seaS: 0 });
-    this.defenses = { escudos: false, pieles: false, plomo: false };
-    for (const w of Object.keys(this.weapons)) this.weapons[w] = 0;
-    if (this.crew > B.CREW_MIN) this.sailors.length = B.CREW_MIN;
-    else this.crew = B.CREW_MIN; // en Tiro te dan marineros hasta tener los 8 del gaulo pequeño
-    this.note(`Los piratas han hundido el «${name}». Vuelves a Tiro con un gaulo pequeño.`);
-    this.changed();
-  },
 };
 
 // lo que vale en un abordaje cada pirata armado como `arms`: 1 más sus espadas, lanzas y escudos

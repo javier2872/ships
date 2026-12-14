@@ -9,10 +9,8 @@ def test_ui(b):
     print('\n[interfaz] botones, ficha de ciudad y mapa de la región en varios tamaños')
     for W, H, tag in VIEWS:
         pg = open_page(b, W, H)
-        r = pg.evaluate("""() => { const R = id => document.getElementById(id).getBoundingClientRect();
-          const hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
-          return { btnsVela: hit(R('btns'), R('sailBar')), btnsMini: hit(R('btns'), R('minimap')), go: !!document.querySelector('.go') }; }""")
-        check(f'[{tag}] los botones de la derecha no pisan la vela ni el minimapa', not r['btnsVela'] and not r['btnsMini'], r)
+        r = pg.evaluate("() => ['btns', 'zoom', 'zin', 'zout', 'music'].filter(id => document.getElementById(id))")
+        check(f'[{tag}] en el mar no hay botones de zoom ni de sonido (zoom con los dedos; sonido en Ajustes)', r == [], r)
         # botón Remar junto a la vela: no pisa «Atracar», el joystick ni el panel de misiones; en
         # pantallas estrechas solo el icono
         r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, R = id => document.getElementById(id).getBoundingClientRect();
@@ -44,7 +42,7 @@ def test_ui(b):
             if (!L) {{ mal.push(c.id + ': sin etiqueta'); continue; }}
             const r = {{ x0: L.x0 + 6, y0: L.y0 + 6, x1: L.x1 - 6, y1: L.y1 - 6 }};
             if (r.x0 < 0 || r.y0 < 0 || r.x1 > innerWidth || r.y1 > innerHeight) mal.push(c.id + ': fuera de la pantalla');
-            for (const id of ['compass', 'hull', 'minimap', 'btns', 'sailBar', 'dock', 'toast']) if (hit(r, R(id))) mal.push(c.id + ': pisa #' + id);
+            for (const id of ['compass', 'hull', 'minimap', 'sailBar', 'dock', 'toast']) if (hit(r, R(id))) mal.push(c.id + ': pisa #' + id);
             const res = document.querySelector('#toast .res');
             const prod = [...res.querySelectorAll('.p img')].map(i => i.alt).join(), need = [...res.querySelectorAll('.n img')].map(i => i.alt).join();
             if (!res.classList.contains('on') || prod !== c.produce.map(d.Goods.name).join() || need !== c.needs.map(d.Goods.name).join()) mal.push(c.id + ': sin recursos bajo el aviso');
@@ -153,10 +151,10 @@ def test_ui(b):
       document.querySelector('#regionMap .rail [data-sec=ajustes]').click();
       out.abierto = document.querySelector('#regionMap .profile').style.display !== 'none' && m.ox === ox0;
       const on = d.music.enabled; document.querySelector('#regionMap .profile [data-act=sound]').click();
-      out.sonido = d.music.enabled === !on && document.getElementById('music').classList.contains('off') === on;
+      out.sonido = d.music.enabled === !on;
       document.querySelector('#regionMap .profile [data-act=sound]').click();
       return out; }""")
-    check('columna de iconos: Casa con las monedas, plegar el panel agranda el mapa y Ajustes enciende y apaga el sonido (también la lira)',
+    check('columna de iconos: Casa con las monedas, plegar el panel agranda el mapa y Ajustes enciende y apaga el sonido',
           r == {'coins': True, 'hidden': True, 'crece': True, 'abierto': True, 'sonido': True}, r)
     # tocar tu barco en el mapa: navegando abre su ficha; atracado, entras en la ciudad
     at = pg.evaluate("() => window.__demo.regionMap.shipAt")
@@ -243,10 +241,10 @@ def test_ui(b):
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 
-    # música: suena tras el primer toque, cambia de ambiente y el botón de la lira la apaga (se recuerda)
+    # música: suena tras el primer toque, cambia de ambiente y se apaga en Ajustes (se recuerda)
     pg = open_page(b)
-    r = pg.evaluate("() => ({ on: window.__demo.music.enabled, ctx: !!window.__demo.music.ctx, off: document.getElementById('music').classList.contains('off') })")
-    check('música: encendida pero callada hasta el primer toque (el navegador no deja sonar antes)', r == {'on': True, 'ctx': False, 'off': False}, r)
+    r = pg.evaluate("() => ({ on: window.__demo.music.enabled, ctx: !!window.__demo.music.ctx })")
+    check('música: encendida pero callada hasta el primer toque (el navegador no deja sonar antes)', r == {'on': True, 'ctx': False}, r)
     pg.evaluate(SEA)  # mar abierto, lejos de los puertos (allí los piratas huyen)
     pg.mouse.click(560, 230)  # un toque en el mar
     pg.wait_for_timeout(1500)
@@ -264,17 +262,18 @@ def test_ui(b):
     check('suenan las flechas al salir (silbido y, al llegar, el golpe en la madera) y cada palada (remos, tambor y «¡ho!»)',
           r['flechas'] >= 4 and r['palada'] >= 4, r)
     pg.evaluate("() => window.__demo.pirates.reset()")
-    pg.click('#music'); pg.wait_for_timeout(300)
-    r = pg.evaluate("""() => { const m = window.__demo.music, b = document.getElementById('music');
-      return { on: m.enabled, state: m.ctx.state, off: b.classList.contains('off'), saved: localStorage.getItem('ships.musica') }; }""")
-    check('el botón de la lira la apaga (lira tachada) y se recuerda', r == {'on': False, 'state': 'suspended', 'off': True, 'saved': '0'}, r)
+    SOUND = "() => { const d = window.__demo, P = d.ui.profile; d.ui.openMap(); P.section = 'ajustes'; P.open = true; P.t = 1; P.update(0); document.querySelector('#regionMap .profile [data-act=sound]').click(); d.regionMap.close(); }"
+    pg.evaluate(SOUND); pg.wait_for_timeout(300)
+    r = pg.evaluate("""() => { const m = window.__demo.music;
+      return { on: m.enabled, state: m.ctx.state, saved: localStorage.getItem('ships.musica') }; }""")
+    check('el sonido se apaga en Ajustes (mapa de la región) y se recuerda', r == {'on': False, 'state': 'suspended', 'saved': '0'}, r)
     pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
     pg.mouse.click(560, 230); pg.wait_for_timeout(300)
     r = pg.evaluate("() => ({ on: window.__demo.music.enabled, ctx: !!window.__demo.music.ctx })")
     check('al volver a abrir el juego sigue apagada', r == {'on': False, 'ctx': False}, r)
-    pg.click('#music'); pg.wait_for_timeout(1200)
+    pg.evaluate(SOUND); pg.wait_for_timeout(1200)
     r = pg.evaluate("() => { const m = window.__demo.music; return { on: m.enabled, state: m.ctx && m.ctx.state, played: m.played > 0 }; }")
-    check('y con otro toque en la lira vuelve a sonar', r == {'on': True, 'state': 'running', 'played': True}, r)
+    check('y al encenderlo otra vez en Ajustes vuelve a sonar', r == {'on': True, 'state': 'running', 'played': True}, r)
     pg.evaluate(f"({DOCK})('tiro')"); pg.wait_for_timeout(300)
     c0 = pg.evaluate('() => window.__demo.music.fx.count')
     pg.click('#enterCity'); pg.wait_for_timeout(5500)  # la música cambia al empezar el siguiente compás

@@ -55,6 +55,7 @@ export class Ship {
     /** @type {{ escudos?: boolean, pieles?: boolean, plomo?: boolean }} */
     this.gear = {}; // lo pone main.js: defensas que se dibujan (escudos, pieles, plomo)
     this.burning = false; // lo pone main.js: tu barco arde (flechas de fuego de los piratas)
+    this.hullPct = 100; // lo pone main.js: vida del casco (cuanto más baja, más roto se ve)
     /** @type {any} lo pone main.js: lo que devuelve Hull.step (zona, roce, daño); lo leen las pruebas */
     this.hazard = null;
     this.exhausted = false; // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
@@ -408,7 +409,7 @@ export class Ship {
   renderState() {
     return {
       h: this.h,
-      heel: this.heel + this.rollOsc,
+      heel: this.heel + this.rollOsc + Ship.listFor(this.hullPct), // muy dañado, escora (hace agua)
       pitch: this.pitchOsc,
       bob: this.bobZ,
       yard: this.yard,
@@ -432,6 +433,13 @@ export class Ship {
       shields: this.gear.escudos, // defensas que se ven (lo pone main.js)
       hides: this.gear.pieles,
       lead: this.gear.plomo,
+      dmg1: this.hullPct < 75, // daños que se ven (model3d.js): manchas y rozaduras, vela con un desgarrón
+      dmg2: this.hullPct < 50, // boquetes, borda partida y vela rota
+      dmg3: this.hullPct < 25, // boquetes grandes, vela en jirones y marineros achicando agua
     };
+  }
+  // escora por el agua que entra: nada hasta 50 de casco, ~4° por debajo y ~7,5° por debajo de 25
+  static listFor(hull) {
+    return hull < 25 ? 0.13 : hull < 50 ? 0.07 : 0;
   }
 }

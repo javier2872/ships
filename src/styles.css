@@ -73,16 +73,6 @@ body {
   font-size: 14px;
   margin-bottom: 2px;
 }
-/* misiones aceptadas: panel desplegable bajo el zoom */
-#btns {
-  position: absolute;
-  right: max(12px, env(safe-area-inset-right));
-  top: calc(max(12px, env(safe-area-inset-top)) + var(--mmh, 150px) + 12px);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-end;
-}
 /* abajo a la derecha: Remar (una palada por toque) e Izar / Arriar vela */
 #sailBar {
   position: absolute;
@@ -153,7 +143,6 @@ body {
     margin: 0;
   }
 }
-#btns button,
 #sail,
 #row {
   font:
@@ -167,14 +156,9 @@ body {
   min-width: 52px;
   min-height: 46px;
 }
-#btns button:active,
 #sail:active,
 #row:not(.off):active {
   filter: brightness(1.25);
-}
-#zoom {
-  display: flex;
-  gap: 8px;
 }
 #stick {
   position: absolute;
@@ -1915,20 +1899,6 @@ svg.papiro {
   font-style: italic;
 }
 
-/* botón de la música (junto al zoom) */
-#music {
-  padding: 6px 10px;
-}
-#music .bi {
-  width: 26px;
-  height: 26px;
-  margin: 0;
-  vertical-align: middle;
-}
-#music.off {
-  color: rgba(246, 236, 212, 0.75);
-}
-
 /* mapa de la región: columna de iconos (Casa, Barcos, Ciudades, Misiones, Noticias y Ajustes) y
    cabecera del panel con las monedas y lo que ganas y gastas por hora */
 #regionMap .rail {
@@ -2047,4 +2017,93 @@ svg.papiro {
 }
 #regionMap .rail .coins.neg {
   color: #b0482c;
+}
+
+/* hundimiento: ventana del rescate (ui/wreck_dialog.js), encima de todo */
+#wreck {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(8, 18, 28, 0.55);
+  align-items: center;
+  justify-content: center;
+}
+#wreck.on {
+  display: flex;
+}
+#wreck .box {
+  max-width: min(560px, 88vw);
+  max-height: 90vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #f3e6c4;
+  border: 3px solid #7b2d8e;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  color: #3a2414;
+  font:
+    14px Georgia,
+    serif;
+  text-align: center;
+  line-height: 1.4;
+}
+#wreck h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  color: #6a1f1f;
+}
+#wreck p {
+  margin: 4px 0;
+}
+#wreck .acts {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+#wreck button {
+  min-height: 52px;
+  min-width: 180px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 2px solid #5a3518;
+  background: #7b2d8e;
+  color: #f6ecd4;
+  font:
+    bold 15px Georgia,
+    serif;
+}
+#wreck button[data-act='none'] {
+  background: #6b5a44;
+}
+#wreck button:disabled {
+  opacity: 0.45;
+}
+#wreck button img {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin: 0 2px 0 4px;
+}
+#wreck button small {
+  display: block;
+  font:
+    12px Georgia,
+    serif;
+  opacity: 0.9;
+}
+@media (max-height: 380px) {
+  #wreck .box {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  #wreck h2 {
+    font-size: 16px;
+  }
+  #wreck button {
+    min-height: 46px;
+  }
 }

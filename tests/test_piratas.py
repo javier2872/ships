@@ -111,15 +111,19 @@ def test_piratas(b):
     check('con tu barco ardiendo sale «Agua»: cada cubo quita fuego y mientras tanto se rema menos', on and r['fuego'] < 10 and r['remo'] < 1, [on, r])
     pg.evaluate("() => { window.__demo.state.burnT = 0; }")
 
-    # te hunden: vuelves a Tiro con el gaulo pequeño
+    # te hunden ardiendo: se hunde entre llamas, se van los piratas y, sin rescate, gaulo pequeño en el puerto más cercano
     pg.evaluate(SEA)
-    pg.evaluate("() => { const d = window.__demo; d.state.hull = 1; d.state.money = 555; d.state.wageAcc = 0; d.state.upkeepAcc = 0; /* que no se cobre 1 moneda de sueldo en medio de la prueba */ const p = d.pirates.add('gran', d.ship.x + 230, d.ship.y, Math.PI); p.mode = 'chase'; p.reload = 0; }")
+    pg.evaluate("() => { const d = window.__demo; d.state.hull = 1; d.state.burnT = 10; d.state.money = 555; d.state.wageAcc = 0; d.state.upkeepAcc = 0; /* que no se cobre 1 moneda de sueldo en medio de la prueba */ const p = d.pirates.add('gran', d.ship.x + 230, d.ship.y, Math.PI); p.mode = 'chase'; p.reload = 0; }")
     pg.wait_for_timeout(1500)
+    r = pg.evaluate("() => { const d = window.__demo; return { modo: d.ship.mode, fuego: d.state.wreck && d.state.wreck.fire, piratas: d.pirates.list.length }; }")
+    check('si los piratas o el fuego te hunden, el barco se hunde ardiendo y los piratas se van', r == {'modo': 'wreck', 'fuego': True, 'piratas': 0}, r)
+    pg.wait_for_timeout(4200)
+    pg.click('#wreck [data-act=none]'); pg.wait_for_timeout(400)
     r = pg.evaluate("""() => { const d = window.__demo, s = d.state;
-      return { nivel: s.shipLevel, marineros: s.crew, monedas: s.money, modo: d.ship.mode, puerto: d.ship.port && d.ship.port.id, piratas: d.pirates.list.length,
+      return { nivel: s.shipLevel, marineros: s.crew, capitan: s.captain, monedas: s.money, modo: d.ship.mode, piratas: d.pirates.list.length,
                aviso: document.getElementById('away').textContent }; }""")
-    check('si los piratas hunden tu barco vuelves atracado en Tiro con el gaulo pequeño (conservas las monedas)',
-          r['nivel'] == 1 and r['marineros'] == 8 and r['monedas'] == 555 and r['modo'] == 'docked' and r['puerto'] == 'tiro' and r['piratas'] == 0
-          and 'destruido' in r['aviso'], r)
+    check('sin rescate: gaulo pequeño atracado con 8 marineros nuevos y sin capitán (conservas las monedas)',
+          r['nivel'] == 1 and r['marineros'] == 8 and r['capitan'] is None and r['monedas'] == 555 and r['modo'] == 'docked' and r['piratas'] == 0
+          and 'Sin rescate' in r['aviso'], r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

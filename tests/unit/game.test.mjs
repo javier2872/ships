@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GameState } from '../../src/game/state.js';
-import { SAVE_KEY, BACKUP_KEY, sanitize } from '../../src/game/save.js';
+import { SAVE_KEY, BACKUP_KEY, sanitize, serialize } from '../../src/game/save.js';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { Buildings } from '../../src/data/buildings.js';
 import { Missions } from '../../src/game/missions.js';
@@ -392,19 +392,74 @@ test('casco: los daños bajan la vida, se guarda y un casco dañado frena', asyn
   assert.equal(s.damageHull(100), true, 'a 0 se hunde');
 });
 
-test('naufragio: se pierde la carga, los transportes fallan con deuda y el casco queda a 25', () => {
+test('hundimiento: el rescate cuesta el 6,7 % de tus monedas (mín. 50) y salva a la tripulación; sin él, 8 nuevos', () => {
   const s = fresh();
-  s.addCargo('trigo', 7);
-  const m = transport(s);
-  const money = s.money,
+  s.money = 3000;
+  assert.equal(s.rescueCost, 200, '200 si tienes 3.000');
+  s.money = 450;
+  assert.equal(s.rescueCost, 50, 'como mínimo 50');
+  assert.equal(s.canRescue, true);
+  s.money = 49;
+  assert.equal(s.canRescue, false, 'sin 50 monedas no hay rescate');
+  // con rescate: pierdes barco y carga (los transportes fallan con su deuda), conservas capitán y los más leales
+  const r = fresh();
+  r.money = 3000;
+  r.shipLevel = 3;
+  r.crew = 15;
+  r.sailors.forEach((x, i) => (x.morale = i * 5)); // los últimos, los más contentos
+  const best = r.sailors.slice(-8).map(x => x.name);
+  r.captain = { name: 'Hiram', level: 2, years: 9, look: 1 };
+  r.addCargo('trigo', 7);
+  const m = transport(r),
     debt = Missions.debt(m);
-  s.hull = 0;
-  s.shipwreck('tiro');
-  assert.equal(s.cargoUsed, 0);
-  assert.equal(s.active.length, 0);
-  assert.equal(s.money, money - debt);
-  assert.equal(s.hull, B.SHIPWRECK_HULL);
-  assert.match(s.log[0].text, /Naufragio/);
+  Object.assign(r, { arrows: 50, fireArrows: 20, defenses: { escudos: true, pieles: true, plomo: true } });
+  r.weapons.lanzas = 9;
+  r.startWreck('sidon', true);
+  assert.deepEqual(r.wreck, { city: 'sidon', fire: true });
+  assert.equal(r.hull, 0);
+  const res = r.resolveWreck(true);
+  assert.deepEqual(res, { rescued: true, cost: 200, city: 'sidon', lost: 7 });
+  assert.equal(r.money, 3000 - 200 - debt);
+  assert.equal(r.wreck, null);
+  assert.equal(r.shipLevel, 1);
+  assert.equal(r.hull, B.HULL_MAX);
+  assert.equal(r.crew, 8);
+  assert.deepEqual(r.sailors.map(x => x.name).sort(), best.sort(), 'se quedan los más leales');
+  assert.equal(r.captain.name, 'Hiram');
+  assert.equal(r.cargoUsed, 0);
+  assert.equal(r.active.length, 0);
+  assert.deepEqual([r.arrows, r.fireArrows, r.weapons.lanzas], [0, 0, 0]);
+  assert.deepEqual(r.defenses, { escudos: false, pieles: false, plomo: false });
+  // sin rescate: 8 marineros nuevos y sin capitán; las monedas no se tocan
+  const n = fresh();
+  n.money = 3000;
+  n.captain = { name: 'Hiram', level: 2, years: 9, look: 1 };
+  for (const x of n.sailors) x.morale = 10; // los de antes, descontentos
+  n.startWreck('aco');
+  const res2 = n.resolveWreck(false);
+  assert.deepEqual(res2, { rescued: false, cost: 0, city: 'aco', lost: 8 });
+  assert.equal(n.money, 3000);
+  assert.equal(n.captain, null);
+  assert.equal(n.crew, 8);
+  assert.ok(
+    n.sailors.every(x => x.morale === B.MORALE.START),
+    'marineros nuevos',
+  );
+  // sin monedas para el rescate, pedirlo no sirve: como sin rescate
+  const p = fresh();
+  p.money = 10;
+  p.startWreck('tiro');
+  assert.equal(p.resolveWreck(true).rescued, false);
+  assert.equal(p.money, 10);
+  assert.equal(p.resolveWreck(true), null, 'ya resuelto');
+});
+
+test('hundimiento: si cierras el juego sin decidir el rescate, la pregunta sigue al volver', () => {
+  const s = fresh();
+  s.startWreck('berito', false);
+  const saved = sanitize(JSON.parse(JSON.stringify(serialize(s))), CITIES, s.t);
+  assert.deepEqual(saved.wreck, { city: 'berito', fire: false });
+  assert.equal(sanitize({ last: s.t, wreck: { city: 'atlantida' } }, CITIES, s.t).wreck, null, 'ciudad rara: nada');
 });
 
 test('dársena: la madera sale de la bodega, luego del almacén y luego del mercado (si la ciudad la produce)', () => {
@@ -696,4 +751,21 @@ test('vela: la verga gira la mitad del ángulo del viento, hasta 60°, sin salto
   Object.assign(s, { sailUp: true });
   for (let i = 0; i < 200; i++) s.trimSail(0.05, { s: 1, dir: 0 }, Math.PI / 2, 0);
   assert.equal(deg(s.yard), 45);
+});
+
+test('casco: en un arrecife o un bajo, parado no se daña (aunque lleve la vela izada); en marcha, según la velocidad', async () => {
+  const { Hull } = await import('../../src/ship/hull.js');
+  const { Ship } = await import('../../src/ship/physics.js');
+  for (const zone of ['reef', 'bank']) {
+    const land = { hazards: { zoneAt: () => zone }, seaDist: () => 999 };
+    const ship = v => ({ mode: 'sail', v, x: 0, y: 0, fwd: [1, 0], len: 1, sailUp: true });
+    const still = Hull.step(1, ship(0), land, false, 0);
+    assert.equal(still.zone, zone);
+    assert.equal(still.damage, 0, `${zone}: parado, sin daño`);
+    const dps = zone === 'reef' ? B.REEF_DPS : B.BANK_DPS;
+    const half = Hull.step(1, ship(Ship.BASE / 2), land, false, 0);
+    assert.ok(Math.abs(half.damage - dps * 0.5) < 1e-9, `${zone}: a media velocidad, la mitad (${half.damage})`);
+    const full = Hull.step(2, ship(Ship.BASE), land, false, 0);
+    assert.ok(Math.abs(full.damage - dps * 2) < 1e-9, `${zone}: a velocidad normal, ${dps}/s`);
+  }
 });

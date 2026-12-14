@@ -116,7 +116,8 @@ test('flechas de fuego: por cajas, con aceite, ocupan bodega y se pierden en un 
   s.cargo.aceite = 1;
   assert.equal(s.arrowRoom, 0);
   assert.equal(s.buyArrows('tiro', 1), false);
-  s.shipwreck('tiro');
+  s.startWreck('tiro');
+  s.resolveWreck(false);
   assert.equal(s.fireArrows, 0);
 });
 

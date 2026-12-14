@@ -439,15 +439,17 @@ export const BALANCE = {
   HIT_COOLDOWN: 1, // un mismo golpe no cuenta dos veces en 1 s
   SCRAPE_DIST: 30, // a menos de 30 u (~300 m) de la orilla se roza el fondo…
   SCRAPE_DPS: 1, // …y se pierde 1 punto/s a velocidad normal (parado, nada)
-  REEF_DPS: 3, // sobre un arrecife: 3 puntos/s a velocidad normal (mín. 20 % aunque vaya despacio)
+  REEF_DPS: 3, // sobre un arrecife: 3 puntos/s a velocidad normal (según la velocidad; parado, nada)
   REEF_SLOW: 0.6, // y el barco va al 60 %
-  BANK_DPS: 1.5, // encallado en un bajo de arena: 1,5 puntos/s a velocidad normal (mín. 25 %)
+  BANK_DPS: 1.5, // encallado en un bajo de arena: 1,5 puntos/s a velocidad normal (parado, nada)
   BANK_SLOW: 0.35, // y va muy despacio (35 %), pero no se para
   HULL_SLOW: [
     [25, 0.7], // casco por debajo de 25: vía de agua grande, 70 % de velocidad
     [50, 0.85], // por debajo de 50: 85 %
   ],
-  SHIPWRECK_HULL: 25, // tras un naufragio te rescatan en el puerto más cercano con el casco a 25
+  // con el casco a 0 el barco se hunde; el rescate (salvar a la tripulación) cuesta una parte de
+  // tus monedas: K = 200 / 3000 (≈ 6,7 %, 200 si tienes 3.000) y al menos MIN; si no lo tienes, no hay
+  RESCUE: { K: 200 / 3000, MIN: 50, SINK_S: 4.5 }, // SINK_S: lo que tarda en hundirse (la animación)
   REPAIR_PER_WOOD: 10, // reparar: cada madera repara 10 puntos…
   REPAIR_COINS: 1.5, // …y la mano de obra cuesta 1,5 monedas por punto (15 por cada 10)
 

@@ -293,31 +293,239 @@ export const ShipModel = (() => {
   line([MX, 0, 70], [L + 3, 0, 19], '#2e1f12', 0.6, { bias: -0.1 });
   line([MX, 0, 70], [-L - 3, 0, 22], '#2e1f12', 0.6, { bias: -0.1 });
 
+  // ---------------------------------------------------------------- daños que se ven
+  // Según el casco (main.js pone st.dmg1 < 75, st.dmg2 < 50 y st.dmg3 < 25): manchas y rozaduras,
+  // boquetes y la borda partida, y boquetes grandes. Son parches pegados al costado (un poco por
+  // fuera, bias −6,5 para que no los tape la madera) que solo se dibujan con su nivel de daño.
+  const JAG = [1, 0.7, 1.12, 0.8, 1.2, 0.74, 1.05, 0.86, 1.16]; // borde irregular (siempre el mismo)
+  const onHull = (x, side, z, out = 0.45) => {
+    const t = Math.min(1, Math.max(0, z / (zg(x) - 3)));
+    return [x, side * (halfW(x) * (0.78 + 0.18 * t) + out), z];
+  };
+  function patch(x, side, z, size, c) {
+    const [rx, rz] = [size[0] * 1.9, size[1] * 1.5],
+      pts = JAG.map((k, i) => {
+        const a = (2 * Math.PI * i) / JAG.length;
+        return onHull(x + Math.cos(a) * rx * k, side, z + Math.sin(a) * rz * k);
+      });
+    poly(side === 1 ? pts : pts.slice().reverse(), c, {
+      n: [0, side, 0.15],
+      cull: true,
+      bias: -6.5,
+      stroke: 'rgba(20,12,6,.55)',
+      sw: 0.35,
+    });
+  }
+  // en cubierta (lo que más se ve desde arriba): tablas rotas, boquetes y agua
+  function deckPatch(x, y, size, c) {
+    const [rx, ry] = [size[0] * 1.4, size[1] * 1.4],
+      z = zg(x) - 3.05;
+    const pts = JAG.map((k, i) => {
+      const a = (2 * Math.PI * i) / JAG.length;
+      return [x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k, z];
+    });
+    poly(pts.slice().reverse(), c, { n: [0, 0, 1], cull: true, bias: 0.15, stroke: 'rgba(20,12,6,.5)', sw: 0.3 });
+  }
+  const plank = (a, b) => line([a[0], a[1], zg(a[0]) - 2.9], [b[0], b[1], zg(b[0]) - 2.9], '#5e3a1c', 1.8, { bias: 0.1 });
+  const scratch = (side, a, b) => line(onHull(a[0], side, a[1], 0.5), onHull(b[0], side, b[1], 0.5), '#e6cc9f', 0.9, { bias: -6.6 });
+  const STAIN = [74, 44, 20],
+    HOLE = [26, 17, 10],
+    RAW = [122, 80, 41], // madera partida (la borda rota)
+    WATER = [70, 128, 156]; // agua que entra
+  TAG = 'dmg1'; // < 75: manchas y rozaduras
+  for (const [x, side, z, rx, rz] of [
+    [-35, 1, 5, 6, 2.2],
+    [20, -1, 4, 7, 2],
+    [42, 1, 6.5, 4, 1.5],
+    [-14, -1, 6, 5, 1.8],
+  ])
+    patch(x, side, z, [rx, rz], STAIN);
+  scratch(1, [-6, 3], [10, 5.5]);
+  scratch(-1, [24, 2.5], [38, 4.5]);
+  scratch(-1, [-46, 4.5], [-32, 3]);
+  scratch(1, [28, 3], [40, 2]);
+  deckPatch(-24, 4, [5, 3], STAIN);
+  deckPatch(30, -5, [4, 2.5], STAIN);
+  deckPatch(2, -7, [3.5, 2], STAIN);
+  plank([12, -6], [20, -3]);
+  plank([-40, 2], [-33, 6]);
+  TAG = 'dmg2'; // < 50: boquetes y la borda partida
+  for (const [x, side, z, rx, rz] of [
+    [10, 1, 5, 3.2, 2.4],
+    [-28, -1, 4.5, 3, 2.2],
+    [35, -1, 6, 2.6, 2],
+  ])
+    patch(x, side, z, [rx, rz], HOLE);
+  for (const [x, side] of [
+    [-8, 1],
+    [30, -1],
+  ]) {
+    const g = zg(x);
+    const top = [-5, -2.5, 0, 2.5, 5].map((d, i) => onHull(x + d, side, g - (i % 2 ? 0.2 : 2.6), 0.5));
+    const pts = [onHull(x - 6, side, g - 3.4, 0.5), ...top, onHull(x + 6, side, g - 3.4, 0.5)];
+    poly(side === 1 ? pts : pts.slice().reverse(), RAW, { n: [0, side, 0.3], cull: true, bias: -6.5, stroke: '#3e2410', sw: 0.4 });
+  }
+  deckPatch(16, 3, [4.5, 3.2], HOLE);
+  deckPatch(-36, -4, [3.5, 2.6], HOLE);
+  plank([18, 7], [26, 10]);
+  plank([-30, -9], [-21, -6]);
+  plank([4, 8], [-3, 11]);
+  TAG = 'dmg3'; // < 25: boquetes grandes y más manchas
+  for (const [x, side, z, rx, rz, c] of [
+    [-5, -1, 4, 5, 3, HOLE],
+    [-42, 1, 4, 4, 2.6, HOLE],
+    [25, 1, 3.6, 4.2, 2.8, HOLE],
+    [48, -1, 5, 3.5, 1.8, STAIN],
+    [-22, 1, 6.5, 6, 2, STAIN],
+  ])
+    patch(x, side, z, [rx, rz], c);
+  deckPatch(-8, -2, [9, 5], WATER); // agua en cubierta
+  deckPatch(34, 3, [6, 4], WATER);
+  deckPatch(-12, 6, [4.5, 3], HOLE);
+  TAG = null;
+
   // ---------------------------------------------------------------- render por fotograma
   // st: { h, heel, pitch, bob, yard, fill, bsign, luff, flap, reef, speed01, oars, rowPhase, rowK,
   //       rowMode, rowDir, stow, moor }
   // Cada fotograma se arma una «escena» F con las transformaciones y la lista de piezas (items) que
   // se ordenan por profundidad y se pintan al final (algoritmo del pintor).
   function render(ctx, cx, cy, zoom, st) {
+    if (st.sink) {
+      renderSinking(ctx, cx, cy, zoom, st);
+      return;
+    }
     const F = scene(ctx, cx, cy, zoom, st);
-    const pal = st.pal || NO_PAL; // los piratas cambian los colores (casco y escudos oscuros)
+    addHull(F);
+    drawWater(F);
+    addSail(F);
+    addMoorings(F);
+    paint(ctx, F.items);
+    drawOverlays(F);
+  }
+  // hundiéndose (st.sink 0..1): el barco se pinta aparte y se le pone encima el azul del mar, cada
+  // vez más tapado (parece que se mete bajo el agua), y al final se desvanece; luego las tablas y
+  // las burbujas. Solo se usa unos segundos, para un barco.
+  let sinkCanvas = null;
+  function renderSinking(ctx, cx, cy, zoom, st) {
+    const CW = ctx.canvas.width,
+      CH = ctx.canvas.height;
+    if (!sinkCanvas) sinkCanvas = document.createElement('canvas');
+    if (sinkCanvas.width !== CW || sinkCanvas.height !== CH) Object.assign(sinkCanvas, { width: CW, height: CH });
+    const g = sinkCanvas.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, CW, CH);
+    g.setTransform(ctx.getTransform());
+    const F = scene(g, cx, cy, zoom, st);
+    addHull(F);
+    addSail(F);
+    paint(g, F.items);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-atop'; // el agua solo encima del barco
+    g.fillStyle = `rgba(28,96,132,${Math.min(0.9, st.sink * 1.15)})`;
+    g.fillRect(0, 0, CW, CH);
+    g.globalCompositeOperation = 'source-over';
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = st.sink > 0.7 ? Math.max(0, 1 - (st.sink - 0.7) / 0.3) : 1;
+    ctx.drawImage(sinkCanvas, 0, 0);
+    ctx.restore();
+    const M = Object.assign({}, F, { ctx });
+    if (st.fire) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - st.sink * 1.1); // las llamas siguen ardiendo hasta que el agua las apaga
+      drawFire(M);
+      ctx.restore();
+    }
+    drawWreck(M);
+  }
+  // las piezas fijas del barco (casco, mástil, defensas, daños…) en la escena del fotograma
+  function addHull(F) {
+    const { st } = F,
+      pal = st.pal || NO_PAL; // los piratas cambian los colores (casco y escudos oscuros)
     for (const q of P) {
-      if (q.gear && !st[q.gear]) continue; // escudos, pieles, plomo, cabeza de caballo…: solo si los hay
+      if (q.gear && !st[q.gear]) continue; // escudos, pieles, plomo, daños, cabeza de caballo…: solo si los hay
       if (q.k === 'poly') {
         const c = pal[q.c.join()];
         F.addPoly(c ? Object.assign({}, q, { c }) : q, q.p.map(F.Tw));
       } else F.addLine(F.Tw(q.a), F.Tw(q.b), pal[q.col] || q.col, q.w, q.bias || 0, q.op || 1);
     }
-    ctx.save(); // capa del agua: siempre debajo del barco
+  }
+  // capa del agua, siempre debajo del barco: línea de flotación, casco sumergido, remos y bigote
+  function drawWater(F) {
+    F.ctx.save();
     drawWaterline(F);
     drawUnderwater(F);
     drawOars(F);
     drawBowWave(F);
-    ctx.restore();
-    addSail(F);
-    addMoorings(F);
-    paint(ctx, F.items);
+    F.ctx.restore();
+  }
+  // encima del barco: fuego y marineros achicando agua
+  function drawOverlays(F) {
+    const { st } = F;
     if (st.fire) drawFire(F);
+    if (st.dmg3) drawBailing(F);
+  }
+
+  // casco muy dañado: los marineros achican el agua con cubos por la borda (chorros que caen al mar)
+  function drawBailing({ ctx, zoom, st, Tw, proj }) {
+    const t = (st.fireT || 0) * 1.3;
+    for (const [k, x, side] of [
+      [0, -12, 1],
+      [1, 18, -1],
+      [2, 30, 1],
+    ]) {
+      const ph = (t + k * 0.37) % 1;
+      if (ph > 0.55) continue; // entre cubo y cubo
+      const a = proj(Tw([x, side * (halfW(x) + 1), zg(x)])),
+        b = proj(Tw([x, side * (halfW(x) + 9), 0]));
+      for (let i = 0; i < 5; i++) {
+        const u = Math.min(1, ph / 0.55 + i * 0.06),
+          px = a[0] + (b[0] - a[0]) * u,
+          py = a[1] + (b[1] - a[1]) * u - Math.sin(Math.PI * u) * 6 * zoom;
+        ctx.fillStyle = `rgba(215,238,250,${0.85 - i * 0.12})`;
+        ctx.beginPath();
+        ctx.arc(px, py, (2.6 - i * 0.3) * zoom, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  // hundiéndose: burbujas que suben y tablas que quedan flotando
+  const DEBRIS = [
+    [-40, 22, 0.4],
+    [-12, -30, -0.6],
+    [18, 26, 1.1],
+    [44, -18, 0.2],
+    [2, 8, -1.2],
+    [-28, -10, 0.9],
+  ];
+  function drawWreck({ ctx, zoom, st, G }) {
+    const sink = st.sink,
+      t = st.fireT || 0;
+    const at = (x, y) => G([x, y, 0]); // en el agua, alrededor del barco
+    ctx.save();
+    for (const [i, [x, y, a]] of DEBRIS.entries()) {
+      const k = Math.min(1, Math.max(0, sink * 2 - 0.3 - i * 0.08));
+      if (!k) continue;
+      const p = at(x * (0.6 + 0.6 * sink), y * (0.6 + 0.6 * sink));
+      ctx.save();
+      ctx.globalAlpha = k;
+      ctx.fillStyle = st.char ? '#2b1d14' : '#7a5230';
+      ctx.translate(p[0], p[1]);
+      ctx.rotate(a + Math.sin(t * 0.8 + i) * 0.15);
+      ctx.fillRect(-7 * zoom, -1.6 * zoom, 14 * zoom, 3.2 * zoom);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 10; i++) {
+      const u = (t * 0.9 + i * 0.37) % 1,
+        p = at(Math.sin(i * 2.1) * 40, (i % 2 ? 1 : -1) * (19 + 6 * Math.abs(Math.cos(i * 1.7))));
+      ctx.strokeStyle = `rgba(230,245,255,${(1 - u) * 0.7 * Math.min(1, sink * 3)})`;
+      ctx.lineWidth = 1.2 * zoom;
+      ctx.beginPath();
+      ctx.arc(p[0], p[1] - u * 4 * zoom, (1.5 + u * 5) * zoom, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // barco incendiado (st.fire = cuántos fuegos, st.fireT = tiempo para que parpadeen): llamas
@@ -350,12 +558,16 @@ export const ShipModel = (() => {
 
   // transformaciones del fotograma (escora -> cabeceo -> rumbo, oleaje y proyección) y piezas
   function scene(ctx, cx, cy, zoom, st) {
+    const sink = st.sink || 0; // hundiéndose (0..1): escora, mete la proa y baja
+    const heel = st.heel + sink * 0.55,
+      pitch = st.pitch + sink * 0.3,
+      bob = st.bob - sink * sink * 34;
     const ch = Math.cos(st.h),
       sh = Math.sin(st.h),
-      cr = Math.cos(st.heel),
-      sr = Math.sin(st.heel);
-    const cp = Math.cos(st.pitch),
-      sp = Math.sin(st.pitch);
+      cr = Math.cos(heel),
+      sr = Math.sin(heel);
+    const cp = Math.cos(pitch),
+      sp = Math.sin(pitch);
     const R = p => {
       const y1 = p[1] * cr - p[2] * sr,
         z1 = p[1] * sr + p[2] * cr;
@@ -375,7 +587,7 @@ export const ShipModel = (() => {
     };
     const Ts = p => {
       const r = R(p);
-      r[2] += st.bob;
+      r[2] += bob;
       return r;
     };
     const Tw = p => Ts(S(p));
@@ -386,10 +598,11 @@ export const ShipModel = (() => {
       return proj(w);
     }; // proyectado sobre el agua
     const items = [];
+    const dark = (1 - 0.62 * (st.char || 0)) * (st.dmg2 ? (st.dmg3 ? 0.86 : 0.93) : 1); // quemado se ennegrece; muy dañado, madera más apagada
     const shade = (n, two) => {
       let d = dot(n, LIGHT);
       if (two) d = Math.abs(d);
-      return 0.62 + 0.45 * Math.max(0, d);
+      return (0.62 + 0.45 * Math.max(0, d)) * dark;
     };
     const addPoly = (q, wpts) => {
       let n = q.n ? R(q.n) : norm(cross(sub(wpts[1], wpts[0]), sub(wpts[2], wpts[0])));
@@ -563,17 +776,46 @@ export const ShipModel = (() => {
   }
   // el paño a rayas (la de los piratas, oscura) y su borde
   function addSailCloth({ st, addPoly, addLine }, grid) {
-    const { NC, NR } = SAIL;
+    const { NC, NR } = SAIL,
+      torn = sailTears(st);
     for (let ii = 0; ii < NC; ii++) {
       const col = ii % 2 === 0 ? st.sailA || SAILRED : st.sailB || CREAM;
-      for (let j = 0; j < NR; j++)
-        addPoly({ c: col, two: true, sw: 0.6 }, [grid[ii][j], grid[ii + 1][j], grid[ii + 1][j + 1], grid[ii][j + 1]]);
+      for (let j = 0; j < NR; j++) {
+        const cut = torn.get(ii * 10 + j); // 2: agujero; 1: desgarrón (medio paño)
+        if (cut === 2) continue;
+        const q = [grid[ii][j], grid[ii + 1][j], grid[ii + 1][j + 1], grid[ii][j + 1]];
+        addPoly({ c: col, two: true, sw: 0.6 }, cut === 1 ? [q[0], q[1], q[2]] : q);
+      }
     }
     for (let ii = 0; ii < NC; ii++) addLine(grid[ii][NR], grid[ii + 1][NR], '#4a2c12', 0.9, -0.05);
     for (let j = 0; j < NR; j++) {
       addLine(grid[0][j], grid[0][j + 1], '#4a2c12', 0.9, -0.05);
       addLine(grid[NC][j], grid[NC][j + 1], '#4a2c12', 0.9, -0.05);
     }
+  }
+  // la vela rota según el daño (st.dmg1..3): desgarrones (1) y agujeros (2) en paños fijos;
+  // muy dañada, la parte de abajo hecha jirones
+  const TEARS = [
+    [1, 9, 1, 1],
+    [1, 4, 3, 1],
+    [2, 3, 2, 2],
+    [2, 11, 3, 2],
+    [2, 6, 1, 2],
+    [2, 8, 2, 1],
+    [2, 12, 1, 1],
+    [3, 1, 3, 2],
+    [3, 7, 2, 2],
+    [3, 5, 0, 2],
+    [3, 10, 2, 2],
+    [3, 2, 1, 1],
+  ];
+  const NO_TEARS = new Map();
+  function sailTears(st) {
+    if (!st.dmg1) return NO_TEARS;
+    const out = new Map();
+    for (const [lvl, ii, j, cut] of TEARS) if (st['dmg' + lvl]) out.set(ii * 10 + j, cut);
+    if (st.dmg3) for (let ii = 0; ii < SAIL.NC; ii++) if (ii % 3 !== 1) out.set(ii * 10 + SAIL.NR - 1, ii % 2 ? 1 : 2); // jirones
+    return out;
   }
   // la verga (un poco curvada) y las escotas y brazas hasta la borda
   function addYard({ Tw, Ts, addLine }, grid, { acr, yc }) {

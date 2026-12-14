@@ -55,13 +55,28 @@ def test_casco(b):
       return { scraping: d.ship.hazard.scraping, hull: d.state.hull };""")
     check('navegando pegado a la orilla se roza el fondo y baja el casco', r and r['scraping'] and r['hull'] < 100, r)
 
-    # 6. naufragio: rescate en el puerto más cercano, sin carga y con el casco a 25
-    r = js("""fix(0, 0); d.state.addCargo('trigo', 5); const o = d.land.hazards.rocks.reduce((a, b) => b.r > a.r ? b : a);
-      place(o.x - o.r - 90, o.y, 0, 70, false); d.state.hull = 3; await sleep(2500);
+    # 6. daños que se ven y hundimiento: con el casco a 0 el barco se hunde y sale la ventana del rescate
+    r = js("""const s = d.ship, st = d.state; st.hull = 60; await sleep(150); const a = s.renderState();
+      st.hull = 20; await sleep(150); const b = s.renderState();
+      return { a: [a.dmg1, a.dmg2, a.dmg3], b: [b.dmg1, b.dmg2, b.dmg3], escora: b.heel - a.heel > 0.03 };""")
+    check('cuanto más dañado el casco, más roto se ve (manchas, boquetes, vela rota, escora y achicar agua)',
+          r == {'a': [True, False, False], 'b': [True, True, True], 'escora': True}, r)
+    r = js("""fix(0, 0); const st = d.state; st.money = 3000; st.addCargo('trigo', 5); const o = d.land.hazards.rocks.reduce((a, b) => b.r > a.r ? b : a);
+      place(o.x - o.r - 90, o.y, 0, 70, false); st.hull = 3; await sleep(1500);
       const s = d.ship, near = [...d.land.ports].sort((a, b) => Math.hypot(a.port[0] - o.x, a.port[1] - o.y) - Math.hypot(b.port[0] - o.x, b.port[1] - o.y))[0];
-      return { mode: s.mode, port: s.port && s.port.id, near: near.id, hull: d.state.hull, carga: d.state.cargoUsed, aviso: document.getElementById('away').textContent };""")
-    check('si el casco llega a 0 el barco naufraga: rescatado y atracado en el puerto más cercano, sin carga y con el casco a 25',
-          r['mode'] == 'docked' and r['port'] == r['near'] and r['hull'] == 25 and r['carga'] == 0 and 'Naufragio' in r['aviso'], r)
+      const sinking = { mode: s.mode, wreck: st.wreck && st.wreck.city, sink: s.renderState && document.getElementById('wreck').classList.contains('on') };
+      await sleep(4000);
+      const dlg = document.getElementById('wreck'), btn = dlg.querySelector('[data-act=rescue]');
+      return { ...sinking, near: near.id, dialog: dlg.classList.contains('on'), precio: btn && btn.textContent.includes('200'), ok: btn && !btn.disabled };""")
+    check('con el casco a 0 el barco se hunde poco a poco y después pregunta por el rescate (200 monedas si tienes 3.000)',
+          r['mode'] == 'wreck' and r['wreck'] == r['near'] and not r['sink'] and r['dialog'] and r['precio'] and r['ok'], r)
+    pg.click('#wreck [data-act=rescue]'); pg.wait_for_timeout(400)
+    r = js("""const s = d.ship, st = d.state;
+      return { mode: s.mode, port: s.port && s.port.id, nivel: st.shipLevel, hull: st.hull, carga: st.cargoUsed, monedas: st.money, wreck: st.wreck,
+               dialog: document.getElementById('wreck').classList.contains('on'), aviso: document.getElementById('away').textContent };""")
+    check('pagando el rescate: gaulo pequeño atracado en el puerto más cercano, sin carga, −200 monedas y la tripulación a salvo',
+          r['mode'] == 'docked' and r['port'] is not None and r['nivel'] == 1 and r['hull'] == 100 and r['carga'] == 0 and r['monedas'] == 2800
+          and r['wreck'] is None and not r['dialog'] and 'salvo' in r['aviso'], r)
 
     # 7. dársena: reparar con madera del mercado en Berito; en Tiro sin madera no se puede
     r = js("""const st = d.state, W = d.cityWin, city = id => d.land.cities.find(c => c.id === id);

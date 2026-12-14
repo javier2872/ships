@@ -16,14 +16,74 @@ export const HullMethods = {
     return this.hull <= 0;
   },
 
-  // naufragio: se pierde toda la carga (los transportes fallan con su deuda) y te rescatan en el
-  // puerto cityId con el casco a SHIPWRECK_HULL
-  shipwreck(cityId) {
-    this.loseCargo(' por el naufragio');
-    this.hull = B.SHIPWRECK_HULL;
-    this.seaS = 0; // en tierra, rescatados
-    this.note(`¡Naufragio! Has perdido la carga. Te rescatan en ${this.cityName(cityId)} con el casco a ${B.SHIPWRECK_HULL}.`);
+  // ---------------------------------------------------------------- hundimiento y rescate
+  // Con el casco a 0 (por la costa, las rocas, los piratas o el fuego) el barco se hunde: main.js
+  // lo enseña hundiéndose y después pregunta si pagas el rescate. Mientras no decides, queda
+  // apuntado en `wreck` (se guarda: si cierras el juego, la pregunta sale al volver).
+  get rescueCost() {
+    return Math.max(B.RESCUE.MIN, Math.round(this.money * B.RESCUE.K)); // 200 si tienes 3.000
+  },
+  get canRescue() {
+    return this.money >= this.rescueCost;
+  },
+  // el barco se hunde cerca de cityId (el puerto más cercano); fire: se ha hundido ardiendo
+  startWreck(cityId, fire = false) {
+    if (this.wreck) return;
+    this.wreck = { city: cityId, fire: !!fire };
+    this.burnT = 0;
+    this.burnAge = 0;
+    this.hull = 0;
     this.changed();
+  },
+  // pagas el rescate (rescue) o no. Pierdes siempre el barco y todo lo que llevaba (carga, armas,
+  // flechas y defensas; los transportes fallan con su deuda) y sigues con un gaulo pequeño en el
+  // puerto más cercano. Con rescate salvas a tu tripulación (el capitán y los marineros que caben en
+  // el gaulo pequeño, los más leales primero); sin él, contratas 8 marineros nuevos y sin capitán.
+  // → { rescued, cost, city, lost: marineros que no caben }
+  resolveWreck(rescue) {
+    const w = this.wreck;
+    if (!w) return null;
+    const rescued = !!rescue && this.canRescue,
+      cost = rescued ? this.rescueCost : 0,
+      name = this.shipName;
+    this.loseCargo(' por el naufragio');
+    this.money -= cost;
+    this.resetShip();
+    const lost = rescued ? this.keepLoyal() : this.newCrew();
+    this.wreck = null;
+    this.seaS = 0; // en tierra
+    const where = this.cityName(w.city);
+    this.note(
+      rescued
+        ? `Se hundió el «${name}». Pagaste ${cost} monedas de rescate: tu tripulación está a salvo en ${where} con un gaulo pequeño.`
+        : `Se hundió el «${name}». Sin rescate: empiezas en ${where} con un gaulo pequeño y 8 marineros nuevos.`,
+    );
+    this.changed();
+    return { rescued, cost, city: w.city, lost };
+  },
+  // el barco nuevo: gaulo pequeño, casco entero, sin defensas, armas ni flechas
+  resetShip() {
+    Object.assign(this, { shipLevel: 1, hull: B.HULL_MAX, burnT: 0, burnAge: 0, arrows: 0, fireArrows: 0 });
+    this.defenses = { escudos: false, pieles: false, plomo: false };
+    for (const w of Object.keys(this.weapons)) this.weapons[w] = 0;
+  },
+  // con rescate: el capitán y los más leales que caben en el gaulo pequeño (los demás se quedan en
+  // tierra); si son menos de CREW_MIN, se contratan hasta tenerlos → marineros que no caben
+  keepLoyal() {
+    const room = this.crewMax,
+      lost = Math.max(0, this.crew - room);
+    this.sailors.sort((a, b) => b.morale - a.morale);
+    this.sailors.length = Math.min(this.sailors.length, room);
+    if (this.crew < B.CREW_MIN) this.crew = B.CREW_MIN;
+    return lost;
+  },
+  // sin rescate: 8 marineros nuevos y sin capitán (la tripulación se ha perdido con el barco)
+  newCrew() {
+    const lost = this.crew;
+    this.sailors = [];
+    this.crew = B.CREW_MIN;
+    this.captain = null;
+    return lost;
   },
 
   // ---------------------------------------------------------------- reparar en el astillero
