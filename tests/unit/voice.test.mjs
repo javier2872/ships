@@ -26,3 +26,15 @@ test('voz: lee las frases entre «» y calla con el sonido apagado o en segundo 
   v.say('<b>¡A la salud</b> del patrón!', 'Hanón');
   assert.equal(v.spoken.at(-1).text, '¡A la salud del patrón!', 'sin etiquetas');
 });
+
+test('en el APK habla con la voz nativa del móvil, con el tono de cada personaje', () => {
+  const said = [];
+  const v = new Voice({ enabled: true, hidden: false });
+  v.native = { speak: o => said.push(o), stop: () => said.push('stop') };
+  assert.equal(v.say('«¡Piratas a babor!»', 'Abibaal'), true);
+  v.stop();
+  assert.equal(said.length, 2);
+  assert.equal(said[0].text, '¡Piratas a babor!');
+  assert.ok(said[0].pitch >= 0.5 && said[0].pitch <= 0.82 && said[0].rate >= 0.86 && said[0].rate <= 0.98);
+  assert.equal(said[1], 'stop');
+});

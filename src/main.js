@@ -22,6 +22,7 @@ import { PIRATE_SHOUTS } from './game/sayings.js';
 import { Resolution } from './core/resolution.js';
 import { PerfMeter } from './ui/perf_meter.js';
 import { Music } from './audio/music.js';
+import { nativeSpeaker } from './audio/native_tts.js';
 import { Buildings } from './data/buildings.js';
 
 const SE = ShipModel.SE;
@@ -94,6 +95,7 @@ dockAt(city(state.voyage ? state.voyage.from : state.voyageResult ? state.voyage
 const cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
 // música (audio/music.js): suena tras el primer toque y se calla en segundo plano
 const music = new Music(GameState.storage());
+music.voice.native = nativeSpeaker(); // en el APK, la voz del móvil
 window.addEventListener('pointerdown', () => music.unlock(), true); // en captura: el joystick y los botones paran el toque
 window.addEventListener('keydown', () => music.unlock(), true);
 document.addEventListener('visibilitychange', () => music.pause(document.hidden));

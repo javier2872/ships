@@ -181,6 +181,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 |---|---|---|
 | `audio/composer.js` | `core/noise.js` | `audio/music.js` |
 | `audio/music.js` | `audio/composer.js`, `audio/sfx.js`, `audio/voice.js` | `main.js` |
+| `audio/native_tts.js` | — | `main.js` |
 | `audio/sfx.js` | — | `audio/music.js` |
 | `audio/voice.js` | — | `audio/music.js` |
 | `core/camera.js` | `core/math.js` | `main.js` |
@@ -213,7 +214,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `game/state_trade.js` | `game/balance.js`, `game/missions.js`, `data/goods.js` | `game/state.js` |
 | `game/state_underworld.js` | `game/balance.js`, `data/goods.js`, `game/missions.js`, `core/noise.js` | `game/state.js` |
 | `game/state_voyage.js` | `game/balance.js`, `game/missions.js`, `data/goods.js` | `game/state.js` |
-| `main.js` | `core/math.js`, `core/camera.js`, `core/input.js`, `data/goods.js`, `data/maps/fenicia.js`, `world/wind.js`, `world/sea.js`, `world/land/land.js`, `ship/physics.js`, `ship/model3d.js`, `ship/hull.js`, `ui/hud.js`, `ui/combat_bar.js`, `ui/board_bar.js`, `world/pirates.js`, `world/pirates_draw.js`, `game/state.js`, `game/balance.js`, `game/sayings.js`, `core/resolution.js`, `ui/perf_meter.js`, `audio/music.js`, `data/buildings.js` | — |
+| `main.js` | `core/math.js`, `core/camera.js`, `core/input.js`, `data/goods.js`, `data/maps/fenicia.js`, `world/wind.js`, `world/sea.js`, `world/land/land.js`, `ship/physics.js`, `ship/model3d.js`, `ship/hull.js`, `ui/hud.js`, `ui/combat_bar.js`, `ui/board_bar.js`, `world/pirates.js`, `world/pirates_draw.js`, `game/state.js`, `game/balance.js`, `game/sayings.js`, `core/resolution.js`, `ui/perf_meter.js`, `audio/music.js`, `audio/native_tts.js`, `data/buildings.js` | — |
 | `ship/hull.js` | `game/balance.js`, `ship/physics.js` | `main.js` |
 | `ship/model3d.js` | `core/view.js` | `main.js`, `ui/city_window/port_tab.js`, `ui/minimap.js`, `ui/ship_card.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/land.js`, `world/land/terrain.js`, `world/pirates_draw.js`, `world/sea.js` |
 | `ship/physics.js` | `game/balance.js`, `core/math.js` | `main.js`, `ship/hull.js`, `world/land/routes.js`, `world/sea.js` |

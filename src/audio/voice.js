@@ -2,7 +2,8 @@
 // taberna, el vigía, el prestamista… (las frases entre «»). Usa la voz que trae el navegador o el
 // móvil (Web Speech, speechSynthesis), grave y algo lenta para que suene a marinero, con un tono un
 // poco distinto para cada personaje. Se calla con el botón de la lira (Music.enabled) y con el juego
-// en segundo plano. Si no hay voz en ese navegador, no pasa nada.
+// en segundo plano. Si no hay voz en ese navegador, no pasa nada. En el APK usa la voz nativa
+// del móvil (`native`, la pone main.js con native_tts.js), porque el WebView de Android no tiene Web Speech.
 const PITCH = [0.5, 0.82]; // de grave a menos grave (1 = normal)
 const RATE = [0.86, 0.98]; // algo lenta
 const REPEAT_MS = 8000; // la misma frase no se repite antes de este tiempo
@@ -22,6 +23,8 @@ export class Voice {
     this.last = { text: '', t: 0 };
     /** @type {any} */
     this.voice = null;
+    /** @type {{ speak: (o: { text: string, pitch: number, rate: number }) => any, stop: () => any } | null} */
+    this.native = null; // voz nativa del móvil (APK)
   }
   get synth() {
     try {
@@ -48,14 +51,20 @@ export class Voice {
     this.last = { text: clean, t: Date.now() };
     this.spoken.push({ text: clean, who });
     if (this.spoken.length > 20) this.spoken.shift();
+    const k = hash01(who),
+      pitch = PITCH[0] + (PITCH[1] - PITCH[0]) * k,
+      rate = RATE[0] + (RATE[1] - RATE[0]) * (1 - k);
+    if (this.native) {
+      this.native.speak({ text: clean, pitch, rate }); // lo nuevo corta lo anterior (Flush)
+      return true;
+    }
     if (!synth) return false;
-    const u = new SpeechSynthesisUtterance(clean),
-      k = hash01(who);
+    const u = new SpeechSynthesisUtterance(clean);
     u.lang = 'es-ES';
     this.voice = this.voice || this.pickVoice();
     if (this.voice) u.voice = this.voice;
-    u.pitch = PITCH[0] + (PITCH[1] - PITCH[0]) * k;
-    u.rate = RATE[0] + (RATE[1] - RATE[0]) * (1 - k);
+    u.pitch = pitch;
+    u.rate = rate;
     synth.cancel(); // lo nuevo corta lo anterior
     synth.speak(u);
     return true;
@@ -66,6 +75,7 @@ export class Voice {
     return q.length ? this.say(q.join(' … '), who) : false;
   }
   stop() {
+    if (this.native) this.native.stop();
     if (this.synth) this.synth.cancel();
   }
 }
