@@ -2,6 +2,9 @@
 // de efectos de Music (music.js):
 //   ambiente  olas (más con viento), viento, crujir de la madera en el mar; en el puerto, gaviotas,
 //             gente hablando y martillazos del astillero
+//   ciudad    el bullicio del mercado: mucha gente, vendedores que pregonan, monedas, cacharros de
+//             barro, el yunque del herrero y algún burro; en la taberna (Bajos fondos), copas,
+//             risas y dados
 //   remar     cada palada: chapoteo de los remos y el chirrido del escálamo; si remas tú, además el
 //             golpe del tambor del cómitre y el «¡ho!» de los remeros
 //   batalla   flechas que silban (las de fuego, con un rugido) y se clavan en la madera, lanzas,
@@ -9,6 +12,14 @@
 //             los cabos, el fuego que crepita y el barco que se hunde
 // main.js llama a scene() cada fotograma (dónde estás y qué pasa) y a los demás cuando ocurren.
 const rnd = (a, b) => a + (b - a) * Math.random();
+// los dos formantes (Hz) de las vocales a, e, i, o, u: con ellos un zumbido suena a voz
+const VOWELS = [
+  [800, 1200],
+  [500, 1800],
+  [300, 2300],
+  [480, 850],
+  [320, 800],
+];
 
 export class Sfx {
   constructor(m) {
@@ -20,9 +31,11 @@ export class Sfx {
     this.wash = this.loop('bandpass', 1400, 0.5); // espuma y chapoteo de las olas
     this.wind = this.loop('bandpass', 900, 0.4);
     this.crowd = this.loop('bandpass', 650, 1.1);
+    this.chatter = this.loop('bandpass', 1150, 1.6); // muchas voces a la vez (en la ciudad)
     this.swell = 1; // la ola que viene (0,4..1,3)
     this.murmur = 1; // cuánto habla la gente del puerto ahora
     this.timers = { swell: 0, murmur: 0, gull: rnd(1, 4), hammer: rnd(2, 5), creak: rnd(2, 6), sword: 0, crackle: 0, shout: 0, param: 0 };
+    this.cityT = { call: 1, coins: 2, clink: 1.5, anvil: 3, donkey: rnd(8, 20), laugh: 2, dice: 5 }; // la ciudad y la taberna
     this.count = 0; // sonidos tocados (para las pruebas)
   }
   loop(type, f, q) {
@@ -45,13 +58,14 @@ export class Sfx {
   }
 
   // ---------------------------------------------------------------- ambiente
-  // s: { port 0..1 (cuánto se oye el puerto), wind 0..1, speed 0..1,5, burning, fight }
+  // s: { port 0..1 (cuánto se oye el puerto), city (dentro de la ciudad), tavern (en los Bajos
+  // fondos), wind 0..1, speed 0..1,5, burning, fight }
   scene(dt, s) {
     if (!this.m.live) return;
     const T = this.timers,
       t = this.now;
     for (const k in T) T[k] -= dt;
-    const sea = 1 - 0.7 * s.port;
+    const sea = (1 - 0.7 * s.port) * (s.city ? 0.15 : 1); // dentro de la ciudad el mar se oye lejos
     if (T.swell <= 0) {
       T.swell = rnd(3, 6); // cada pocos segundos llega una ola más grande o más pequeña
       this.swell = rnd(0.45, 1.3);
@@ -62,13 +76,21 @@ export class Sfx {
     }
     if (T.param <= 0) {
       T.param = 0.2;
-      const W = 0.3 + s.wind;
-      this.set(this.waves, 0.07 * W * this.swell * (sea + 0.35 * s.port), 1.2);
-      this.set(this.wash, 0.018 * W * this.swell * (0.5 + 0.6 * Math.min(1, s.speed)) * sea, 0.8);
-      this.set(this.wind, 0.035 * s.wind * s.wind * sea, 1.5);
-      this.set(this.crowd, (0.03 * s.port + (s.fight ? 0.05 : 0)) * (this.murmur || 1), 0.12);
+      this.levels(s, sea);
     }
     this.events(s, t, sea);
+    if (s.city) this.cityEvents(s, dt, t);
+  }
+  // el volumen de cada sonido de fondo (olas, espuma, viento, gente)
+  levels(s, sea) {
+    const W = 0.3 + s.wind,
+      far = s.city ? 0.4 : 1, // dentro de la ciudad el mar se oye lejos
+      talk = this.murmur || 1;
+    this.set(this.waves, 0.07 * W * this.swell * (sea + 0.35 * s.port) * far, 1.2);
+    this.set(this.wash, 0.018 * W * this.swell * (0.5 + 0.6 * Math.min(1, s.speed)) * sea, 0.8);
+    this.set(this.wind, 0.035 * s.wind * s.wind * sea, 1.5);
+    this.set(this.crowd, (0.03 * s.port + (s.city ? 0.05 : 0) + (s.fight ? 0.05 : 0)) * talk, 0.12);
+    this.set(this.chatter, s.city ? (s.tavern ? 0.022 : 0.03) * talk : 0, 0.1);
   }
   set(g, v, tau) {
     g.gain.setTargetAtTime(v, this.now, tau);
@@ -140,6 +162,82 @@ export class Sfx {
     this.m.noiseBurst(t, 0.03, this.m.filter('bandpass', rnd(1500, 3500), 1, this.env(t, rnd(0.03, 0.08), 0.001, 0.015)));
   }
 
+  // ---------------------------------------------------------------- la ciudad y la taberna
+  cityEvents(s, dt, t) {
+    const C = this.cityT;
+    for (const k in C) C[k] -= dt;
+    if (C.call <= 0) {
+      C.call = rnd(1.2, 3.5); // un vendedor pregona (o, en la taberna, alguien habla alto)
+      this.cry(t, rnd(150, 260));
+    }
+    if (s.tavern) return this.tavernEvents(C, t);
+    if (C.coins <= 0) {
+      C.coins = rnd(2.5, 6);
+      this.coins(t);
+    }
+    if (C.clink <= 0) {
+      C.clink = rnd(1.5, 5);
+      this.clink(t, rnd(1700, 2600));
+    }
+    if (C.anvil <= 0) {
+      C.anvil = rnd(3, 7);
+      [0, 0.42].forEach(d => this.clang(t + d, 0.35));
+    }
+    if (C.donkey <= 0) {
+      C.donkey = rnd(15, 35);
+      this.donkey(t);
+    }
+  }
+  tavernEvents(C, t) {
+    if (C.clink <= 0) {
+      C.clink = rnd(0.8, 2.5); // copas que chocan
+      this.clink(t, rnd(2400, 3400));
+      if (Math.random() < 0.5) this.clink(t + 0.05, rnd(2400, 3400));
+    }
+    if (C.laugh <= 0) {
+      C.laugh = rnd(2.5, 6);
+      this.laugh(t);
+    }
+    if (C.dice <= 0) {
+      C.dice = rnd(5, 11);
+      for (let i = 0; i < 5; i++) this.knock(t + i * rnd(0.05, 0.09), 0.25);
+    }
+  }
+  // un pregón: dos o tres sílabas con su vocal y su tono, como «¡aceite de oliva!»
+  cry(t, f) {
+    const n = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      const up = i === n - 1 ? 1.25 : rnd(0.9, 1.1); // la última sube
+      this.voice(t + i * rnd(0.14, 0.2), f * up, 0.035, rnd(0.12, 0.2), VOWELS[Math.floor(Math.random() * VOWELS.length)]);
+    }
+  }
+  // monedas que tintinean
+  coins(t) {
+    const n = 3 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) {
+      const at = t + i * rnd(0.03, 0.07);
+      this.m.osc('sine', rnd(3200, 6200), at, 0.2, this.env(at, 0.025, 0.001, rnd(0.08, 0.16)));
+    }
+  }
+  // cacharro de barro o copa que choca
+  clink(t, f) {
+    this.m.osc('sine', f, t, 0.2, this.env(t, 0.03, 0.001, 0.12));
+    this.m.osc('sine', f * 2.4, t, 0.12, this.env(t, 0.012, 0.001, 0.06));
+  }
+  // un burro: «¡hiii-aaa!» dos veces
+  donkey(t) {
+    for (let i = 0; i < 2; i++) {
+      this.voice(t + i * 0.7, 520, 0.03, 0.3, VOWELS[2]);
+      this.voice(t + i * 0.7 + 0.32, 190, 0.035, 0.32, VOWELS[0]);
+    }
+  }
+  // risas: «¡ja, ja, ja!» que bajan
+  laugh(t) {
+    const n = 4 + Math.floor(Math.random() * 3),
+      f = rnd(180, 260);
+    for (let i = 0; i < n; i++) this.voice(t + i * 0.13, f * (1 - i * 0.05), 0.04, 0.09, VOWELS[0]);
+  }
+
   // ---------------------------------------------------------------- remar
   // una palada: chapoteo de los remos (varios, casi a la vez) y el escálamo; si remas tú, también el
   // tambor del cómitre y el «¡ho!» de los remeros
@@ -158,11 +256,11 @@ export class Sfx {
     this.count++;
     this.voice(t + 0.02, rnd(125, 150), 0.07);
   }
-  // una voz corta («¡ho!»): un zumbido por dos formantes de la vocal o
-  voice(t, f, vel, dur = 0.18) {
+  // una voz corta («¡ho!»): un zumbido por los dos formantes de una vocal (por defecto, la o)
+  voice(t, f, vel, dur = 0.18, vowel = VOWELS[3]) {
     const g = this.env(t, vel, 0.03, dur),
-      a = this.m.filter('bandpass', 480, 4, g),
-      b = this.m.filter('bandpass', 850, 5, g);
+      a = this.m.filter('bandpass', vowel[0], 4, g),
+      b = this.m.filter('bandpass', vowel[1], 5, g);
     const o = this.m.osc('sawtooth', f, t, dur + 0.05, a);
     o.connect(b);
     o.frequency.linearRampToValueAtTime(f * 0.85, t + dur);

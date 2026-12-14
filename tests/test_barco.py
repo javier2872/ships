@@ -52,12 +52,12 @@ def test_barco(b):
     check('pieles (gastan 10 de cuero) y forro de plomo (10 herramientas): el casco se daña un 30 % menos y el barco va un 5 % más lento',
           r['pieles'] and r['cuero'] == 0 and r['plomo'] and r['herr'] == 0 and abs(r['casco'] - 93) < 1e-6 and r['freno'] == 0.95, r)
 
-    # flechas para los arcos: se compran por haces de 50 y cada haz ocupa ½ en la bodega
+    # flechas (la munición de los arcos): se compran por haces de 50 y cada haz ocupa ½ en la bodega
     pg.evaluate("() => { const s = window.__demo.state; s.cargo = {}; s.arrows = 0; s.money = 500; s.changed(); }")
     pg.wait_for_timeout(200)
     pg.click('#cityWin [data-bundles] [data-act="bundles"]'); pg.wait_for_timeout(200)
-    r = pg.evaluate("() => { const s = window.__demo.state; return { flechas: s.arrows, espacio: s.cargoUsed, monedas: s.money, fila: document.querySelector('#cityWin [data-bundles]').textContent.includes('Flechas para los arcos · 50') }; }")
-    check('flechas para los arcos: un haz de 50 cuesta 25 monedas y ocupa ½ en la bodega', r == {'flechas': 50, 'espacio': 0.5, 'monedas': 475, 'fila': True}, r)
+    r = pg.evaluate("() => { const s = window.__demo.state; return { flechas: s.arrows, espacio: s.cargoUsed, monedas: s.money, fila: document.querySelector('#cityWin [data-bundles]').textContent.includes('Flechas · 50') }; }")
+    check('flechas: un haz de 50 cuesta 25 monedas y ocupa ½ en la bodega', r == {'flechas': 50, 'espacio': 0.5, 'monedas': 475, 'fila': True}, r)
     pg.evaluate("() => { const s = window.__demo.state; s.arrows = 0; s.changed(); }")
     # flechas de fuego
     pg.evaluate("() => { const s = window.__demo.state; s.cargo = { aceite: 2 }; s.changed(); }"); pg.evaluate(TIRO)

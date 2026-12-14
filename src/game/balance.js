@@ -359,9 +359,9 @@ export const BALANCE = {
     // llegar), aunque haya capitán maestro. Nunca quedan menos de CREW_MIN.
   },
   WEAPONS: {
-    // armamento: uno de cada por marinero como máximo; se revende a la mitad. El id `arcos` se
-    // queda así por las partidas guardadas, pero en el juego se llaman «Flechas» (arco y aljaba),
-    // a la par de las flechas de fuego, que se disparan con esos mismos arcos
+    // armamento: uno de cada por marinero como máximo; se revende a la mitad. Los arcos se compran
+    // una vez y no se gastan; su munición son las flechas (haces, SHIP.ARROWS) y las flechas de
+    // fuego (cajas, SHIP.FIRE_ARROWS). Del 2026-12-13 al 14 los arcos se llamaron «Flechas»
     espadas: { name: 'Espadas', one: 'una espada', price: 18, what: 'para luchar en cubierta si te abordan' },
     lanzas: {
       name: 'Lanzas',
@@ -371,10 +371,10 @@ export const BALANCE = {
     },
     escudos: { name: 'Escudos', one: 'un escudo', price: 12, what: 'ayudan en el abordaje' },
     arcos: {
-      name: 'Flechas',
+      name: 'Arcos',
       one: 'un arco con su aljaba',
       price: 22,
-      what: 'arco y aljaba: disparan de lejos, también las flechas de fuego',
+      what: 'se compra una vez y no se gasta: con él se disparan las flechas y las flechas de fuego',
     },
   },
 

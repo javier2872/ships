@@ -89,6 +89,7 @@ function captainPicker(w) {
 const ACTIONS = {
   sailor(s, d, w) {
     w.sailorSel = +d.i;
+    if (w.say) w.say(`«${s.talk(+d.i).quote}»`, s.sailors[+d.i].name); // te lo dice en voz alta
   },
   hire: s => (s.hire() ? `Has contratado a ${s.sailors[s.crew - 1].name}.` : 'No puedes contratar más marineros.'),
   fire(s, d, w) {

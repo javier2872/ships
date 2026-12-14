@@ -1,6 +1,7 @@
 """Interfaz en 5 tamaños de pantalla: botones, etiqueta del puerto al atracar, mapa de la región
 (sin título ni leyenda, ciudades), fichas de ciudad."""
 from test_piratas import SEA
+from test_ciudad import DOCK
 from helpers import check, open_page, SLEEP, VIEWS
 
 
@@ -227,5 +228,21 @@ def test_ui(b):
     pg.click('#music'); pg.wait_for_timeout(1200)
     r = pg.evaluate("() => { const m = window.__demo.music; return { on: m.enabled, state: m.ctx && m.ctx.state, played: m.played > 0 }; }")
     check('y con otro toque en la lira vuelve a sonar', r == {'on': True, 'state': 'running', 'played': True}, r)
+    pg.evaluate(f"({DOCK})('tiro')"); pg.wait_for_timeout(300)
+    c0 = pg.evaluate('() => window.__demo.music.fx.count')
+    pg.click('#enterCity'); pg.wait_for_timeout(5500)  # la música cambia al empezar el siguiente compás
+    r = pg.evaluate("() => ({ mood: window.__demo.music.mood, sounds: window.__demo.music.fx.count })")
+    check('en la ciudad suena su música (el mercado) y su bullicio (pregones, monedas, cacharros…)', r['mood'] == 'city' and r['sounds'] > c0 + 5, r)
+    pg.click('#cityWin [data-tab=bajos]'); pg.wait_for_timeout(5000)
+    r = pg.evaluate("() => window.__demo.music.playing")
+    check('en los Bajos fondos, la música de la taberna', r['mood'] == 'tavern' and r['name'], r)
+    pg.click('#cityWin [data-act=rumor]'); pg.wait_for_timeout(200)
+    r = pg.evaluate("() => { const v = window.__demo.music.voice, s = window.__demo.state; return { said: (v.spoken.at(-1) || {}).text || '', rumor: s.heardRumor && s.heardRumor.text }; }")
+    check('el viejo de la taberna te cuenta el rumor en voz alta', bool(r['rumor']) and r['rumor'] in r['said'] and 'patrón' in r['said'], r)
+    pg.click('#cityWin [data-tab=tripulacion]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin [data-act=sailor][data-i="1"]'); pg.wait_for_timeout(200)
+    r = pg.evaluate("""() => { const d = window.__demo, v = d.music.voice, s = d.state;
+      return { said: v.spoken.at(-1), quote: s.talk(1).quote, name: s.sailors[1].name }; }""")
+    check('al tocar un marinero, dice su frase con su voz', r['said'] and r['said']['who'] == r['name'] and r['said']['text'] == r['quote'].replace('«', '').replace('»', '').strip(), r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

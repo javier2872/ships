@@ -37,8 +37,9 @@ function lender(s, cid) {
     const left = Math.ceil((L.due - s.t) / 60000);
     const when =
       left > 0 ? `tienes ${left} min para devolverlo` : `¡vencido! sube un ${Math.round(U.LATE_K * 100)} % cada ${U.LATE_MIN} min`;
-    return `<div class="row">${ICON.bolsa}<span class="nm">Le debes ${L.owe} monedas<small>préstamo de ${s.cityName(L.city)} · ${when}</small></span>
-      ${btn('repay', `Devolver ${coin()}${L.owe}`, s.money >= L.owe)}</div>`;
+    const here = L.city === cid; // solo se le devuelve al prestamista que te lo dio
+    return `<div class="row">${ICON.bolsa}<span class="nm">Le debes ${L.owe} monedas<small>préstamo de ${s.cityName(L.city)} · ${when}${here ? '' : ` · solo se devuelve en ${s.cityName(L.city)}`}</small></span>
+      ${here ? btn('repay', `Devolver ${coin()}${L.owe}`, s.money >= L.owe) : ''}</div>`;
   }
   return Object.entries(U.LOANS)
     .map(
@@ -95,7 +96,7 @@ function rounds(s) {
 const ACTIONS = {
   loan: (s, d, w) =>
     s.takeLoan(d.id, w.city.id) ? `El prestamista te da ${U.LOANS[d.id].amount} monedas. «No me hagas buscarte.»` : 'Ya le debes dinero.',
-  repay: s => (s.repayLoan() ? '«Un placer hacer negocios contigo.»' : 'No tienes monedas suficientes.'),
+  repay: (s, d, w) => (s.repayLoan(w.city.id) ? '«Un placer hacer negocios contigo.»' : 'No tienes monedas suficientes.'),
   fence(s, d) {
     const before = s.money,
       n = s.fence(d.id, +d.n);
@@ -103,7 +104,10 @@ const ACTIONS = {
   },
   smuggle: (s, d, w) =>
     s.acceptSmuggle(w.city.id) ? '«Ni una palabra a nadie.» Encargo de contrabando aceptado.' : 'No puedes aceptarlo.',
-  rumor: s => (s.hearRumor() ? '«Escucha bien, patrón…»' : 'No tienes monedas para invitarle.'),
+  rumor(s) {
+    const r = s.hearRumor();
+    return r ? `«Escucha bien, patrón… ${r.text}»` : 'No tienes monedas para invitarle.';
+  },
   round: s => (s.buyRound() ? '«¡A la salud del patrón!» La tripulación está más contenta.' : 'No puedes invitar ahora.'),
   dice(s) {
     const n = s.playDice();

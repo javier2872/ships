@@ -101,6 +101,7 @@ export class UI {
       return c ? { x: c.port[0], y: c.port[1], r: BALANCE.RUMORS.R } : null;
     };
     this.cityWin = new CityWindow($('cityWin'), { state, getShip: () => ship });
+    this.cityWin.say = (text, who) => this.music && this.music.voice.sayQuotes(text, who);
     this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
     this.awayEl = $('away');
     this.awaySeq = 0;

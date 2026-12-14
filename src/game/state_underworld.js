@@ -30,8 +30,9 @@ export const UnderworldMethods = {
     this.changed();
     return true;
   },
-  repayLoan() {
-    if (!this.loan || this.money < this.loan.owe) return false;
+  // devolver el préstamo: solo en la ciudad donde lo pediste (el prestamista de allí) y con monedas
+  repayLoan(cityId) {
+    if (!this.loan || this.loan.city !== cityId || this.money < this.loan.owe) return false;
     this.money -= this.loan.owe;
     this.note(`Has devuelto el préstamo (${this.loan.owe} monedas).`);
     this.loan = null;

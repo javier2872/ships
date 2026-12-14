@@ -176,6 +176,11 @@ def test_ciudad(b):
     pg.click('#cityWin [data-act=repay]'); pg.wait_for_timeout(150)
     r = pg.evaluate('() => ({ money: window.__demo.state.money, loan: window.__demo.state.loan })')
     check('devolverlo cuesta 240', r == {'money': m0 - 40, 'loan': None}, r)
+    r = pg.evaluate("""() => { const d = window.__demo, s = d.state, other = d.cityWin.city.id === 'sidon' ? 'tiro' : 'sidon';
+      s.takeLoan('pequeno', other); s.changed(); document.querySelector('#cityWin [data-tab=bajos]').click();
+      const w = document.getElementById('cityWin'), out = { repay: !!w.querySelector('[data-act=repay]'), txt: w.textContent.includes('solo se devuelve en ' + s.cityName(other)) };
+      s.loan = null; s.money = s.money - 200; s.changed(); return out; }""")
+    check('un préstamo pedido en otra ciudad solo se devuelve allí (aquí no sale «Devolver»)', r == {'repay': False, 'txt': True}, r)
     pg.evaluate("() => { const s = window.__demo.state; s.cargo = { ...s.cargo, lana: 2 }; for (const x of s.sailors) x.morale = 40; s.changed(); }")
     pg.click('#cityWin [data-tab=bajos]'); pg.wait_for_timeout(150)
     r = pg.evaluate("""() => { const s = window.__demo.state, m = s.money; document.querySelector('#cityWin [data-act=fence][data-id=lana][data-n="999"]').click();
@@ -231,7 +236,7 @@ def test_ciudad(b):
     pg.click('#cityWin .tabs [data-tab=astillero]'); pg.wait_for_timeout(100)
     r = pg.evaluate("() => { const sec = document.querySelector('#cityWin .crewArms'); return { bar: !!sec.querySelector('.hullBar'), rep: !!sec.querySelector('[data-repair]'), names: [...sec.querySelectorAll('[data-weapon] .nm')].map(e => e.firstChild.textContent.trim()), fire: !!sec.querySelector('[data-arrows]') }; }")
     check('Astillero: la barra del casco está junto a Reparar; armas Espadas, Lanzas, Escudos y Flechas, y las flechas de fuego después',
-          r['bar'] and r['rep'] and r['names'] == ['Espadas', 'Lanzas', 'Escudos', 'Flechas'] and r['fire'], r)
+          r['bar'] and r['rep'] and r['names'] == ['Espadas', 'Lanzas', 'Escudos', 'Arcos'] and r['fire'], r)
     pg.click('#cityWin .x'); pg.wait_for_timeout(100)
     pg.evaluate("() => { window.__demo.state.sailors.length = 6; }"); pg.wait_for_timeout(200)
     r = pg.evaluate("() => ({ off: document.getElementById('dock').classList.contains('off') })")

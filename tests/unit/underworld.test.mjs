@@ -42,13 +42,15 @@ test('prestamista: un préstamo a la vez, se devuelve con intereses', () => {
   assert.equal(s.loan.due, s.t + U.DUE_MIN * MIN);
   assert.equal(s.takeLoan('grande', 'tiro'), false, 'solo uno a la vez');
   assert.equal(s.takeLoan('toString', 'tiro'), false);
-  assert.ok(s.repayLoan());
+  assert.equal(s.repayLoan('sidon'), false, 'solo se devuelve en la ciudad donde lo pediste');
+  assert.equal(s.repayLoan(), false);
+  assert.ok(s.repayLoan('tiro'));
   assert.equal(s.money, m0 - 40);
   assert.equal(s.loan, null);
   assert.ok(s.takeLoan('grande', 'sidon'));
   assert.equal(s.loan.owe, 750);
   s.money = 10;
-  assert.equal(s.repayLoan(), false, 'sin monedas no se devuelve');
+  assert.equal(s.repayLoan('sidon'), false, 'sin monedas no se devuelve');
 });
 
 test('prestamista: pasado el plazo la deuda sube un 10 % cada 15 min y los matones quitan influencia', () => {

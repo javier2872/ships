@@ -32,6 +32,9 @@ export class CityWindow {
     this.getShip = getShip;
     this.city = null;
     this.tabId = 'muelle';
+    // lo pone UI: dice en voz alta las frases entre «» de las respuestas (audio/voice.js)
+    /** @type {((text: string, who?: string) => void) | null} */
+    this.say = null;
     this.note = '';
     el.innerHTML = `<div class="head"><b class="title"></b><span class="info"></span><button class="x" aria-label="Cerrar">✕</button></div>
       <div class="tabs"></div>
@@ -45,6 +48,7 @@ export class CityWindow {
       const a = e.target.closest('[data-act]');
       if (a && !a.disabled) {
         this.note = this.tab.act(a.dataset.act, a.dataset, this) || '';
+        if (this.say && this.note) this.say(this.note, this.city.id + this.tabId); // la voz del que habla
         this.render();
       }
     });

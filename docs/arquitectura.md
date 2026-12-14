@@ -180,8 +180,9 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | Módulo | Usa | Lo usan |
 |---|---|---|
 | `audio/composer.js` | `core/noise.js` | `audio/music.js` |
-| `audio/music.js` | `audio/composer.js`, `audio/sfx.js` | `main.js` |
+| `audio/music.js` | `audio/composer.js`, `audio/sfx.js`, `audio/voice.js` | `main.js` |
 | `audio/sfx.js` | — | `audio/music.js` |
+| `audio/voice.js` | — | `audio/music.js` |
 | `core/camera.js` | `core/math.js` | `main.js` |
 | `core/input.js` | `core/view.js` | `main.js` |
 | `core/math.js` | — | `core/camera.js`, `game/market.js`, `main.js`, `ship/physics.js`, `ui/region_map.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/collision.js`, `world/land/land.js`, `world/land/routes.js`, `world/land/terrain.js`, `world/pirates.js`, `world/sea.js`, `world/wind.js` |

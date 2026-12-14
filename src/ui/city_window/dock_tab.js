@@ -88,7 +88,7 @@ function bundlesRow(w) {
   const s = w.state,
     A = SH.ARROWS,
     p = s.bundlePlan(w.city.id, 1);
-  return `<div class="row" data-bundles>${ic('arcos')}<span class="nm">Flechas para los arcos · ${s.arrows}<small>cada andanada gasta una por arco (${Math.min(s.weapons.arcos, s.crew)} a la vez) · haz de ${A.per}: ${A.price} monedas · cada haz ocupa ${decimal(A.space)}${p.ok ? '' : `<br>${p.why}`}</small></span>
+  return `<div class="row" data-bundles>${ic('arcos')}<span class="nm">Flechas · ${s.arrows}<small>la munición de los arcos: cada andanada gasta una por arco (${Math.min(s.weapons.arcos, s.crew)} a la vez) · haz de ${A.per}: ${A.price} monedas · cada haz ocupa ${decimal(A.space)}${p.ok ? '' : `<br>${p.why}`}</small></span>
     ${coinBtn('bundles', 'Comprar haz', p)}</div>`;
 }
 
@@ -97,7 +97,7 @@ function arrowsRow(w) {
   const s = w.state,
     F = SH.FIRE_ARROWS,
     p = s.arrowPlan(w.city.id, 1);
-  return `<div class="row" data-arrows>${ICON.fuego}<span class="nm">Flechas de fuego · ${s.fireArrows}<small>se disparan con tus Flechas (sin arcos no se pueden lanzar: ${Math.min(s.weapons.arcos, s.crew)} a la vez) · caja de ${F.per}: ${F.price} monedas + 1 aceite · daño ${F.damage} (las normales, ${F.normal}) · incendian el barco enemigo un ${Math.round(F.ignite * 100)} % de las veces · cada caja ocupa ${decimal(F.space)}${p.ok ? '' : `<br>${p.why}`}</small></span>
+  return `<div class="row" data-arrows>${ICON.fuego}<span class="nm">Flechas de fuego · ${s.fireArrows}<small>se disparan con tus arcos (sin arcos no se pueden lanzar: ${Math.min(s.weapons.arcos, s.crew)} a la vez) · caja de ${F.per}: ${F.price} monedas + 1 aceite · daño ${F.damage} (las normales, ${F.normal}) · incendian el barco enemigo un ${Math.round(F.ignite * 100)} % de las veces · cada caja ocupa ${decimal(F.space)}${p.ok ? '' : `<br>${p.why}`}</small></span>
     ${coinBtn('arrows', 'Comprar caja', p)}</div>`;
 }
 

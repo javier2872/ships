@@ -179,6 +179,7 @@ function lookoutShout(arms) {
   const lines = PIRATE_SHOUTS[arms] || PIRATE_SHOUTS.armados,
     s = state.sailors[Math.floor(Math.random() * state.sailors.length)];
   const line = lines[Math.floor(Math.random() * lines.length)];
+  music.voice.say(line, s ? s.name : 'vigía'); // lo dice en voz alta
   return s ? `${s.name} grita: «${line}»` : `«${line}»`;
 }
 function pirateEvent(e) {
@@ -289,11 +290,12 @@ function stepGame() {
   ship.mapPos = voyageMapPos(); // de viaje: el barco se ve en los mapas por su ruta
   music.setMood(musicMood());
 }
-// ambiente de la música: batalla si un pirata va a por ti, puerto si estás atracado (o en la
-// ciudad), mar si navegas
+// ambiente de la música: batalla si un pirata va a por ti; dentro de la ciudad, la del mercado (o la
+// de la taberna en los Bajos fondos); atracado, la del puerto; navegando, la del mar
 const BATTLE_MODES = new Set(['chase', 'close', 'board']);
 function musicMood() {
   if (pirates.list.some(p => BATTLE_MODES.has(p.mode))) return 'battle';
+  if (ui.cityWin.isOpen) return ui.cityWin.tabId === 'bajos' ? 'tavern' : 'city';
   return ship.mode === 'sail' && !state.voyage ? 'sea' : 'port';
 }
 // ---- sonido (audio/sfx.js): el ambiente del sitio, cada palada y cada andanada en vuelo
@@ -319,6 +321,8 @@ function soundScene() {
     speed: Math.abs(ship.v || 0) / Ship.BASE,
     burning: state.burnT > 0 || pirates.list.some(p => p.burnT > 0),
     fight: !!board && board.phase === 'fight',
+    city: ui.cityWin.isOpen, // dentro de la ciudad: el bullicio del mercado
+    tavern: ui.cityWin.isOpen && ui.cityWin.tabId === 'bajos', // en los Bajos fondos: la taberna
   };
 }
 function portNearness() {

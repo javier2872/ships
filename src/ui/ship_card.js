@@ -154,7 +154,7 @@ export class ShipCard {
     const items = Object.entries(B.WEAPONS).map(
       ([k, W]) => `<span class="it">${iconImg(k)}${W.name} <b>${s.weapons[k]}</b><small>/${s.crew}</small></span>`,
     );
-    items.push(`<span class="it">${iconImg('arcos')}Flechas para los arcos <b>${s.arrows}</b></span>`);
+    items.push(`<span class="it">${iconImg('arcos')}Flechas <b>${s.arrows}</b></span>`);
     items.push(`<span class="it">${fireArrowIcon}Flechas de fuego <b>${s.fireArrows}</b></span>`);
     return `<div class="g">${items.join('')}</div>`;
   }

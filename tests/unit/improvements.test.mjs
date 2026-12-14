@@ -23,7 +23,7 @@ test('espadas: se compran (una por marinero) y suman +1 en el abordaje', () => {
   assert.equal(s.buyWeapon('espadas'), false); // una por marinero
   s.weapons = { espadas: 8, lanzas: 0, escudos: 0, arcos: 0 };
   assert.equal(s.boardStrength, 8 + 8 * B.PIRATES.STRENGTH.espadas);
-  assert.equal(B.WEAPONS.arcos.name, 'Flechas'); // los arcos se llaman Flechas, a la par de las de fuego
+  assert.equal(B.WEAPONS.arcos.name, 'Arcos'); // el arma es el arco; las flechas son su munición (normales y de fuego)
 });
 
 test('contrabando: cada tipo con su carga, premio y riesgo; si falla, se llevan la carga especial', () => {

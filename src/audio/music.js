@@ -3,8 +3,9 @@
 // y con el botón de la lira, y toca la música que le dicta el compositor (composer.js): la melodía
 // del aulós, la lira rasgueada, un bajo de lira grave y el tof (pandero). Los efectos y el ambiente
 // (olas, gaviotas, remos, flechas, espadas…) los toca Sfx (sfx.js) por el mismo motor.
-import { MOODS, bar, barSeconds, stepSeconds, hz } from './composer.js';
+import { PIECES, bar, barSeconds, stepSeconds, hz } from './composer.js';
 import { Sfx } from './sfx.js';
+import { Voice } from './voice.js';
 
 const KEY = 'ships.musica'; // '0' = sonido apagado
 const VOLUME = 1; // volumen general
@@ -12,6 +13,7 @@ const MUSIC_VOL = 0.75; // la música, un poco por debajo de los efectos
 const FX_VOL = 1;
 const AHEAD = 0.35; // segundos que se programan por delante
 const TICK_MS = 60; // cada cuánto se programa
+const PIECE_BARS = 32; // compases que dura una pieza antes de pasar a la siguiente del mismo ambiente
 
 export class Music {
   constructor(storage = null) {
@@ -25,6 +27,9 @@ export class Music {
     this.enabled = !off;
     this.mood = 'sea'; // el que suena
     this.want = 'sea'; // el que toca (cambia al empezar el siguiente compás)
+    this.piece = 0; // la pieza que suena de ese ambiente (composer.js PIECES)
+    /** @type {Record<string, number>} la última pieza que sonó de cada ambiente, para turnarlas */
+    this.lastPiece = {};
     /** @type {any} AudioContext (o, para grabar una muestra, uno sin altavoz) */
     this.ctx = null;
     /** @type {any} */
@@ -44,6 +49,7 @@ export class Music {
     /** @type {any} */
     this.timer = null;
     this.hidden = false; // juego en segundo plano
+    this.voice = new Voice(this); // la voz de los personajes (voice.js)
   }
 
   // ---------------------------------------------------------------- encender, apagar, ambiente
@@ -83,6 +89,7 @@ export class Music {
       // sin almacenamiento: no se recuerda
     }
     if (!this.enabled) {
+      this.voice.stop();
       if (this.ctx) this.ctx.suspend();
     } else if (this.ctx) {
       this.nextT = this.ctx.currentTime + 0.1;
@@ -93,13 +100,28 @@ export class Music {
   // con el juego en segundo plano se calla
   pause(hidden) {
     this.hidden = hidden;
+    if (hidden) this.voice.stop();
     if (!this.ctx || !this.enabled) return;
     if (hidden) this.ctx.suspend();
     else this.ctx.resume();
   }
-  // 'sea' | 'port' | 'battle' (cambia al empezar el siguiente compás)
+  // 'sea' | 'port' | 'city' | 'tavern' | 'battle' (cambia al empezar el siguiente compás)
   setMood(mood) {
-    if (MOODS[mood]) this.want = mood;
+    if (PIECES[mood]) this.want = mood;
+  }
+  // la pieza que suena ahora: { mood, piece, name }
+  get playing() {
+    const list = PIECES[this.mood];
+    return { mood: this.mood, piece: this.piece, name: list[this.piece % list.length].name };
+  }
+  // pasa a otra pieza: la siguiente del ambiente que toca (las piezas se van turnando)
+  nextPiece() {
+    const n = PIECES[this.want].length,
+      last = this.lastPiece[this.want];
+    this.mood = this.want;
+    this.piece = last === undefined ? Math.floor(Math.random() * n) : (last + 1) % n;
+    this.lastPiece[this.mood] = this.piece;
+    this.barN = 0;
   }
   // ¿se puede sonar ahora? (para los efectos)
   get live() {
@@ -112,13 +134,10 @@ export class Music {
     if (!this.live) return;
     if (this.nextT < ctx.currentTime) this.nextT = ctx.currentTime + 0.05; // tras una pausa, sin amontonar
     while (this.nextT < ctx.currentTime + AHEAD) {
-      if (this.want !== this.mood) {
-        this.mood = this.want;
-        this.barN = 0;
-      }
-      const step = stepSeconds(this.mood);
-      for (const n of bar(this.mood, this.barN, this.seed)) this.play(n, this.nextT + n.step * step, n.len * step);
-      this.nextT += barSeconds(this.mood);
+      if (this.want !== this.mood || this.barN >= PIECE_BARS) this.nextPiece();
+      const step = stepSeconds(this.mood, this.piece);
+      for (const n of bar(this.mood, this.barN, this.seed, this.piece)) this.play(n, this.nextT + n.step * step, n.len * step);
+      this.nextT += barSeconds(this.mood, this.piece);
       this.barN++;
     }
   }

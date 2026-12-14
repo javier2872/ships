@@ -3394,9 +3394,9 @@ svg.papiro {
       // llegar), aunque haya capitán maestro. Nunca quedan menos de CREW_MIN.
     },
     WEAPONS: {
-      // armamento: uno de cada por marinero como máximo; se revende a la mitad. El id `arcos` se
-      // queda así por las partidas guardadas, pero en el juego se llaman «Flechas» (arco y aljaba),
-      // a la par de las flechas de fuego, que se disparan con esos mismos arcos
+      // armamento: uno de cada por marinero como máximo; se revende a la mitad. Los arcos se compran
+      // una vez y no se gastan; su munición son las flechas (haces, SHIP.ARROWS) y las flechas de
+      // fuego (cajas, SHIP.FIRE_ARROWS). Del 2026-12-13 al 14 los arcos se llamaron «Flechas»
       espadas: { name: "Espadas", one: "una espada", price: 18, what: "para luchar en cubierta si te abordan" },
       lanzas: {
         name: "Lanzas",
@@ -3406,10 +3406,10 @@ svg.papiro {
       },
       escudos: { name: "Escudos", one: "un escudo", price: 12, what: "ayudan en el abordaje" },
       arcos: {
-        name: "Flechas",
+        name: "Arcos",
         one: "un arco con su aljaba",
         price: 22,
-        what: "arco y aljaba: disparan de lejos, también las flechas de fuego"
+        what: "se compra una vez y no se gasta: con él se disparan las flechas y las flechas de fuego"
       }
     },
     // ---------------------------------------------------------------- remar (hippos fenicio)
@@ -8813,8 +8813,9 @@ svg.papiro {
       this.changed();
       return true;
     },
-    repayLoan() {
-      if (!this.loan || this.money < this.loan.owe) return false;
+    // devolver el préstamo: solo en la ciudad donde lo pediste (el prestamista de allí) y con monedas
+    repayLoan(cityId) {
+      if (!this.loan || this.loan.city !== cityId || this.money < this.loan.owe) return false;
       this.money -= this.loan.owe;
       this.note(`Has devuelto el préstamo (${this.loan.owe} monedas).`);
       this.loan = null;
@@ -9420,12 +9421,12 @@ svg.papiro {
   }
   function bundlesRow(w) {
     const s = w.state, A = SH.ARROWS, p = s.bundlePlan(w.city.id, 1);
-    return `<div class="row" data-bundles>${iconImg("arcos")}<span class="nm">Flechas para los arcos · ${s.arrows}<small>cada andanada gasta una por arco (${Math.min(s.weapons.arcos, s.crew)} a la vez) · haz de ${A.per}: ${A.price} monedas · cada haz ocupa ${decimal(A.space)}${p.ok ? "" : `<br>${p.why}`}</small></span>
+    return `<div class="row" data-bundles>${iconImg("arcos")}<span class="nm">Flechas · ${s.arrows}<small>la munición de los arcos: cada andanada gasta una por arco (${Math.min(s.weapons.arcos, s.crew)} a la vez) · haz de ${A.per}: ${A.price} monedas · cada haz ocupa ${decimal(A.space)}${p.ok ? "" : `<br>${p.why}`}</small></span>
     ${coinBtn("bundles", "Comprar haz", p)}</div>`;
   }
   function arrowsRow(w) {
     const s = w.state, F = SH.FIRE_ARROWS, p = s.arrowPlan(w.city.id, 1);
-    return `<div class="row" data-arrows>${ICON.fuego}<span class="nm">Flechas de fuego · ${s.fireArrows}<small>se disparan con tus Flechas (sin arcos no se pueden lanzar: ${Math.min(s.weapons.arcos, s.crew)} a la vez) · caja de ${F.per}: ${F.price} monedas + 1 aceite · daño ${F.damage} (las normales, ${F.normal}) · incendian el barco enemigo un ${Math.round(F.ignite * 100)} % de las veces · cada caja ocupa ${decimal(F.space)}${p.ok ? "" : `<br>${p.why}`}</small></span>
+    return `<div class="row" data-arrows>${ICON.fuego}<span class="nm">Flechas de fuego · ${s.fireArrows}<small>se disparan con tus arcos (sin arcos no se pueden lanzar: ${Math.min(s.weapons.arcos, s.crew)} a la vez) · caja de ${F.per}: ${F.price} monedas + 1 aceite · daño ${F.damage} (las normales, ${F.normal}) · incendian el barco enemigo un ${Math.round(F.ignite * 100)} % de las veces · cada caja ocupa ${decimal(F.space)}${p.ok ? "" : `<br>${p.why}`}</small></span>
     ${coinBtn("arrows", "Comprar caja", p)}</div>`;
   }
   function damageText(h) {
@@ -9690,6 +9691,7 @@ svg.papiro {
   var ACTIONS3 = {
     sailor(s, d, w) {
       w.sailorSel = +d.i;
+      if (w.say) w.say(`«${s.talk(+d.i).quote}»`, s.sailors[+d.i].name);
     },
     hire: (s) => s.hire() ? `Has contratado a ${s.sailors[s.crew - 1].name}.` : "No puedes contratar más marineros.",
     fire(s, d, w) {
@@ -9755,8 +9757,9 @@ svg.papiro {
     if (L) {
       const left = Math.ceil((L.due - s.t) / 6e4);
       const when = left > 0 ? `tienes ${left} min para devolverlo` : `¡vencido! sube un ${Math.round(U2.LATE_K * 100)} % cada ${U2.LATE_MIN} min`;
-      return `<div class="row">${ICON2.bolsa}<span class="nm">Le debes ${L.owe} monedas<small>préstamo de ${s.cityName(L.city)} · ${when}</small></span>
-      ${btn("repay", `Devolver ${coin()}${L.owe}`, s.money >= L.owe)}</div>`;
+      const here = L.city === cid;
+      return `<div class="row">${ICON2.bolsa}<span class="nm">Le debes ${L.owe} monedas<small>préstamo de ${s.cityName(L.city)} · ${when}${here ? "" : ` · solo se devuelve en ${s.cityName(L.city)}`}</small></span>
+      ${here ? btn("repay", `Devolver ${coin()}${L.owe}`, s.money >= L.owe) : ""}</div>`;
     }
     return Object.entries(U2.LOANS).map(
       ([
@@ -9798,13 +9801,16 @@ svg.papiro {
   }
   var ACTIONS4 = {
     loan: (s, d, w) => s.takeLoan(d.id, w.city.id) ? `El prestamista te da ${U2.LOANS[d.id].amount} monedas. «No me hagas buscarte.»` : "Ya le debes dinero.",
-    repay: (s) => s.repayLoan() ? "«Un placer hacer negocios contigo.»" : "No tienes monedas suficientes.",
+    repay: (s, d, w) => s.repayLoan(w.city.id) ? "«Un placer hacer negocios contigo.»" : "No tienes monedas suficientes.",
     fence(s, d) {
       const before = s.money, n = s.fence(d.id, +d.n);
       return n ? `El perista se queda ${n} de ${Goods.name(d.id)} por ${s.money - before} monedas.` : "";
     },
     smuggle: (s, d, w) => s.acceptSmuggle(w.city.id) ? "«Ni una palabra a nadie.» Encargo de contrabando aceptado." : "No puedes aceptarlo.",
-    rumor: (s) => s.hearRumor() ? "«Escucha bien, patrón…»" : "No tienes monedas para invitarle.",
+    rumor(s) {
+      const r = s.hearRumor();
+      return r ? `«Escucha bien, patrón… ${r.text}»` : "No tienes monedas para invitarle.";
+    },
     round: (s) => s.buyRound() ? "«¡A la salud del patrón!» La tripulación está más contenta." : "No puedes invitar ahora.",
     dice(s) {
       const n = s.playDice();
@@ -9910,6 +9916,7 @@ svg.papiro {
       this.getShip = getShip;
       this.city = null;
       this.tabId = "muelle";
+      this.say = null;
       this.note = "";
       el.innerHTML = `<div class="head"><b class="title"></b><span class="info"></span><button class="x" aria-label="Cerrar">✕</button></div>
       <div class="tabs"></div>
@@ -9923,6 +9930,7 @@ svg.papiro {
         const a = e.target.closest("[data-act]");
         if (a && !a.disabled) {
           this.note = this.tab.act(a.dataset.act, a.dataset, this) || "";
+          if (this.say && this.note) this.say(this.note, this.city.id + this.tabId);
           this.render();
         }
       });
@@ -10110,7 +10118,7 @@ svg.papiro {
       const items = Object.entries(BALANCE.WEAPONS).map(
         ([k, W]) => `<span class="it">${iconImg(k)}${W.name} <b>${s.weapons[k]}</b><small>/${s.crew}</small></span>`
       );
-      items.push(`<span class="it">${iconImg("arcos")}Flechas para los arcos <b>${s.arrows}</b></span>`);
+      items.push(`<span class="it">${iconImg("arcos")}Flechas <b>${s.arrows}</b></span>`);
       items.push(`<span class="it">${fireArrowIcon}Flechas de fuego <b>${s.fireArrows}</b></span>`);
       return `<div class="g">${items.join("")}</div>`;
     }
@@ -10366,6 +10374,7 @@ svg.papiro {
         return c ? { x: c.port[0], y: c.port[1], r: BALANCE.RUMORS.R } : null;
       };
       this.cityWin = new CityWindow($("cityWin"), { state: state2, getShip: () => ship2 });
+      this.cityWin.say = (text, who) => this.music && this.music.voice.sayQuotes(text, who);
       this.minimap = new Minimap($("minimap"), { world, wind: wind2, land: land2, cam: cam2, ship: ship2, onTap: () => this.openMap() });
       this.awayEl = $("away");
       this.awaySeq = 0;
@@ -11103,7 +11112,8 @@ svg.papiro {
     canAttack(kind, ship2, state2) {
       const n = state2.volleySize(kind), tg = this.target(ship2), cool = this.cool[kind] / P3.RELOAD[kind];
       let why = "";
-      if (!n) why = { flechas: "sin flechas", fuego: "sin flechas de fuego", lanzas: "sin lanzas" }[kind];
+      const noBows = kind !== "lanzas" && !state2.weapons.arcos;
+      if (!n) why = noBows ? "sin arcos" : { flechas: "sin flechas", fuego: "sin flechas de fuego", lanzas: "sin lanzas" }[kind];
       else if (!tg) why = "no hay piratas";
       else if (tg.d > this.range(kind)) why = "muy lejos";
       else if (cool > 0) why = "recargando";
@@ -11508,11 +11518,157 @@ svg.papiro {
   // src/audio/composer.js
   var MAJOR = [0, 2, 4, 5, 7, 9, 11];
   var PENTA = [0, 2, 4, 7, 9];
+  var MIXO = [0, 2, 4, 5, 7, 9, 10];
   var DORIAN = [0, 2, 3, 5, 7, 9, 10];
-  var MOODS = {
-    sea: { bpm: 92, chords: MAJOR, melody: PENTA, root: 62, prog: [0, 5, 7, 0], drum: "D...D.t.", lyre: 0.9, bass: 0.8, aulos: 0.7 },
-    port: { bpm: 116, chords: MAJOR, melody: MAJOR, root: 64, prog: [0, 5, 7, 0], drum: "D.tDt.tt", lyre: 1, bass: 1, aulos: 0.9 },
-    battle: { bpm: 144, chords: DORIAN, melody: DORIAN, root: 62, prog: [0, 10, 5, 7], drum: "DtDtD.tt", lyre: 0.7, bass: 1, aulos: 1 }
+  var MINOR = [0, 2, 3, 5, 7, 8, 10];
+  var PIECES = {
+    sea: [
+      {
+        name: "Viento a favor",
+        bpm: 92,
+        chords: MAJOR,
+        melody: PENTA,
+        root: 62,
+        prog: [0, 5, 7, 0],
+        drum: "D...D.t.",
+        lyre: 0.9,
+        bass: 0.8,
+        aulos: 0.7
+      },
+      {
+        name: "Barcarola de Tiro",
+        bpm: 84,
+        chords: MAJOR,
+        melody: PENTA,
+        root: 67,
+        prog: [0, 9, 5, 7],
+        drum: "D..tD..t",
+        lyre: 0.7,
+        bass: 0.7,
+        aulos: 0.8
+      },
+      {
+        name: "Canción de los remeros",
+        bpm: 100,
+        chords: MIXO,
+        melody: MIXO,
+        root: 62,
+        prog: [0, 10, 5, 0],
+        drum: "D.t.D.t.",
+        lyre: 0.8,
+        bass: 1,
+        aulos: 0.6
+      }
+    ],
+    port: [
+      {
+        name: "Llegada al puerto",
+        bpm: 116,
+        chords: MAJOR,
+        melody: MAJOR,
+        root: 64,
+        prog: [0, 5, 7, 0],
+        drum: "D.tDt.tt",
+        lyre: 1,
+        bass: 1,
+        aulos: 0.9
+      },
+      {
+        name: "Danza del muelle",
+        bpm: 108,
+        chords: MAJOR,
+        melody: PENTA,
+        root: 69,
+        prog: [0, 7, 9, 5],
+        drum: "D.tD.tt.",
+        lyre: 1,
+        bass: 0.9,
+        aulos: 0.8
+      }
+    ],
+    city: [
+      {
+        name: "El mercado",
+        bpm: 104,
+        chords: MAJOR,
+        melody: MAJOR,
+        root: 65,
+        prog: [0, 5, 0, 7],
+        drum: "D.t.D.tt",
+        lyre: 1,
+        bass: 0.9,
+        aulos: 0.8
+      },
+      {
+        name: "Calles de la ciudad",
+        bpm: 112,
+        chords: MIXO,
+        melody: MIXO,
+        root: 62,
+        prog: [0, 10, 0, 7],
+        drum: "D.tDt.t.",
+        lyre: 0.9,
+        bass: 1,
+        aulos: 0.9
+      }
+    ],
+    tavern: [
+      {
+        name: "Canción de taberna",
+        bpm: 132,
+        chords: MAJOR,
+        melody: MAJOR,
+        root: 67,
+        prog: [0, 7, 0, 7, 5, 0, 7, 0],
+        drum: "Dt.tDt.t",
+        lyre: 1,
+        bass: 1,
+        aulos: 1
+      },
+      {
+        name: "Los dados",
+        bpm: 124,
+        chords: DORIAN,
+        melody: DORIAN,
+        root: 64,
+        prog: [0, 10, 0, 7],
+        drum: "D.tDD.tt",
+        lyre: 1,
+        bass: 1,
+        aulos: 0.9
+      }
+    ],
+    battle: [
+      {
+        name: "¡A las armas!",
+        bpm: 144,
+        chords: DORIAN,
+        melody: DORIAN,
+        root: 62,
+        prog: [0, 10, 5, 7],
+        drum: "DtDtD.tt",
+        lyre: 0.7,
+        bass: 1,
+        aulos: 1
+      },
+      {
+        name: "Al abordaje",
+        bpm: 152,
+        chords: MINOR,
+        melody: MINOR,
+        root: 69,
+        prog: [0, 8, 10, 0],
+        drum: "DDtDDtDt",
+        lyre: 0.6,
+        bass: 1,
+        aulos: 1
+      }
+    ]
+  };
+  var MOODS = Object.fromEntries(Object.entries(PIECES).map(([k, v]) => [k, v[0]]));
+  var pieceOf = (mood, piece = 0) => {
+    const list = PIECES[mood] || PIECES.sea;
+    return list[(piece % list.length + list.length) % list.length];
   };
   var BEATS = 4;
   var STEPS = 8;
@@ -11521,15 +11677,15 @@ svg.papiro {
     const oct = Math.floor(deg / scale.length), i = (deg % scale.length + scale.length) % scale.length;
     return root + 12 * oct + scale[i];
   }
-  function chord(mood, n) {
-    const M3 = MOODS[mood], off = M3.prog[n % M3.prog.length], i = Math.max(0, M3.chords.indexOf(off % 12));
+  function chordOf(M3, n) {
+    const off = M3.prog[n % M3.prog.length], i = Math.max(0, M3.chords.indexOf(off % 12));
     return [0, 2, 4].map((k) => degreeOf(M3.chords, M3.root, i + k));
   }
-  function bar(mood, n, seed = 1) {
-    const M3 = MOODS[mood], r = Noise.rng(seed * 7919 + n * 104729 + mood.length), notes = [];
+  function bar(mood, n, seed = 1, piece = 0) {
+    const M3 = pieceOf(mood, piece), key = mood + piece, r = Noise.rng(seed * 7919 + n * 104729 + key.length * 31 + piece), notes = [];
     drums(M3, r, notes);
-    strum(mood, M3, n, r, notes);
-    melody(mood, M3, n, seed, notes);
+    strum(M3, n, r, notes, mood);
+    melody(key, M3, n, seed, notes);
     return notes;
   }
   function drums(M3, r, notes) {
@@ -11539,8 +11695,8 @@ svg.papiro {
       else if (c === "t") notes.push({ inst: "tek", step: i, len: 1, midi: 0, vel: 0.55 + 0.3 * r() });
     }
   }
-  function strum(mood, M3, n, r, notes) {
-    const [a, b, c] = chord(mood, n);
+  function strum(M3, n, r, notes, mood) {
+    const [a, b, c] = chordOf(M3, n);
     for (let i = 0; i < STEPS; i += 2) {
       if (i % 4 === 0) [a, b, c].forEach((m, k) => notes.push({ inst: "lyre", step: i, len: 3, midi: m, vel: 0.55 + 0.1 * k, k }));
       else if (r() < M3.lyre)
@@ -11551,8 +11707,8 @@ svg.papiro {
       notes.push({ inst: "bass", step: 4, len: 3, midi: (mood === "sea" ? a : c) - 12, vel: 0.75 });
     }
   }
-  function motif(mood, phrase, seed = 1) {
-    const r = Noise.rng(seed * 31 + phrase * 977 + mood.length * 13), out = [];
+  function motif(key, phrase, seed = 1) {
+    const r = Noise.rng(seed * 31 + phrase * 977 + [...key].reduce((h, c) => h * 7 + c.charCodeAt(0), 3) % 100003), out = [];
     let deg = [2, 4, 0][Math.floor(r() * 3)];
     for (let i = 0; i < STEPS; i++) {
       if (i > 0 && r() < 0.22) {
@@ -11564,10 +11720,10 @@ svg.papiro {
     }
     return out;
   }
-  function melody(mood, M3, n, seed, notes) {
+  function melody(key, M3, n, seed, notes) {
     const phrase = Math.floor(n / 4), pos = n % 4;
     if (Noise.rng(seed + phrase * 7)() > M3.aulos) return;
-    const m = motif(mood, phrase, seed), shift = pos === 2 ? 2 : 0;
+    const m = motif(key, phrase, seed), shift = pos === 2 ? 2 : 0;
     for (let i = 0; i < STEPS; i++) {
       if (m[i] === null) continue;
       let len = 1;
@@ -11576,11 +11732,18 @@ svg.papiro {
       notes.push({ inst: "aulos", step: i, len, midi: degreeOf(M3.melody, M3.root + 12, last2 ? 0 : m[i] + shift), vel: i % 2 ? 0.7 : 0.85 });
     }
   }
-  var barSeconds = (mood) => BEATS * 60 / MOODS[mood].bpm;
-  var stepSeconds = (mood) => barSeconds(mood) / STEPS;
+  var barSeconds = (mood, piece = 0) => BEATS * 60 / pieceOf(mood, piece).bpm;
+  var stepSeconds = (mood, piece = 0) => barSeconds(mood, piece) / STEPS;
 
   // src/audio/sfx.js
   var rnd = (a, b) => a + (b - a) * Math.random();
+  var VOWELS = [
+    [800, 1200],
+    [500, 1800],
+    [300, 2300],
+    [480, 850],
+    [320, 800]
+  ];
   var Sfx = class {
     constructor(m) {
       this.m = m;
@@ -11590,9 +11753,11 @@ svg.papiro {
       this.wash = this.loop("bandpass", 1400, 0.5);
       this.wind = this.loop("bandpass", 900, 0.4);
       this.crowd = this.loop("bandpass", 650, 1.1);
+      this.chatter = this.loop("bandpass", 1150, 1.6);
       this.swell = 1;
       this.murmur = 1;
       this.timers = { swell: 0, murmur: 0, gull: rnd(1, 4), hammer: rnd(2, 5), creak: rnd(2, 6), sword: 0, crackle: 0, shout: 0, param: 0 };
+      this.cityT = { call: 1, coins: 2, clink: 1.5, anvil: 3, donkey: rnd(8, 20), laugh: 2, dice: 5 };
       this.count = 0;
     }
     loop(type, f, q) {
@@ -11614,12 +11779,13 @@ svg.papiro {
       return this.m.env(t, peak, a, d, this.out);
     }
     // ---------------------------------------------------------------- ambiente
-    // s: { port 0..1 (cuánto se oye el puerto), wind 0..1, speed 0..1,5, burning, fight }
+    // s: { port 0..1 (cuánto se oye el puerto), city (dentro de la ciudad), tavern (en los Bajos
+    // fondos), wind 0..1, speed 0..1,5, burning, fight }
     scene(dt, s) {
       if (!this.m.live) return;
       const T = this.timers, t = this.now;
       for (const k in T) T[k] -= dt;
-      const sea3 = 1 - 0.7 * s.port;
+      const sea3 = (1 - 0.7 * s.port) * (s.city ? 0.15 : 1);
       if (T.swell <= 0) {
         T.swell = rnd(3, 6);
         this.swell = rnd(0.45, 1.3);
@@ -11630,13 +11796,19 @@ svg.papiro {
       }
       if (T.param <= 0) {
         T.param = 0.2;
-        const W = 0.3 + s.wind;
-        this.set(this.waves, 0.07 * W * this.swell * (sea3 + 0.35 * s.port), 1.2);
-        this.set(this.wash, 0.018 * W * this.swell * (0.5 + 0.6 * Math.min(1, s.speed)) * sea3, 0.8);
-        this.set(this.wind, 0.035 * s.wind * s.wind * sea3, 1.5);
-        this.set(this.crowd, (0.03 * s.port + (s.fight ? 0.05 : 0)) * (this.murmur || 1), 0.12);
+        this.levels(s, sea3);
       }
       this.events(s, t, sea3);
+      if (s.city) this.cityEvents(s, dt, t);
+    }
+    // el volumen de cada sonido de fondo (olas, espuma, viento, gente)
+    levels(s, sea3) {
+      const W = 0.3 + s.wind, far = s.city ? 0.4 : 1, talk = this.murmur || 1;
+      this.set(this.waves, 0.07 * W * this.swell * (sea3 + 0.35 * s.port) * far, 1.2);
+      this.set(this.wash, 0.018 * W * this.swell * (0.5 + 0.6 * Math.min(1, s.speed)) * sea3, 0.8);
+      this.set(this.wind, 0.035 * s.wind * s.wind * sea3, 1.5);
+      this.set(this.crowd, (0.03 * s.port + (s.city ? 0.05 : 0) + (s.fight ? 0.05 : 0)) * talk, 0.12);
+      this.set(this.chatter, s.city ? (s.tavern ? 0.022 : 0.03) * talk : 0, 0.1);
     }
     set(g, v, tau) {
       g.gain.setTargetAtTime(v, this.now, tau);
@@ -11704,6 +11876,80 @@ svg.papiro {
     crackle(t) {
       this.m.noiseBurst(t, 0.03, this.m.filter("bandpass", rnd(1500, 3500), 1, this.env(t, rnd(0.03, 0.08), 1e-3, 0.015)));
     }
+    // ---------------------------------------------------------------- la ciudad y la taberna
+    cityEvents(s, dt, t) {
+      const C2 = this.cityT;
+      for (const k in C2) C2[k] -= dt;
+      if (C2.call <= 0) {
+        C2.call = rnd(1.2, 3.5);
+        this.cry(t, rnd(150, 260));
+      }
+      if (s.tavern) return this.tavernEvents(C2, t);
+      if (C2.coins <= 0) {
+        C2.coins = rnd(2.5, 6);
+        this.coins(t);
+      }
+      if (C2.clink <= 0) {
+        C2.clink = rnd(1.5, 5);
+        this.clink(t, rnd(1700, 2600));
+      }
+      if (C2.anvil <= 0) {
+        C2.anvil = rnd(3, 7);
+        [0, 0.42].forEach((d) => this.clang(t + d, 0.35));
+      }
+      if (C2.donkey <= 0) {
+        C2.donkey = rnd(15, 35);
+        this.donkey(t);
+      }
+    }
+    tavernEvents(C2, t) {
+      if (C2.clink <= 0) {
+        C2.clink = rnd(0.8, 2.5);
+        this.clink(t, rnd(2400, 3400));
+        if (Math.random() < 0.5) this.clink(t + 0.05, rnd(2400, 3400));
+      }
+      if (C2.laugh <= 0) {
+        C2.laugh = rnd(2.5, 6);
+        this.laugh(t);
+      }
+      if (C2.dice <= 0) {
+        C2.dice = rnd(5, 11);
+        for (let i = 0; i < 5; i++) this.knock(t + i * rnd(0.05, 0.09), 0.25);
+      }
+    }
+    // un pregón: dos o tres sílabas con su vocal y su tono, como «¡aceite de oliva!»
+    cry(t, f) {
+      const n = 2 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        const up = i === n - 1 ? 1.25 : rnd(0.9, 1.1);
+        this.voice(t + i * rnd(0.14, 0.2), f * up, 0.035, rnd(0.12, 0.2), VOWELS[Math.floor(Math.random() * VOWELS.length)]);
+      }
+    }
+    // monedas que tintinean
+    coins(t) {
+      const n = 3 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < n; i++) {
+        const at = t + i * rnd(0.03, 0.07);
+        this.m.osc("sine", rnd(3200, 6200), at, 0.2, this.env(at, 0.025, 1e-3, rnd(0.08, 0.16)));
+      }
+    }
+    // cacharro de barro o copa que choca
+    clink(t, f) {
+      this.m.osc("sine", f, t, 0.2, this.env(t, 0.03, 1e-3, 0.12));
+      this.m.osc("sine", f * 2.4, t, 0.12, this.env(t, 0.012, 1e-3, 0.06));
+    }
+    // un burro: «¡hiii-aaa!» dos veces
+    donkey(t) {
+      for (let i = 0; i < 2; i++) {
+        this.voice(t + i * 0.7, 520, 0.03, 0.3, VOWELS[2]);
+        this.voice(t + i * 0.7 + 0.32, 190, 0.035, 0.32, VOWELS[0]);
+      }
+    }
+    // risas: «¡ja, ja, ja!» que bajan
+    laugh(t) {
+      const n = 4 + Math.floor(Math.random() * 3), f = rnd(180, 260);
+      for (let i = 0; i < n; i++) this.voice(t + i * 0.13, f * (1 - i * 0.05), 0.04, 0.09, VOWELS[0]);
+    }
     // ---------------------------------------------------------------- remar
     // una palada: chapoteo de los remos (varios, casi a la vez) y el escálamo; si remas tú, también el
     // tambor del cómitre y el «¡ho!» de los remeros
@@ -11721,9 +11967,9 @@ svg.papiro {
       this.count++;
       this.voice(t + 0.02, rnd(125, 150), 0.07);
     }
-    // una voz corta («¡ho!»): un zumbido por dos formantes de la vocal o
-    voice(t, f, vel, dur = 0.18) {
-      const g = this.env(t, vel, 0.03, dur), a = this.m.filter("bandpass", 480, 4, g), b = this.m.filter("bandpass", 850, 5, g);
+    // una voz corta («¡ho!»): un zumbido por los dos formantes de una vocal (por defecto, la o)
+    voice(t, f, vel, dur = 0.18, vowel = VOWELS[3]) {
+      const g = this.env(t, vel, 0.03, dur), a = this.m.filter("bandpass", vowel[0], 4, g), b = this.m.filter("bandpass", vowel[1], 5, g);
       const o = this.m.osc("sawtooth", f, t, dur + 0.05, a);
       o.connect(b);
       o.frequency.linearRampToValueAtTime(f * 0.85, t + dur);
@@ -11795,6 +12041,65 @@ svg.papiro {
     }
   };
 
+  // src/audio/voice.js
+  var PITCH = [0.5, 0.82];
+  var RATE = [0.86, 0.98];
+  var REPEAT_MS = 8e3;
+  var MALE = /jorge|pablo|diego|carlos|juan|enrique|alvaro|raul|miguel|male|hombre/i;
+  var hash01 = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7) % 1e3 / 1e3;
+  function quotesOf(text) {
+    return (String(text).match(/«([^«»]+)»/g) || []).map((q) => q.slice(1, -1).trim()).filter(Boolean);
+  }
+  var Voice = class {
+    constructor(music2) {
+      this.music = music2;
+      this.spoken = [];
+      this.last = { text: "", t: 0 };
+      this.voice = null;
+    }
+    get synth() {
+      try {
+        return typeof window !== "undefined" && window.speechSynthesis ? window.speechSynthesis : null;
+      } catch {
+        return null;
+      }
+    }
+    // la voz en español (mejor de hombre, si el nombre lo dice)
+    pickVoice() {
+      const all = this.synth ? this.synth.getVoices() : [];
+      const es = all.filter((v) => /^es/i.test(v.lang));
+      return es.find((v) => MALE.test(v.name)) || es.find((v) => /es-ES/i.test(v.lang)) || es[0] || null;
+    }
+    // dice un texto con la voz del personaje `who` (su nombre: cada uno con su tono)
+    say(text, who = "") {
+      const clean = String(text).replace(/<[^>]*>/g, "").replace(/[«»]/g, "").trim();
+      const synth = this.synth;
+      if (!clean || !this.music.enabled || this.music.hidden) return false;
+      if (clean === this.last.text && Date.now() - this.last.t < REPEAT_MS) return false;
+      this.last = { text: clean, t: Date.now() };
+      this.spoken.push({ text: clean, who });
+      if (this.spoken.length > 20) this.spoken.shift();
+      if (!synth) return false;
+      const u = new SpeechSynthesisUtterance(clean), k = hash01(who);
+      u.lang = "es-ES";
+      this.voice = this.voice || this.pickVoice();
+      if (this.voice) u.voice = this.voice;
+      u.pitch = PITCH[0] + (PITCH[1] - PITCH[0]) * k;
+      u.rate = RATE[0] + (RATE[1] - RATE[0]) * (1 - k);
+      synth.cancel();
+      synth.speak(u);
+      return true;
+    }
+    // dice las frases entre «» de un texto (los avisos y las respuestas de los personajes)
+    sayQuotes(text, who = "") {
+      const q = quotesOf(text);
+      return q.length ? this.say(q.join(" … "), who) : false;
+    }
+    stop() {
+      if (this.synth) this.synth.cancel();
+    }
+  };
+
   // src/audio/music.js
   var KEY2 = "ships.musica";
   var VOLUME = 1;
@@ -11802,6 +12107,7 @@ svg.papiro {
   var FX_VOL = 1;
   var AHEAD = 0.35;
   var TICK_MS = 60;
+  var PIECE_BARS = 32;
   var Music = class {
     constructor(storage = null) {
       this.storage = storage;
@@ -11814,6 +12120,8 @@ svg.papiro {
       this.enabled = !off;
       this.mood = "sea";
       this.want = "sea";
+      this.piece = 0;
+      this.lastPiece = {};
       this.ctx = null;
       this.master = null;
       this.bus = null;
@@ -11826,6 +12134,7 @@ svg.papiro {
       this.seed = 1 + Math.floor(Math.random() * 1e6);
       this.timer = null;
       this.hidden = false;
+      this.voice = new Voice(this);
     }
     // ---------------------------------------------------------------- encender, apagar, ambiente
     // con el primer toque del jugador (antes el navegador no deja sonar)
@@ -11864,6 +12173,7 @@ svg.papiro {
       } catch {
       }
       if (!this.enabled) {
+        this.voice.stop();
         if (this.ctx) this.ctx.suspend();
       } else if (this.ctx) {
         this.nextT = this.ctx.currentTime + 0.1;
@@ -11874,13 +12184,27 @@ svg.papiro {
     // con el juego en segundo plano se calla
     pause(hidden) {
       this.hidden = hidden;
+      if (hidden) this.voice.stop();
       if (!this.ctx || !this.enabled) return;
       if (hidden) this.ctx.suspend();
       else this.ctx.resume();
     }
-    // 'sea' | 'port' | 'battle' (cambia al empezar el siguiente compás)
+    // 'sea' | 'port' | 'city' | 'tavern' | 'battle' (cambia al empezar el siguiente compás)
     setMood(mood) {
-      if (MOODS[mood]) this.want = mood;
+      if (PIECES[mood]) this.want = mood;
+    }
+    // la pieza que suena ahora: { mood, piece, name }
+    get playing() {
+      const list = PIECES[this.mood];
+      return { mood: this.mood, piece: this.piece, name: list[this.piece % list.length].name };
+    }
+    // pasa a otra pieza: la siguiente del ambiente que toca (las piezas se van turnando)
+    nextPiece() {
+      const n = PIECES[this.want].length, last2 = this.lastPiece[this.want];
+      this.mood = this.want;
+      this.piece = last2 === void 0 ? Math.floor(Math.random() * n) : (last2 + 1) % n;
+      this.lastPiece[this.mood] = this.piece;
+      this.barN = 0;
     }
     // ¿se puede sonar ahora? (para los efectos)
     get live() {
@@ -11892,13 +12216,10 @@ svg.papiro {
       if (!this.live) return;
       if (this.nextT < ctx2.currentTime) this.nextT = ctx2.currentTime + 0.05;
       while (this.nextT < ctx2.currentTime + AHEAD) {
-        if (this.want !== this.mood) {
-          this.mood = this.want;
-          this.barN = 0;
-        }
-        const step = stepSeconds(this.mood);
-        for (const n of bar(this.mood, this.barN, this.seed)) this.play(n, this.nextT + n.step * step, n.len * step);
-        this.nextT += barSeconds(this.mood);
+        if (this.want !== this.mood || this.barN >= PIECE_BARS) this.nextPiece();
+        const step = stepSeconds(this.mood, this.piece);
+        for (const n of bar(this.mood, this.barN, this.seed, this.piece)) this.play(n, this.nextT + n.step * step, n.len * step);
+        this.nextT += barSeconds(this.mood, this.piece);
         this.barN++;
       }
     }
@@ -12134,6 +12455,7 @@ svg.papiro {
   function lookoutShout(arms) {
     const lines = PIRATE_SHOUTS[arms] || PIRATE_SHOUTS.armados, s = state.sailors[Math.floor(Math.random() * state.sailors.length)];
     const line = lines[Math.floor(Math.random() * lines.length)];
+    music.voice.say(line, s ? s.name : "vigía");
     return s ? `${s.name} grita: «${line}»` : `«${line}»`;
   }
   function pirateEvent(e) {
@@ -12230,6 +12552,7 @@ svg.papiro {
   var BATTLE_MODES = /* @__PURE__ */ new Set(["chase", "close", "board"]);
   function musicMood() {
     if (pirates2.list.some((p) => BATTLE_MODES.has(p.mode))) return "battle";
+    if (ui.cityWin.isOpen) return ui.cityWin.tabId === "bajos" ? "tavern" : "city";
     return ship.mode === "sail" && !state.voyage ? "sea" : "port";
   }
   var row3 = { strokeT: 0, phase: 0 };
@@ -12251,7 +12574,11 @@ svg.papiro {
       wind: wind.sample(ship.x, ship.y).s,
       speed: Math.abs(ship.v || 0) / Ship.BASE,
       burning: state.burnT > 0 || pirates2.list.some((p) => p.burnT > 0),
-      fight: !!board && board.phase === "fight"
+      fight: !!board && board.phase === "fight",
+      city: ui.cityWin.isOpen,
+      // dentro de la ciudad: el bullicio del mercado
+      tavern: ui.cityWin.isOpen && ui.cityWin.tabId === "bajos"
+      // en los Bajos fondos: la taberna
     };
   }
   function portNearness() {
