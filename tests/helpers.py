@@ -31,7 +31,7 @@ def open_page(browser, w=844, h=390, sail=True, ship=2, crew=None):
     pg.goto(URL)
     pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000)
     pg.wait_for_timeout(800)
-    pg.evaluate("() => { window.__demo.pirates.next = 1e9; }")  # sin piratas que aparezcan solos (test_piratas.py los pone)
+    pg.evaluate("() => { window.__demo.pirates.next = 1e9; window.__demo.state.newsNext = 1e15; }")  # sin piratas ni noticias que lleguen solos (test_piratas.py y test_ciudad.py los ponen)
     if ship:
         pg.evaluate("""([n, c]) => { const s = window.__demo.state; s.shipLevel = n; s.crew = c || s.crewMax; s.changed(); }""", [ship, crew])
     if sail:

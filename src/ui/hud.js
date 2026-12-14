@@ -12,6 +12,7 @@ import { ShipCard } from './ship_card.js';
 import { ProfilePanel } from './profile_panel.js';
 import { iconLabel, BUTTON_ICONS } from './button_icons.js';
 import { escapeHTML, strengthColor } from './format.js';
+import { BALANCE } from '../game/balance.js';
 
 // botón que responde al apretar (pointerdown), no al soltar: así funciona aunque otro dedo esté en
 // el joystick (con dos dedos en la pantalla, Android no genera «click»). Un click sin pointerdown
@@ -30,8 +31,10 @@ export function press(el, fn) {
 }
 
 export class UI {
-  constructor({ ship, land, wind, cam, world, zoomBy, state }) {
+  constructor({ ship, land, wind, cam, world, zoomBy, state, music = null }) {
     this.ship = ship;
+    /** @type {any} la música (audio/music.js) */
+    this.music = music;
     /** @type {any} Land con los métodos de sus mixins */
     this.land = land;
     this.wind = wind;
@@ -92,6 +95,11 @@ export class UI {
       this.shipCard.place(w, I);
     };
     this.regionMap.owned = () => Object.keys(state.warehouses);
+    this.regionMap.rumorZone = () => {
+      const r = state.heardRumor,
+        c = r && this.land.cities.find(x => x.id === r.city);
+      return c ? { x: c.port[0], y: c.port[1], r: BALANCE.RUMORS.R } : null;
+    };
     this.cityWin = new CityWindow($('cityWin'), { state, getShip: () => ship });
     this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
     this.awayEl = $('away');
@@ -131,6 +139,19 @@ export class UI {
       e.preventDefault();
       e.stopPropagation();
       this.stroke();
+    });
+    // música: encender / apagar (se recuerda)
+    const mus = $('music');
+    const syncMusic = () => {
+      const on = !!this.music && this.music.enabled;
+      mus.innerHTML = on ? BUTTON_ICONS.lira : BUTTON_ICONS.liraOff;
+      mus.classList.toggle('off', !on);
+      mus.setAttribute('aria-label', on ? 'Apagar la música' : 'Encender la música');
+    };
+    syncMusic();
+    press(mus, () => {
+      if (this.music) this.music.toggle();
+      syncMusic();
     });
     press($('zin'), () => this.zoomBy(1.25));
     press($('zout'), () => this.zoomBy(1 / 1.25));

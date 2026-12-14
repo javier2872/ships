@@ -34,12 +34,12 @@ export class Market {
   }
 
   // precio de referencia con unas existencias dadas: con pocas existencias sube (hasta ×1,5) y
-  // con muchas baja (hasta ×0,5)
+  // con muchas baja (hasta ×0,5); una noticia lo multiplica por su k (g.news, state_news.js)
   priceAt(id, stock) {
     const g = this.goods[id];
     if (!g) return 0;
     const k = g.kind === 'produce' ? B.PRODUCE_K : B.NEED_K;
-    return Goods.price(id) * k * (1.5 - 0.5 * Math.min(stock / g.target, 2));
+    return Goods.price(id) * k * (1.5 - 0.5 * Math.min(stock / g.target, 2)) * (g.news || 1);
   }
   // lo que cuesta comprar la siguiente unidad / lo que te pagan por vender la siguiente.
   // bonus: rebaja por tu influencia en la ciudad (0..0,1): compras más barato y vendes más caro

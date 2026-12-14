@@ -7,6 +7,7 @@ import { Goods } from '../data/goods.js';
 import { BALANCE as B } from './balance.js';
 import { Crew } from './crew.js';
 import { levelFor } from './state_ship.js';
+import { validNews } from './news.js';
 
 export const SAVE_KEY = 'ships.partida.v1';
 export const BACKUP_KEY = 'ships.partida.v1.copia'; // la partida anterior, por si la última se guarda mal
@@ -122,6 +123,17 @@ function underworldOf(s, cityIds) {
     winT: num(s.winT, 0, 0, 1e15), // última victoria contra los piratas (sube la moral por encima de 100)
   };
 }
+// noticias (las raras se descartan; como mucho NEWS.MAX), la hora de la próxima y el último rumor oído
+function newsOf(s, cityIds, now) {
+  const news = Array.isArray(s.news) ? s.news.filter(n => validNews(n, cityIds)).slice(0, B.NEWS.MAX) : [];
+  news.forEach((n, i) => (n.seq = int(n.seq, i + 1, 0, 1e9)));
+  return {
+    news,
+    newsNext: Number.isFinite(s.newsNext) ? Math.min(s.newsNext, now + B.NEWS.EVERY_MIN[1] * 60000) : null,
+    newsSeq: int(s.newsSeq, news.length, 0, 1e9),
+    rumorHeard: int(s.rumorHeard, -1, -1, 1e12),
+  };
+}
 // préstamo: de los que hay, en una ciudad conocida y con números con sentido
 function validLoan(l, cityIds) {
   return (
@@ -203,6 +215,7 @@ export function sanitize(s, cities, now) {
     ...shipOf(s, crew, now), // nivel, nombre, defensas y flechas de fuego
     voyage: validVoyage(s.voyage, cityIds, active) ? s.voyage : null, // viaje con el capitán
     ...underworldOf(s, cityIds), // préstamo, contrabando y rondas (bajos fondos)
+    ...newsOf(s, cityIds, now), // noticias que mueven los precios y el último rumor oído
     crew, // = sailors.length (state.crew es un getter)
     sailors,
     sailorSeq,
@@ -260,6 +273,10 @@ export function serialize(st) {
     smuggleTaken: st.smuggleTaken,
     roundT: st.roundT,
     winT: st.winT,
+    news: st.news,
+    newsNext: st.newsNext,
+    newsSeq: st.newsSeq,
+    rumorHeard: st.rumorHeard,
     diceT: st.diceT,
     crew: st.crew,
     sailors: st.sailors,

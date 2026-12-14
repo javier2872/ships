@@ -679,3 +679,21 @@ test('viaje con el capitán: sube la carga del almacén; se guarda y acaba con e
     assert.equal(bad.voyage, null);
   });
 });
+
+test('vela: la verga gira la mitad del ángulo del viento, hasta 60°, sin saltos de banda', async () => {
+  const { Ship } = await import('../../src/ship/physics.js');
+  const deg = r => Math.round((r * 180) / Math.PI);
+  const at = d => deg(Ship.yardFor((d * Math.PI) / 180)); // en grados redondeados (−22,5 → −22)
+  assert.deepEqual([0, 45, 90, 120, 150, -45, -90].map(at), [0, 23, 45, 60, 60, -22, -45]);
+  // la verga va cambiando poco a poco: de 0° a 179° nunca salta más de medio grado por grado
+  for (let d = 0; d < 179; d++) assert.ok(Math.abs(at(d + 1) - at(d)) <= 1, `salto en ${d}°`);
+  // con el viento de proa se queda del lado en que estaba (no cambia de banda con cada racha)
+  const ahead = (178 * Math.PI) / 180;
+  assert.ok(Ship.yardFor(-ahead, 1) > 0, 'verga a babor sigue a babor');
+  assert.ok(Ship.yardFor(ahead, -1) < 0, 'verga a estribor sigue a estribor');
+  // en el barco: con viento de través (90°) la verga llega a ~45° y no al tope
+  const s = new Ship(0, 0);
+  Object.assign(s, { sailUp: true });
+  for (let i = 0; i < 200; i++) s.trimSail(0.05, { s: 1, dir: 0 }, Math.PI / 2, 0);
+  assert.equal(deg(s.yard), 45);
+});

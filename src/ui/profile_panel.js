@@ -6,8 +6,24 @@ import { Goods } from '../data/goods.js';
 import { Buildings } from '../data/buildings.js';
 import { Missions } from '../game/missions.js';
 import { WEAPONS } from '../game/state.js';
-import { goodImg, timeLeft, stopReason, money, decimal, escapeHTML } from './format.js';
+import { goodImg, timeLeft, stopReason, money, decimal, escapeHTML, newsTag, NEWS_ICON } from './format.js';
 import { shipWhere } from './ship_card.js';
+
+// las noticias que mueven los precios, con su etiqueta (▲ sube / ▼ baja) y lo que les queda
+function newsView(s) {
+  const list = s.newsList();
+  return (
+    list.map(n => `<div class="m news" data-city="${n.city}">${NEWS_ICON} ${n.text}<small>${newsTag(n, s.t)}</small></div>`).join('') ||
+    '<p class="none">Ninguna por ahora: llegan cada cuarto de hora más o menos.</p>'
+  );
+}
+// el rumor de piratas que oíste en una taberna (si es de este turno)
+function rumorView(s) {
+  const r = s.heardRumor;
+  return r
+    ? `<div class="m rumor" data-city="${r.city}"><b>Rumor:</b> ${r.text}<small>Lo oíste en una taberna. Quizá no sea verdad.</small></div>`
+    : '';
+}
 
 export class ProfilePanel {
   constructor(el, { state, land, getShip, onCity, onBlank, onShip }) {
@@ -95,7 +111,8 @@ export class ProfilePanel {
       <div class="kv">Sueldos <span>−${wages} /hora</span></div>
       <h3>Tus barcos (1)</h3>${ship}
       <h3>Almacenes y edificios</h3>${props}
-      <h3>Misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${ms}`;
+      <h3>Misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${ms}
+      <h3>Noticias de la costa</h3>${newsView(s)}${rumorView(s)}`;
   }
 
   // cada fotograma con el mapa abierto: se repinta (como mucho 4 veces por segundo) si algo cambió

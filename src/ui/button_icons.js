@@ -10,6 +10,13 @@ const POST = `<rect x="10" y="13" width="12" height="13" rx="2" fill="${C}"/><re
 const GROUND = `<line x1="4" y1="29" x2="28" y2="29" stroke="${C}" stroke-width="2"/>`;
 
 export const BUTTON_ICONS = {
+  // lira (música encendida) y lira tachada (apagada)
+  lira: svg(
+    `<path d="M9 6 Q6 14 10 22 L22 22 Q26 14 23 6" fill="none" stroke="${C}" stroke-width="2.4" stroke-linecap="round"/><line x1="8" y1="10" x2="24" y2="10" stroke="${C}" stroke-width="2.2"/><path d="M12 10 V22 M16 10 V22 M20 10 V22" stroke="${C}" stroke-width="1.2"/><rect x="9" y="22" width="14" height="4" rx="1.5" fill="${C}"/>`,
+  ),
+  liraOff: svg(
+    `<path d="M9 6 Q6 14 10 22 L22 22 Q26 14 23 6" fill="none" stroke="${C}" stroke-width="2.4" stroke-linecap="round" opacity=".55"/><line x1="8" y1="10" x2="24" y2="10" stroke="${C}" stroke-width="2.2" opacity=".55"/><rect x="9" y="22" width="14" height="4" rx="1.5" fill="${C}" opacity=".55"/><line x1="5" y1="27" x2="27" y2="5" stroke="#e0705a" stroke-width="3" stroke-linecap="round"/>`,
+  ),
   // R3: casco de hippos con los remos en el agua
   remar: svg(
     `<g fill="${C}" stroke="${C}" stroke-linecap="round"><path d="M3 13 Q16 19 29 13 L27 17 Q16 22 5 17 Z" stroke-width="1"/><path d="M3 13 q-1 -4 1 -6" fill="none" stroke-width="1.8"/><circle cx="4.6" cy="6.4" r="1.6"/><line x1="9" y1="18" x2="6" y2="27" stroke-width="1.6"/><line x1="14" y1="19" x2="11" y2="28" stroke-width="1.6"/><line x1="19" y1="19" x2="16" y2="28" stroke-width="1.6"/><line x1="24" y1="18" x2="21" y2="27" stroke-width="1.6"/><path d="M2 30 q3 -1.6 6 0 t6 0 t6 0 t6 0 t6 0" fill="none" stroke-width="1.3"/></g>`,

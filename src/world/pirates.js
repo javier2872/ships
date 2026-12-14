@@ -12,6 +12,7 @@ import { BALANCE as B } from '../game/balance.js';
 import { MathX } from '../core/math.js';
 
 const P = B.PIRATES;
+const P_ZONE = B.RUMORS; // la zona del rumor de piratas (game/rumors.js)
 const TYPE_IDS = Object.keys(P.TYPES);
 const angDiff = (a, b) => MathX.wrap(a - b);
 const portPos = c => c.port;
@@ -58,14 +59,26 @@ export class Pirates {
     for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ids[i];
     return ids[w.length - 1];
   }
+  // la zona del rumor de piratas (state.pirateZone) si estás dentro, o null
+  zoneAt(ship, state) {
+    const z = state.pirateZone ? state.pirateZone() : null;
+    return z && Math.hypot(ship.x - z.x, ship.y - z.y) < z.r ? z : null;
+  }
+  // en la zona del rumor: un barco de un nivel más y armados al menos como dice el rumor
+  spawnInZone(ship, level, zone) {
+    const type = this.pickType(Math.min(P.BY_LEVEL.length, level + 1)),
+      ids = Object.keys(P.ARMS),
+      arms = ids[Math.max(ids.indexOf(this.pickArms(type)), ids.indexOf(zone.arms))];
+    return this.spawn(ship, level, type, arms);
+  }
   // un pirata nuevo a SPAWN_DIST de ti, en mar abierto y lejos de los puertos (null si no hay sitio)
-  spawn(ship, level, type = this.pickType(level)) {
+  spawn(ship, level, type = this.pickType(level), arms = null) {
     for (let k = 0; k < 16; k++) {
       const a = this.rand() * Math.PI * 2,
         x = ship.x + Math.cos(a) * P.SPAWN_DIST,
         y = ship.y + Math.sin(a) * P.SPAWN_DIST;
       if (this.land.inside(x, y) || this.land.seaDist(x, y) < P.SPAWN_SEA_DIST || this.portDist(x, y) < P.PORT_SAFE) continue;
-      return this.add(type, x, y, headingTo(x, y, ship.x, ship.y), this.pickArms(type));
+      return this.add(type, x, y, headingTo(x, y, ship.x, ship.y), arms || this.pickArms(type));
     }
     return null;
   }
@@ -125,8 +138,10 @@ export class Pirates {
     this.shots = this.shots.filter(s => (s.t += dt) < s.dur);
     const atSea = ship.mode === 'sail' && !state.voyage,
       safe = !atSea || this.portDist(ship.x, ship.y) < P.PORT_SAFE;
-    if (atSea && !safe && !this.list.length && (this.next -= dt) <= 0) {
-      this.spawn(ship, state.shipLevel);
+    const zone = this.zoneAt(ship, state); // donde dice el rumor (si es cierto): más piratas y más fuertes
+    if (atSea && !safe && !this.list.length && (this.next -= dt * (zone ? P_ZONE.SPAWN_K : 1)) <= 0) {
+      if (zone) this.spawnInZone(ship, state.shipLevel, zone);
+      else this.spawn(ship, state.shipLevel);
       this.next = this.delay();
     }
     for (const p of this.list) this.step(p, dt, { ship, state, safe, events, dt });

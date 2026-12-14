@@ -1,5 +1,6 @@
 """Interfaz en 5 tamaños de pantalla: botones, etiqueta del puerto al atracar, mapa de la región
 (sin título ni leyenda, ciudades), fichas de ciudad."""
+from test_piratas import SEA
 from helpers import check, open_page, SLEEP, VIEWS
 
 
@@ -191,5 +192,40 @@ def test_ui(b):
           and 'Ninguno' in r['sarepta']['ciudad'], [S['ciudad'], r['sarepta']['ciudad']])
     check('ficha: con almacén, «Ver almacén» abre una ventana con lo que hay dentro; sin almacén no hay botón',
           S['boton'] and r['popOn'] and 'Plata12' in r['popTxt'].replace(' ', '') and 'Hierro4' in r['popTxt'].replace(' ', '') and not r['sarepta']['boton'], r['popTxt'])
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+
+    # música: suena tras el primer toque, cambia de ambiente y el botón de la lira la apaga (se recuerda)
+    pg = open_page(b)
+    r = pg.evaluate("() => ({ on: window.__demo.music.enabled, ctx: !!window.__demo.music.ctx, off: document.getElementById('music').classList.contains('off') })")
+    check('música: encendida pero callada hasta el primer toque (el navegador no deja sonar antes)', r == {'on': True, 'ctx': False, 'off': False}, r)
+    pg.evaluate(SEA)  # mar abierto, lejos de los puertos (allí los piratas huyen)
+    pg.mouse.click(560, 230)  # un toque en el mar
+    pg.wait_for_timeout(1500)
+    r = pg.evaluate("() => { const m = window.__demo.music; return { state: m.ctx && m.ctx.state, played: m.played, mood: m.mood }; }")
+    check('tras el primer toque suena: lira, aulós y pandero (ambiente «mar» navegando)', r['state'] == 'running' and r['played'] > 3 and r['mood'] == 'sea', r)
+    pg.evaluate("() => { const d = window.__demo; d.pirates.add('lembos', d.ship.x + 300, d.ship.y, Math.PI); d.pirates.list[0].mode = 'chase'; }")
+    pg.wait_for_timeout(5000)  # cambia al empezar el siguiente compás (~3,6 s en el mar)
+    r = pg.evaluate("() => window.__demo.music.mood")
+    check('con un pirata persiguiéndote suena la música de batalla', r == 'battle', r)
+    r = pg.evaluate("""async () => { const d = window.__demo, fx = d.music.fx, sleep = ms => new Promise(r => setTimeout(r, ms));
+      let c = fx.count; d.pirates.shots.push({ x0: d.ship.x, y0: d.ship.y, x1: d.ship.x + 200, y1: d.ship.y, t: 0, dur: 0.9, n: 6 }); await sleep(300);
+      const flechas = fx.count - c; d.pirates.reset(); d.ship.sailUp = false; await sleep(1500);
+      c = fx.count; d.ui.stroke(); await sleep(300); const palada = fx.count - c;
+      return { flechas, palada }; }""")
+    check('suenan las flechas al salir (silbido y, al llegar, el golpe en la madera) y cada palada (remos, tambor y «¡ho!»)',
+          r['flechas'] >= 4 and r['palada'] >= 4, r)
+    pg.evaluate("() => window.__demo.pirates.reset()")
+    pg.click('#music'); pg.wait_for_timeout(300)
+    r = pg.evaluate("""() => { const m = window.__demo.music, b = document.getElementById('music');
+      return { on: m.enabled, state: m.ctx.state, off: b.classList.contains('off'), saved: localStorage.getItem('ships.musica') }; }""")
+    check('el botón de la lira la apaga (lira tachada) y se recuerda', r == {'on': False, 'state': 'suspended', 'off': True, 'saved': '0'}, r)
+    pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
+    pg.mouse.click(560, 230); pg.wait_for_timeout(300)
+    r = pg.evaluate("() => ({ on: window.__demo.music.enabled, ctx: !!window.__demo.music.ctx })")
+    check('al volver a abrir el juego sigue apagada', r == {'on': False, 'ctx': False}, r)
+    pg.click('#music'); pg.wait_for_timeout(1200)
+    r = pg.evaluate("() => { const m = window.__demo.music; return { on: m.enabled, state: m.ctx && m.ctx.state, played: m.played > 0 }; }")
+    check('y con otro toque en la lira vuelve a sonar', r == {'on': True, 'state': 'running', 'played': True}, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

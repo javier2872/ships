@@ -3,6 +3,7 @@
 // por qué está parado un edificio. Así todas las pantallas lo muestran igual.
 import { Goods } from '../data/goods.js';
 import { Icons } from './icons.js';
+import { NEWS_LABEL } from '../game/news.js';
 import { Missions } from '../game/missions.js';
 import { BALANCE } from '../game/balance.js';
 
@@ -72,3 +73,12 @@ export function strengthColor(e) {
   const [a, b] = [STRENGTH[i], STRENGTH[i + 1]];
   return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(',')})`;
 }
+
+// etiqueta de una noticia que mueve un precio: «▲ Fiesta · ×1,8 · 23 min» (sube) o «▼ Buena cosecha · ×0,6» (baja)
+export function newsTag(n, now) {
+  const up = n.k > 1;
+  return `<b class="nw ${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${NEWS_LABEL[n.kind]} · ×${decimal(n.k)} · ${Missions.timeText(n.end - now)}</b>`;
+}
+// icono de las noticias: un rollo de papiro
+export const NEWS_ICON =
+  '<svg class="papiro" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="#efe0b8" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="5" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="19" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><path d="M9 9 H16 M9 12 H16 M9 15 H14" stroke="#7a5a2e" stroke-width="1"/></svg>';

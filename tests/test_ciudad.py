@@ -145,12 +145,28 @@ def test_ciudad(b):
     check('10 min jugando: se pagan los sueldos (1 moneda por marinero cada 5 min), la ciudad produce lo suyo y consume lo que necesita (Tiro, grande: ×1,5)',
           r['b']['money'] == r['a']['money'] - 2 * r['crew'] and r['b']['produce'] == r['a']['produce'] + 40 and r['t'] == 45 and r['b']['need'] == r['a']['need'] - 30, r)
 
+    # noticias que mueven los precios: una fiesta en la ciudad de la ventana sube algo que necesita
+    r = pg.evaluate("""() => { const d = window.__demo, s = d.state, cid = d.cityWin.city.id, g = s.markets[cid].needs[0], p0 = s.sellPrice(cid, g);
+      s.news = [{ kind: 'fiesta', city: cid, good: g, k: 1.8, v: 0, start: s.t, end: s.t + 30 * 60000, seq: 99 }];
+      s.applyNews(); s.changed(); document.querySelector('#cityWin [data-tab=mercado]').click();
+      const row = document.querySelector(`#cityWin .sell .row[data-good=${g}]`), line = document.querySelector('#cityWin .newsLine');
+      return { p0, p1: s.sellPrice(cid, g), tag: row && (row.querySelector('.nw') || {}).textContent, line: line && line.textContent }; }""")
+    check('una noticia (fiesta en la ciudad) sube ×1,8 lo que necesita y se ve en el Mercado con su etiqueta',
+          abs(r['p1'] / r['p0'] - 1.8) < 0.08 and r['tag'] and 'Fiesta' in r['tag'] and '×1,8' in r['tag'] and 'Fiesta de' in (r['line'] or ''), r)
+    pg.evaluate("() => { const s = window.__demo.state; s.news = []; s.applyNews(); s.changed(); }")
+
     # bajos fondos: prestamista, perista, piratas y ronda
     pg.click('#cityWin [data-tab=bajos]'); pg.wait_for_timeout(150)
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), h = [...w.querySelectorAll('h3')].map(e => e.textContent);
       return { h, svg: w.querySelectorAll('.body svg.uw').length, dark: !!w.querySelector('.tabs .dark.on') }; }""")
-    check('la pestaña «Bajos fondos» (oscura) tiene prestamista, perista, piratas y ronda, con iconos SVG',
-          r['h'] == ['El prestamista', 'El perista', 'Piratas en la taberna', 'Ronda para la tripulación'] and r['svg'] >= 4 and r['dark'], r)
+    check('la pestaña «Bajos fondos» (oscura) tiene prestamista, perista, piratas, rumores y ronda, con iconos SVG',
+          r['h'] == ['El prestamista', 'El perista', 'Piratas en la taberna', 'Rumores de piratas', 'Ronda para la tripulación'] and r['svg'] >= 5 and r['dark'], r)
+    m0 = pg.evaluate('() => window.__demo.state.money')
+    pg.click('#cityWin [data-act=rumor]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("""() => { const s = window.__demo.state, row = document.querySelector('#cityWin .row.rumor');
+      return { money: s.money, heard: s.heardRumor && s.heardRumor.text, row: row.textContent, btn: !!row.querySelector('button') }; }""")
+    check('invitar a un vino al viejo marinero (5 monedas): cuenta el rumor de piratas de este turno',
+          r['money'] == m0 - 5 and r['heard'] and r['heard'] in r['row'] and not r['btn'], r)
     m0 = pg.evaluate('() => window.__demo.state.money')
     pg.click('#cityWin [data-act=loan][data-id=pequeno]'); pg.wait_for_timeout(150)
     r = pg.evaluate("""() => { const s = window.__demo.state, w = document.getElementById('cityWin');

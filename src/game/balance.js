@@ -283,6 +283,37 @@ export const BALANCE = {
     DICE_MORALE: [5, 20],
     DICE_MIN: 10,
   },
+  // noticias que mueven los precios (game/news.js, state_news.js): cada EVERY_MIN minutos (al
+  // azar entre los dos) llega una a una ciudad, como mucho MAX a la vez, y dura LAST_MIN. La primera
+  // llega a los FIRST_MIN de una partida nueva. Cada tipo dice si toca a lo que la ciudad necesita
+  // (side 'need': te pagan más al vender) o a lo que produce ('produce': compras más barato), a qué
+  // mercancías (goods; null = cualquiera), cuánto cambia el precio (k) y su peso al sortearlo
+  NEWS: {
+    EVERY_MIN: [12, 20],
+    FIRST_MIN: 5,
+    LAST_MIN: [25, 45],
+    MAX: 3,
+    KINDS: {
+      sequia: { side: 'need', goods: ['trigo', 'frutas', 'carne', 'pescado'], k: 1.7, weight: 3 },
+      fiesta: { side: 'need', goods: ['vino', 'aceite', 'frutas', 'carne'], k: 1.8, weight: 2 },
+      flota: { side: 'need', goods: ['trigo', 'madera', 'hierro', 'herramientas', 'sal', 'cuero', 'pescado'], k: 1.6, weight: 2 },
+      talleres: { side: 'need', goods: ['lana', 'purpura', 'plata', 'ceramica', 'telas', 'herramientas'], k: 1.5, weight: 2 },
+      cosecha: { side: 'produce', goods: ['trigo', 'aceite', 'vino', 'frutas', 'carne', 'lana'], k: 0.6, weight: 2 },
+      rebosan: { side: 'produce', goods: null, k: 0.65, weight: 2 },
+    },
+  },
+  // rumores de piratas (game/rumors.js): en cada turno de 15 min (el de las misiones) hay un rumor
+  // en las tabernas sobre una zona de la costa: los piratas rondan a menos de R de una ciudad. Se
+  // oye invitando a un vino (PRICE) en los Bajos fondos. TRUE de los rumores son ciertos: en esa
+  // zona los piratas salen SPAWN_K veces más a menudo, de un barco más grande (un nivel más) y
+  // armados como dice el rumor. En el mapa de la región se ve la zona una vez oído
+  RUMORS: {
+    PRICE: 5,
+    R: 2500, // ~25 km
+    TRUE: 0.8,
+    SPAWN_K: 2,
+    ARMS: ['armados', 'dientes'], // cómo dice el rumor que van (al azar)
+  },
   // moral de cada marinero (0-100). Depende de la paga, del tiempo seguido en el mar y del capitán.
   // A cada marinero le afectan con una sensibilidad propia (entre SENS[0] y SENS[1]), para que no
   // estén todos igual. Solo cambia mientras juegas.
@@ -387,6 +418,12 @@ export const BALANCE = {
   // SAIL_TURN_MAX (a velocidad normal o más, ~23°/s) rad/s
   SAIL_TURN_MIN: 0.15,
   SAIL_TURN_MAX: 0.4,
+  // Vela: la verga se gira la mitad del ángulo del viento (como un marinero: 0° con viento de popa,
+  // ~45° de través) hasta YARD_MAX (60°), a YARD_RATE rad/s. Con el viento casi de proa (a menos de
+  // YARD_HOLD de ±180°) se queda del lado en que estaba, para no cambiar de banda con cada racha
+  YARD_MAX: 1.05,
+  YARD_RATE: 0.6,
+  YARD_HOLD: 0.25,
   ROW_ACCEL_TAU: 2, // remando a buen ritmo se llega a la velocidad en ~5 paladas
   ROW_GLIDE_TAU: 3, // sin remar, el barco se frena en unos segundos (inercia)
   ROW_WIND_K: 0.25, // viento de proa: hasta −25 %; de popa: hasta +25 %

@@ -1880,6 +1880,66 @@ body {
     bold 15px Georgia,
     serif;
 }
+
+/* noticias que mueven los precios (Mercado y perfil) y rumores de piratas */
+.nw {
+  display: inline-block;
+  align-self: flex-start;
+  width: max-content;
+  margin-top: 2px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  font:
+    bold 11px Georgia,
+    serif;
+  color: #f6ecd4;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.nw.up {
+  background: #3d6b2a;
+}
+.nw.down {
+  background: #2c5d7c;
+}
+.market .row.news {
+  box-shadow: inset 4px 0 0 #c08a2a;
+}
+svg.papiro {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
+  flex: none;
+}
+.hint.newsLine {
+  color: #4a3214;
+  font-weight: bold;
+}
+.profile .m.news small,
+.profile .m.rumor small {
+  display: block;
+}
+.profile .m.rumor {
+  color: #8a1e14;
+}
+.row.rumor .nm {
+  font-style: italic;
+}
+
+/* botón de la música (junto al zoom) */
+#music {
+  padding: 6px 10px;
+}
+#music .bi {
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  vertical-align: middle;
+}
+#music.off {
+  color: rgba(246, 236, 212, 0.75);
+}
 </style>
 </head>
 <body>
@@ -1889,7 +1949,7 @@ body {
 <div id="sailBar"><button id="row"></button><button id="sail"></button></div>
 <div id="combat"></div>
 <div id="btns">
-  <div id="zoom"><button id="zout">−</button><button id="zin">+</button></div>
+  <div id="zoom"><button id="music" aria-label="Música"></button><button id="zout">−</button><button id="zin">+</button></div>
 </div>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="minimap"></canvas>
@@ -2018,15 +2078,15 @@ body {
     // joystick: fija el rumbo (el barco lo mantiene al soltar)
     initJoystick(stick, knob) {
       const move = (e) => {
-        const r = stick.getBoundingClientRect(), R = r.width / 2;
-        let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
-        const m = Math.hypot(dx, dy), lim = R * 0.75;
+        const r = stick.getBoundingClientRect(), R2 = r.width / 2;
+        let dx = e.clientX - (r.left + R2), dy = e.clientY - (r.top + R2);
+        const m = Math.hypot(dx, dy), lim = R2 * 0.75;
         if (m > lim) {
           dx *= lim / m;
           dy *= lim / m;
         }
         knob.style.transform = `translate(${dx}px,${dy}px)`;
-        if (m > R * 0.25) this.ship.steer(Math.atan2(-dy / SE, dx));
+        if (m > R2 * 0.25) this.ship.steer(Math.atan2(-dy / SE, dx));
       };
       stick.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
@@ -2288,7 +2348,7 @@ body {
         g.stroke();
       },
       plata(g) {
-        const bar = (x, y) => {
+        const bar2 = (x, y) => {
           P4(g, [
             [x, y],
             [x + 9, y],
@@ -2321,7 +2381,7 @@ body {
           [11, 19.5]
         ]);
         fillStroke(g, "#bfc7ce");
-        bar(7.5, 10.5);
+        bar2(7.5, 10.5);
         g.restore();
         g.fillStyle = "rgba(255,255,255,.7)";
         P4(g, [
@@ -3245,6 +3305,39 @@ body {
       DICE_MORALE: [5, 20],
       DICE_MIN: 10
     },
+    // noticias que mueven los precios (game/news.js, state_news.js): cada EVERY_MIN minutos (al
+    // azar entre los dos) llega una a una ciudad, como mucho MAX a la vez, y dura LAST_MIN. La primera
+    // llega a los FIRST_MIN de una partida nueva. Cada tipo dice si toca a lo que la ciudad necesita
+    // (side 'need': te pagan más al vender) o a lo que produce ('produce': compras más barato), a qué
+    // mercancías (goods; null = cualquiera), cuánto cambia el precio (k) y su peso al sortearlo
+    NEWS: {
+      EVERY_MIN: [12, 20],
+      FIRST_MIN: 5,
+      LAST_MIN: [25, 45],
+      MAX: 3,
+      KINDS: {
+        sequia: { side: "need", goods: ["trigo", "frutas", "carne", "pescado"], k: 1.7, weight: 3 },
+        fiesta: { side: "need", goods: ["vino", "aceite", "frutas", "carne"], k: 1.8, weight: 2 },
+        flota: { side: "need", goods: ["trigo", "madera", "hierro", "herramientas", "sal", "cuero", "pescado"], k: 1.6, weight: 2 },
+        talleres: { side: "need", goods: ["lana", "purpura", "plata", "ceramica", "telas", "herramientas"], k: 1.5, weight: 2 },
+        cosecha: { side: "produce", goods: ["trigo", "aceite", "vino", "frutas", "carne", "lana"], k: 0.6, weight: 2 },
+        rebosan: { side: "produce", goods: null, k: 0.65, weight: 2 }
+      }
+    },
+    // rumores de piratas (game/rumors.js): en cada turno de 15 min (el de las misiones) hay un rumor
+    // en las tabernas sobre una zona de la costa: los piratas rondan a menos de R de una ciudad. Se
+    // oye invitando a un vino (PRICE) en los Bajos fondos. TRUE de los rumores son ciertos: en esa
+    // zona los piratas salen SPAWN_K veces más a menudo, de un barco más grande (un nivel más) y
+    // armados como dice el rumor. En el mapa de la región se ve la zona una vez oído
+    RUMORS: {
+      PRICE: 5,
+      R: 2500,
+      // ~25 km
+      TRUE: 0.8,
+      SPAWN_K: 2,
+      ARMS: ["armados", "dientes"]
+      // cómo dice el rumor que van (al azar)
+    },
     // moral de cada marinero (0-100). Depende de la paga, del tiempo seguido en el mar y del capitán.
     // A cada marinero le afectan con una sensibilidad propia (entre SENS[0] y SENS[1]), para que no
     // estén todos igual. Solo cambia mientras juegas.
@@ -3364,6 +3457,12 @@ body {
     // SAIL_TURN_MAX (a velocidad normal o más, ~23°/s) rad/s
     SAIL_TURN_MIN: 0.15,
     SAIL_TURN_MAX: 0.4,
+    // Vela: la verga se gira la mitad del ángulo del viento (como un marinero: 0° con viento de popa,
+    // ~45° de través) hasta YARD_MAX (60°), a YARD_RATE rad/s. Con el viento casi de proa (a menos de
+    // YARD_HOLD de ±180°) se queda del lado en que estaba, para no cambiar de banda con cada racha
+    YARD_MAX: 1.05,
+    YARD_RATE: 0.6,
+    YARD_HOLD: 0.25,
     ROW_ACCEL_TAU: 2,
     // remando a buen ritmo se llega a la velocidad en ~5 paladas
     ROW_GLIDE_TAU: 3,
@@ -3614,17 +3713,20 @@ body {
       this.h = wrap(this.h + clamp2(dh, -turnRate * dt, turnRate * dt));
       return furled;
     }
+    // ángulo al que quiere ir la verga con el viento a `rel` de la proa (hacia dónde sopla): la mitad,
+    // hasta YARD_MAX. Con el viento casi de proa se queda en la banda de la verga actual `yard`
+    static yardFor(rel, yard = 0) {
+      const r = Math.PI - Math.abs(rel) < BALANCE.YARD_HOLD && yard ? Math.sign(yard) * Math.abs(rel) : rel;
+      return MathX.clamp(r / 2, -BALANCE.YARD_MAX, BALANCE.YARD_MAX);
+    }
     // vela izada o arriada (se recoge poco a poco), verga y forma de la vela. Devuelve cuánto
     // empuja la vela (0 arriada .. 1 izada)
     trimSail(dt, w, rel, c) {
       const { clamp: clamp2, smoothstep, approach } = MathX;
       this.reef = approach(this.reef, this.sailUp ? 1 : 0.12, dt, 1.2);
       const sailEff = (this.reef - 0.12) / 0.88;
-      let n = rel;
-      if (n > Math.PI / 2) n -= Math.PI;
-      if (n < -Math.PI / 2) n += Math.PI;
-      const yardT = this.sailUp ? clamp2(n, -1.05, 1.05) : 0;
-      this.yard += clamp2(yardT - this.yard, -0.6 * dt, 0.6 * dt);
+      const yardT = this.sailUp ? _Ship.yardFor(rel, this.yard) : 0;
+      this.yard += clamp2(yardT - this.yard, -BALANCE.YARD_RATE * dt, BALANCE.YARD_RATE * dt);
       const into = Math.cos(rel - this.yard);
       const against = smoothstep(-0.15, -0.6, c);
       this.luff = approach(this.luff, w.s * against * sailEff, dt, 0.8);
@@ -3798,8 +3900,8 @@ body {
       this.yard = approach(this.yard, this.mode === "docked" ? 1.4 : 0, dt, 1);
       this.fill = approach(this.fill, 0, dt, 0.8);
       this.luff = approach(this.luff, 0, dt, 0.8);
-      let row3 = 0;
-      if (this.mode === "docking" || this.mode === "undocking") row3 = this.followPath(dt, B);
+      let row4 = 0;
+      if (this.mode === "docking" || this.mode === "undocking") row4 = this.followPath(dt, B);
       else {
         this.x = approach(this.x, B.x, dt, 0.6);
         this.y = approach(this.y, B.y, dt, 0.6);
@@ -3809,8 +3911,8 @@ body {
       this.dvx = this.dvy = 0;
       this.groundSpeed = Math.abs(this.v);
       this.stow = approach(this.stow, this.mode === "docked" ? 1 : 0, dt, 0.6);
-      this.rowK = approach(this.rowK, row3 ? 1 : 0, dt, 0.35);
-      if (row3) this.rowMode = row3;
+      this.rowK = approach(this.rowK, row4 ? 1 : 0, dt, 0.35);
+      if (row4) this.rowMode = row4;
       this.rowPhase = (this.rowPhase + dt * 0.85) % 1;
       this.heel = approach(this.heel, 0, dt, 1.5);
       this.rollOsc = 0.01 * Math.sin(this.t * 1.3);
@@ -4026,7 +4128,7 @@ body {
       3.6,
       { bias: -0.2 }
     );
-    const hx = L + 5, hz = 24, T = 2;
+    const hx = L + 5, hz2 = 24, T = 2;
     const prof = [
       [-2, -2],
       [-2.5, 4],
@@ -4039,16 +4141,16 @@ body {
       [6.5, 5.2],
       [3.5, 2.5],
       [3, -2]
-    ].map(([px, pz]) => [hx + px * 0.95, hz + pz * 0.95]);
+    ].map(([px, pz]) => [hx + px * 0.95, hz2 + pz * 0.95]);
     for (const s of [1, -1]) {
       const pts = prof.map(([px, pz]) => [px, s * T, pz]);
       poly(s === 1 ? pts : pts.slice().reverse(), [155, 101, 51], { cull: true, stroke: DARK, sw: 0.6, bias: -0.5 });
-      disc([hx + 6.2, s * (T + 0.05), hz + 7.8], [0, s, 0], 0.9, 0.9, [26, 15, 6], { bias: -0.7, dotR: 0.3 });
+      disc([hx + 6.2, s * (T + 0.05), hz2 + 7.8], [0, s, 0], 0.9, 0.9, [26, 15, 6], { bias: -0.7, dotR: 0.3 });
       poly(
         [
-          [hx + 1, s * 1.2, hz + 8.5],
-          [hx + 1.8, s * 1.2, hz + 13.5],
-          [hx + 3.4, s * 1.2, hz + 9.2]
+          [hx + 1, s * 1.2, hz2 + 8.5],
+          [hx + 1.8, s * 1.2, hz2 + 13.5],
+          [hx + 3.4, s * 1.2, hz2 + 9.2]
         ],
         [122, 74, 34],
         { two: true, stroke: DARK, sw: 0.5, bias: -0.6 }
@@ -4165,7 +4267,7 @@ body {
     function scene(ctx2, cx, cy, zoom, st) {
       const ch = Math.cos(st.h), sh = Math.sin(st.h), cr = Math.cos(st.heel), sr = Math.sin(st.heel);
       const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
-      const R = (p) => {
+      const R2 = (p) => {
         const y1 = p[1] * cr - p[2] * sr, z1 = p[1] * sr + p[2] * cr;
         const x2 = p[0] * cp + z1 * sp, z2 = -p[0] * sp + z1 * cp;
         return [x2 * ch - y1 * sh, x2 * sh + y1 * ch, z2];
@@ -4178,7 +4280,7 @@ body {
         return [Math.sign(p[0]) * nx, p[1], p[2]];
       };
       const Ts = (p) => {
-        const r = R(p);
+        const r = R2(p);
         r[2] += st.bob;
         return r;
       };
@@ -4196,7 +4298,7 @@ body {
         return 0.62 + 0.45 * Math.max(0, d);
       };
       const addPoly = (q, wpts) => {
-        let n = q.n ? R(q.n) : norm(cross(sub(wpts[1], wpts[0]), sub(wpts[2], wpts[0])));
+        let n = q.n ? R2(q.n) : norm(cross(sub(wpts[1], wpts[0]), sub(wpts[2], wpts[0])));
         const f = dot(n, CAM);
         if (q.cull && f <= (q.n ? 0.05 : 0)) return;
         if (q.two && f < 0) n = n.map((v) => -v);
@@ -4213,7 +4315,7 @@ body {
         const A = proj(a), B = proj(b);
         items.push({ d: (A[2] + B[2]) / 2 + bias, t: 1, a: A, b: B, col, w: w * zoom, op });
       };
-      return { ctx: ctx2, zoom, st, R, Tw, Ts, proj, G, items, addPoly, addLine };
+      return { ctx: ctx2, zoom, st, R: R2, Tw, Ts, proj, G, items, addPoly, addLine };
     }
     function drawWaterline({ ctx: ctx2, zoom, G }) {
       const wl = xs.map((x) => [x, 0.78 * halfW(x) + 1.8, 0]).concat(
@@ -4704,25 +4806,25 @@ body {
     },
     // trama de detalle (olivos, matorral, lindes de campos) que se repite y se ve nítida a cualquier zoom
     buildDetail() {
-      const N2 = 160, cv2 = document.createElement("canvas");
-      cv2.width = cv2.height = N2;
+      const N3 = 160, cv2 = document.createElement("canvas");
+      cv2.width = cv2.height = N3;
       const g = cv2.getContext("2d"), r = Noise.rng(99);
       g.strokeStyle = "rgba(90,80,40,.1)";
       g.lineWidth = 1;
       for (let k = 0; k < 7; k++) {
-        const y = r() * N2, x = r() * N2;
+        const y = r() * N3, x = r() * N3;
         g.beginPath();
         g.moveTo(x - 60, y);
         g.lineTo(x + 60, y + (r() - 0.5) * 20);
         g.stroke();
       }
       for (let k = 0; k < 90; k++) {
-        const x = r() * N2, y = r() * N2, s = 1.2 + r() * 2.2;
+        const x = r() * N3, y = r() * N3, s = 1.2 + r() * 2.2;
         g.fillStyle = `rgba(${50 + r() * 30 | 0},${70 + r() * 30 | 0},${35 + r() * 15 | 0},${0.1 + r() * 0.17})`;
         g.beginPath();
         g.ellipse(x, y, s, s * 0.8, 0, 0, Math.PI * 2);
         g.fill();
-        for (const dx of [-N2, N2]) {
+        for (const dx of [-N3, N3]) {
           g.beginPath();
           g.ellipse(x + dx, y, s, s * 0.8, 0, 0, Math.PI * 2);
           g.fill();
@@ -4801,9 +4903,9 @@ body {
         ctx2.beginPath();
         ctx2.ellipse(sx + w * 0.35, sy + 2 * z, w * 1.05, w * 0.32, 0, 0, Math.PI * 2);
         ctx2.fill();
-        const R = p.ridge;
-        const L1 = [sx - w * 0.62, sy - h * 0.34 * R[0]], L2 = [ax - w * 0.3, sy - h * 0.66 * R[1]];
-        const R1 = [ax + w * 0.28, sy - h * 0.7 * R[2]], R2 = [sx + w * 0.6, sy - h * 0.36 * R[3]];
+        const R2 = p.ridge;
+        const L1 = [sx - w * 0.62, sy - h * 0.34 * R2[0]], L2 = [ax - w * 0.3, sy - h * 0.66 * R2[1]];
+        const R1 = [ax + w * 0.28, sy - h * 0.7 * R2[2]], R22 = [sx + w * 0.6, sy - h * 0.36 * R2[3]];
         const foot = [ax + w * 0.08, sy];
         const g1 = ctx2.createLinearGradient(0, sy - h, 0, sy);
         g1.addColorStop(0, `rgb(${lit.map((v) => Math.min(255, v * 1.12) | 0)})`);
@@ -4821,7 +4923,7 @@ body {
         ctx2.beginPath();
         ctx2.moveTo(ax, sy - h);
         ctx2.lineTo(...R1);
-        ctx2.lineTo(...R2);
+        ctx2.lineTo(...R22);
         ctx2.lineTo(sx + w, sy);
         ctx2.lineTo(...foot);
         ctx2.closePath();
@@ -4874,11 +4976,11 @@ body {
   var CityMethods = {
     makeCity(c) {
       const r = Noise.rng(c.id.split("").reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7));
-      const R = [0, 190, 270, 330][c.size], N2 = [0, 22, 38, 60][c.size];
+      const R2 = [0, 190, 270, 330][c.size], N3 = [0, 22, 38, 60][c.size];
       const b = [];
       let tries = 0;
-      while (b.length < N2 && tries++ < N2 * 30) {
-        const a = r() * Math.PI * 2, d = Math.sqrt(r()) * R;
+      while (b.length < N3 && tries++ < N3 * 30) {
+        const a = r() * Math.PI * 2, d = Math.sqrt(r()) * R2;
         const x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d * 0.85;
         const w = 22 + r() * 26, dd = 18 + r() * 22;
         if (![
@@ -4889,7 +4991,7 @@ body {
         ].every(([ox, oy]) => this.inside(x + ox, y + oy)))
           continue;
         if (b.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 4 && Math.abs(q.y - y) < (q.d + dd) / 2 + 4)) continue;
-        const near = 1 - d / R;
+        const near = 1 - d / R2;
         b.push({ x, y, w, d: dd, h: 12 + r() * 14 + near * 14, roof: r() < 0.18 ? 1 : 0, win: r() });
       }
       if (b.length) {
@@ -4904,7 +5006,7 @@ body {
         while (k < L && !this.inside(px + dx / L * k, py + dy / L * k)) k += 8;
         pier = { x0: px + dx / L * (k - 200), y0: py + dy / L * (k - 200), x1: px + dx / L * (k + 20), y1: py + dy / L * (k + 20) };
       }
-      return { buildings: b, R, pier, berths: pier ? this.makeBerths(pier) : [] };
+      return { buildings: b, R: R2, pier, berths: pier ? this.makeBerths(pier) : [] };
     },
     // amarraderos a cada lado del muelle: el barco queda paralelo, con la proa hacia tierra
     makeBerths(p) {
@@ -5246,6 +5348,13 @@ body {
   var POST = `<rect x="10" y="13" width="12" height="13" rx="2" fill="${C}"/><rect x="7" y="9" width="18" height="5" rx="2.5" fill="${C}"/>`;
   var GROUND = `<line x1="4" y1="29" x2="28" y2="29" stroke="${C}" stroke-width="2"/>`;
   var BUTTON_ICONS = {
+    // lira (música encendida) y lira tachada (apagada)
+    lira: svg(
+      `<path d="M9 6 Q6 14 10 22 L22 22 Q26 14 23 6" fill="none" stroke="${C}" stroke-width="2.4" stroke-linecap="round"/><line x1="8" y1="10" x2="24" y2="10" stroke="${C}" stroke-width="2.2"/><path d="M12 10 V22 M16 10 V22 M20 10 V22" stroke="${C}" stroke-width="1.2"/><rect x="9" y="22" width="14" height="4" rx="1.5" fill="${C}"/>`
+    ),
+    liraOff: svg(
+      `<path d="M9 6 Q6 14 10 22 L22 22 Q26 14 23 6" fill="none" stroke="${C}" stroke-width="2.4" stroke-linecap="round" opacity=".55"/><line x1="8" y1="10" x2="24" y2="10" stroke="${C}" stroke-width="2.2" opacity=".55"/><rect x="9" y="22" width="14" height="4" rx="1.5" fill="${C}" opacity=".55"/><line x1="5" y1="27" x2="27" y2="5" stroke="#e0705a" stroke-width="3" stroke-linecap="round"/>`
+    ),
     // R3: casco de hippos con los remos en el agua
     remar: svg(
       `<g fill="${C}" stroke="${C}" stroke-linecap="round"><path d="M3 13 Q16 19 29 13 L27 17 Q16 22 5 17 Z" stroke-width="1"/><path d="M3 13 q-1 -4 1 -6" fill="none" stroke-width="1.8"/><circle cx="4.6" cy="6.4" r="1.6"/><line x1="9" y1="18" x2="6" y2="27" stroke-width="1.6"/><line x1="14" y1="19" x2="11" y2="28" stroke-width="1.6"/><line x1="19" y1="19" x2="16" y2="28" stroke-width="1.6"/><line x1="24" y1="18" x2="21" y2="27" stroke-width="1.6"/><path d="M2 30 q3 -1.6 6 0 t6 0 t6 0 t6 0 t6 0" fill="none" stroke-width="1.3"/></g>`
@@ -5468,10 +5577,10 @@ body {
     },
     // ¿el casco toca una roca o un islote? Se comprueban 5 puntos de la quilla y los costados (±15 u)
     hitsHazard(ship2) {
-      const [fx, fy] = ship2.fwd, hz = this.hazards;
-      if (hz.clearance(ship2.x, ship2.y) > 80) return false;
+      const [fx, fy] = ship2.fwd, hz2 = this.hazards;
+      if (hz2.clearance(ship2.x, ship2.y) > 80) return false;
       for (const k of [-1, -0.5, 0, 0.5, 1].map((f) => f * 55 * (ship2.len || 1)))
-        for (const sd of [0, 15, -15]) if (hz.solidAt(ship2.x + fx * k - fy * sd, ship2.y + fy * k + fx * sd)) return true;
+        for (const sd of [0, 15, -15]) if (hz2.solidAt(ship2.x + fx * k - fy * sd, ship2.y + fy * k + fx * sd)) return true;
       return false;
     },
     // ¿el casco toca algún muelle? El muelle es un segmento de 16 u de ancho; el casco se comprueba
@@ -5622,8 +5731,8 @@ body {
 
   // src/world/hazards.js
   var H = BALANCE.HAZARDS;
-  function blob(x, y, r, n, rnd) {
-    const k = Array.from({ length: 8 }, () => 0.72 + 0.28 * rnd());
+  function blob(x, y, r, n, rnd2) {
+    const k = Array.from({ length: 8 }, () => 0.72 + 0.28 * rnd2());
     const at = (a) => {
       const f = a / (Math.PI * 2) * k.length, i = Math.floor(f), t = (1 - Math.cos((f - i) * Math.PI)) / 2;
       return k[i % k.length] * (1 - t) + k[(i + 1) % k.length] * t;
@@ -5654,7 +5763,7 @@ body {
     }
     // ---------------------------------------------------------------- generación
     generate() {
-      const rnd = Noise.rng(H.seed), land2 = this.land, placed = [];
+      const rnd2 = Noise.rng(H.seed), land2 = this.land, placed = [];
       const ok = (x, y, r, [d0, d1]) => {
         if (x < 300 || y < 300 || x > land2.map.w - 300 || y > land2.map.h - 300) return false;
         if (land2.inside(x, y)) return false;
@@ -5665,18 +5774,18 @@ body {
       };
       const place = (spec, make) => {
         for (let n = 0, tries = 0; n < spec.count && tries < spec.count * 400; tries++) {
-          const x = rnd() * land2.map.w, y = rnd() * land2.map.h, r = spec.r[0] + (spec.r[1] - spec.r[0]) * rnd();
-          const R = make === "rocks" ? r + 60 : r;
-          if (!ok(x, y, R, spec.d)) continue;
-          placed.push({ x, y, r: R });
+          const x = rnd2() * land2.map.w, y = rnd2() * land2.map.h, r = spec.r[0] + (spec.r[1] - spec.r[0]) * rnd2();
+          const R2 = make === "rocks" ? r + 60 : r;
+          if (!ok(x, y, R2, spec.d)) continue;
+          placed.push({ x, y, r: R2 });
           n++;
           if (make === "rocks") {
-            const k = 2 + Math.floor(rnd() * 3);
+            const k = 2 + Math.floor(rnd2() * 3);
             for (let i = 0; i < k; i++) {
-              const a = rnd() * Math.PI * 2, dd = i ? 25 + 35 * rnd() : 0;
-              this.rocks.push({ x: x + Math.cos(a) * dd, y: y + Math.sin(a) * dd, r: r * (i ? 0.5 + 0.4 * rnd() : 1), s: rnd() });
+              const a = rnd2() * Math.PI * 2, dd = i ? 25 + 35 * rnd2() : 0;
+              this.rocks.push({ x: x + Math.cos(a) * dd, y: y + Math.sin(a) * dd, r: r * (i ? 0.5 + 0.4 * rnd2() : 1), s: rnd2() });
             }
-          } else this[make].push(Object.assign(blob(x, y, r, 40, rnd), { s: rnd() }));
+          } else this[make].push(Object.assign(blob(x, y, r, 40, rnd2), { s: rnd2() }));
         }
       };
       place(H.islets, "islets");
@@ -6033,8 +6142,8 @@ body {
       const k = Math.min(1.5, Math.abs(ship2.v) / Ship.BASE), [fx, fy] = ship2.fwd;
       const half = 50 * (ship2.len || 1);
       const pts = [0, half, -half].map((d) => [ship2.x + fx * d, ship2.y + fy * d]);
-      const hz = land2.hazards;
-      const zone = pts.map(([x, y]) => hz.zoneAt(x, y)).find(Boolean) || null;
+      const hz2 = land2.hazards;
+      const zone = pts.map(([x, y]) => hz2.zoneAt(x, y)).find(Boolean) || null;
       out.zone = zone;
       if (zone === "reef") {
         out.damage += BALANCE.REEF_DPS * Math.max(0.2, k) * dt;
@@ -6073,13 +6182,13 @@ body {
       }
       ctx2.setTransform(d, 0, 0, d, 0, 0);
       ctx2.clearRect(0, 0, W, H2);
-      const cx = 75, cy = 70, R = 58;
+      const cx = 75, cy = 70, R2 = 58;
       ctx2.fillStyle = "rgba(20,30,40,.55)";
       ctx2.beginPath();
       ctx2.roundRect(2, 2, W - 4, H2 - 4, 14);
       ctx2.fill();
-      this.drawDial(cx, cy, R);
-      this.drawWind(ship2.wind, cx, cy, R);
+      this.drawDial(cx, cy, R2);
+      this.drawWind(ship2.wind, cx, cy, R2);
       this.drawShip(ship2.h, cx, cy);
       ctx2.textAlign = "center";
       ctx2.textBaseline = "alphabetic";
@@ -6088,14 +6197,14 @@ body {
       ctx2.fillText((ship2.groundSpeed / 11).toFixed(1) + " nudos", cx, 150);
     }
     // esfera: fondo, marcas, rosa de los vientos y N / E / S / O
-    drawDial(cx, cy, R) {
+    drawDial(cx, cy, R2) {
       const ctx2 = this.ctx;
-      const g = ctx2.createRadialGradient(cx - 15, cy - 15, 5, cx, cy, R);
+      const g = ctx2.createRadialGradient(cx - 15, cy - 15, 5, cx, cy, R2);
       g.addColorStop(0, "#f8eed6");
       g.addColorStop(1, "#d9c49a");
       ctx2.fillStyle = g;
       ctx2.beginPath();
-      ctx2.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx2.arc(cx, cy, R2, 0, Math.PI * 2);
       ctx2.fill();
       ctx2.strokeStyle = "#5a3518";
       ctx2.lineWidth = 3;
@@ -6103,16 +6212,16 @@ body {
       ctx2.strokeStyle = "rgba(90,53,24,.6)";
       ctx2.lineWidth = 1;
       for (let k = 0; k < 16; k++) {
-        const a = k * Math.PI / 8, r0 = k % 4 === 0 ? R - 10 : k % 2 === 0 ? R - 7 : R - 4;
+        const a = k * Math.PI / 8, r0 = k % 4 === 0 ? R2 - 10 : k % 2 === 0 ? R2 - 7 : R2 - 4;
         ctx2.beginPath();
         ctx2.moveTo(cx + Math.cos(a) * r0, cy - Math.sin(a) * r0);
-        ctx2.lineTo(cx + Math.cos(a) * (R - 1), cy - Math.sin(a) * (R - 1));
+        ctx2.lineTo(cx + Math.cos(a) * (R2 - 1), cy - Math.sin(a) * (R2 - 1));
         ctx2.stroke();
       }
       ctx2.fillStyle = "rgba(90,53,24,.18)";
       ctx2.beginPath();
       for (let k = 0; k < 8; k++) {
-        const a = k * Math.PI / 4, r = k % 2 === 0 ? R - 14 : 12;
+        const a = k * Math.PI / 4, r = k % 2 === 0 ? R2 - 14 : 12;
         ctx2.lineTo(cx + Math.cos(a) * r, cy - Math.sin(a) * r);
       }
       ctx2.closePath();
@@ -6126,12 +6235,12 @@ body {
         ["E", 0],
         ["S", -Math.PI / 2],
         ["O", Math.PI]
-      ].forEach(([t, a]) => ctx2.fillText(String(t), cx + Math.cos(+a) * (R - 18), cy - Math.sin(+a) * (R - 18)));
+      ].forEach(([t, a]) => ctx2.fillText(String(t), cx + Math.cos(+a) * (R2 - 18), cy - Math.sin(+a) * (R2 - 18)));
     }
     // flecha del viento: hacia dónde sopla. Tamaño y color de calma (verde) a temporal (rojo)
-    drawWind(w, cx, cy, R) {
+    drawWind(w, cx, cy, R2) {
       const ctx2 = this.ctx, s = w.s, ux = Math.cos(w.dir), uy = -Math.sin(w.dir), px = -uy, py = ux;
-      const L0 = R - 34 + 16 * s, wid = 3 + 6 * s;
+      const L0 = R2 - 34 + 16 * s, wid = 3 + 6 * s;
       const pt = (along, side) => ctx2.lineTo(cx + ux * along + px * side, cy + uy * along + py * side);
       ctx2.fillStyle = `hsl(${Math.round(120 - 120 * s)},70%,${40 - 5 * s}%)`;
       ctx2.strokeStyle = "rgba(0,0,0,.45)";
@@ -6490,6 +6599,7 @@ body {
       this.hasPanel = false;
       this.onLayout = null;
       this.owned = null;
+      this.rumorZone = null;
       this.cv = el.querySelector("canvas");
       this.ctx = this.cv.getContext("2d");
       this.hits = [];
@@ -6650,6 +6760,7 @@ body {
         g.fillText(L.text, x, y);
       }
       this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.mapW / (this.x1 - this.x0 || 1));
+      this.drawRumor(g);
       this.drawShip(g);
       g.restore();
       g.strokeStyle = "#5a3518";
@@ -6663,6 +6774,30 @@ body {
       g.fillStyle = "#5a3d1e";
       g.font = "italic 12px Georgia";
       g.fillText("Toca una ciudad para ver su ficha", this.ox + this.mapW / 2, this.oy + this.mapH + 13);
+      g.restore();
+    }
+    // la zona del rumor de piratas: círculo rojo discontinuo con «Piratas (rumor)»
+    drawRumor(g) {
+      const z = this.rumorZone ? this.rumorZone() : null;
+      if (!z) return;
+      const [x, y] = this.toM(z.x, z.y), r = z.r * this.mapW / (this.x1 - this.x0 || 1);
+      g.save();
+      g.fillStyle = "rgba(176, 40, 30, 0.14)";
+      g.strokeStyle = "rgba(176, 40, 30, 0.85)";
+      g.lineWidth = 2;
+      g.setLineDash([6, 5]);
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.setLineDash([]);
+      g.font = "italic bold 12px Georgia";
+      g.textAlign = "right";
+      g.lineWidth = 3;
+      g.strokeStyle = "rgba(246, 236, 212, 0.85)";
+      g.strokeText("Piratas (rumor)", x - r * 0.2, y + r * 0.72);
+      g.fillStyle = "#8a1e14";
+      g.fillText("Piratas (rumor)", x - r * 0.2, y + r * 0.72);
       g.restore();
     }
     drawShip(g) {
@@ -6770,15 +6905,15 @@ body {
       }
     }
     // tienes almacén aquí: ánfora en la esquina de la etiqueta
-    drawOwned(g, c, ax, ay, R) {
+    drawOwned(g, c, ax, ay, R2) {
       g.fillStyle = "#f6ecd4";
       g.strokeStyle = "#5a3518";
       g.lineWidth = 1.2;
       g.beginPath();
-      g.arc(ax, ay, R, 0, Math.PI * 2);
+      g.arc(ax, ay, R2, 0, Math.PI * 2);
       g.fill();
       g.stroke();
-      g.drawImage(Goods.icon("ceramica"), ax - R * 0.8, ay - R * 0.8, R * 1.6, R * 1.6);
+      g.drawImage(Goods.icon("ceramica"), ax - R2 * 0.8, ay - R2 * 0.8, R2 * 1.6, R2 * 1.6);
       this.ownedMarks.push({ id: c.id, x: ax, y: ay });
     }
     // etiqueta de una ciudad a tamaño base (quien la llama aplica la escala)
@@ -6818,6 +6953,65 @@ body {
       }
     }
   };
+
+  // src/game/news.js
+  var N = BALANCE.NEWS;
+  var CITY_GOD = { tiro: "Melqart", sidon: "Eshmún", sarepta: "Astarté", aczib: "Baal", aco: "Astarté", berito: "Baal" };
+  var NEWS_LABEL = {
+    sequia: "Escasez",
+    fiesta: "Fiesta",
+    flota: "Flota del Gran Rey",
+    talleres: "Gran encargo",
+    cosecha: "Buena cosecha",
+    rebosan: "Almacenes llenos"
+  };
+  var REASONS = {
+    sequia: ["Sequía en {c}", "La langosta ha arrasado los campos de {c}", "Mala cosecha en {c}"],
+    fiesta: ["Fiesta de {dios} en {c}", "Bodas del rey de {c}: banquetes en todo el puerto"],
+    flota: ["La flota del Gran Rey se aprovisiona en {c}", "El sátrapa prepara una campaña desde {c}"],
+    talleres: ["Los talleres de {c} se han quedado sin materia", "Un rico mercader de {c} ha hecho un gran encargo"],
+    cosecha: ["Cosecha abundante en {c}", "Año de lluvias en {c}: los campos rebosan"],
+    rebosan: ["Los almacenes de {c} rebosan", "Ha llegado una gran caravana a {c}"]
+  };
+  function newsText(n, cityName) {
+    const list = REASONS[n.kind] || REASONS.rebosan;
+    const why = list[n.v % list.length].replace("{c}", cityName).replace("{dios}", CITY_GOD[n.city] || "Baal");
+    const good = Goods.name(n.good).toLowerCase();
+    return n.k > 1 ? `${why} · se paga bien: ${good}` : `${why} · barato: ${good}`;
+  }
+  function candidates(kind, city2, current) {
+    const K = N.KINDS[kind], own = K.side === "need" ? city2.needs || [] : city2.produce || [];
+    return own.filter((g) => (!K.goods || K.goods.includes(g)) && !current.some((n) => n.city === city2.id && n.good === g));
+  }
+  function makeNews(cities, current, t, rand) {
+    const options = [];
+    for (const [kind, K] of Object.entries(N.KINDS))
+      for (const c of cities) for (const good of candidates(kind, c, current)) options.push({ kind, city: c.id, good, w: K.weight });
+    const total = options.reduce((a2, o) => a2 + o.w, 0);
+    if (!total) return null;
+    let r = rand() * total;
+    const pick = options.find((o) => (r -= o.w) < 0) || options[options.length - 1];
+    const [a, b] = N.LAST_MIN, mins = Math.round(a + (b - a) * rand());
+    return {
+      kind: pick.kind,
+      city: pick.city,
+      good: pick.good,
+      k: N.KINDS[pick.kind].k,
+      v: Math.floor(rand() * 6),
+      start: t,
+      end: t + mins * 6e4
+    };
+  }
+  function newsGap(rand) {
+    const [a, b] = N.EVERY_MIN;
+    return a + (b - a) * rand();
+  }
+  var isNum = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
+  function validNews(n, cityIds) {
+    if (n === null || typeof n !== "object") return false;
+    const known = Object.hasOwn(N.KINDS, n.kind) && cityIds.has(n.city) && Goods.has(n.good);
+    return known && isNum(n.k, 0.2, 3) && Number.isInteger(n.v) && isNum(n.v, 0, 99) && isNum(n.start, 0, 1e15) && isNum(n.end, n.start, 1e15);
+  }
 
   // src/ui/format.js
   var goodImg = (id, alt = "") => `<img src="${Goods.dataURL(id)}" alt="${alt}">`;
@@ -6868,6 +7062,11 @@ body {
     const [a, b] = [STRENGTH[i], STRENGTH[i + 1]];
     return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(",")})`;
   }
+  function newsTag(n, now) {
+    const up = n.k > 1;
+    return `<b class="nw ${up ? "up" : "down"}">${up ? "▲" : "▼"} ${NEWS_LABEL[n.kind]} · ×${decimal(n.k)} · ${Missions.timeText(n.end - now)}</b>`;
+  }
+  var NEWS_ICON = '<svg class="papiro" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="#efe0b8" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="5" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="19" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><path d="M9 9 H16 M9 12 H16 M9 15 H14" stroke="#7a5a2e" stroke-width="1"/></svg>';
 
   // src/ui/city_window/warehouse_tab.js
   function row(w, id, mode) {
@@ -7013,12 +7212,12 @@ body {
       return this.goods[id] ? this.goods[id].stock : 0;
     }
     // precio de referencia con unas existencias dadas: con pocas existencias sube (hasta ×1,5) y
-    // con muchas baja (hasta ×0,5)
+    // con muchas baja (hasta ×0,5); una noticia lo multiplica por su k (g.news, state_news.js)
     priceAt(id, stock) {
       const g = this.goods[id];
       if (!g) return 0;
       const k = g.kind === "produce" ? BALANCE.PRODUCE_K : BALANCE.NEED_K;
-      return Goods.price(id) * k * (1.5 - 0.5 * Math.min(stock / g.target, 2));
+      return Goods.price(id) * k * (1.5 - 0.5 * Math.min(stock / g.target, 2)) * (g.news || 1);
     }
     // lo que cuesta comprar la siguiente unidad / lo que te pagan por vender la siguiente.
     // bonus: rebaja por tu influencia en la ciudad (0..0,1): compras más barato y vendes más caro
@@ -7607,6 +7806,16 @@ body {
       // última victoria contra los piratas (sube la moral por encima de 100)
     };
   }
+  function newsOf(s, cityIds, now) {
+    const news = Array.isArray(s.news) ? s.news.filter((n) => validNews(n, cityIds)).slice(0, BALANCE.NEWS.MAX) : [];
+    news.forEach((n, i) => n.seq = int(n.seq, i + 1, 0, 1e9));
+    return {
+      news,
+      newsNext: Number.isFinite(s.newsNext) ? Math.min(s.newsNext, now + BALANCE.NEWS.EVERY_MIN[1] * 6e4) : null,
+      newsSeq: int(s.newsSeq, news.length, 0, 1e9),
+      rumorHeard: int(s.rumorHeard, -1, -1, 1e12)
+    };
+  }
   function validLoan(l, cityIds) {
     return isObj(l) && Object.hasOwn(BALANCE.UNDERWORLD.LOANS, l.kind) && cityIds.has(l.city) && Number.isFinite(l.owe) && l.owe > 0 && l.owe < 1e7 && Number.isFinite(l.due) && Number.isInteger(l.late) && l.late >= 0;
   }
@@ -7660,6 +7869,8 @@ body {
       // viaje con el capitán
       ...underworldOf(s, cityIds),
       // préstamo, contrabando y rondas (bajos fondos)
+      ...newsOf(s, cityIds, now),
+      // noticias que mueven los precios y el último rumor oído
       crew,
       // = sailors.length (state.crew es un getter)
       sailors,
@@ -7716,6 +7927,10 @@ body {
       smuggleTaken: st.smuggleTaken,
       roundT: st.roundT,
       winT: st.winT,
+      news: st.news,
+      newsNext: st.newsNext,
+      newsSeq: st.newsSeq,
+      rumorHeard: st.rumorHeard,
       diceT: st.diceT,
       crew: st.crew,
       sailors: st.sailors,
@@ -7785,6 +8000,7 @@ body {
       this.loanStep();
       this.voyageStep();
       this.expireMissions();
+      this.newsStep();
       if (Missions.slot(this.t) !== this.offerSlot) {
         Missions.refresh(this, this.cities, this.t);
         this.changed();
@@ -8893,6 +9109,102 @@ body {
     return 1 + ["espadas", "lanzas", "escudos"].reduce((t, w) => t + P.STRENGTH[w] * A[w], 0);
   }
 
+  // src/game/rumors.js
+  var R = BALANCE.RUMORS;
+  var SAYS = {
+    armados: [
+      "Dicen que un barco pirata ronda la costa de {c}. Llevan lanzas y escudos.",
+      "Un pescador de {c} ha visto una vela negra cerca del puerto. Iban armados.",
+      "Por {c} anda un pirata que no deja pasar a nadie sin pagar."
+    ],
+    dientes: [
+      "Cuidado con {c}, patrón: hay piratas armados hasta los dientes.",
+      "Los de {c} no salen a pescar: dicen que hay una hemiolia llena de espadas.",
+      "Por Melqart, no vayas a {c}: los piratas de allí ya han hundido dos barcos esta luna."
+    ]
+  };
+  function rumorOf(slot, cities) {
+    const r = Noise.rng(slot * 104729 + 31);
+    const city2 = cities[Math.floor(r() * cities.length) % cities.length];
+    const arms = R.ARMS[Math.floor(r() * R.ARMS.length) % R.ARMS.length];
+    return { slot, city: city2.id, arms, real: r() < R.TRUE, v: Math.floor(r() * 3) };
+  }
+  var rumorNow = (t, cities) => rumorOf(Missions.slot(t), cities);
+  function rumorText(rumor2, cityName) {
+    const list = SAYS[rumor2.arms] || SAYS.armados;
+    return list[rumor2.v % list.length].replace("{c}", cityName);
+  }
+
+  // src/game/state_news.js
+  var NewsMethods = {
+    // tras cada paso de tiempo: quita las que se acabaron y trae las que tocan (también con el juego
+    // cerrado; como mucho NEWS.MAX a la vez)
+    newsStep() {
+      const before = this.news.length;
+      this.news = this.news.filter((n) => n.end > this.t);
+      let fresh = 0;
+      while (this.t >= this.newsNext) {
+        const n = this.news.length < BALANCE.NEWS.MAX ? makeNews(this.cities, this.news, this.newsNext, () => this.rand()) : null;
+        if (n && n.end > this.t) {
+          n.seq = ++this.newsSeq;
+          this.news.push(n);
+          fresh++;
+        }
+        this.newsNext += newsGap(() => this.rand()) * 6e4;
+      }
+      if (fresh || this.news.length !== before) this.applyNews();
+      return fresh;
+    },
+    // pone en cada mercado cuánto cambia el precio de cada mercancía por las noticias (Market.priceAt)
+    applyNews() {
+      for (const m of Object.values(this.markets)) for (const g of Object.values(m.goods)) g.news = 1;
+      for (const n of this.news) {
+        const g = this.markets[n.city] && this.markets[n.city].goods[n.good];
+        if (g) g.news = n.k;
+      }
+    },
+    // la noticia que toca a una mercancía en una ciudad (o null)
+    newsFor(cityId, good) {
+      return this.news.find((n) => n.city === cityId && n.good === good) || null;
+    },
+    // las noticias de una ciudad (o todas), con su texto
+    newsList(cityId = null) {
+      return this.news.filter((n) => !cityId || n.city === cityId).map((n) => ({ ...n, text: newsText(n, this.cityName(n.city)) }));
+    },
+    // la última noticia que ha llegado (para el aviso de main.js)
+    get latestNews() {
+      const n = this.news.reduce((a, b) => !a || b.seq > a.seq ? b : a, null);
+      return n ? { ...n, text: newsText(n, this.cityName(n.city)) } : null;
+    },
+    // ---------------------------------------------------------------- rumores de piratas (rumors.js)
+    // el rumor de este turno, con su texto (lo sepas o no)
+    get rumor() {
+      const r = rumorNow(this.t, this.cities);
+      return { ...r, text: rumorText(r, this.cityName(r.city)) };
+    },
+    // el rumor de este turno si ya lo has oído (o null)
+    get heardRumor() {
+      return this.rumorHeard === Missions.slot(this.t) ? this.rumor : null;
+    },
+    // invitar a un vino al viejo marinero de la taberna: te cuenta el rumor (RUMORS.PRICE monedas;
+    // si ya lo oíste en este turno, gratis). Devuelve el rumor o null si no tienes monedas
+    hearRumor() {
+      if (this.heardRumor) return this.heardRumor;
+      if (this.money < BALANCE.RUMORS.PRICE) return null;
+      this.money -= BALANCE.RUMORS.PRICE;
+      this.rumorHeard = Missions.slot(this.t);
+      this.changed();
+      return this.heardRumor;
+    },
+    // la zona donde rondan los piratas ahora, si el rumor del turno es cierto: { x, y, r, arms } o null
+    // (world/pirates.js la usa la hayas oído o no)
+    pirateZone() {
+      const r = rumorNow(this.t, this.cities);
+      const c = r.real && this.cities.find((x) => x.id === r.city);
+      return c ? { x: c.port[0], y: c.port[1], r: BALANCE.RUMORS.R, arms: r.arms, city: c.id } : null;
+    }
+  };
+
   // src/game/state.js
   var WEAPONS = BALANCE.WEAPONS;
   var GameState = class _GameState {
@@ -8997,10 +9309,18 @@ body {
         // misiones aceptadas
         nextMissionId: s.nextMissionId,
         offerSlot: s.offerSlot,
-        log: s.log
+        log: s.log,
+        news: s.news,
+        // noticias que mueven los precios [{ kind, city, good, k, v, start, end, seq }] (state_news.js)
+        newsNext: s.newsNext ?? this.t + BALANCE.NEWS.FIRST_MIN * 6e4,
+        // hora de la próxima noticia (ms)
+        newsSeq: s.newsSeq,
+        rumorHeard: s.rumorHeard
+        // turno del último rumor de piratas que oíste en la taberna (state_news.js)
       });
       this.markets = {};
       for (const c of cities) this.markets[c.id] = new Market(c, s.markets[c.id]);
+      self.applyNews();
       this.away = null;
       if (s.last !== null && s.last !== void 0 && this.t - s.last > 1e3) {
         this.t = s.last;
@@ -9045,7 +9365,8 @@ body {
     VoyageMethods,
     UnderworldMethods,
     ShipMethods,
-    CombatMethods
+    CombatMethods,
+    NewsMethods
   );
 
   // src/ui/city_window/dock_tab.js
@@ -9121,14 +9442,14 @@ body {
       const wood = p.wood.cargo + p.wood.warehouse + p.wood.buy;
       return `${wood} madera${p.wood.buy ? ` (${p.wood.buy} comprada, ${p.buyCost} monedas)` : ""} + ${p.labor} monedas de mano de obra`;
     };
-    const row3 = (p, label, n) => `<div class="row" data-repair="${n}">${goodImg("madera")}<span class="nm">${label}<small>${p.points ? costText(p) : p.why}</small></span>
+    const row4 = (p, label, n) => `<div class="row" data-repair="${n}">${goodImg("madera")}<span class="nm">${label}<small>${p.points ? costText(p) : p.why}</small></span>
       <button data-act="repair" data-pts="${p.points}" ${p.ok ? "" : "disabled"}>Reparar ${p.ok ? `${iconImg("moneda")}${p.cost}` : ""}</button></div>`;
     const h = Math.ceil(s.hull);
     return `<h3>Casco y reparación</h3>
     <div class="hullBar"><div class="track"><div class="fill" style="width:${h}%;background:${strengthColor(h / 100)}"></div></div><b>${h}/100</b></div>
     <p class="hint">${damageText(h)}</p>
-    ${row3(plan10, `Reparar ${Math.min(BALANCE.REPAIR_PER_WOOD, s.hullMissing)} puntos`, 10)}
-    ${row3(planAll, `Reparar todo (${s.hullMissing} puntos)`, "all")}
+    ${row4(plan10, `Reparar ${Math.min(BALANCE.REPAIR_PER_WOOD, s.hullMissing)} puntos`, 10)}
+    ${row4(planAll, `Reparar todo (${s.hullMissing} puntos)`, "all")}
     <p class="hint">Madera: ${src.cargo} en tu bodega (se usa primero), ${src.warehouse} en tu almacén de ${w.city.name}${src.sells ? ` y ${src.market} en el mercado (si falta, se compra)` : "; el mercado no vende madera (se compra en Berito)"}. Cada madera repara ${BALANCE.REPAIR_PER_WOOD} puntos; la mano de obra cuesta ${BALANCE.REPAIR_COINS * 10} monedas por cada ${BALANCE.REPAIR_PER_WOOD}.</p>`;
   }
   var ACTIONS = {
@@ -9201,11 +9522,16 @@ body {
     const s = w.state, m = s.markets[w.city.id], cid = w.city.id;
     const price = mode === "buy" ? s.buyPrice(cid, id) : s.sellPrice(cid, id);
     const can = mode === "buy" ? s.maxBuy(cid, id, dest(w)) : s.maxSell(cid, id);
-    const btn2 = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
+    const btn2 = (n2, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n2}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
     const btns = mode === "buy" ? btn2(1, "+1") + btn2(5, "+5") : btn2(1, "−1") + btn2(999, "Todo");
-    return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · ocupa ${decimal(Goods.size(id))}${mode === "buy" && s.hasWarehouse(cid) ? ` · almacén ${s.stored(cid, id)}` : ""}${s.voyage ? "" : " · " + held(s, id)}</small></span>
+    const n = s.newsFor(cid, id);
+    return `<div class="row${n ? " news" : ""}" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
+    <span class="nm">${Goods.name(id)}${n ? newsTag(n, s.t) : ""}<small>Hay ${m.stock(id)} · ocupa ${decimal(Goods.size(id))}${mode === "buy" && s.hasWarehouse(cid) ? ` · almacén ${s.stored(cid, id)}` : ""}${s.voyage ? "" : " · " + held(s, id)}</small></span>
     <span class="pr">${coin2()}${price}</span>${btns}</div>`;
+  }
+  function newsLine(w) {
+    const list = w.state.newsList(w.city.id);
+    return list.map((n) => `<p class="hint top newsLine">${NEWS_ICON} ${n.text}</p>`).join("");
   }
   var ACTIONS2 = {
     buyTo(s, d, w) {
@@ -9231,7 +9557,7 @@ body {
   var MarketTab = {
     render(w) {
       const m = w.state.markets[w.city.id], bonus = Math.round(w.state.bonus(w.city.id) * 100);
-      return `${bonus ? `<p class="hint top">Por tu influencia en ${w.city.name}: compras un ${bonus} % más barato y vendes un ${bonus} % más caro.</p>` : ""}<div class="market">
+      return `${newsLine(w)}${bonus ? `<p class="hint top">Por tu influencia en ${w.city.name}: compras un ${bonus} % más barato y vendes un ${bonus} % más caro.</p>` : ""}<div class="market">
       <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${destPicker(w)}${m.produce.map((id) => row2(w, id, "buy")).join("")}</section>
       <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${shipAway(w.state)}${m.needs.map((id) => row2(w, id, "sell")).join("")}</section>
     </div>`;
@@ -9249,7 +9575,7 @@ body {
            <button data-tab="muelle">Cargar en el Muelle</button></div>` : `<div class="row" data-warehouse>${goodImg("ceramica")}<span class="nm">Almacén<small>Guarda hasta ${WH.capacity} de espacio en ${c.name}. Hace falta para tener edificios: lo que producen va aquí. Mantenimiento ${WH.upkeep} monedas/hora.</small></span>
            <button data-act="warehouse" ${s.money >= WH.cost ? "" : "disabled"}>Comprar ${coin()}${WH.cost}</button></div>`;
       const rep = s.lastReport[c.id] || {};
-      const row3 = (B) => {
+      const row4 = (B) => {
         const n = s.count(c.id, B.id), r = rep[B.id];
         const recipe = B.inputs.length ? ` · gasta lo mismo de ${B.inputs.map((i) => Goods.name(i).toLowerCase()).join(" + ")}` : "";
         let status = "";
@@ -9261,7 +9587,7 @@ body {
       const note = has ? "" : '<p class="hint">Primero compra un almacén: los edificios dejan ahí lo que producen.</p>';
       return `<div class="build">
       <section><h3>Almacén</h3>${wh}</section>
-      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${Buildings.forCity(c).map(row3).join("")}
+      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${Buildings.forCity(c).map(row4).join("")}
         <p class="hint">Los talleres gastan de tu almacén las materias que necesitan; tráelas en el barco y déjalas en el almacén.</p></section>
     </div>`;
     },
@@ -9415,6 +9741,10 @@ body {
     copa: svg3(
       '<path d="M8 5 H24 Q24 15 16 17 Q8 15 8 5 Z" fill="#7b2d8e" stroke="#3a2410" stroke-width="1.3"/><path d="M9 8 H23" stroke="#c9a3d6" stroke-width="1"/><line x1="16" y1="17" x2="16" y2="25" stroke="#3a2410" stroke-width="2"/><path d="M10 27 Q16 24 22 27 Z" fill="#b08f3c" stroke="#3a2410" stroke-width="1.2"/>'
     ),
+    // el viejo marinero: cabeza de perfil con barba blanca y gorro
+    viejo: svg3(
+      '<path d="M9 12 Q9 5 17 5 Q24 5 24 12 L24 15 Q24 22 17 23 Q12 23 10 19 Z" fill="#c98f5e" stroke="#3a2410" stroke-width="1.2"/><path d="M8 11 Q16 2 25 11 Z" fill="#5a3d6e" stroke="#3a2410" stroke-width="1.1"/><path d="M11 18 Q14 29 20 27 Q24 25 24 17 Q19 21 11 18 Z" fill="#e8e0d0" stroke="#3a2410" stroke-width="1"/><circle cx="20" cy="13" r="1.1" fill="#3a2410"/><path d="M5 12 Q3 15 5 18 M3 10 Q0 15 3 20" stroke="#7b2d8e" stroke-width="1.2" fill="none"/>'
+    ),
     dados: svg3(
       '<rect x="4" y="11" width="13" height="13" rx="2.5" fill="#f6ecd4" stroke="#3a2410" stroke-width="1.3" transform="rotate(-12 10 17)"/><rect x="15" y="6" width="13" height="13" rx="2.5" fill="#f6ecd4" stroke="#3a2410" stroke-width="1.3" transform="rotate(10 21 12)"/><g fill="#3a2410"><circle cx="8" cy="15" r="1.3"/><circle cx="12" cy="20" r="1.3"/><circle cx="19" cy="9" r="1.3"/><circle cx="21.5" cy="12.5" r="1.3"/><circle cx="24" cy="16" r="1.3"/></g>'
     )
@@ -9452,6 +9782,13 @@ body {
     return `<div class="row"><img src="${Goods.dataURL(o.good)}" alt=""><span class="nm">Contrabando: ${o.qty} ${Goods.name(o.good).toLowerCase()} a ${s.cityName(o.to)}<small>${K.what} · premio ${o.reward} monedas · ${o.mins} min · ocupa ${decimal(o.qty * Goods.size(o.good))} de bodega · ${Math.round(s.catchChance(o) * 100)} % de que te pillen (requisan la carga, multa de ${Math.round(o.reward * U2.SMUGGLE.FINE_K)} y −${U2.SMUGGLE.CATCH_INFLUENCE} de influencia)</small></span>
     ${btn("smuggle", "Aceptar", ok)}</div>`;
   }
+  function rumor(s) {
+    const r = s.heardRumor;
+    if (r)
+      return `<div class="row rumor">${ICON2.viejo}<span class="nm">«${r.text}»<small>Puede que no sea verdad. La zona sale en rojo en el mapa de la región; el rumor cambia cada ${BALANCE.SLOT_MIN} min.</small></span></div>`;
+    return `<div class="row rumor">${ICON2.viejo}<span class="nm">Un viejo marinero sabe dónde rondan los piratas<small>invítale a un vino y te lo cuenta · ${BALANCE.RUMORS.PRICE} monedas</small></span>
+    ${btn("rumor", `Invitar ${coin()}${BALANCE.RUMORS.PRICE}`, s.money >= BALANCE.RUMORS.PRICE)}</div>`;
+  }
   function rounds(s) {
     const rw = s.roundWait(), dw = s.diceWait();
     return `<div class="row">${ICON2.copa}<span class="nm">Invitar a vino · ${s.roundCost} monedas<small>+${U2.ROUND_MORALE} de moral a todos${rw ? ` · otra ronda en ${rw} min` : ` · una vez cada ${U2.ROUND_MIN} min`}</small></span>
@@ -9467,6 +9804,7 @@ body {
       return n ? `El perista se queda ${n} de ${Goods.name(d.id)} por ${s.money - before} monedas.` : "";
     },
     smuggle: (s, d, w) => s.acceptSmuggle(w.city.id) ? "«Ni una palabra a nadie.» Encargo de contrabando aceptado." : "No puedes aceptarlo.",
+    rumor: (s) => s.hearRumor() ? "«Escucha bien, patrón…»" : "No tienes monedas para invitarle.",
     round: (s) => s.buyRound() ? "«¡A la salud del patrón!» La tripulación está más contenta." : "No puedes invitar ahora.",
     dice(s) {
       const n = s.playDice();
@@ -9484,6 +9822,7 @@ body {
       </section>
       <section class="crewArms">
         <h3>Piratas en la taberna</h3><p class="hint q">«Un trabajito rápido, sin preguntas. ¿Te interesa?»</p>${pirates(s, cid)}
+        <h3>Rumores de piratas</h3>${rumor(s)}
         <h3>Ronda para la tripulación</h3><p class="hint q">«¡A la salud del patrón!» · moral media ${Math.round(s.moraleAvg)}</p>${rounds(s)}
       </section></div>`;
     },
@@ -9864,6 +10203,14 @@ body {
   }
 
   // src/ui/profile_panel.js
+  function newsView(s) {
+    const list = s.newsList();
+    return list.map((n) => `<div class="m news" data-city="${n.city}">${NEWS_ICON} ${n.text}<small>${newsTag(n, s.t)}</small></div>`).join("") || '<p class="none">Ninguna por ahora: llegan cada cuarto de hora más o menos.</p>';
+  }
+  function rumorView(s) {
+    const r = s.heardRumor;
+    return r ? `<div class="m rumor" data-city="${r.city}"><b>Rumor:</b> ${r.text}<small>Lo oíste en una taberna. Quizá no sea verdad.</small></div>` : "";
+  }
   var ProfilePanel = class {
     constructor(el, { state: state2, land: land2, getShip, onCity, onBlank, onShip }) {
       this.el = el;
@@ -9925,7 +10272,8 @@ body {
       <div class="kv">Sueldos <span>−${wages} /hora</span></div>
       <h3>Tus barcos (1)</h3>${ship2}
       <h3>Almacenes y edificios</h3>${props}
-      <h3>Misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${ms}`;
+      <h3>Misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${ms}
+      <h3>Noticias de la costa</h3>${newsView(s)}${rumorView(s)}`;
     }
     // cada fotograma con el mapa abierto: se repinta (como mucho 4 veces por segundo) si algo cambió
     update(dt) {
@@ -9953,8 +10301,9 @@ body {
     });
   }
   var UI = class _UI {
-    constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2 }) {
+    constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, zoomBy, state: state2, music: music2 = null }) {
       this.ship = ship2;
+      this.music = music2;
       this.land = land2;
       this.wind = wind2;
       this.cam = cam2;
@@ -10012,6 +10361,10 @@ body {
         this.shipCard.place(w, I);
       };
       this.regionMap.owned = () => Object.keys(state2.warehouses);
+      this.regionMap.rumorZone = () => {
+        const r = state2.heardRumor, c = r && this.land.cities.find((x) => x.id === r.city);
+        return c ? { x: c.port[0], y: c.port[1], r: BALANCE.RUMORS.R } : null;
+      };
       this.cityWin = new CityWindow($("cityWin"), { state: state2, getShip: () => ship2 });
       this.minimap = new Minimap($("minimap"), { world, wind: wind2, land: land2, cam: cam2, ship: ship2, onTap: () => this.openMap() });
       this.awayEl = $("away");
@@ -10048,6 +10401,18 @@ body {
         e.preventDefault();
         e.stopPropagation();
         this.stroke();
+      });
+      const mus = $("music");
+      const syncMusic = () => {
+        const on = !!this.music && this.music.enabled;
+        mus.innerHTML = on ? BUTTON_ICONS.lira : BUTTON_ICONS.liraOff;
+        mus.classList.toggle("off", !on);
+        mus.setAttribute("aria-label", on ? "Apagar la música" : "Encender la música");
+      };
+      syncMusic();
+      press(mus, () => {
+        if (this.music) this.music.toggle();
+        syncMusic();
       });
       press($("zin"), () => this.zoomBy(1.25));
       press($("zout"), () => this.zoomBy(1 / 1.25));
@@ -10194,9 +10559,9 @@ body {
     safeRect(VW2, VH2) {
       if (this._safe && this._safe.VW === VW2 && this._safe.VH === VH2) return this._safe;
       const t = this.el.toast, top = t.classList.contains("on") ? t.offsetTop + t.offsetHeight + 8 : 64;
-      const R = (id) => document.getElementById(id).getBoundingClientRect();
-      const right = Math.min(R("minimap").left, R("zoom").left);
-      this._safe = { VW: VW2, VH: VH2, x0: Math.max(R("compass").right, R("hull").right) + 8, x1: right - 8, y0: top, y1: VH2 - 92 };
+      const R2 = (id) => document.getElementById(id).getBoundingClientRect();
+      const right = Math.min(R2("minimap").left, R2("zoom").left);
+      this._safe = { VW: VW2, VH: VH2, x0: Math.max(R2("compass").right, R2("hull").right) + 8, x1: right - 8, y0: top, y1: VH2 - 92 };
       return this._safe;
     }
     // ---------------------------------------------------------------- barra de vida del casco
@@ -10371,6 +10736,7 @@ body {
 
   // src/world/pirates.js
   var P3 = BALANCE.PIRATES;
+  var P_ZONE = BALANCE.RUMORS;
   var TYPE_IDS = Object.keys(P3.TYPES);
   var angDiff = (a, b) => MathX.wrap(a - b);
   var portPos2 = (c) => c.port;
@@ -10411,12 +10777,22 @@ body {
       for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ids[i];
       return ids[w.length - 1];
     }
+    // la zona del rumor de piratas (state.pirateZone) si estás dentro, o null
+    zoneAt(ship2, state2) {
+      const z = state2.pirateZone ? state2.pirateZone() : null;
+      return z && Math.hypot(ship2.x - z.x, ship2.y - z.y) < z.r ? z : null;
+    }
+    // en la zona del rumor: un barco de un nivel más y armados al menos como dice el rumor
+    spawnInZone(ship2, level, zone) {
+      const type = this.pickType(Math.min(P3.BY_LEVEL.length, level + 1)), ids = Object.keys(P3.ARMS), arms = ids[Math.max(ids.indexOf(this.pickArms(type)), ids.indexOf(zone.arms))];
+      return this.spawn(ship2, level, type, arms);
+    }
     // un pirata nuevo a SPAWN_DIST de ti, en mar abierto y lejos de los puertos (null si no hay sitio)
-    spawn(ship2, level, type = this.pickType(level)) {
+    spawn(ship2, level, type = this.pickType(level), arms = null) {
       for (let k = 0; k < 16; k++) {
         const a = this.rand() * Math.PI * 2, x = ship2.x + Math.cos(a) * P3.SPAWN_DIST, y = ship2.y + Math.sin(a) * P3.SPAWN_DIST;
         if (this.land.inside(x, y) || this.land.seaDist(x, y) < P3.SPAWN_SEA_DIST || this.portDist(x, y) < P3.PORT_SAFE) continue;
-        return this.add(type, x, y, headingTo(x, y, ship2.x, ship2.y), this.pickArms(type));
+        return this.add(type, x, y, headingTo(x, y, ship2.x, ship2.y), arms || this.pickArms(type));
       }
       return null;
     }
@@ -10497,8 +10873,10 @@ body {
       for (const k in this.cool) this.cool[k] = Math.max(0, this.cool[k] - dt);
       this.shots = this.shots.filter((s) => (s.t += dt) < s.dur);
       const atSea = ship2.mode === "sail" && !state2.voyage, safe = !atSea || this.portDist(ship2.x, ship2.y) < P3.PORT_SAFE;
-      if (atSea && !safe && !this.list.length && (this.next -= dt) <= 0) {
-        this.spawn(ship2, state2.shipLevel);
+      const zone = this.zoneAt(ship2, state2);
+      if (atSea && !safe && !this.list.length && (this.next -= dt * (zone ? P_ZONE.SPAWN_K : 1)) <= 0) {
+        if (zone) this.spawnInZone(ship2, state2.shipLevel, zone);
+        else this.spawn(ship2, state2.shipLevel);
         this.next = this.delay();
       }
       for (const p of this.list) this.step(p, dt, { ship: ship2, state: state2, safe, events, dt });
@@ -11031,12 +11409,12 @@ body {
   Resolution.SKIP_MS = 250;
 
   // src/ui/perf_meter.js
-  var N = 240;
+  var N2 = 240;
   var PerfMeter = class {
     constructor() {
       this.parts = {};
-      this.total = new Float32Array(N);
-      this.gaps = new Float32Array(N);
+      this.total = new Float32Array(N2);
+      this.gaps = new Float32Array(N2);
       this.i = 0;
       this.count = 0;
       this.t0 = 0;
@@ -11055,13 +11433,13 @@ body {
     // termina la parte `name` (cuenta desde la marca anterior)
     mark(name) {
       const now = performance.now();
-      (this.parts[name] || (this.parts[name] = new Float32Array(N)))[this.i] = now - this.lastMark;
+      (this.parts[name] || (this.parts[name] = new Float32Array(N2)))[this.i] = now - this.lastMark;
       this.lastMark = now;
     }
     end() {
       this.total[this.i] = performance.now() - this.t0;
-      this.i = (this.i + 1) % N;
-      this.count = Math.min(N, this.count + 1);
+      this.i = (this.i + 1) % N2;
+      this.count = Math.min(N2, this.count + 1);
       if (this.el && this.lastFrame - this.shownAt > 500) this.show();
     }
     // resumen: fps, ms de cálculo (mediana y percentil 95) y ms de cada parte (mediana y p95)
@@ -11127,6 +11505,506 @@ body {
     }
   }
 
+  // src/audio/composer.js
+  var MAJOR = [0, 2, 4, 5, 7, 9, 11];
+  var PENTA = [0, 2, 4, 7, 9];
+  var DORIAN = [0, 2, 3, 5, 7, 9, 10];
+  var MOODS = {
+    sea: { bpm: 92, chords: MAJOR, melody: PENTA, root: 62, prog: [0, 5, 7, 0], drum: "D...D.t.", lyre: 0.9, bass: 0.8, aulos: 0.7 },
+    port: { bpm: 116, chords: MAJOR, melody: MAJOR, root: 64, prog: [0, 5, 7, 0], drum: "D.tDt.tt", lyre: 1, bass: 1, aulos: 0.9 },
+    battle: { bpm: 144, chords: DORIAN, melody: DORIAN, root: 62, prog: [0, 10, 5, 7], drum: "DtDtD.tt", lyre: 0.7, bass: 1, aulos: 1 }
+  };
+  var BEATS = 4;
+  var STEPS = 8;
+  var hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+  function degreeOf(scale, root, deg) {
+    const oct = Math.floor(deg / scale.length), i = (deg % scale.length + scale.length) % scale.length;
+    return root + 12 * oct + scale[i];
+  }
+  function chord(mood, n) {
+    const M3 = MOODS[mood], off = M3.prog[n % M3.prog.length], i = Math.max(0, M3.chords.indexOf(off % 12));
+    return [0, 2, 4].map((k) => degreeOf(M3.chords, M3.root, i + k));
+  }
+  function bar(mood, n, seed = 1) {
+    const M3 = MOODS[mood], r = Noise.rng(seed * 7919 + n * 104729 + mood.length), notes = [];
+    drums(M3, r, notes);
+    strum(mood, M3, n, r, notes);
+    melody(mood, M3, n, seed, notes);
+    return notes;
+  }
+  function drums(M3, r, notes) {
+    for (let i = 0; i < STEPS; i++) {
+      const c = M3.drum[i];
+      if (c === "D") notes.push({ inst: "dum", step: i, len: 1, midi: 0, vel: i === 0 ? 1 : 0.8 });
+      else if (c === "t") notes.push({ inst: "tek", step: i, len: 1, midi: 0, vel: 0.55 + 0.3 * r() });
+    }
+  }
+  function strum(mood, M3, n, r, notes) {
+    const [a, b, c] = chord(mood, n);
+    for (let i = 0; i < STEPS; i += 2) {
+      if (i % 4 === 0) [a, b, c].forEach((m, k) => notes.push({ inst: "lyre", step: i, len: 3, midi: m, vel: 0.55 + 0.1 * k, k }));
+      else if (r() < M3.lyre)
+        notes.push({ inst: "lyre", step: i + (r() < 0.5 ? 0 : 1), len: 2, midi: [b, c][Math.floor(r() * 2)] + 12, vel: 0.45 });
+    }
+    if (r() < M3.bass) {
+      notes.push({ inst: "bass", step: 0, len: 3, midi: a - 12, vel: 0.9 });
+      notes.push({ inst: "bass", step: 4, len: 3, midi: (mood === "sea" ? a : c) - 12, vel: 0.75 });
+    }
+  }
+  function motif(mood, phrase, seed = 1) {
+    const r = Noise.rng(seed * 31 + phrase * 977 + mood.length * 13), out = [];
+    let deg = [2, 4, 0][Math.floor(r() * 3)];
+    for (let i = 0; i < STEPS; i++) {
+      if (i > 0 && r() < 0.22) {
+        out.push(null);
+        continue;
+      }
+      out.push(deg);
+      deg = Math.max(0, Math.min(9, deg + [-1, -1, 1, 1, 2, -2, 0][Math.floor(r() * 7)]));
+    }
+    return out;
+  }
+  function melody(mood, M3, n, seed, notes) {
+    const phrase = Math.floor(n / 4), pos = n % 4;
+    if (Noise.rng(seed + phrase * 7)() > M3.aulos) return;
+    const m = motif(mood, phrase, seed), shift = pos === 2 ? 2 : 0;
+    for (let i = 0; i < STEPS; i++) {
+      if (m[i] === null) continue;
+      let len = 1;
+      while (i + len < STEPS && m[i + len] === null) len++;
+      const last2 = pos === 3 && i + len >= STEPS;
+      notes.push({ inst: "aulos", step: i, len, midi: degreeOf(M3.melody, M3.root + 12, last2 ? 0 : m[i] + shift), vel: i % 2 ? 0.7 : 0.85 });
+    }
+  }
+  var barSeconds = (mood) => BEATS * 60 / MOODS[mood].bpm;
+  var stepSeconds = (mood) => barSeconds(mood) / STEPS;
+
+  // src/audio/sfx.js
+  var rnd = (a, b) => a + (b - a) * Math.random();
+  var Sfx = class {
+    constructor(m) {
+      this.m = m;
+      this.ctx = m.ctx;
+      this.out = m.fxBus;
+      this.waves = this.loop("lowpass", 520, 0.6);
+      this.wash = this.loop("bandpass", 1400, 0.5);
+      this.wind = this.loop("bandpass", 900, 0.4);
+      this.crowd = this.loop("bandpass", 650, 1.1);
+      this.swell = 1;
+      this.murmur = 1;
+      this.timers = { swell: 0, murmur: 0, gull: rnd(1, 4), hammer: rnd(2, 5), creak: rnd(2, 6), sword: 0, crackle: 0, shout: 0, param: 0 };
+      this.count = 0;
+    }
+    loop(type, f, q) {
+      const g = this.ctx.createGain();
+      g.gain.value = 0;
+      g.connect(this.out);
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.m.noise;
+      src.loop = true;
+      src.connect(this.m.filter(type, f, q, g));
+      src.start(this.ctx.currentTime, Math.random() * 1.5);
+      return g;
+    }
+    get now() {
+      return this.ctx.currentTime;
+    }
+    env(t, peak, a, d) {
+      this.count++;
+      return this.m.env(t, peak, a, d, this.out);
+    }
+    // ---------------------------------------------------------------- ambiente
+    // s: { port 0..1 (cuánto se oye el puerto), wind 0..1, speed 0..1,5, burning, fight }
+    scene(dt, s) {
+      if (!this.m.live) return;
+      const T = this.timers, t = this.now;
+      for (const k in T) T[k] -= dt;
+      const sea3 = 1 - 0.7 * s.port;
+      if (T.swell <= 0) {
+        T.swell = rnd(3, 6);
+        this.swell = rnd(0.45, 1.3);
+      }
+      if (T.murmur <= 0) {
+        T.murmur = rnd(0.15, 0.4);
+        this.murmur = rnd(0.5, 1.3);
+      }
+      if (T.param <= 0) {
+        T.param = 0.2;
+        const W = 0.3 + s.wind;
+        this.set(this.waves, 0.07 * W * this.swell * (sea3 + 0.35 * s.port), 1.2);
+        this.set(this.wash, 0.018 * W * this.swell * (0.5 + 0.6 * Math.min(1, s.speed)) * sea3, 0.8);
+        this.set(this.wind, 0.035 * s.wind * s.wind * sea3, 1.5);
+        this.set(this.crowd, (0.03 * s.port + (s.fight ? 0.05 : 0)) * (this.murmur || 1), 0.12);
+      }
+      this.events(s, t, sea3);
+    }
+    set(g, v, tau) {
+      g.gain.setTargetAtTime(v, this.now, tau);
+    }
+    // sonidos sueltos del ambiente: gaviotas y martillos en el puerto, crujidos en el mar, espadas y
+    // gritos en el abordaje, chasquidos del fuego
+    events(s, t, sea3) {
+      this.placeEvents(s, t, sea3);
+      this.battleEvents(s, t);
+    }
+    placeEvents(s, t, sea3) {
+      const T = this.timers;
+      if (T.gull <= 0) {
+        T.gull = rnd(2.5, 7) / Math.max(0.3, s.port + 0.15);
+        if (s.port > 0.25 || Math.random() < 0.15) this.gull(t, s.port);
+      }
+      if (T.hammer <= 0) {
+        T.hammer = rnd(2, 6);
+        if (s.port > 0.5) this.hammer(t);
+      }
+      if (T.creak <= 0) {
+        T.creak = rnd(2.5, 7);
+        if (sea3 > 0.4) this.creak(t, 0.5 + 0.5 * Math.min(1, s.wind + s.speed * 0.5));
+      }
+    }
+    battleEvents(s, t) {
+      const T = this.timers;
+      if (s.fight && T.sword <= 0) {
+        T.sword = rnd(0.12, 0.45);
+        this.clang(t, rnd(0.5, 1));
+      }
+      if (s.fight && T.shout <= 0) {
+        T.shout = rnd(0.6, 1.6);
+        this.shout(t);
+      }
+      if (s.burning && T.crackle <= 0) {
+        T.crackle = rnd(0.03, 0.12);
+        this.crackle(t);
+      }
+    }
+    // gaviota: dos o tres graznidos que suben y bajan
+    gull(t, k) {
+      const n = 2 + Math.floor(Math.random() * 2), f0 = rnd(1300, 1700);
+      for (let i = 0; i < n; i++) {
+        const at = t + i * rnd(0.22, 0.32), o = this.m.osc("triangle", f0, at, 0.3, this.m.filter("bandpass", 2200, 1.5, this.env(at, 0.05 * (0.4 + k), 0.02, 0.22)));
+        o.frequency.linearRampToValueAtTime(f0 * 1.55, at + 0.07);
+        o.frequency.exponentialRampToValueAtTime(f0 * 1.1, at + 0.24);
+      }
+    }
+    // martillazos en el astillero: dos o tres golpes de madera
+    hammer(t) {
+      const n = 2 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < n; i++) this.knock(t + i * rnd(0.3, 0.45), 0.6);
+    }
+    knock(t, vel) {
+      this.m.noiseBurst(t, 0.06, this.m.filter("bandpass", 1700, 2, this.env(t, 0.07 * vel, 1e-3, 0.05)));
+      this.m.osc("sine", 360, t, 0.08, this.env(t, 0.05 * vel, 1e-3, 0.06));
+    }
+    // la madera del barco cruje
+    creak(t, k) {
+      const f = rnd(85, 150), o = this.m.osc("sawtooth", f, t, 0.6, this.m.filter("bandpass", rnd(450, 700), 9, this.env(t, 0.035 * k, 0.18, 0.35)));
+      o.frequency.linearRampToValueAtTime(f * rnd(1.1, 1.3), t + 0.45);
+    }
+    // el fuego: chasquidos
+    crackle(t) {
+      this.m.noiseBurst(t, 0.03, this.m.filter("bandpass", rnd(1500, 3500), 1, this.env(t, rnd(0.03, 0.08), 1e-3, 0.015)));
+    }
+    // ---------------------------------------------------------------- remar
+    // una palada: chapoteo de los remos (varios, casi a la vez) y el escálamo; si remas tú, también el
+    // tambor del cómitre y el «¡ho!» de los remeros
+    stroke(player = true, oars = 12) {
+      if (!this.m.live) return;
+      const t = this.now, n = Math.min(5, 2 + Math.floor(oars / 5));
+      for (let i = 0; i < n; i++) {
+        const at = t + 0.07 + i * 0.025 + rnd(0, 0.03);
+        this.m.noiseBurst(at, 0.35, this.m.filter("bandpass", rnd(700, 1300), 0.9, this.env(at, rnd(0.07, 0.11), 0.02, 0.28)));
+      }
+      const o = this.m.osc("sawtooth", 240, t, 0.15, this.m.filter("bandpass", 1e3, 7, this.env(t, 0.02, 0.01, 0.1)));
+      o.frequency.linearRampToValueAtTime(190, t + 0.12);
+      if (!player) return;
+      this.m.dum(t, 0.9, this.out);
+      this.count++;
+      this.voice(t + 0.02, rnd(125, 150), 0.07);
+    }
+    // una voz corta («¡ho!»): un zumbido por dos formantes de la vocal o
+    voice(t, f, vel, dur = 0.18) {
+      const g = this.env(t, vel, 0.03, dur), a = this.m.filter("bandpass", 480, 4, g), b = this.m.filter("bandpass", 850, 5, g);
+      const o = this.m.osc("sawtooth", f, t, dur + 0.05, a);
+      o.connect(b);
+      o.frequency.linearRampToValueAtTime(f * 0.85, t + dur);
+    }
+    // gritos de la pelea: varias voces a la vez
+    shout(t) {
+      const n = 2 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) this.voice(t + rnd(0, 0.25), rnd(150, 230), 0.05, rnd(0.2, 0.35));
+    }
+    // ---------------------------------------------------------------- batalla
+    // una andanada en vuelo (pirates.shots): flechas que silban (las de fuego con un rugido) o lanzas
+    volley(shot) {
+      if (!this.m.live) return;
+      const t = this.now, n = shot.spear ? 2 : Math.min(5, 1 + Math.ceil((shot.n || 3) / 2));
+      for (let i = 0; i < n; i++) this.whoosh(t + rnd(0, 0.18), shot.spear);
+      if (shot.fire) this.m.noiseBurst(t, 0.6, this.m.filter("lowpass", 700, 0.7, this.env(t, 0.06, 0.08, 0.5)));
+      this.thuds(n, t + (shot.dur || 0.9) * 0.9);
+    }
+    whoosh(t, heavy) {
+      const f = this.m.filter("bandpass", heavy ? 1600 : 3600, heavy ? 2 : 3.5, this.env(t, heavy ? 0.08 : 0.06, 0.06, heavy ? 0.4 : 0.3));
+      f.frequency.exponentialRampToValueAtTime(heavy ? 450 : 900, t + (heavy ? 0.45 : 0.35));
+      this.m.noiseBurst(t, 0.5, f);
+    }
+    // golpes de punta en la madera
+    thuds(n, t) {
+      for (let i = 0; i < Math.min(5, n); i++) {
+        const at = t + rnd(0, 0.2);
+        this.m.noiseBurst(at, 0.06, this.m.filter("lowpass", 1300, 0.8, this.env(at, 0.12, 2e-3, 0.05)));
+        const o = this.m.osc("sine", 210, at, 0.12, this.env(at, 0.09, 2e-3, 0.09));
+        o.frequency.exponentialRampToValueAtTime(95, at + 0.08);
+      }
+    }
+    // espadas que chocan: un golpe metálico con armónicos que no casan (bronce)
+    clang(t, vel) {
+      const f = rnd(520, 950);
+      [1, 2.76, 5.4, 8.93].forEach(
+        (k, i) => this.m.osc("sine", f * k, t, 0.5, this.env(t, 0.05 * vel / (1 + i * 0.7), 1e-3, rnd(0.2, 0.45)))
+      );
+      this.m.noiseBurst(t, 0.03, this.m.filter("highpass", 4e3, 0.7, this.env(t, 0.05 * vel, 1e-3, 0.02)));
+    }
+    // los sucesos de la batalla (los eventos de world/pirates.js)
+    event(e) {
+      if (!this.m.live) return;
+      const t = this.now;
+      if (e.type === "ram") this.ram(t, e.glance ? 0.4 : 1);
+      else if (e.type === "board")
+        [0, 0.12, 0.3].forEach((d) => this.clang(t + d, 0.6));
+      else if (e.type === "cut")
+        [0, 0.25].forEach((d) => this.knock(t + d, 1.2));
+      else if (e.type === "sunk" || e.type === "destroyed") this.sink(t);
+      else if (e.type === "oars") [0, 0.08, 0.17, 0.3].forEach((d) => this.knock(t + d, 1));
+    }
+    // el espolón: un golpe grave y la madera que se astilla
+    ram(t, k) {
+      const o = this.m.osc("sine", 75, t, 0.9, this.env(t, 0.4 * k, 5e-3, 0.8));
+      o.frequency.exponentialRampToValueAtTime(32, t + 0.6);
+      this.m.noiseBurst(t, 0.6, this.m.filter("lowpass", 2600, 0.7, this.env(t, 0.25 * k, 3e-3, 0.5)));
+      for (let i = 0; i < 4; i++) this.knock(t + 0.05 + i * rnd(0.04, 0.09), 0.9 * k);
+    }
+    // un barco que se hunde: el agua que entra y burbujas
+    sink(t) {
+      const f = this.m.filter("lowpass", 1400, 0.7, this.env(t, 0.22, 0.1, 2.2));
+      f.frequency.exponentialRampToValueAtTime(180, t + 2.2);
+      this.m.noiseBurst(t, 2.5, f);
+      for (let i = 0; i < 9; i++) {
+        const at = t + 0.4 + rnd(0, 2), o = this.m.osc("sine", rnd(300, 600), at, 0.12, this.env(at, 0.04, 5e-3, 0.08));
+        o.frequency.exponentialRampToValueAtTime(rnd(800, 1400), at + 0.08);
+      }
+    }
+  };
+
+  // src/audio/music.js
+  var KEY2 = "ships.musica";
+  var VOLUME = 1;
+  var MUSIC_VOL = 0.75;
+  var FX_VOL = 1;
+  var AHEAD = 0.35;
+  var TICK_MS = 60;
+  var Music = class {
+    constructor(storage = null) {
+      this.storage = storage;
+      let off = false;
+      try {
+        off = !!storage && storage.getItem(KEY2) === "0";
+      } catch {
+        off = false;
+      }
+      this.enabled = !off;
+      this.mood = "sea";
+      this.want = "sea";
+      this.ctx = null;
+      this.master = null;
+      this.bus = null;
+      this.fxBus = null;
+      this.noise = null;
+      this.fx = null;
+      this.nextT = 0;
+      this.barN = 0;
+      this.played = 0;
+      this.seed = 1 + Math.floor(Math.random() * 1e6);
+      this.timer = null;
+      this.hidden = false;
+    }
+    // ---------------------------------------------------------------- encender, apagar, ambiente
+    // con el primer toque del jugador (antes el navegador no deja sonar)
+    unlock() {
+      if (!this.enabled) return;
+      if (this.ctx) {
+        if (this.ctx.state === "suspended" && !this.hidden) this.ctx.resume();
+        return;
+      }
+      const AC = window.AudioContext || /** @type {any} */
+      window.webkitAudioContext;
+      if (!AC) return;
+      this.start(new AC());
+      this.timer = setInterval(() => this.tick(), TICK_MS);
+    }
+    // monta los canales sobre un contexto (también uno sin altavoz, para grabar una muestra)
+    start(ctx2, destination = ctx2.destination) {
+      this.ctx = ctx2;
+      this.master = ctx2.createGain();
+      this.master.gain.value = VOLUME;
+      this.master.connect(destination);
+      this.bus = ctx2.createGain();
+      this.bus.gain.value = MUSIC_VOL;
+      this.bus.connect(this.master);
+      this.fxBus = ctx2.createGain();
+      this.fxBus.gain.value = FX_VOL;
+      this.fxBus.connect(this.master);
+      this.noise = this.makeNoise();
+      this.fx = new Sfx(this);
+      this.nextT = ctx2.currentTime + 0.1;
+    }
+    toggle() {
+      this.enabled = !this.enabled;
+      try {
+        if (this.storage) this.storage.setItem(KEY2, this.enabled ? "1" : "0");
+      } catch {
+      }
+      if (!this.enabled) {
+        if (this.ctx) this.ctx.suspend();
+      } else if (this.ctx) {
+        this.nextT = this.ctx.currentTime + 0.1;
+        this.ctx.resume();
+      } else this.unlock();
+      return this.enabled;
+    }
+    // con el juego en segundo plano se calla
+    pause(hidden) {
+      this.hidden = hidden;
+      if (!this.ctx || !this.enabled) return;
+      if (hidden) this.ctx.suspend();
+      else this.ctx.resume();
+    }
+    // 'sea' | 'port' | 'battle' (cambia al empezar el siguiente compás)
+    setMood(mood) {
+      if (MOODS[mood]) this.want = mood;
+    }
+    // ¿se puede sonar ahora? (para los efectos)
+    get live() {
+      return !!this.ctx && this.enabled && this.ctx.state === "running";
+    }
+    // ---------------------------------------------------------------- programar los compases
+    tick() {
+      const ctx2 = this.ctx;
+      if (!this.live) return;
+      if (this.nextT < ctx2.currentTime) this.nextT = ctx2.currentTime + 0.05;
+      while (this.nextT < ctx2.currentTime + AHEAD) {
+        if (this.want !== this.mood) {
+          this.mood = this.want;
+          this.barN = 0;
+        }
+        const step = stepSeconds(this.mood);
+        for (const n of bar(this.mood, this.barN, this.seed)) this.play(n, this.nextT + n.step * step, n.len * step);
+        this.nextT += barSeconds(this.mood);
+        this.barN++;
+      }
+    }
+    play(n, t, len) {
+      this.played++;
+      if (n.inst === "dum") this.dum(t, n.vel);
+      else if (n.inst === "tek") this.tek(t, n.vel);
+      else if (n.inst === "lyre")
+        this.lyre(t + (n.k || 0) * 0.028, hz(n.midi), n.vel);
+      else if (n.inst === "bass") this.bass(t, hz(n.midi), n.vel);
+      else this.aulos(t, hz(n.midi), len, n.vel);
+    }
+    // ---------------------------------------------------------------- piezas comunes (también para sfx.js)
+    // envolvente: sube en a segundos hasta peak y baja hasta casi nada en d segundos → nodo de ganancia
+    env(t, peak, a, d, out = this.bus) {
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(1e-4, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(2e-4, peak), t + a);
+      g.gain.exponentialRampToValueAtTime(1e-4, t + a + d);
+      g.connect(out);
+      return g;
+    }
+    osc(type, f, t, dur, out) {
+      const o = this.ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t);
+      o.connect(out);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+      return o;
+    }
+    filter(type, f, q, out) {
+      const b = this.ctx.createBiquadFilter();
+      b.type = type;
+      b.frequency.value = f;
+      b.Q.value = q;
+      b.connect(out);
+      return b;
+    }
+    // ruido (de un búfer común) por un filtro: soplos, chapoteos, golpes
+    noiseBurst(t, dur, filt) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      src.connect(filt);
+      src.start(t, Math.random() * 1.5);
+      src.stop(t + dur + 0.05);
+      return src;
+    }
+    makeNoise() {
+      const ctx2 = this.ctx, buf = ctx2.createBuffer(1, Math.floor(ctx2.sampleRate * 2), ctx2.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return buf;
+    }
+    // ---------------------------------------------------------------- instrumentos
+    // tof, golpe grave: un tono que cae de 130 a 60 Hz
+    dum(t, vel, out = this.bus) {
+      const o = this.osc("sine", 130, t, 0.35, this.env(t, 0.55 * vel, 4e-3, 0.28, out));
+      o.frequency.exponentialRampToValueAtTime(60, t + 0.1);
+    }
+    // tof, golpe agudo en el borde: un chasquido de ruido
+    tek(t, vel) {
+      this.noiseBurst(t, 0.08, this.filter("bandpass", 3400, 1.2, this.env(t, 0.22 * vel, 2e-3, 0.06)));
+    }
+    // lira: cuerda punteada, brillante, que se apaga sola
+    lyre(t, f, vel) {
+      const g = this.env(t, 0.09 * vel, 3e-3, 1.1);
+      this.osc("triangle", f, t, 1.2, g);
+      this.partial(g, 0.35, f * 2, t, 0.8);
+      this.partial(g, 0.12, f * 3, t, 0.5);
+    }
+    // un armónico (onda pura) con su volumen
+    partial(out, gain, f, t, dur) {
+      const h = this.ctx.createGain();
+      h.gain.value = gain;
+      h.connect(out);
+      this.osc("sine", f, t, dur, h);
+    }
+    // bajo: lira grave, redonda
+    bass(t, f, vel) {
+      const g = this.env(t, 0.16 * vel, 5e-3, 0.7);
+      this.osc("triangle", f, t, 0.8, g);
+      this.partial(g, 0.5, f / 2, t, 0.6);
+    }
+    // aulós: lengüeta doble, alegre y nasal, con vibrato
+    aulos(t, f, len, vel) {
+      const ctx2 = this.ctx, g = ctx2.createGain(), end = t + Math.max(0.1, len * 0.92);
+      g.gain.setValueAtTime(1e-4, t);
+      g.gain.exponentialRampToValueAtTime(0.05 * vel, t + 0.025);
+      g.gain.setValueAtTime(0.05 * vel, end - 0.04);
+      g.gain.exponentialRampToValueAtTime(1e-4, end + 0.05);
+      g.connect(this.bus);
+      const bp = this.filter("bandpass", 1900, 0.8, g);
+      const a = this.osc("sawtooth", f, t, end - t + 0.1, bp), b = this.osc("triangle", f * 2.002, t, end - t + 0.1, bp);
+      const lfo = ctx2.createOscillator(), depth = ctx2.createGain();
+      lfo.frequency.value = 6;
+      depth.gain.setValueAtTime(0, t);
+      depth.gain.linearRampToValueAtTime(f * 5e-3, t + 0.15);
+      lfo.connect(depth);
+      depth.connect(a.frequency);
+      depth.connect(b.frequency);
+      lfo.start(t);
+      lfo.stop(end + 0.1);
+    }
+  };
+
   // src/main.js
   var SE3 = ShipModel.SE;
   var WORLD = { w: MAP.w, h: MAP.h };
@@ -11184,7 +12062,11 @@ body {
   var city = (id) => land.cities.find((c) => c.id === id);
   dockAt(city(state.voyage ? state.voyage.from : state.voyageResult ? state.voyageResult.to : "tiro"));
   var cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
-  var ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: (f) => cam.zoomBy(f), state });
+  var music = new Music(GameState.storage());
+  window.addEventListener("pointerdown", () => music.unlock(), true);
+  window.addEventListener("keydown", () => music.unlock(), true);
+  document.addEventListener("visibilitychange", () => music.pause(document.hidden));
+  var ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: (f) => cam.zoomBy(f), state, music });
   perf.attach(document.getElementById("compass"));
   var pirates2 = new Pirates(land);
   var combat = new CombatBar(document.getElementById("combat"), { state, ship, pirates: pirates2, press });
@@ -11255,6 +12137,7 @@ body {
     return s ? `${s.name} grita: «${line}»` : `«${line}»`;
   }
   function pirateEvent(e) {
+    if (music.fx) music.fx.event(e);
     PIRATE_EVENTS[e.type](e, e.p && pirates2.T[e.p.type]);
   }
   function boardText(e) {
@@ -11285,6 +12168,11 @@ body {
       ui.notice(r.lost ? "¡Motín! Lo has perdido todo" : "¡Motín a bordo!", r.text);
     }
   );
+  var newsNotice = watcher(
+    () => state.latestNews,
+    (n) => ui.notice("Noticias de la costa", `${n.text}. Mira los precios en el Mercado de ${state.cityName(n.city)}.`),
+    state.latestNews ? state.latestNews.seq : 0
+  );
   var voyageEnd = watcher(
     () => state.voyageResult,
     (r) => {
@@ -11314,6 +12202,7 @@ body {
     perf.mark("barco");
     for (const e of pirates2.update(dt, ship, state)) pirateEvent(e);
     if (pirates2.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED;
+    stepSound(dt);
     perf.mark("piratas");
     sea2.update(dt, cam, VW, VH, ship);
     cam.follow(ship, dt);
@@ -11334,7 +12223,47 @@ body {
     voyageEnd();
     crewGoneNotice();
     mutinyNotice();
+    newsNotice();
     ship.mapPos = voyageMapPos();
+    music.setMood(musicMood());
+  }
+  var BATTLE_MODES = /* @__PURE__ */ new Set(["chase", "close", "board"]);
+  function musicMood() {
+    if (pirates2.list.some((p) => BATTLE_MODES.has(p.mode))) return "battle";
+    return ship.mode === "sail" && !state.voyage ? "sea" : "port";
+  }
+  var row3 = { strokeT: 0, phase: 0 };
+  function stepSound(dt) {
+    const fx = music.fx;
+    if (!fx) return;
+    fx.scene(dt, soundScene());
+    rowSound(fx);
+    for (const s of pirates2.shots)
+      if (!s.heard) {
+        s.heard = true;
+        fx.volley(s);
+      }
+  }
+  function soundScene() {
+    const board = pirates2.boardState;
+    return {
+      port: portNearness(),
+      wind: wind.sample(ship.x, ship.y).s,
+      speed: Math.abs(ship.v || 0) / Ship.BASE,
+      burning: state.burnT > 0 || pirates2.list.some((p) => p.burnT > 0),
+      fight: !!board && board.phase === "fight"
+    };
+  }
+  function portNearness() {
+    if (ship.mode !== "sail" || state.voyage || ui.cityWin.isOpen) return 1;
+    const c = land.portNear(ship.x, ship.y, 900);
+    return c ? MathX.clamp(1 - (Math.hypot(c.port[0] - ship.x, c.port[1] - ship.y) - 150) / 700, 0, 1) : 0;
+  }
+  function rowSound(fx) {
+    if (ship.stroking && ship.strokeT < row3.strokeT) fx.stroke(true, ship.oars);
+    else if (!ship.stroking && ship.rowK > 0.4 && ship.rowPhase < row3.phase - 0.5) fx.stroke(false, ship.oars);
+    row3.strokeT = ship.strokeT;
+    row3.phase = ship.rowPhase;
   }
   function stepShip(dt) {
     const px = ship.x, py = ship.y;
@@ -11348,11 +12277,11 @@ body {
     if (ship.exhausted && !tired0) state.rowersExhausted();
     if (mode0 === "docking" && ship.mode === "docked") state.arrive();
     const v0 = Math.abs(ship.v), hit = ship.mode === "sail" && land.collide(ship, px, py);
-    const hz = Hull.step(dt, ship, land, hit, v0);
-    ship.hazard = hz;
-    if (state.damageHull(hz.damage)) shipwreck();
+    const hz2 = Hull.step(dt, ship, land, hit, v0);
+    ship.hazard = hz2;
+    if (state.damageHull(hz2.damage)) shipwreck();
     ship.burning = state.burnT > 0;
-    ship.speedMul = hz.slow * Hull.speedFactor(state.hull) * state.shipSpeedK;
+    ship.speedMul = hz2.slow * Hull.speedFactor(state.hull) * state.shipSpeedK;
   }
   function draw(t) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -11387,7 +12316,8 @@ body {
       Buildings,
       ShipModel,
       GameState,
-      PIRATE_SHOUTS
+      PIRATE_SHOUTS,
+      music
     };
 })();
 </script>

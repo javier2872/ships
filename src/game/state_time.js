@@ -37,6 +37,7 @@ export const TimeMethods = {
     this.loanStep(); // intereses y matones si el préstamo vence
     this.voyageStep(); // antes de que venzan: un viaje acabado entrega su misión a tiempo
     this.expireMissions();
+    this.newsStep(); // noticias que llegan y se van
     if (Missions.slot(this.t) !== this.offerSlot) {
       Missions.refresh(this, this.cities, this.t);
       this.changed();

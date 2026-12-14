@@ -128,18 +128,21 @@ export class Ship {
     return furled;
   }
 
+  // ángulo al que quiere ir la verga con el viento a `rel` de la proa (hacia dónde sopla): la mitad,
+  // hasta YARD_MAX. Con el viento casi de proa se queda en la banda de la verga actual `yard`
+  static yardFor(rel, yard = 0) {
+    const r = Math.PI - Math.abs(rel) < B.YARD_HOLD && yard ? Math.sign(yard) * Math.abs(rel) : rel;
+    return MathX.clamp(r / 2, -B.YARD_MAX, B.YARD_MAX);
+  }
   // vela izada o arriada (se recoge poco a poco), verga y forma de la vela. Devuelve cuánto
   // empuja la vela (0 arriada .. 1 izada)
   trimSail(dt, w, rel, c) {
     const { clamp, smoothstep, approach } = MathX;
     this.reef = approach(this.reef, this.sailUp ? 1 : 0.12, dt, 1.2);
     const sailEff = (this.reef - 0.12) / 0.88;
-    // la verga se orienta para recibir el viento lo más de lleno posible (máx. ±60°)
-    let n = rel;
-    if (n > Math.PI / 2) n -= Math.PI;
-    if (n < -Math.PI / 2) n += Math.PI;
-    const yardT = this.sailUp ? clamp(n, -1.05, 1.05) : 0;
-    this.yard += clamp(yardT - this.yard, -0.6 * dt, 0.6 * dt);
+    // la verga se gira la mitad del ángulo del viento (máx. ±60°), sin saltos de banda
+    const yardT = this.sailUp ? Ship.yardFor(rel, this.yard) : 0;
+    this.yard += clamp(yardT - this.yard, -B.YARD_RATE * dt, B.YARD_RATE * dt);
     // forma de la vela: se hincha a favor, cuelga en calma, flamea en contra
     const into = Math.cos(rel - this.yard);
     const against = smoothstep(-0.15, -0.6, c);

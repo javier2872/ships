@@ -20,6 +20,10 @@ const ICON = {
   copa: svg(
     '<path d="M8 5 H24 Q24 15 16 17 Q8 15 8 5 Z" fill="#7b2d8e" stroke="#3a2410" stroke-width="1.3"/><path d="M9 8 H23" stroke="#c9a3d6" stroke-width="1"/><line x1="16" y1="17" x2="16" y2="25" stroke="#3a2410" stroke-width="2"/><path d="M10 27 Q16 24 22 27 Z" fill="#b08f3c" stroke="#3a2410" stroke-width="1.2"/>',
   ),
+  // el viejo marinero: cabeza de perfil con barba blanca y gorro
+  viejo: svg(
+    '<path d="M9 12 Q9 5 17 5 Q24 5 24 12 L24 15 Q24 22 17 23 Q12 23 10 19 Z" fill="#c98f5e" stroke="#3a2410" stroke-width="1.2"/><path d="M8 11 Q16 2 25 11 Z" fill="#5a3d6e" stroke="#3a2410" stroke-width="1.1"/><path d="M11 18 Q14 29 20 27 Q24 25 24 17 Q19 21 11 18 Z" fill="#e8e0d0" stroke="#3a2410" stroke-width="1"/><circle cx="20" cy="13" r="1.1" fill="#3a2410"/><path d="M5 12 Q3 15 5 18 M3 10 Q0 15 3 20" stroke="#7b2d8e" stroke-width="1.2" fill="none"/>',
+  ),
   dados: svg(
     '<rect x="4" y="11" width="13" height="13" rx="2.5" fill="#f6ecd4" stroke="#3a2410" stroke-width="1.3" transform="rotate(-12 10 17)"/><rect x="15" y="6" width="13" height="13" rx="2.5" fill="#f6ecd4" stroke="#3a2410" stroke-width="1.3" transform="rotate(10 21 12)"/><g fill="#3a2410"><circle cx="8" cy="15" r="1.3"/><circle cx="12" cy="20" r="1.3"/><circle cx="19" cy="9" r="1.3"/><circle cx="21.5" cy="12.5" r="1.3"/><circle cx="24" cy="16" r="1.3"/></g>',
   ),
@@ -69,6 +73,15 @@ function pirates(s, cid) {
     ${btn('smuggle', 'Aceptar', ok)}</div>`;
 }
 
+// el viejo marinero de la taberna: por un vino te cuenta el rumor de piratas de este turno
+function rumor(s) {
+  const r = s.heardRumor;
+  if (r)
+    return `<div class="row rumor">${ICON.viejo}<span class="nm">«${r.text}»<small>Puede que no sea verdad. La zona sale en rojo en el mapa de la región; el rumor cambia cada ${B.SLOT_MIN} min.</small></span></div>`;
+  return `<div class="row rumor">${ICON.viejo}<span class="nm">Un viejo marinero sabe dónde rondan los piratas<small>invítale a un vino y te lo cuenta · ${B.RUMORS.PRICE} monedas</small></span>
+    ${btn('rumor', `Invitar ${coin()}${B.RUMORS.PRICE}`, s.money >= B.RUMORS.PRICE)}</div>`;
+}
+
 // rondas para la tripulación
 function rounds(s) {
   const rw = s.roundWait(),
@@ -90,6 +103,7 @@ const ACTIONS = {
   },
   smuggle: (s, d, w) =>
     s.acceptSmuggle(w.city.id) ? '«Ni una palabra a nadie.» Encargo de contrabando aceptado.' : 'No puedes aceptarlo.',
+  rumor: s => (s.hearRumor() ? '«Escucha bien, patrón…»' : 'No tienes monedas para invitarle.'),
   round: s => (s.buyRound() ? '«¡A la salud del patrón!» La tripulación está más contenta.' : 'No puedes invitar ahora.'),
   dice(s) {
     const n = s.playDice();
@@ -109,6 +123,7 @@ export const UnderworldTab = {
       </section>
       <section class="crewArms">
         <h3>Piratas en la taberna</h3><p class="hint q">«Un trabajito rápido, sin preguntas. ¿Te interesa?»</p>${pirates(s, cid)}
+        <h3>Rumores de piratas</h3>${rumor(s)}
         <h3>Ronda para la tripulación</h3><p class="hint q">«¡A la salud del patrón!» · moral media ${Math.round(s.moraleAvg)}</p>${rounds(s)}
       </section></div>`;
   },

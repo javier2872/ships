@@ -1868,3 +1868,63 @@ body {
     bold 15px Georgia,
     serif;
 }
+
+/* noticias que mueven los precios (Mercado y perfil) y rumores de piratas */
+.nw {
+  display: inline-block;
+  align-self: flex-start;
+  width: max-content;
+  margin-top: 2px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  font:
+    bold 11px Georgia,
+    serif;
+  color: #f6ecd4;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.nw.up {
+  background: #3d6b2a;
+}
+.nw.down {
+  background: #2c5d7c;
+}
+.market .row.news {
+  box-shadow: inset 4px 0 0 #c08a2a;
+}
+svg.papiro {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
+  flex: none;
+}
+.hint.newsLine {
+  color: #4a3214;
+  font-weight: bold;
+}
+.profile .m.news small,
+.profile .m.rumor small {
+  display: block;
+}
+.profile .m.rumor {
+  color: #8a1e14;
+}
+.row.rumor .nm {
+  font-style: italic;
+}
+
+/* botón de la música (junto al zoom) */
+#music {
+  padding: 6px 10px;
+}
+#music .bi {
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  vertical-align: middle;
+}
+#music.off {
+  color: rgba(246, 236, 212, 0.75);
+}

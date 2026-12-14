@@ -29,6 +29,9 @@ export class RegionMap {
     this.onLayout = null;
     /** @type {(() => string[]) | null} */
     this.owned = null;
+    // zona del rumor de piratas que has oído ({ x, y, r } en el mundo) o null; la pone UI
+    /** @type {(() => any) | null} */
+    this.rumorZone = null;
     this.cv = el.querySelector('canvas');
     this.ctx = this.cv.getContext('2d');
     this.hits = [];
@@ -227,6 +230,7 @@ export class RegionMap {
       g.fillText(L.text, x, y);
     }
     this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.mapW / (this.x1 - this.x0 || 1)); // islotes, arrecifes, bajos y rocas
+    this.drawRumor(g);
     this.drawShip(g);
     g.restore();
     g.strokeStyle = '#5a3518';
@@ -240,6 +244,31 @@ export class RegionMap {
     g.fillStyle = '#5a3d1e';
     g.font = 'italic 12px Georgia';
     g.fillText('Toca una ciudad para ver su ficha', this.ox + this.mapW / 2, this.oy + this.mapH + 13);
+    g.restore();
+  }
+  // la zona del rumor de piratas: círculo rojo discontinuo con «Piratas (rumor)»
+  drawRumor(g) {
+    const z = this.rumorZone ? this.rumorZone() : null;
+    if (!z) return;
+    const [x, y] = this.toM(z.x, z.y),
+      r = (z.r * this.mapW) / (this.x1 - this.x0 || 1);
+    g.save();
+    g.fillStyle = 'rgba(176, 40, 30, 0.14)';
+    g.strokeStyle = 'rgba(176, 40, 30, 0.85)';
+    g.lineWidth = 2;
+    g.setLineDash([6, 5]);
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.setLineDash([]);
+    g.font = 'italic bold 12px Georgia';
+    g.textAlign = 'right'; // abajo y hacia el mar, donde no tapan los nombres de las ciudades
+    g.lineWidth = 3;
+    g.strokeStyle = 'rgba(246, 236, 212, 0.85)';
+    g.strokeText('Piratas (rumor)', x - r * 0.2, y + r * 0.72);
+    g.fillStyle = '#8a1e14';
+    g.fillText('Piratas (rumor)', x - r * 0.2, y + r * 0.72);
     g.restore();
   }
   drawShip(g) {

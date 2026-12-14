@@ -21,6 +21,7 @@ import { BALANCE } from './game/balance.js';
 import { PIRATE_SHOUTS } from './game/sayings.js';
 import { Resolution } from './core/resolution.js';
 import { PerfMeter } from './ui/perf_meter.js';
+import { Music } from './audio/music.js';
 import { Buildings } from './data/buildings.js';
 
 const SE = ShipModel.SE;
@@ -91,7 +92,12 @@ dockAt(city(state.voyage ? state.voyage.from : state.voyageResult ? state.voyage
 
 // ---- cámara, interfaz y controles
 const cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
-const ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: f => cam.zoomBy(f), state });
+// música (audio/music.js): suena tras el primer toque y se calla en segundo plano
+const music = new Music(GameState.storage());
+window.addEventListener('pointerdown', () => music.unlock(), true); // en captura: el joystick y los botones paran el toque
+window.addEventListener('keydown', () => music.unlock(), true);
+document.addEventListener('visibilitychange', () => music.pause(document.hidden));
+const ui = new UI({ ship, land, wind, cam, world: WORLD, zoomBy: f => cam.zoomBy(f), state, music });
 perf.attach(document.getElementById('compass')); // tres toques en la brújula: panel de fps
 // piratas: aparecen, te persiguen y disparan (world/pirates.js); botones de combate encima de la vela
 const pirates = new Pirates(land);
@@ -176,6 +182,7 @@ function lookoutShout(arms) {
   return s ? `${s.name} grita: «${line}»` : `«${line}»`;
 }
 function pirateEvent(e) {
+  if (music.fx) music.fx.event(e); // el espolón, los garfios, cortar los cabos, hundirse…
   PIRATE_EVENTS[e.type](e, e.p && pirates.T[e.p.type]);
 }
 // resultado del abordaje: fuerzas, bajas y lo que se han llevado (o el botín)
@@ -212,6 +219,12 @@ const mutinyNotice = watcher(
     if (r.lost) relocate(city('tiro'));
     ui.notice(r.lost ? '¡Motín! Lo has perdido todo' : '¡Motín a bordo!', r.text);
   },
+);
+// noticias que mueven los precios: aviso cuando llega una mientras juegas
+const newsNotice = watcher(
+  () => state.latestNews,
+  n => ui.notice('Noticias de la costa', `${n.text}. Mira los precios en el Mercado de ${state.cityName(n.city)}.`),
+  state.latestNews ? state.latestNews.seq : 0,
 );
 // viaje con el capitán: al acabar, el barco aparece atracado en el destino
 const voyageEnd = watcher(
@@ -250,6 +263,7 @@ function frame(t) {
   perf.mark('barco');
   for (const e of pirates.update(dt, ship, state)) pirateEvent(e);
   if (pirates.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED; // enganchado por los piratas
+  stepSound(dt);
   perf.mark('piratas');
   sea.update(dt, cam, VW, VH, ship);
   cam.follow(ship, dt);
@@ -271,7 +285,53 @@ function stepGame() {
   voyageEnd();
   crewGoneNotice();
   mutinyNotice();
+  newsNotice();
   ship.mapPos = voyageMapPos(); // de viaje: el barco se ve en los mapas por su ruta
+  music.setMood(musicMood());
+}
+// ambiente de la música: batalla si un pirata va a por ti, puerto si estás atracado (o en la
+// ciudad), mar si navegas
+const BATTLE_MODES = new Set(['chase', 'close', 'board']);
+function musicMood() {
+  if (pirates.list.some(p => BATTLE_MODES.has(p.mode))) return 'battle';
+  return ship.mode === 'sail' && !state.voyage ? 'sea' : 'port';
+}
+// ---- sonido (audio/sfx.js): el ambiente del sitio, cada palada y cada andanada en vuelo
+const row = { strokeT: 0, phase: 0 };
+function stepSound(dt) {
+  const fx = music.fx;
+  if (!fx) return;
+  fx.scene(dt, soundScene());
+  rowSound(fx);
+  for (const s of pirates.shots)
+    if (!s.heard) {
+      s.heard = true; // cada andanada suena una vez, al salir
+      fx.volley(s);
+    }
+}
+// dónde estás y qué pasa, para el ambiente: cuánto se oye el puerto (atracado o en la ciudad, 1; al
+// acercarte navegando, poco a poco), el viento, la velocidad, el fuego y la pelea del abordaje
+function soundScene() {
+  const board = pirates.boardState;
+  return {
+    port: portNearness(),
+    wind: wind.sample(ship.x, ship.y).s,
+    speed: Math.abs(ship.v || 0) / Ship.BASE,
+    burning: state.burnT > 0 || pirates.list.some(p => p.burnT > 0),
+    fight: !!board && board.phase === 'fight',
+  };
+}
+function portNearness() {
+  if (ship.mode !== 'sail' || state.voyage || ui.cityWin.isOpen) return 1;
+  const c = land.portNear(ship.x, ship.y, 900);
+  return c ? MathX.clamp(1 - (Math.hypot(c.port[0] - ship.x, c.port[1] - ship.y) - 150) / 700, 0, 1) : 0;
+}
+// paladas: las tuyas (el botón Remar) y las de las maniobras y los giros a remo
+function rowSound(fx) {
+  if (ship.stroking && ship.strokeT < row.strokeT) fx.stroke(true, ship.oars);
+  else if (!ship.stroking && ship.rowK > 0.4 && ship.rowPhase < row.phase - 0.5) fx.stroke(false, ship.oars);
+  row.strokeT = ship.strokeT;
+  row.phase = ship.rowPhase;
 }
 // el barco: lo que pone la partida (remos, largo, defensas, moral), la física, la llegada a
 // puerto y el casco (choques, roces, arrecifes y bajos; el sitio y un casco dañado lo frenan)
@@ -338,4 +398,5 @@ if (SHIPS_TESTS)
     ShipModel,
     GameState,
     PIRATE_SHOUTS,
+    music,
   };

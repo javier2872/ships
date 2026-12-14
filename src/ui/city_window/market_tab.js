@@ -3,7 +3,7 @@
 // en la ciudad, lo que compras puede ir al barco o al almacén (w.buyTo).
 import { Goods } from '../../data/goods.js';
 import { Buildings } from '../../data/buildings.js';
-import { coin as coinImg, held, shipAway, decimal } from '../format.js';
+import { coin as coinImg, held, shipAway, decimal, newsTag, NEWS_ICON } from '../format.js';
 
 const coin = () => coinImg('c');
 
@@ -26,11 +26,17 @@ function row(w, id, mode) {
   const can = mode === 'buy' ? s.maxBuy(cid, id, dest(w)) : s.maxSell(cid, id);
   const btn = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? '' : 'disabled'}>${label}</button>`;
   const btns = mode === 'buy' ? btn(1, '+1') + btn(5, '+5') : btn(1, '−1') + btn(999, 'Todo');
-  return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Hay ${m.stock(id)} · ocupa ${decimal(Goods.size(id))}${mode === 'buy' && s.hasWarehouse(cid) ? ` · almacén ${s.stored(cid, id)}` : ''}${s.voyage ? '' : ' · ' + held(s, id)}</small></span>
+  const n = s.newsFor(cid, id);
+  return `<div class="row${n ? ' news' : ''}" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
+    <span class="nm">${Goods.name(id)}${n ? newsTag(n, s.t) : ''}<small>Hay ${m.stock(id)} · ocupa ${decimal(Goods.size(id))}${mode === 'buy' && s.hasWarehouse(cid) ? ` · almacén ${s.stored(cid, id)}` : ''}${s.voyage ? '' : ' · ' + held(s, id)}</small></span>
     <span class="pr">${coin()}${price}</span>${btns}</div>`;
 }
 
+// las noticias de la ciudad, arriba del todo («Fiesta de Melqart en Tiro · se paga bien: vino»)
+function newsLine(w) {
+  const list = w.state.newsList(w.city.id);
+  return list.map(n => `<p class="hint top newsLine">${NEWS_ICON} ${n.text}</p>`).join('');
+}
 // acciones de la pestaña (data-act): cada una devuelve el texto que se enseña, o ''
 const ACTIONS = {
   buyTo(s, d, w) {
@@ -65,7 +71,7 @@ export const MarketTab = {
   render(w) {
     const m = w.state.markets[w.city.id],
       bonus = Math.round(w.state.bonus(w.city.id) * 100);
-    return `${bonus ? `<p class="hint top">Por tu influencia en ${w.city.name}: compras un ${bonus} % más barato y vendes un ${bonus} % más caro.</p>` : ''}<div class="market">
+    return `${newsLine(w)}${bonus ? `<p class="hint top">Por tu influencia en ${w.city.name}: compras un ${bonus} % más barato y vendes un ${bonus} % más caro.</p>` : ''}<div class="market">
       <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${destPicker(w)}${m.produce.map(id => row(w, id, 'buy')).join('')}</section>
       <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${shipAway(w.state)}${m.needs.map(id => row(w, id, 'sell')).join('')}</section>
     </div>`;

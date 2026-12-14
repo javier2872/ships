@@ -220,6 +220,15 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 - **Tiempo real, sin fecha**: el juego no tiene principio ni fin y dura tanto como quieras. No hay fecha: todo va con el reloj real. Los **mercados** se recuperan en unos **15 minutos** (la ciudad vuelve a producir lo suyo y a consumir lo que necesita), los edificios producen por hora y las misiones tienen plazos en minutos. En el registro de misiones sale la hora («19:32: Misión cumplida…»).
 - **Partida guardada**: todo (monedas, carga, marineros, armas, mercados, almacenes, edificios, influencia y misiones) se guarda en el móvil en cuanto cambia. Se guarda también una **copia** de la anterior: si la última se estropea, se recupera la copia. Si el móvil no deja guardar (sin espacio), sale un aviso.
 
+### 4.5 Noticias de la costa ✅
+
+![Noticias en el Mercado de Tiro: la fiesta de Melqart sube el vino y una buena cosecha abarata el pescado](img/noticias_mercado.png)
+
+- **Cada 12-20 minutos** llega una noticia a una ciudad y **cambia un precio** durante 25-45 minutos (como mucho 3 a la vez; la primera, a los 5 minutos de empezar). También llegan con el juego cerrado.
+- **Suben lo que la ciudad necesita** (te pagan más al vender): **escasez** (sequía, langosta, mala cosecha: comida ×1,7), **fiesta** de su dios (Melqart en Tiro, Eshmún en Sidón, Astarté, Baal; o las bodas del rey: vino, aceite, frutas, carne ×1,8), **la flota del Gran Rey** se aprovisiona (Fenicia es persa en esta época: trigo, madera, hierro, herramientas… ×1,6) y **gran encargo** de los talleres (lana, púrpura, plata, cerámica… ×1,5).
+- **Abaratan lo que produce** (compras más barato): **buena cosecha** (×0,6) y **almacenes llenos** o una gran caravana (×0,65).
+- Se ven en el aviso **«Noticias de la costa»** al llegar, **arriba del Mercado** con un rollo de papiro y en la fila de la mercancía con su etiqueta (▲ verde si sube, ▼ azul si baja, con el tiempo que le queda), y en el **perfil del mapa de la región**, para planear el viaje.
+
 ## 5. Navegación ✅
 
 ### 5.1 Timón
@@ -237,7 +246,10 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 
 ### 5.3 Vela
 - **Izar o arriar** con el botón grande de abajo a la derecha (o con Espacio). El icono es una **vela cuadra fenicia** y muestra cómo quedará al pulsar: desplegada en «Izar vela», recogida en la verga en «Arriar vela». La vela se recoge y se despliega poco a poco. El botón es de pergamino con letras marrones, como el aviso del puerto, para que se vea bien sobre el mar.
-- **Con la vela izada**, la verga gira sobre el mástil para recibir el viento lo mejor posible (hasta ±60°, el límite de una vela cuadrada) y la vela:
+- **Con la vela izada**, la verga gira sobre el mástil como la giraría un marinero: **la mitad del ángulo del viento** (recta con viento de popa, unos 23° por la aleta, unos 45° de través y hasta 60°, el límite de una vela cuadrada, con el viento de proa). Gira poco a poco según cambia el viento y no salta de un lado a otro ✅ (arreglado el 2026-12-14: antes se quedaba quieta en 60° y saltaba al otro lado al pasar el viento de través). Y la vela:
+
+![La vela antes y después del arreglo, con el viento cada vez más de proa](img/vela_antes_despues.png)
+
   - se **hincha** hacia donde sopla el viento, más cuanto más fuerte sopla;
   - **cuelga** con calma;
   - **flamea** (ondea sin llenarse) con el viento en contra.
@@ -299,6 +311,10 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 
 ![Piratas mal armados, armados y armados hasta los dientes, y el grito del vigía](img/piratas_armados.png)
 
+- **Rumores de piratas** ✅: en la taberna (pestaña **Bajos fondos**) un **viejo marinero** sabe dónde rondan los piratas; si le invitas a un vino (5 monedas) te lo cuenta: «Cuidado con Aczib, patrón: hay piratas armados hasta los dientes». Cambia cada 15 minutos y **no siempre es verdad** (4 de cada 5 veces sí). Si es cierto, a menos de ~25 km de ese puerto salen **el doble de piratas**, de **un barco más grande** y armados como dice el rumor. Una vez oído, se ve en el perfil y como una **zona roja** en el mapa de la región.
+
+![El rumor de piratas en el perfil y la zona roja en el mapa de la región](img/noticias_rumor_mapa.png)
+
 - **Su nivel depende del tamaño de tu barco**: con el gaulo pequeño solo salen lembos; con el gaulo, lembos y hemiolias; con el gaulo grande, sobre todo hemiolias y alguna gran hemiolia; con el gran gaulo, sobre todo grandes hemiolias.
 - **Aparecen** cada minuto y medio o dos y medio navegando, en mar abierto y nunca cerca de un puerto. Patrullan y, si te ven (el lembos a ~4,5 km, la gran hemiolia a ~6,5 km), te **persiguen** con el aviso «¡Piratas!». Van a remo a velocidad constante: con buen viento a favor puedes escapar; si te refugias junto a un puerto, se retiran. Te pierden de vista al doble de distancia.
 - **Disparan** cada 5 s cuando estás a tiro (~2,8 km en el juego): dañan tu casco y **matan marineros** (los **escudos en la borda** reducen a la mitad el daño y las bajas). El fuego de la gran hemiolia **incendia tu barco**, salvo que tengas **pieles mojadas**: arde unos 14 s y **cada segundo quema más**. Sale el botón **«Agua»** (un cubo, con un aro rojo que late): cada toque quita 5 s de fuego, hay que esperar 1,5 s para el siguiente cubo y, mientras los marineros llevan cubos, reman un 25 % más despacio. Con dos o tres cubos lo apagas. Puedes quedarte con menos de 8 marineros: remas más despacio y en puerto tendrás que contratar.
@@ -358,12 +374,22 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 | Abajo centro | Botón grande **Atracar** (noray con cabo, junto a un puerto) / **Zarpar** (atracado); atracado, también **«Entrar en …»** (ventana de la ciudad) |
 | Arriba izquierda | Debajo de la brújula, la **barra de vida del casco**. **Brújula** (más pequeña): silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
 | Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo se abre el **mapa de la región** |
-| Derecha, bajo el minimapa | **Zoom** (− / +) |
+| Derecha, bajo el minimapa | **Música** (lira: tócala para apagarla; tachada si está apagada) y **zoom** (− / +) |
 | Izquierda, bajo la brújula | **Barra del casco**: icono y nombre del barco y, debajo, la vida con los números dentro (no es un botón) |
 | Abajo izquierda | **Joystick** para el rumbo |
 | Abajo derecha | Botones grandes **Remar** (una palada por toque, con la vela arriada) y **Arriar / Izar vela** |
 
 Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. **Panel de fps**: tres toques seguidos en la brújula enseñan arriba a la izquierda los fotogramas por segundo, cuánto calcula el juego por fotograma, la parte más lenta y la resolución con que se pinta (otros tres lo apagan). Si el juego va lento, **baja la resolución solo** y la vuelve a subir cuando va sobrado. Para probar el juego con personas que no lo conocen hay un guion en `docs/prueba_usabilidad.md`.
+
+### Música y sonido ✅
+- **Música alegre de la época hecha en el juego** (sin ficheros): melodías del **aulós** (flauta doble de lengüeta) que se repiten y se pegan, la **lira** rasgueando acordes alegres (tónica, cuarta y quinta), un **bajo** de lira grave y el **tof** (pandero). No se conserva música fenicia, así que usa escalas populares (mayores y pentatónicas).
+- **Cambia según lo que pasa**: en el **mar**, alegre y tranquila; en el **puerto**, más rápida y bailable; en una **batalla** (un pirata va a por ti), rápida y enérgica.
+- **Suena a lo que hay alrededor**:
+  - **mar**: olas que van y vienen (más con viento fuerte), la espuma al avanzar, el viento y la madera del barco que cruje;
+  - **puerto**: gaviotas, gente hablando y martillazos en el astillero (se oyen ya al acercarte);
+  - **remando**: cada palada suena con el chapoteo de los remos, el golpe del tambor que marca el ritmo y el «¡ho!» de los remeros;
+  - **batalla**: las flechas silban y se clavan en la madera (las de fuego, con un rugido), las lanzas, el golpe del espolón, los garfios del abordaje, las **espadas** que chocan y los gritos, los hachazos al cortar los cabos, el fuego que crepita y el barco que se hunde.
+- Empieza al primer toque (los móviles no dejan sonar antes), se calla con el juego en segundo plano y se apaga con el botón de la lira (se recuerda).
 
 ## 9. Cámara ✅
 
@@ -437,6 +463,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | 2026-12-10 | **Remar a ritmo**: cuanto más deprisa se toca «Remar», más rápido va el barco (×0,6 a ×1,4) y remando gira mucho mejor (~32°/s, sin deriva). Iconos nuevos, generales de barco antiguo: noray con el cabo enrollado para atracar, cabo desenrollándose para zarpar y ancla clásica en el aviso del puerto y en el mapa |
 | 2026-12-10 | **Remeros que se cansan** (barra oliva → óxido en el botón Remar; agotados reman a la mitad). Más diferencia según los marineros (8 remando rápido no alcanzan a 20 a ritmo normal). Con la vela izada se gira peor que a remo. Arreglo: la vela, Atracar/Zarpar, Entrar y el zoom funcionan con otro dedo en el joystick |
 | 2026-12-10 | Cansancio más lento (la barra baja cada ~10 paladas rápidas), **descanso activo** (a ritmo normal o lento se recuperan remando) y con la barra vacía los remeros dejan de remar hasta recuperar el 30 % |
+| 2026-12-14 | **Vela arreglada** (gira la mitad del ángulo del viento, sin saltos), **noticias de la costa** que mueven los precios, **rumores de piratas** en la taberna (zona roja en el mapa; allí, más piratas y más fuertes) y **música y sonido** (música alegre según mar, puerto o batalla; olas, gaviotas, remos, flechas, espadas, espolón y fuego) |
 | 2026-12-14 | **Piratas armados**: mal armados, armados o armados hasta los dientes; cuanto mejor armados, más fuertes en el abordaje y más botín; se ve en su rótulo y un marinero tuyo lo grita al avistarlos |
 | 2026-12-13 | **Batallas 1**: aviso «¡Van a embestir!» con flecha (de proa o de popa solo te rozan), romper los remos pasando pegado a su costado, «¡Cortad los cabos!» al engancharte, órdenes en el abordaje (defender la carga, al ataque o rendirse) y «Agua» para apagar el fuego, que crece si no lo apagas |
 | 2026-12-13 | Vino y aceite con comprador (Tiro, Sidón y Berito) y comprobación de que todo lo que se produce se necesita en otra ciudad; el forro de plomo pide 10 herramientas; el nombre del barco bajo su icono y la barra del casco como botón con el resumen del barco (bodega, armamento y defensas); con la vela izada se recogen los remos |

@@ -10,6 +10,7 @@
 //   state_missions.js   influencia, aceptar / entregar / vencer misiones, registro
 //   state_hull.js       casco: daños, naufragio y reparación
 //   state_combat.js     combate con piratas: tus andanadas, sus flechas, incendio, botín y barco destruido
+//   state_news.js       noticias que mueven los precios (qué noticia sale: news.js)
 //   state_ship.js       el barco: nivel (marineros, bodega, largo), nombre, defensas y flechas de fuego
 //   save.js             leer, comprobar y escribir la partida guardada
 //   balance.js          todos los números del juego
@@ -29,6 +30,7 @@ import { VoyageMethods } from './state_voyage.js';
 import { UnderworldMethods } from './state_underworld.js';
 import { ShipMethods } from './state_ship.js';
 import { CombatMethods } from './state_combat.js';
+import { NewsMethods } from './state_news.js';
 
 export const WEAPONS = B.WEAPONS;
 
@@ -100,9 +102,14 @@ export class GameState {
       nextMissionId: s.nextMissionId,
       offerSlot: s.offerSlot,
       log: s.log,
+      news: s.news, // noticias que mueven los precios [{ kind, city, good, k, v, start, end, seq }] (state_news.js)
+      newsNext: s.newsNext ?? this.t + B.NEWS.FIRST_MIN * 60000, // hora de la próxima noticia (ms)
+      newsSeq: s.newsSeq,
+      rumorHeard: s.rumorHeard, // turno del último rumor de piratas que oíste en la taberna (state_news.js)
     });
     this.markets = {};
     for (const c of cities) this.markets[c.id] = new Market(c, s.markets[c.id]);
+    self.applyNews();
     // lo que pasó con el juego cerrado
     this.away = null;
     if (s.last !== null && s.last !== undefined && this.t - s.last > 1000) {
@@ -153,4 +160,5 @@ mixin(
   UnderworldMethods,
   ShipMethods,
   CombatMethods,
+  NewsMethods,
 );
