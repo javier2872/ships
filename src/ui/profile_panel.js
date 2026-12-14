@@ -1,13 +1,44 @@
-// Perfil del jugador («Tu casa comercial»), a la izquierda del mapa de la región: monedas, lo que
-// producen tus edificios y lo que cuestan por hora, tus barcos, tus almacenes y edificios por ciudad
-// (con su estado) y tus misiones. Se desliza con el dedo si no cabe. Tocar una ciudad abre su ficha y
-// «Ver barco», la ficha del barco (ui/ship_card.js).
+// Perfil del jugador («Tu casa comercial»), a la izquierda del mapa de la región. Dos piezas:
+//   columna de iconos  Casa, Barcos, Ciudades, Misiones y Noticias (con cuántos hay) y, abajo,
+//                      Ajustes (sonido; más adelante, el idioma)
+//   panel              la sección elegida, con las monedas y lo que ganas y gastas por hora siempre
+//                      arriba. Tocar el icono de la sección abierta pliega el panel y el mapa crece
+// Se desliza con el dedo si no cabe. Tocar una ciudad abre su ficha y «Ver barco», la ficha del barco
+// (ui/ship_card.js). La sección elegida y si está plegado se recuerdan en el móvil.
 import { Goods } from '../data/goods.js';
 import { Buildings } from '../data/buildings.js';
 import { Missions } from '../game/missions.js';
 import { WEAPONS } from '../game/state.js';
+import { MathX } from '../core/math.js';
 import { goodImg, timeLeft, stopReason, money, decimal, escapeHTML, newsTag, NEWS_ICON } from './format.js';
 import { shipWhere } from './ship_card.js';
+
+const RAIL = 62; // ancho de la columna de iconos (px)
+const GAP = 6;
+const KEY = 'ships.mapa.panel'; // { section, open }
+
+// iconos de la columna (SVG, sin emojis)
+const svg = body => `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
+const S = 'stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+const ICONS = {
+  casa: svg(`<path d="M5 15 L16 6 L27 15" ${S}/><path d="M8 14 V26 H24 V14" ${S}/><circle cx="16" cy="19" r="3" ${S}/>`),
+  barcos: svg(`<path d="M4 20 H28 L24 26 H8 Z" ${S}/><path d="M16 4 V20 M16 6 L25 17 H16" ${S}/>`),
+  ciudades: svg(`<path d="M5 26 V13 L11 9 L17 13 V26 M17 26 V8 H27 V26 M3 26 H29" ${S}/><path d="M20 12 H24 M20 17 H24" ${S}/>`),
+  misiones: svg(`<path d="M8 5 H22 L25 8 V27 H8 Z" ${S}/><path d="M12 12 H21 M12 17 H21 M12 22 H18" ${S}/>`),
+  noticias: svg(
+    `<rect x="7" y="7" width="18" height="18" ${S}/><path d="M7 7 C3 7 3 25 7 25 M25 7 C29 7 29 25 25 25" ${S}/><path d="M11 12 H21 M11 16 H21 M11 20 H17" ${S}/>`,
+  ),
+  ajustes: svg(
+    `<circle cx="16" cy="16" r="4" ${S}/><path d="M16 4 V8 M16 24 V28 M4 16 H8 M24 16 H28 M7.5 7.5 L10.3 10.3 M21.7 21.7 L24.5 24.5 M7.5 24.5 L10.3 21.7 M21.7 10.3 L24.5 7.5" ${S}/>`,
+  ),
+};
+const SECTIONS = [
+  { id: 'casa', name: 'Casa' },
+  { id: 'barcos', name: 'Barcos' },
+  { id: 'ciudades', name: 'Ciudades' },
+  { id: 'misiones', name: 'Misiones' },
+  { id: 'noticias', name: 'Noticias' },
+];
 
 // las noticias que mueven los precios, con su etiqueta (▲ sube / ▼ baja) y lo que les queda
 function newsView(s) {
@@ -24,11 +55,20 @@ function rumorView(s) {
     ? `<div class="m rumor" data-city="${r.city}"><b>Rumor:</b> ${r.text}<small>Lo oíste en una taberna. Quizá no sea verdad.</small></div>`
     : '';
 }
+// lo que producen tus edificios por hora (a precio base)
+function production(s) {
+  let prod = 0;
+  for (const [cid, bs] of Object.entries(s.buildings))
+    for (const [id, n] of Object.entries(bs)) prod += n * s.perHourAt(cid, id) * Goods.price(id);
+  return Math.round(prod);
+}
 
 export class ProfilePanel {
-  constructor(el, { state, land, getShip, onCity, onBlank, onShip }) {
-    /** @type {HTMLElement} */
+  constructor(el, { state, land, getShip, onCity, onBlank, onShip, onResize, sound }) {
+    /** @type {HTMLElement} el panel */
     this.el = el;
+    /** @type {HTMLElement} la columna de iconos */
+    this.rail = /** @type {HTMLElement} */ (el.parentElement.querySelector('.rail'));
     /** @type {any} GameState con los métodos de sus mixins */
     this.state = state;
     /** @type {any} Land con los métodos de sus mixins */
@@ -37,27 +77,83 @@ export class ProfilePanel {
     this.onCity = onCity;
     this.onBlank = onBlank;
     this.onShip = onShip; // «Ver barco»: abre la ficha del barco
+    this.onResize = onResize; // al plegar o desplegar el panel, el mapa se recoloca
+    this.sound = sound; // { on(): boolean, toggle() } (Ajustes)
+    const saved = this.load();
+    this.section = saved.section;
+    this.open = saved.open;
     this.html = '';
+    this.railHtml = '';
     this.t = 1;
-    el.addEventListener('pointerdown', e => e.stopPropagation());
-    el.addEventListener('click', e => {
-      if (e.target.closest('[data-act="ship"]')) {
-        if (this.onShip) this.onShip();
-        return;
-      }
-      const b = e.target.closest('[data-city]');
-      if (!b) {
-        if (this.onBlank) this.onBlank();
-        return;
-      } // como tocar el mapa: cierra la ficha
-      const c = land.cities.find(c => c.id === b.dataset.city);
-      if (c) onCity(c);
+    for (const e of [el, this.rail]) e.addEventListener('pointerdown', ev => ev.stopPropagation());
+    el.addEventListener('click', e => this.click(e));
+    this.rail.addEventListener('click', e => {
+      const b = /** @type {HTMLElement} */ (e.target).closest('[data-sec]');
+      if (b) this.select(/** @type {HTMLElement} */ (b).dataset.sec);
     });
   }
+  load() {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY) || '{}');
+      const ok = SECTIONS.some(x => x.id === v.section) || v.section === 'ajustes';
+      return { section: ok ? v.section : 'barcos', open: v.open !== false };
+    } catch {
+      return { section: 'barcos', open: true };
+    }
+  }
+  remember() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ section: this.section, open: this.open }));
+    } catch {
+      // sin almacenamiento: no se recuerda
+    }
+  }
+  // tocar un icono: abre esa sección; si ya estaba abierta, pliega el panel
+  select(sec) {
+    if (sec === this.section && this.open) this.open = false;
+    else {
+      this.section = sec;
+      this.open = true;
+    }
+    this.remember();
+    this.t = 1;
+    this.update(0);
+    if (this.onResize) this.onResize();
+  }
+  click(e) {
+    const t = /** @type {HTMLElement} */ (e.target);
+    if (t.closest('[data-act="ship"]')) return this.onShip && this.onShip();
+    if (t.closest('[data-act="sound"]')) {
+      if (this.sound) this.sound.toggle();
+      this.t = 1;
+      return this.update(0);
+    }
+    const b = /** @type {HTMLElement} */ (t.closest('[data-city]'));
+    if (!b) return this.onBlank && this.onBlank(); // como tocar el mapa: cierra la ficha
+    const c = this.land.cities.find(x => x.id === b.dataset.city);
+    if (c) this.onCity(c);
+  }
 
+  // ancho que ocupan la columna y el panel (lo pide el mapa de la región para colocarse)
+  width(VW) {
+    return RAIL + (this.open ? GAP + this.drawerW(VW) : 0);
+  }
+  drawerW(VW) {
+    return Math.round(MathX.clamp(VW * 0.27, 190, 270));
+  }
   // tamaño y posición (los pone el mapa de la región al colocarse)
   place(w, I) {
-    Object.assign(this.el.style, { width: w + 'px', left: 8 + I.left + 'px', top: 8 + I.top + 'px', bottom: 8 + I.bottom + 'px' });
+    const top = 8 + I.top + 'px',
+      bottom = 8 + I.bottom + 'px',
+      left = 8 + I.left;
+    Object.assign(this.rail.style, { width: RAIL + 'px', left: left + 'px', top, bottom });
+    Object.assign(this.el.style, {
+      width: w - RAIL - GAP + 'px',
+      left: left + RAIL + GAP + 'px',
+      top,
+      bottom,
+      display: this.open ? '' : 'none',
+    });
   }
 
   // dónde está el barco: «Atracado en Tiro», «Navegando cerca de Sidón»…
@@ -65,60 +161,111 @@ export class ProfilePanel {
     return shipWhere(this.state, this.land, this.getShip());
   }
 
-  render() {
+  // ---------------------------------------------------------------- lo que se pinta
+  // cuántos hay de cada sección (la pastilla de su icono)
+  counts() {
+    const s = this.state;
+    return {
+      barcos: 1,
+      ciudades: Object.keys(s.warehouses).length,
+      misiones: s.active.length,
+      noticias: s.news.length + (s.heardRumor ? 1 : 0),
+    };
+  }
+  renderRail() {
+    const n = this.counts(),
+      coins = Math.round(this.state.money), // Casa enseña tus monedas (también con el panel plegado)
+      label = (id, name) => (id === 'casa' ? `<span class="coins${coins < 0 ? ' neg' : ''}">${coins}</span>` : `<span>${name}</span>`),
+      btn = (id, name) =>
+        `<button data-sec="${id}" class="${id === this.section && this.open ? 'on' : ''}" aria-label="${name}">${ICONS[id]}${label(id, name)}${n[id] ? `<b class="n">${n[id]}</b>` : ''}</button>`;
+    return SECTIONS.map(x => btn(x.id, x.name)).join('') + `<i class="sp"></i>${btn('ajustes', 'Ajustes')}`;
+  }
+  // arriba siempre: monedas y lo que ganas y gastas por hora
+  head() {
     const s = this.state,
-      gi = id => goodImg(id);
-    let prod = 0;
-    for (const [cid, bs] of Object.entries(s.buildings))
-      for (const [id, n] of Object.entries(bs)) prod += n * s.perHourAt(cid, id) * Goods.price(id);
-    const wages = s.wagePerHour; // marineros (según la paga) y capitán
+      out = s.upkeep() + s.wagePerHour;
+    return `<div class="head"><div class="kv">Monedas <b>${money(s.money)}</b></div>
+      <div class="kv bal"><span class="up">+${production(s)}</span><span class="down">−${out}</span><small>por hora</small></div></div>`;
+  }
+  render() {
+    const view = {
+      casa: this.casa,
+      barcos: this.barcos,
+      ciudades: this.ciudades,
+      misiones: this.misiones,
+      noticias: this.noticias,
+      ajustes: this.ajustes,
+    }[this.section];
+    return this.head() + view.call(this, this.state);
+  }
+  casa(s) {
+    return `<h3>Tu casa comercial</h3>
+      <div class="kv">Producción <span>+${production(s)} /hora</span></div>
+      <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
+      <div class="kv">Sueldos <span>−${s.wagePerHour} /hora</span></div>
+      <div class="kv">Almacenes <span>${Object.keys(s.warehouses).length}</span></div>
+      <div class="kv">Misiones <span>${s.active.length}/${Missions.MAX_ACTIVE}</span></div>`;
+  }
+  barcos(s) {
     const arms = Object.entries(WEAPONS)
       .map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`)
       .join(', ');
-    const ship = `<div class="m ship"><div class="shipRow"><b>«${escapeHTML(s.shipName)}»</b><button class="shipBtn" data-act="ship">Ver barco</button></div><small>${s.shipInfo.name} · ${this.where()} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? ' y capitán' : ''} · ${arms}</small></div>`;
+    return `<h3>Tus barcos (1)</h3><div class="m ship"><div class="shipRow"><b>«${escapeHTML(s.shipName)}»</b><button class="shipBtn" data-act="ship">Ver barco</button></div><small>${s.shipInfo.name} · ${this.where()} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? ' y capitán' : ''} · ${arms}</small></div>
+      <p class="none">Toca tu barco en el mapa para ir a él.</p>`;
+  }
+  ciudades(s) {
     const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
-    const props =
-      this.land.cities
-        .filter(c => s.hasWarehouse(c.id))
-        .map(c => {
-          const bs = Object.entries(s.buildings[c.id] || {});
-          return (
-            `<div class="city" data-city="${c.id}">${c.name}</div><div class="sub">Almacén ${s.storedUsed(c.id)}/${Buildings.WAREHOUSE.capacity}` +
-            bs
-              .map(([id, n]) => {
-                const w = why(c.id, id);
-                return `<br>${gi(id)} ${Buildings.forGood(id).name}${n > 1 ? ' ×' + n : ''}${w ? ` <i>· ${w}</i>` : ''}`;
-              })
-              .join('') +
-            '</div>'
-          );
-        })
-        .join('') || '<p class="none">Aún no tienes almacenes: cómpralos en la pestaña Ciudad de cada puerto.</p>';
-    const ms =
-      s.active
-        .map(m => {
-          const T = timeLeft(s.left(m));
-          return (
-            `<div class="m">${gi(m.good)} ${m.qty} ${Goods.name(m.good)} → <b data-city="${m.to}">${s.cityName(m.to)}</b>` +
-            `<small class="${T.late ? 'late' : ''}">${T.text} · ${m.reward} monedas</small></div>`
-          );
-        })
-        .join('') || '<p class="none">Ninguna: acéptalas en la pestaña Misiones de cada puerto.</p>';
-    return `<h2>Tu casa comercial</h2>
-      <div class="kv">Monedas <b>${money(s.money)}</b></div>
-      <div class="kv">Producción <span>+${Math.round(prod)} /hora</span></div>
-      <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
-      <div class="kv">Sueldos <span>−${wages} /hora</span></div>
-      <h3>Tus barcos (1)</h3>${ship}
-      <h3>Almacenes y edificios</h3>${props}
-      <h3>Misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${ms}
-      <h3>Noticias de la costa</h3>${newsView(s)}${rumorView(s)}`;
+    const rows = this.land.cities
+      .filter(c => s.hasWarehouse(c.id))
+      .map(c => {
+        const bs = Object.entries(s.buildings[c.id] || {});
+        return (
+          `<div class="city" data-city="${c.id}">${c.name}</div><div class="sub">Almacén ${s.storedUsed(c.id)}/${Buildings.WAREHOUSE.capacity}` +
+          bs
+            .map(([id, n]) => {
+              const w = why(c.id, id);
+              return `<br>${goodImg(id)} ${Buildings.forGood(id).name}${n > 1 ? ' ×' + n : ''}${w ? ` <i>· ${w}</i>` : ''}`;
+            })
+            .join('') +
+          '</div>'
+        );
+      })
+      .join('');
+    return `<h3>Almacenes y edificios</h3>${rows || '<p class="none">Aún no tienes almacenes: cómpralos en la pestaña Ciudad de cada puerto.</p>'}`;
+  }
+  misiones(s) {
+    const rows = s.active
+      .map(m => {
+        const T = timeLeft(s.left(m));
+        return (
+          `<div class="m">${goodImg(m.good)} ${m.qty} ${Goods.name(m.good)} → <b data-city="${m.to}">${s.cityName(m.to)}</b>` +
+          `<small class="${T.late ? 'late' : ''}">${T.text} · ${m.reward} monedas</small></div>`
+        );
+      })
+      .join('');
+    return `<h3>Misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${rows || '<p class="none">Ninguna: acéptalas en la pestaña Misiones de cada puerto.</p>'}`;
+  }
+  noticias(s) {
+    return `<h3>Noticias de la costa</h3>${newsView(s)}${rumorView(s)}`;
+  }
+  ajustes() {
+    const on = this.sound ? this.sound.on() : false;
+    return `<h3>Ajustes</h3>
+      <div class="kv">Sonido, música y voces <button class="setBtn" data-act="sound">${on ? 'Apagar' : 'Encender'}</button></div>
+      <div class="kv">Idioma <span>Español</span></div>
+      <p class="none">Más idiomas, próximamente.</p>`;
   }
 
   // cada fotograma con el mapa abierto: se repinta (como mucho 4 veces por segundo) si algo cambió
   update(dt) {
     if ((this.t += dt) < 0.25) return;
     this.t = 0;
+    const r = this.renderRail();
+    if (r !== this.railHtml) {
+      this.railHtml = r;
+      this.rail.innerHTML = r;
+    }
+    if (!this.open) return;
     const h = this.render();
     if (h !== this.html) {
       this.html = h;

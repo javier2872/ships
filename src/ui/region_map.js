@@ -29,6 +29,13 @@ export class RegionMap {
     this.onLayout = null;
     /** @type {(() => string[]) | null} */
     this.owned = null;
+    // ancho del perfil a la izquierda (columna de iconos y panel; lo pone UI) y tocar tu barco
+    /** @type {((VW: number) => number) | null} */
+    this.panelWidth = null;
+    /** @type {(() => void) | null} */
+    this.onShipTap = null;
+    /** @type {{ x: number, y: number } | null} dónde se dibujó tu barco (para tocarlo) */
+    this.shipAt = null;
     // zona del rumor de piratas que has oído ({ x, y, r } en el mundo) o null; la pone UI
     /** @type {(() => any) | null} */
     this.rumorZone = null;
@@ -44,6 +51,7 @@ export class RegionMap {
         this.onBlockedTap && this.onBlockedTap();
         return;
       } // cierra la ficha
+      if (this.shipHit(e.clientX, e.clientY)) return this.onShipTap && this.onShipTap(); // tu barco: ir a él
       const c = this.hitAt(e.clientX, e.clientY);
       if (c) this.onCity(c); // tocar fuera NO cierra el mapa
     });
@@ -103,7 +111,7 @@ export class RegionMap {
     // costa según la forma de la pantalla. Márgenes: los bordes de la pantalla más la zona de la cámara frontal (si la hay); abajo, sitio
     // para el texto «Toca una ciudad…»
     // a la izquierda, el perfil del jugador (28 % del ancho, entre 200 y 300 px)
-    this.panelW = this.hasPanel ? Math.round(MathX.clamp(VW * 0.28, 200, 300)) : 0;
+    this.panelW = this.hasPanel ? (this.panelWidth ? this.panelWidth(VW) : Math.round(MathX.clamp(VW * 0.28, 200, 300))) : 0;
     const I = this.insets,
       top = 8 + I.top,
       bottom = 26 + I.bottom,
@@ -144,6 +152,10 @@ export class RegionMap {
     return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s];
   }
 
+  // ¿has tocado tu barco? (con margen para el dedo)
+  shipHit(x, y) {
+    return !!this.shipAt && Math.hypot(x - this.shipAt.x, y - this.shipAt.y) < 22;
+  }
   hitAt(x, y) {
     for (const h of this.hits) if (x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return h.c;
     return null;
@@ -276,6 +288,13 @@ export class RegionMap {
     if (!sh) return;
     const p = sh.mapPos || sh; // de viaje con el capitán, por su ruta
     const [x, y] = this.toM(p.x, p.y);
+    this.shipAt = { x, y };
+    g.save(); // un halo para que se vea que se puede tocar
+    g.fillStyle = 'rgba(255, 211, 77, 0.28)';
+    g.beginPath();
+    g.arc(x, y, 14, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
     g.save();
     g.translate(x, y);
     g.rotate(-p.h);

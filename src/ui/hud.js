@@ -57,49 +57,7 @@ export class UI {
     this.el.hull.querySelector('.ico').innerHTML = BUTTON_ICONS.casco;
     this.compass = new Compass($('compass'));
     this.card = new CityCard($('cityCard'), state);
-    this.regionMap = new RegionMap(
-      $('regionMap'),
-      land,
-      () => ship,
-      c => this.openCard(c),
-    );
-    // con la ficha de una ciudad o la del barco abierta, tocar el mapa la cierra
-    this.regionMap.isBlocked = () => this.cardOpen || this.shipCard.isOpen;
-    this.regionMap.onBlockedTap = () => this.closeCard();
-    this.regionMap.onClose = () => this.closeCard();
-    // ficha del barco, encima del mapa: se abre con «Ver barco» del perfil
-    this.shipCard = new ShipCard($('shipCard'), {
-      state,
-      land,
-      getShip: () => ship,
-      onEnter: () => {
-        this.regionMap.close();
-        this.openCity('muelle');
-      },
-    });
-    // perfil del jugador a la izquierda del mapa
-    this.profile = new ProfilePanel($('regionMap').querySelector('.profile'), {
-      state,
-      land,
-      getShip: () => ship,
-      onCity: c => this.openCard(c),
-      onBlank: () => this.closeCard(),
-      onShip: () => {
-        this.card.close();
-        this.shipCard.open();
-      },
-    });
-    this.regionMap.hasPanel = true;
-    this.regionMap.onLayout = (w, I) => {
-      this.profile.place(w, I);
-      this.shipCard.place(w, I);
-    };
-    this.regionMap.owned = () => Object.keys(state.warehouses);
-    this.regionMap.rumorZone = () => {
-      const r = state.heardRumor,
-        c = r && this.land.cities.find(x => x.id === r.city);
-      return c ? { x: c.port[0], y: c.port[1], r: BALANCE.RUMORS.R } : null;
-    };
+    this.initMap($, { land, ship, state });
     this.cityWin = new CityWindow($('cityWin'), { state, getShip: () => ship });
     this.cityWin.say = (text, who) => this.music && this.music.voice.sayQuotes(text, who);
     this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
@@ -141,19 +99,9 @@ export class UI {
       e.stopPropagation();
       this.stroke();
     });
-    // música: encender / apagar (se recuerda)
-    const mus = $('music');
-    const syncMusic = () => {
-      const on = !!this.music && this.music.enabled;
-      mus.innerHTML = on ? BUTTON_ICONS.lira : BUTTON_ICONS.liraOff;
-      mus.classList.toggle('off', !on);
-      mus.setAttribute('aria-label', on ? 'Apagar la música' : 'Encender la música');
-    };
-    syncMusic();
-    press(mus, () => {
-      if (this.music) this.music.toggle();
-      syncMusic();
-    });
+    // sonido: encender / apagar con la lira (o en Ajustes, en el mapa de la región; se recuerda)
+    this.syncMusic();
+    press($('music'), () => this.toggleSound());
     press($('zin'), () => this.zoomBy(1.25));
     press($('zout'), () => this.zoomBy(1 / 1.25));
     press(this.el.enter, () => this.openCity());
@@ -175,6 +123,81 @@ export class UI {
         else this.notice('Faltan marineros', this.state.sailBlock);
       }
     });
+  }
+  // el mapa de la región con el perfil del jugador a la izquierda (columna de iconos y panel) y la
+  // ficha del barco encima
+  initMap($, { land, ship, state }) {
+    this.regionMap = new RegionMap(
+      $('regionMap'),
+      land,
+      () => ship,
+      c => this.openCard(c),
+    );
+    // con la ficha de una ciudad o la del barco abierta, tocar el mapa la cierra
+    this.regionMap.isBlocked = () => this.cardOpen || this.shipCard.isOpen;
+    this.regionMap.onBlockedTap = () => this.closeCard();
+    this.regionMap.onClose = () => this.closeCard();
+    // ficha del barco, encima del mapa: se abre con «Ver barco» del perfil
+    this.shipCard = new ShipCard($('shipCard'), {
+      state,
+      land,
+      getShip: () => ship,
+      onEnter: () => {
+        this.regionMap.close();
+        this.openCity('muelle');
+      },
+    });
+    // perfil del jugador a la izquierda del mapa
+    this.profile = new ProfilePanel($('regionMap').querySelector('.profile'), {
+      state,
+      land,
+      getShip: () => ship,
+      onCity: c => this.openCard(c),
+      onBlank: () => this.closeCard(),
+      onShip: () => {
+        this.card.close();
+        this.shipCard.open();
+      },
+      onResize: () => {
+        this.regionMap.layout();
+        this.regionMap.draw(0, true);
+      },
+      sound: { on: () => !!this.music && this.music.enabled, toggle: () => this.toggleSound() },
+    });
+    this.regionMap.hasPanel = true;
+    this.regionMap.panelWidth = VW => this.profile.width(VW);
+    // tocar tu barco en el mapa: atracado, entras en esa ciudad; navegando o de viaje, su ficha
+    this.regionMap.onShipTap = () => {
+      if (this.ship.mode === 'docked' && !state.voyage) {
+        this.regionMap.close();
+        this.openCity('muelle');
+      } else {
+        this.card.close();
+        this.shipCard.open();
+      }
+    };
+    this.regionMap.onLayout = (w, I) => {
+      this.profile.place(w, I);
+      this.shipCard.place(w, I);
+    };
+    this.regionMap.owned = () => Object.keys(state.warehouses);
+    this.regionMap.rumorZone = () => {
+      const r = state.heardRumor,
+        c = r && this.land.cities.find(x => x.id === r.city);
+      return c ? { x: c.port[0], y: c.port[1], r: BALANCE.RUMORS.R } : null;
+    };
+  }
+  // la lira: tachada si el sonido está apagado
+  syncMusic() {
+    const mus = document.getElementById('music'),
+      on = !!this.music && this.music.enabled;
+    mus.innerHTML = on ? BUTTON_ICONS.lira : BUTTON_ICONS.liraOff;
+    mus.classList.toggle('off', !on);
+    mus.setAttribute('aria-label', on ? 'Apagar la música' : 'Encender la música');
+  }
+  toggleSound() {
+    if (this.music) this.music.toggle();
+    this.syncMusic();
   }
   openMap() {
     this.closeCard();

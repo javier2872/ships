@@ -159,9 +159,10 @@ def test_fecha_y_panel(b):
       s.active.push({ id: 991, type: 'deliver', from: 'sidon', to: 'sidon', good: 'trigo', qty: 6, offered: s.t, mins: 30, due: s.t + 12 * 60000 + 30000, reward: 130, infl: 7 });
       s.active.push({ id: 992, type: 'transport', from: 'tiro', to: 'aco', good: 'purpura', qty: 8, offered: s.t, mins: 15, due: s.t + 2 * 60000 - 1000, reward: 92, infl: 6 }); s.save(); }""")
     pg.click('#minimap'); pg.wait_for_timeout(700)
+    pg.click('#regionMap .rail [data-sec=misiones]'); pg.wait_for_timeout(300)
     st = pg.evaluate("""() => { const p = document.querySelector('#regionMap .profile');
-      return { titulo: p.textContent.includes('Misiones (2/3)'), lineas: [...p.querySelectorAll('.m')].slice(1).map(m => m.textContent.trim()),
-               late: [...p.querySelectorAll('.m small')].slice(1).map(e => e.classList.contains('late')) }; }""")
+      return { titulo: p.textContent.includes('Misiones (2/3)'), lineas: [...p.querySelectorAll('.m')].map(m => m.textContent.trim()),
+               late: [...p.querySelectorAll('.m small')].map(e => e.classList.contains('late')) }; }""")
     check('las misiones salen en el perfil del mapa con su plazo y premio; la de menos de 3 min, en naranja',
           st['titulo'] and st['lineas'] == ['6 Trigo → Sidón13 min · 130 monedas', '8 Púrpura → Aco¡2 min! · 92 monedas'] and st['late'] == [False, True], st)
     pg.click('#regionMap .close'); pg.wait_for_timeout(200)

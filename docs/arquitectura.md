@@ -129,7 +129,7 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 | Aviso del puerto, botones Atracar / Zarpar / Entrar | `ui/hud.js` (`updatePort`) |
 | Ventana de la ciudad y sus pestañas | `ui/city_window/` |
 | Ficha de la ciudad | `ui/city_card.js` |
-| Mapa de la región y perfil «Tu casa comercial» | `ui/region_map.js`, `ui/profile_panel.js` |
+| Mapa de la región, columna de iconos y panel por secciones (casa, barcos, ciudades, misiones, noticias, ajustes) | `ui/region_map.js`, `ui/profile_panel.js` |
 | Textos comunes (moneda, «13 min», hora, «parado: …») | `ui/format.js` |
 | Iconos de mercancías / de la interfaz | `data/goods.js` (`DRAW`) / `ui/icons.js` |
 | Estilos | `src/styles.css` |
@@ -185,7 +185,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `audio/voice.js` | — | `audio/music.js` |
 | `core/camera.js` | `core/math.js` | `main.js` |
 | `core/input.js` | `core/view.js` | `main.js` |
-| `core/math.js` | — | `core/camera.js`, `game/market.js`, `main.js`, `ship/physics.js`, `ui/region_map.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/collision.js`, `world/land/land.js`, `world/land/routes.js`, `world/land/terrain.js`, `world/pirates.js`, `world/sea.js`, `world/wind.js` |
+| `core/math.js` | — | `core/camera.js`, `game/market.js`, `main.js`, `ship/physics.js`, `ui/profile_panel.js`, `ui/region_map.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/collision.js`, `world/land/land.js`, `world/land/routes.js`, `world/land/terrain.js`, `world/pirates.js`, `world/sea.js`, `world/wind.js` |
 | `core/mixin.js` | — | `game/state.js` |
 | `core/noise.js` | — | `audio/composer.js`, `game/crew.js`, `game/market.js`, `game/missions.js`, `game/rumors.js`, `game/state_underworld.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/terrain.js`, `world/wind.js` |
 | `core/resolution.js` | — | `main.js` |
@@ -237,7 +237,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `ui/icons.js` | — | `ui/city_card.js`, `ui/city_window/city_window.js`, `ui/format.js`, `ui/region_map.js`, `world/land/labels.js` |
 | `ui/minimap.js` | `ship/model3d.js` | `ui/hud.js` |
 | `ui/perf_meter.js` | — | `main.js` |
-| `ui/profile_panel.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `game/state.js`, `ui/format.js`, `ui/ship_card.js` | `ui/hud.js` |
+| `ui/profile_panel.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `game/state.js`, `core/math.js`, `ui/format.js`, `ui/ship_card.js` | `ui/hud.js` |
 | `ui/region_map.js` | `data/goods.js`, `core/math.js`, `ui/icons.js` | `ui/hud.js` |
 | `ui/ship_card.js` | `data/goods.js`, `game/balance.js`, `ship/model3d.js`, `ui/format.js` | `ui/hud.js`, `ui/profile_panel.js` |
 | `world/hazards.js` | `core/noise.js`, `core/math.js`, `game/balance.js`, `ship/model3d.js` | `world/land/land.js` |

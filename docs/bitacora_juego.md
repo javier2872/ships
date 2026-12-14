@@ -131,12 +131,12 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 
 ### 4.3 Mapa de la región ✅
 
-- **Tu casa comercial** (perfil del jugador), a la izquierda del mapa: un resumen de tu estado.
-  - **Monedas**, lo que **producen** tus edificios cada hora (en monedas, a precio base), el **mantenimiento** y los **sueldos** por hora.
-  - **Tus barcos**: por ahora el gaulo fenicio, con dónde está («Atracado en Tiro», «Navegando cerca de Sidón»), la bodega, los marineros y las armas.
-  - **Almacenes y edificios** de cada ciudad: almacén ocupado (p. ej. 24/100) y edificios, y si alguno está parado («parado: falta sal»).
-  - **Misiones** con el tiempo que queda y el premio.
-  - Si no cabe, se desliza con el dedo. Tocar una ciudad del perfil abre su ficha.
+- **Columna de iconos** a la izquierda (pensada para cuando haya varios barcos y ciudades): **Casa** (con tus monedas a la vista), **Barcos**, **Ciudades**, **Misiones** (con cuántas llevas), **Noticias** y **Ajustes**. Tocar un icono abre su panel al lado; tocar otra vez el mismo lo **pliega** y el mapa se agranda. Se recuerda la última sección.
+  - Arriba del panel, siempre: **monedas** y lo que **ganas** (producción) y **gastas** (mantenimiento y sueldos) **por hora**.
+  - **Casa**: el resumen de tu casa comercial. **Barcos**: dónde está cada uno, bodega, marineros, armas y «Ver barco». **Ciudades**: almacenes y edificios de cada ciudad (y si alguno está parado); tocar una abre su ficha. **Misiones**: con el tiempo que queda y el premio. **Noticias**: las que mueven los precios y el rumor de piratas que hayas oído.
+  - **Ajustes**: encender y apagar el sonido (igual que la lira) e idioma (por ahora español; más idiomas, más adelante).
+- **Tocar tu barco en el mapa** (lleva un halo amarillo): si está atracado, **entras en esa ciudad** (en el Muelle); si navega o va de viaje con el capitán, se abre su ficha.
+- Las ciudades siguen con su etiqueta: nombre y lo que **▲ producen** y **▼ necesitan**.
 - Las ciudades donde tienes **almacén** llevan una pequeña **ánfora** en la esquina de su etiqueta.
 
 ![Mapa de la región](img/mapa_region.png)

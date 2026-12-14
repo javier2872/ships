@@ -1928,3 +1928,105 @@ svg.papiro {
 #music.off {
   color: rgba(246, 236, 212, 0.75);
 }
+
+/* mapa de la región: columna de iconos (Casa, Barcos, Ciudades, Misiones, Noticias y Ajustes) y
+   cabecera del panel con las monedas y lo que ganas y gastas por hora */
+#regionMap .rail {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 5px;
+  background: #f6ecd4;
+  border: 2px solid #5a3518;
+  border-radius: 10px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+  overflow-y: auto;
+}
+#regionMap .rail button {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 44px;
+  max-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 0;
+  background: #e8d7ac;
+  color: #5a3d1e;
+  border: none;
+  border-radius: 8px;
+  font:
+    bold 11px Georgia,
+    serif;
+}
+#regionMap .rail button svg {
+  width: 22px;
+  height: 22px;
+}
+#regionMap .rail button.on {
+  background: #7b2d8e;
+  color: #f6ecd4;
+}
+#regionMap .rail .n {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #b0482c;
+  color: #fff;
+  font:
+    bold 11px Georgia,
+    serif;
+  line-height: 16px;
+}
+#regionMap .rail .sp {
+  flex: 0.3 1 0;
+}
+#regionMap .profile .head {
+  margin: -2px -4px 6px;
+  padding: 4px 6px 6px;
+  background: #efe0b8;
+  border-radius: 8px;
+}
+#regionMap .profile .head .kv b {
+  font-size: 16px;
+}
+#regionMap .profile .bal {
+  justify-content: flex-start;
+  gap: 10px;
+}
+#regionMap .profile .bal .up {
+  color: #3d6b2a;
+  font-weight: bold;
+}
+#regionMap .profile .bal .down {
+  color: #a5402a;
+  font-weight: bold;
+}
+#regionMap .profile .bal small {
+  margin-left: auto;
+  color: #7a5a32;
+}
+#regionMap .profile .setBtn {
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 2px solid #5a3518;
+  background: #8a6a2f;
+  color: #f6ecd4;
+  font:
+    bold 12px Georgia,
+    serif;
+}
+#regionMap .rail .coins {
+  font-size: 12px;
+}
+#regionMap .rail .coins.neg {
+  color: #b0482c;
+}

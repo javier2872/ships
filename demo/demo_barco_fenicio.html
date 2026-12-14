@@ -1940,6 +1940,108 @@ svg.papiro {
 #music.off {
   color: rgba(246, 236, 212, 0.75);
 }
+
+/* mapa de la región: columna de iconos (Casa, Barcos, Ciudades, Misiones, Noticias y Ajustes) y
+   cabecera del panel con las monedas y lo que ganas y gastas por hora */
+#regionMap .rail {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 5px;
+  background: #f6ecd4;
+  border: 2px solid #5a3518;
+  border-radius: 10px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+  overflow-y: auto;
+}
+#regionMap .rail button {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 44px;
+  max-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 0;
+  background: #e8d7ac;
+  color: #5a3d1e;
+  border: none;
+  border-radius: 8px;
+  font:
+    bold 11px Georgia,
+    serif;
+}
+#regionMap .rail button svg {
+  width: 22px;
+  height: 22px;
+}
+#regionMap .rail button.on {
+  background: #7b2d8e;
+  color: #f6ecd4;
+}
+#regionMap .rail .n {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #b0482c;
+  color: #fff;
+  font:
+    bold 11px Georgia,
+    serif;
+  line-height: 16px;
+}
+#regionMap .rail .sp {
+  flex: 0.3 1 0;
+}
+#regionMap .profile .head {
+  margin: -2px -4px 6px;
+  padding: 4px 6px 6px;
+  background: #efe0b8;
+  border-radius: 8px;
+}
+#regionMap .profile .head .kv b {
+  font-size: 16px;
+}
+#regionMap .profile .bal {
+  justify-content: flex-start;
+  gap: 10px;
+}
+#regionMap .profile .bal .up {
+  color: #3d6b2a;
+  font-weight: bold;
+}
+#regionMap .profile .bal .down {
+  color: #a5402a;
+  font-weight: bold;
+}
+#regionMap .profile .bal small {
+  margin-left: auto;
+  color: #7a5a32;
+}
+#regionMap .profile .setBtn {
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 2px solid #5a3518;
+  background: #8a6a2f;
+  color: #f6ecd4;
+  font:
+    bold 12px Georgia,
+    serif;
+}
+#regionMap .rail .coins {
+  font-size: 12px;
+}
+#regionMap .rail .coins.neg {
+  color: #b0482c;
+}
 </style>
 </head>
 <body>
@@ -1956,7 +2058,7 @@ svg.papiro {
 <div id="away"></div>
 <div id="toast"><b></b><div class="res"></div></div>
 <div id="portBar"><button id="enterCity"></button><button id="dock"></button></div>
-<div id="regionMap"><canvas></canvas><div class="profile"></div><div id="shipCard"></div><button class="close" aria-label="Cerrar">✕</button></div>
+<div id="regionMap"><canvas></canvas><div class="rail"></div><div class="profile"></div><div id="shipCard"></div><button class="close" aria-label="Cerrar">✕</button></div>
 <div id="cityCard"></div>
 <div id="cityWin"></div>
 <div id="safeProbe"></div>
@@ -4273,7 +4375,7 @@ svg.papiro {
         return [x2 * ch - y1 * sh, x2 * sh + y1 * ch, z2];
       };
       const D2 = ((st.len || 1) - 1) * L, MID = 10;
-      const S2 = (p) => {
+      const S3 = (p) => {
         const a = Math.abs(p[0]);
         if (!D2 || a <= MID) return p;
         const nx = a >= L ? a + D2 : MID + (a - MID) * (L + D2 - MID) / (L - MID);
@@ -4284,7 +4386,7 @@ svg.papiro {
         r[2] += st.bob;
         return r;
       };
-      const Tw = (p) => Ts(S2(p));
+      const Tw = (p) => Ts(S3(p));
       const proj = (w) => [cx + w[0] * zoom, cy - (w[1] * SE + w[2] * CE) * zoom, w[1] * CE - w[2] * SE];
       const G = (p) => {
         const w = Tw(p);
@@ -5525,9 +5627,9 @@ svg.papiro {
   var ANCHOR_IMG = null;
   function anchorImage() {
     if (!ANCHOR_IMG) {
-      const svg4 = BUTTON_ICONS.puerto.replace('class="bi"', 'xmlns="http://www.w3.org/2000/svg" width="64" height="64"').replace(/currentColor/g, "#f6ecd4");
+      const svg5 = BUTTON_ICONS.puerto.replace('class="bi"', 'xmlns="http://www.w3.org/2000/svg" width="64" height="64"').replace(/currentColor/g, "#f6ecd4");
       ANCHOR_IMG = new Image();
-      ANCHOR_IMG.src = "data:image/svg+xml," + encodeURIComponent(svg4);
+      ANCHOR_IMG.src = "data:image/svg+xml," + encodeURIComponent(svg5);
     }
     return ANCHOR_IMG;
   }
@@ -6599,6 +6701,9 @@ svg.papiro {
       this.hasPanel = false;
       this.onLayout = null;
       this.owned = null;
+      this.panelWidth = null;
+      this.onShipTap = null;
+      this.shipAt = null;
       this.rumorZone = null;
       this.cv = el.querySelector("canvas");
       this.ctx = this.cv.getContext("2d");
@@ -6612,6 +6717,7 @@ svg.papiro {
           this.onBlockedTap && this.onBlockedTap();
           return;
         }
+        if (this.shipHit(e.clientX, e.clientY)) return this.onShipTap && this.onShipTap();
         const c = this.hitAt(e.clientX, e.clientY);
         if (c) this.onCity(c);
       });
@@ -6657,7 +6763,7 @@ svg.papiro {
       this.x0 = 0;
       this.x1 = Math.min(M3.w, Math.max(...xs) + 1600);
       this.insets = _RegionMap.safeInsets();
-      this.panelW = this.hasPanel ? Math.round(MathX.clamp(VW2 * 0.28, 200, 300)) : 0;
+      this.panelW = this.hasPanel ? this.panelWidth ? this.panelWidth(VW2) : Math.round(MathX.clamp(VW2 * 0.28, 200, 300)) : 0;
       const I = this.insets, top = 8 + I.top, bottom = 26 + I.bottom, left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0), right = VW2 - 12 - I.right;
       if (this.onLayout) this.onLayout(this.panelW, I);
       const sH = (VH2 - top - bottom) / (this.y1 - this.y0), availW = right - left;
@@ -6682,6 +6788,10 @@ svg.papiro {
     }
     toM(x, y) {
       return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s];
+    }
+    // ¿has tocado tu barco? (con margen para el dedo)
+    shipHit(x, y) {
+      return !!this.shipAt && Math.hypot(x - this.shipAt.x, y - this.shipAt.y) < 22;
     }
     hitAt(x, y) {
       for (const h of this.hits) if (x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return h.c;
@@ -6805,6 +6915,13 @@ svg.papiro {
       if (!sh) return;
       const p = sh.mapPos || sh;
       const [x, y] = this.toM(p.x, p.y);
+      this.shipAt = { x, y };
+      g.save();
+      g.fillStyle = "rgba(255, 211, 77, 0.28)";
+      g.beginPath();
+      g.arc(x, y, 14, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
       g.save();
       g.translate(x, y);
       g.rotate(-p.h);
@@ -6844,16 +6961,16 @@ svg.papiro {
     }
     // las etiquetas de un lado, una debajo de otra sin solaparse y dentro del mapa
     stackLabels(items, side) {
-      const GAP = 4, maxY = this.oy + this.mapH - 4;
+      const GAP2 = 4, maxY = this.oy + this.mapH - 4;
       const minY = side > 0 ? this.oy + 58 : this.oy + 6;
       const down = () => {
-        for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP);
+        for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP2);
       };
       down();
       const last2 = items[items.length - 1];
       if (last2 && last2.y + last2.h > maxY) {
         last2.y = maxY - last2.h;
-        for (let i = items.length - 2; i >= 0; i--) items[i].y = Math.min(items[i].y, items[i + 1].y - items[i].h - GAP);
+        for (let i = items.length - 2; i >= 0; i--) items[i].y = Math.min(items[i].y, items[i + 1].y - items[i].h - GAP2);
       }
       if (items.length && items[0].y < minY) {
         items[0].y = minY;
@@ -7756,16 +7873,16 @@ svg.papiro {
     return isObj(x) && typeof x.name === "string" && x.name.length < 40 && Number.isFinite(x.look) && Number.isFinite(x.morale) && isObj(x.sens) && ["cap", "sea", "pay"].every((k) => Number.isFinite(x.sens[k]));
   }
   function shipOf(s, crew, now) {
-    const S2 = BALANCE.SHIP;
-    const arrows = Number.isFinite(s.fireArrowsN) ? int(s.fireArrowsN, 0, 0, 1e5) : int(s.fireArrows, 0, 0, 1e4) * S2.FIRE_ARROWS.per;
+    const S3 = BALANCE.SHIP;
+    const arrows = Number.isFinite(s.fireArrowsN) ? int(s.fireArrowsN, 0, 0, 1e5) : int(s.fireArrows, 0, 0, 1e4) * S3.FIRE_ARROWS.per;
     const plain = plainArrowsOf(s, crew);
-    const space = Goods.space(counts(s.cargo, Goods.isCargo)) + Math.ceil(arrows / S2.FIRE_ARROWS.per) * S2.FIRE_ARROWS.space + Math.ceil(plain / S2.ARROWS.per) * S2.ARROWS.space;
-    const name = typeof s.shipName === "string" ? s.shipName.replace(/\s+/g, " ").trim().slice(0, S2.NAME_MAX) : "";
+    const space = Goods.space(counts(s.cargo, Goods.isCargo)) + Math.ceil(arrows / S3.FIRE_ARROWS.per) * S3.FIRE_ARROWS.space + Math.ceil(plain / S3.ARROWS.per) * S3.ARROWS.space;
+    const name = typeof s.shipName === "string" ? s.shipName.replace(/\s+/g, " ").trim().slice(0, S3.NAME_MAX) : "";
     const defenses = {};
-    for (const id of Object.keys(S2.DEFENSES)) defenses[id] = isObj(s.defenses) && s.defenses[id] === true;
+    for (const id of Object.keys(S3.DEFENSES)) defenses[id] = isObj(s.defenses) && s.defenses[id] === true;
     return {
       shipLevel: levelFor(s.shipLevel, crew, space),
-      shipName: name || S2.NAMES[Math.abs(Math.floor(now / 1e3)) % S2.NAMES.length],
+      shipName: name || S3.NAMES[Math.abs(Math.floor(now / 1e3)) % S3.NAMES.length],
       defenses,
       fireArrows: arrows,
       arrows: plain
@@ -9021,9 +9138,9 @@ svg.papiro {
     },
     // tu fuerza en un abordaje: marineros + lanzas y escudos que te quedan + capitán
     get boardStrength() {
-      const S2 = P.STRENGTH, c = this.crew;
-      const arms = ["espadas", "lanzas", "escudos"].reduce((t, w) => t + S2[w] * Math.min(this.weapons[w], c), 0);
-      return (c + arms + S2.captain * this.captainLevel) * (this.elated ? BALANCE.MORALE.ELATED.BOARD : 1);
+      const S3 = P.STRENGTH, c = this.crew;
+      const arms = ["espadas", "lanzas", "escudos"].reduce((t, w) => t + S3[w] * Math.min(this.weapons[w], c), 0);
+      return (c + arms + S3.captain * this.captainLevel) * (this.elated ? BALANCE.MORALE.ELATED.BOARD : 1);
     },
     // abordaje contra `crew` piratas de tipo `type`, armados como `arms` (PIRATES.ARMS), con tu orden
     // (ORDERS: 'defend', 'attack' o nada) → { win, mine, theirs, lost, theirLoss, stolen, loot }
@@ -10185,13 +10302,13 @@ svg.papiro {
     ctx2.fillRect(0, 0, W, H2);
   }
   function waves(ctx2, { W, H: H2, ox, oy }) {
-    const S2 = 46;
+    const S3 = 46;
     ctx2.strokeStyle = "rgba(255,255,255,0.5)";
     ctx2.lineWidth = 1.4;
     ctx2.beginPath();
-    for (let j = -1; j < H2 / S2 + 1; j++)
-      for (let i = -1; i < W / S2 + 1; i++) {
-        const x = i * S2 + ((ox + j % 2 * S2 * 0.5) % S2 + S2) % S2, y = j * S2 + (oy % S2 + S2) % S2;
+    for (let j = -1; j < H2 / S3 + 1; j++)
+      for (let i = -1; i < W / S3 + 1; i++) {
+        const x = i * S3 + ((ox + j % 2 * S3 * 0.5) % S3 + S3) % S3, y = j * S3 + (oy % S3 + S3) % S3;
         ctx2.moveTo(x + 6, y);
         ctx2.arc(x, y, 6, 0, Math.PI, true);
       }
@@ -10211,6 +10328,30 @@ svg.papiro {
   }
 
   // src/ui/profile_panel.js
+  var RAIL = 62;
+  var GAP = 6;
+  var KEY = "ships.mapa.panel";
+  var svg4 = (body) => `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
+  var S2 = 'stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  var ICONS = {
+    casa: svg4(`<path d="M5 15 L16 6 L27 15" ${S2}/><path d="M8 14 V26 H24 V14" ${S2}/><circle cx="16" cy="19" r="3" ${S2}/>`),
+    barcos: svg4(`<path d="M4 20 H28 L24 26 H8 Z" ${S2}/><path d="M16 4 V20 M16 6 L25 17 H16" ${S2}/>`),
+    ciudades: svg4(`<path d="M5 26 V13 L11 9 L17 13 V26 M17 26 V8 H27 V26 M3 26 H29" ${S2}/><path d="M20 12 H24 M20 17 H24" ${S2}/>`),
+    misiones: svg4(`<path d="M8 5 H22 L25 8 V27 H8 Z" ${S2}/><path d="M12 12 H21 M12 17 H21 M12 22 H18" ${S2}/>`),
+    noticias: svg4(
+      `<rect x="7" y="7" width="18" height="18" ${S2}/><path d="M7 7 C3 7 3 25 7 25 M25 7 C29 7 29 25 25 25" ${S2}/><path d="M11 12 H21 M11 16 H21 M11 20 H17" ${S2}/>`
+    ),
+    ajustes: svg4(
+      `<circle cx="16" cy="16" r="4" ${S2}/><path d="M16 4 V8 M16 24 V28 M4 16 H8 M24 16 H28 M7.5 7.5 L10.3 10.3 M21.7 21.7 L24.5 24.5 M7.5 24.5 L10.3 21.7 M21.7 10.3 L24.5 7.5" ${S2}/>`
+    )
+  };
+  var SECTIONS = [
+    { id: "casa", name: "Casa" },
+    { id: "barcos", name: "Barcos" },
+    { id: "ciudades", name: "Ciudades" },
+    { id: "misiones", name: "Misiones" },
+    { id: "noticias", name: "Noticias" }
+  ];
   function newsView(s) {
     const list = s.newsList();
     return list.map((n) => `<div class="m news" data-city="${n.city}">${NEWS_ICON} ${n.text}<small>${newsTag(n, s.t)}</small></div>`).join("") || '<p class="none">Ninguna por ahora: llegan cada cuarto de hora más o menos.</p>';
@@ -10219,74 +10360,196 @@ svg.papiro {
     const r = s.heardRumor;
     return r ? `<div class="m rumor" data-city="${r.city}"><b>Rumor:</b> ${r.text}<small>Lo oíste en una taberna. Quizá no sea verdad.</small></div>` : "";
   }
+  function production(s) {
+    let prod = 0;
+    for (const [cid, bs] of Object.entries(s.buildings))
+      for (const [id, n] of Object.entries(bs)) prod += n * s.perHourAt(cid, id) * Goods.price(id);
+    return Math.round(prod);
+  }
   var ProfilePanel = class {
-    constructor(el, { state: state2, land: land2, getShip, onCity, onBlank, onShip }) {
+    constructor(el, { state: state2, land: land2, getShip, onCity, onBlank, onShip, onResize, sound }) {
       this.el = el;
+      this.rail = /** @type {HTMLElement} */
+      el.parentElement.querySelector(".rail");
       this.state = state2;
       this.land = land2;
       this.getShip = getShip;
       this.onCity = onCity;
       this.onBlank = onBlank;
       this.onShip = onShip;
+      this.onResize = onResize;
+      this.sound = sound;
+      const saved = this.load();
+      this.section = saved.section;
+      this.open = saved.open;
       this.html = "";
+      this.railHtml = "";
       this.t = 1;
-      el.addEventListener("pointerdown", (e) => e.stopPropagation());
-      el.addEventListener("click", (e) => {
-        if (e.target.closest('[data-act="ship"]')) {
-          if (this.onShip) this.onShip();
-          return;
-        }
-        const b = e.target.closest("[data-city]");
-        if (!b) {
-          if (this.onBlank) this.onBlank();
-          return;
-        }
-        const c = land2.cities.find((c2) => c2.id === b.dataset.city);
-        if (c) onCity(c);
+      for (const e of [el, this.rail]) e.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+      el.addEventListener("click", (e) => this.click(e));
+      this.rail.addEventListener("click", (e) => {
+        const b = (
+          /** @type {HTMLElement} */
+          e.target.closest("[data-sec]")
+        );
+        if (b) this.select(
+          /** @type {HTMLElement} */
+          b.dataset.sec
+        );
       });
+    }
+    load() {
+      try {
+        const v = JSON.parse(localStorage.getItem(KEY) || "{}");
+        const ok = SECTIONS.some((x) => x.id === v.section) || v.section === "ajustes";
+        return { section: ok ? v.section : "barcos", open: v.open !== false };
+      } catch {
+        return { section: "barcos", open: true };
+      }
+    }
+    remember() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({ section: this.section, open: this.open }));
+      } catch {
+      }
+    }
+    // tocar un icono: abre esa sección; si ya estaba abierta, pliega el panel
+    select(sec) {
+      if (sec === this.section && this.open) this.open = false;
+      else {
+        this.section = sec;
+        this.open = true;
+      }
+      this.remember();
+      this.t = 1;
+      this.update(0);
+      if (this.onResize) this.onResize();
+    }
+    click(e) {
+      const t = (
+        /** @type {HTMLElement} */
+        e.target
+      );
+      if (t.closest('[data-act="ship"]')) return this.onShip && this.onShip();
+      if (t.closest('[data-act="sound"]')) {
+        if (this.sound) this.sound.toggle();
+        this.t = 1;
+        return this.update(0);
+      }
+      const b = (
+        /** @type {HTMLElement} */
+        t.closest("[data-city]")
+      );
+      if (!b) return this.onBlank && this.onBlank();
+      const c = this.land.cities.find((x) => x.id === b.dataset.city);
+      if (c) this.onCity(c);
+    }
+    // ancho que ocupan la columna y el panel (lo pide el mapa de la región para colocarse)
+    width(VW2) {
+      return RAIL + (this.open ? GAP + this.drawerW(VW2) : 0);
+    }
+    drawerW(VW2) {
+      return Math.round(MathX.clamp(VW2 * 0.27, 190, 270));
     }
     // tamaño y posición (los pone el mapa de la región al colocarse)
     place(w, I) {
-      Object.assign(this.el.style, { width: w + "px", left: 8 + I.left + "px", top: 8 + I.top + "px", bottom: 8 + I.bottom + "px" });
+      const top = 8 + I.top + "px", bottom = 8 + I.bottom + "px", left = 8 + I.left;
+      Object.assign(this.rail.style, { width: RAIL + "px", left: left + "px", top, bottom });
+      Object.assign(this.el.style, {
+        width: w - RAIL - GAP + "px",
+        left: left + RAIL + GAP + "px",
+        top,
+        bottom,
+        display: this.open ? "" : "none"
+      });
     }
     // dónde está el barco: «Atracado en Tiro», «Navegando cerca de Sidón»…
     where() {
       return shipWhere(this.state, this.land, this.getShip());
     }
+    // ---------------------------------------------------------------- lo que se pinta
+    // cuántos hay de cada sección (la pastilla de su icono)
+    counts() {
+      const s = this.state;
+      return {
+        barcos: 1,
+        ciudades: Object.keys(s.warehouses).length,
+        misiones: s.active.length,
+        noticias: s.news.length + (s.heardRumor ? 1 : 0)
+      };
+    }
+    renderRail() {
+      const n = this.counts(), coins = Math.round(this.state.money), label = (id, name) => id === "casa" ? `<span class="coins${coins < 0 ? " neg" : ""}">${coins}</span>` : `<span>${name}</span>`, btn2 = (id, name) => `<button data-sec="${id}" class="${id === this.section && this.open ? "on" : ""}" aria-label="${name}">${ICONS[id]}${label(id, name)}${n[id] ? `<b class="n">${n[id]}</b>` : ""}</button>`;
+      return SECTIONS.map((x) => btn2(x.id, x.name)).join("") + `<i class="sp"></i>${btn2("ajustes", "Ajustes")}`;
+    }
+    // arriba siempre: monedas y lo que ganas y gastas por hora
+    head() {
+      const s = this.state, out = s.upkeep() + s.wagePerHour;
+      return `<div class="head"><div class="kv">Monedas <b>${money(s.money)}</b></div>
+      <div class="kv bal"><span class="up">+${production(s)}</span><span class="down">−${out}</span><small>por hora</small></div></div>`;
+    }
     render() {
-      const s = this.state, gi = (id) => goodImg(id);
-      let prod = 0;
-      for (const [cid, bs] of Object.entries(s.buildings))
-        for (const [id, n] of Object.entries(bs)) prod += n * s.perHourAt(cid, id) * Goods.price(id);
-      const wages = s.wagePerHour;
+      const view = {
+        casa: this.casa,
+        barcos: this.barcos,
+        ciudades: this.ciudades,
+        misiones: this.misiones,
+        noticias: this.noticias,
+        ajustes: this.ajustes
+      }[this.section];
+      return this.head() + view.call(this, this.state);
+    }
+    casa(s) {
+      return `<h3>Tu casa comercial</h3>
+      <div class="kv">Producción <span>+${production(s)} /hora</span></div>
+      <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
+      <div class="kv">Sueldos <span>−${s.wagePerHour} /hora</span></div>
+      <div class="kv">Almacenes <span>${Object.keys(s.warehouses).length}</span></div>
+      <div class="kv">Misiones <span>${s.active.length}/${Missions.MAX_ACTIVE}</span></div>`;
+    }
+    barcos(s) {
       const arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
-      const ship2 = `<div class="m ship"><div class="shipRow"><b>«${escapeHTML(s.shipName)}»</b><button class="shipBtn" data-act="ship">Ver barco</button></div><small>${s.shipInfo.name} · ${this.where()} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? " y capitán" : ""} · ${arms}</small></div>`;
+      return `<h3>Tus barcos (1)</h3><div class="m ship"><div class="shipRow"><b>«${escapeHTML(s.shipName)}»</b><button class="shipBtn" data-act="ship">Ver barco</button></div><small>${s.shipInfo.name} · ${this.where()} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? " y capitán" : ""} · ${arms}</small></div>
+      <p class="none">Toca tu barco en el mapa para ir a él.</p>`;
+    }
+    ciudades(s) {
       const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
-      const props = this.land.cities.filter((c) => s.hasWarehouse(c.id)).map((c) => {
+      const rows = this.land.cities.filter((c) => s.hasWarehouse(c.id)).map((c) => {
         const bs = Object.entries(s.buildings[c.id] || {});
         return `<div class="city" data-city="${c.id}">${c.name}</div><div class="sub">Almacén ${s.storedUsed(c.id)}/${Buildings.WAREHOUSE.capacity}` + bs.map(([id, n]) => {
           const w = why(c.id, id);
-          return `<br>${gi(id)} ${Buildings.forGood(id).name}${n > 1 ? " ×" + n : ""}${w ? ` <i>· ${w}</i>` : ""}`;
+          return `<br>${goodImg(id)} ${Buildings.forGood(id).name}${n > 1 ? " ×" + n : ""}${w ? ` <i>· ${w}</i>` : ""}`;
         }).join("") + "</div>";
-      }).join("") || '<p class="none">Aún no tienes almacenes: cómpralos en la pestaña Ciudad de cada puerto.</p>';
-      const ms = s.active.map((m) => {
+      }).join("");
+      return `<h3>Almacenes y edificios</h3>${rows || '<p class="none">Aún no tienes almacenes: cómpralos en la pestaña Ciudad de cada puerto.</p>'}`;
+    }
+    misiones(s) {
+      const rows = s.active.map((m) => {
         const T = timeLeft(s.left(m));
-        return `<div class="m">${gi(m.good)} ${m.qty} ${Goods.name(m.good)} → <b data-city="${m.to}">${s.cityName(m.to)}</b><small class="${T.late ? "late" : ""}">${T.text} · ${m.reward} monedas</small></div>`;
-      }).join("") || '<p class="none">Ninguna: acéptalas en la pestaña Misiones de cada puerto.</p>';
-      return `<h2>Tu casa comercial</h2>
-      <div class="kv">Monedas <b>${money(s.money)}</b></div>
-      <div class="kv">Producción <span>+${Math.round(prod)} /hora</span></div>
-      <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
-      <div class="kv">Sueldos <span>−${wages} /hora</span></div>
-      <h3>Tus barcos (1)</h3>${ship2}
-      <h3>Almacenes y edificios</h3>${props}
-      <h3>Misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${ms}
-      <h3>Noticias de la costa</h3>${newsView(s)}${rumorView(s)}`;
+        return `<div class="m">${goodImg(m.good)} ${m.qty} ${Goods.name(m.good)} → <b data-city="${m.to}">${s.cityName(m.to)}</b><small class="${T.late ? "late" : ""}">${T.text} · ${m.reward} monedas</small></div>`;
+      }).join("");
+      return `<h3>Misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${rows || '<p class="none">Ninguna: acéptalas en la pestaña Misiones de cada puerto.</p>'}`;
+    }
+    noticias(s) {
+      return `<h3>Noticias de la costa</h3>${newsView(s)}${rumorView(s)}`;
+    }
+    ajustes() {
+      const on = this.sound ? this.sound.on() : false;
+      return `<h3>Ajustes</h3>
+      <div class="kv">Sonido, música y voces <button class="setBtn" data-act="sound">${on ? "Apagar" : "Encender"}</button></div>
+      <div class="kv">Idioma <span>Español</span></div>
+      <p class="none">Más idiomas, próximamente.</p>`;
     }
     // cada fotograma con el mapa abierto: se repinta (como mucho 4 veces por segundo) si algo cambió
     update(dt) {
       if ((this.t += dt) < 0.25) return;
       this.t = 0;
+      const r = this.renderRail();
+      if (r !== this.railHtml) {
+        this.railHtml = r;
+        this.rail.innerHTML = r;
+      }
+      if (!this.open) return;
       const h = this.render();
       if (h !== this.html) {
         this.html = h;
@@ -10334,45 +10597,7 @@ svg.papiro {
       this.el.hull.querySelector(".ico").innerHTML = BUTTON_ICONS.casco;
       this.compass = new Compass($("compass"));
       this.card = new CityCard($("cityCard"), state2);
-      this.regionMap = new RegionMap(
-        $("regionMap"),
-        land2,
-        () => ship2,
-        (c) => this.openCard(c)
-      );
-      this.regionMap.isBlocked = () => this.cardOpen || this.shipCard.isOpen;
-      this.regionMap.onBlockedTap = () => this.closeCard();
-      this.regionMap.onClose = () => this.closeCard();
-      this.shipCard = new ShipCard($("shipCard"), {
-        state: state2,
-        land: land2,
-        getShip: () => ship2,
-        onEnter: () => {
-          this.regionMap.close();
-          this.openCity("muelle");
-        }
-      });
-      this.profile = new ProfilePanel($("regionMap").querySelector(".profile"), {
-        state: state2,
-        land: land2,
-        getShip: () => ship2,
-        onCity: (c) => this.openCard(c),
-        onBlank: () => this.closeCard(),
-        onShip: () => {
-          this.card.close();
-          this.shipCard.open();
-        }
-      });
-      this.regionMap.hasPanel = true;
-      this.regionMap.onLayout = (w, I) => {
-        this.profile.place(w, I);
-        this.shipCard.place(w, I);
-      };
-      this.regionMap.owned = () => Object.keys(state2.warehouses);
-      this.regionMap.rumorZone = () => {
-        const r = state2.heardRumor, c = r && this.land.cities.find((x) => x.id === r.city);
-        return c ? { x: c.port[0], y: c.port[1], r: BALANCE.RUMORS.R } : null;
-      };
+      this.initMap($, { land: land2, ship: ship2, state: state2 });
       this.cityWin = new CityWindow($("cityWin"), { state: state2, getShip: () => ship2 });
       this.cityWin.say = (text, who) => this.music && this.music.voice.sayQuotes(text, who);
       this.minimap = new Minimap($("minimap"), { world, wind: wind2, land: land2, cam: cam2, ship: ship2, onTap: () => this.openMap() });
@@ -10411,18 +10636,8 @@ svg.papiro {
         e.stopPropagation();
         this.stroke();
       });
-      const mus = $("music");
-      const syncMusic = () => {
-        const on = !!this.music && this.music.enabled;
-        mus.innerHTML = on ? BUTTON_ICONS.lira : BUTTON_ICONS.liraOff;
-        mus.classList.toggle("off", !on);
-        mus.setAttribute("aria-label", on ? "Apagar la música" : "Encender la música");
-      };
-      syncMusic();
-      press(mus, () => {
-        if (this.music) this.music.toggle();
-        syncMusic();
-      });
+      this.syncMusic();
+      press($("music"), () => this.toggleSound());
       press($("zin"), () => this.zoomBy(1.25));
       press($("zout"), () => this.zoomBy(1 / 1.25));
       press(this.el.enter, () => this.openCity());
@@ -10440,6 +10655,75 @@ svg.papiro {
           else this.notice("Faltan marineros", this.state.sailBlock);
         }
       });
+    }
+    // el mapa de la región con el perfil del jugador a la izquierda (columna de iconos y panel) y la
+    // ficha del barco encima
+    initMap($, { land: land2, ship: ship2, state: state2 }) {
+      this.regionMap = new RegionMap(
+        $("regionMap"),
+        land2,
+        () => ship2,
+        (c) => this.openCard(c)
+      );
+      this.regionMap.isBlocked = () => this.cardOpen || this.shipCard.isOpen;
+      this.regionMap.onBlockedTap = () => this.closeCard();
+      this.regionMap.onClose = () => this.closeCard();
+      this.shipCard = new ShipCard($("shipCard"), {
+        state: state2,
+        land: land2,
+        getShip: () => ship2,
+        onEnter: () => {
+          this.regionMap.close();
+          this.openCity("muelle");
+        }
+      });
+      this.profile = new ProfilePanel($("regionMap").querySelector(".profile"), {
+        state: state2,
+        land: land2,
+        getShip: () => ship2,
+        onCity: (c) => this.openCard(c),
+        onBlank: () => this.closeCard(),
+        onShip: () => {
+          this.card.close();
+          this.shipCard.open();
+        },
+        onResize: () => {
+          this.regionMap.layout();
+          this.regionMap.draw(0, true);
+        },
+        sound: { on: () => !!this.music && this.music.enabled, toggle: () => this.toggleSound() }
+      });
+      this.regionMap.hasPanel = true;
+      this.regionMap.panelWidth = (VW2) => this.profile.width(VW2);
+      this.regionMap.onShipTap = () => {
+        if (this.ship.mode === "docked" && !state2.voyage) {
+          this.regionMap.close();
+          this.openCity("muelle");
+        } else {
+          this.card.close();
+          this.shipCard.open();
+        }
+      };
+      this.regionMap.onLayout = (w, I) => {
+        this.profile.place(w, I);
+        this.shipCard.place(w, I);
+      };
+      this.regionMap.owned = () => Object.keys(state2.warehouses);
+      this.regionMap.rumorZone = () => {
+        const r = state2.heardRumor, c = r && this.land.cities.find((x) => x.id === r.city);
+        return c ? { x: c.port[0], y: c.port[1], r: BALANCE.RUMORS.R } : null;
+      };
+    }
+    // la lira: tachada si el sonido está apagado
+    syncMusic() {
+      const mus = document.getElementById("music"), on = !!this.music && this.music.enabled;
+      mus.innerHTML = on ? BUTTON_ICONS.lira : BUTTON_ICONS.liraOff;
+      mus.classList.toggle("off", !on);
+      mus.setAttribute("aria-label", on ? "Apagar la música" : "Encender la música");
+    }
+    toggleSound() {
+      if (this.music) this.music.toggle();
+      this.syncMusic();
     }
     openMap() {
       this.closeCard();
@@ -10636,7 +10920,7 @@ svg.papiro {
 
   // src/ui/combat_bar.js
   var SVG = (body) => `<svg class="ci" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
-  var ICONS = {
+  var ICONS2 = {
     flechas: SVG(
       '<path d="M8 3 Q26 16 8 29" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M8 3 L8 29" stroke="currentColor" stroke-width="1"/><path d="M4 16 H28 M24 12 L29 16 L24 20" fill="none" stroke="currentColor" stroke-width="2"/>'
     ),
@@ -10654,8 +10938,8 @@ svg.papiro {
       this.state = state2;
       this.ship = ship2;
       this.pirates = pirates3;
-      this.kinds = Object.keys(ICONS);
-      el.innerHTML = this.kinds.map((k) => `<button data-k="${k}" class="${k}" aria-label="${NAMES3[k]}">${ICONS[k]}<b></b></button>`).join("");
+      this.kinds = Object.keys(ICONS2);
+      el.innerHTML = this.kinds.map((k) => `<button data-k="${k}" class="${k}" aria-label="${NAMES3[k]}">${ICONS2[k]}<b></b></button>`).join("");
       this.btn = {};
       for (const k of this.kinds) {
         this.btn[k] = el.querySelector(`[data-k=${k}]`);
@@ -11500,17 +11784,17 @@ svg.papiro {
       this.el.classList.toggle("slow", s.fps > 0 && s.fps < 40);
     }
   };
-  var KEY = "ships.fps";
+  var KEY2 = "ships.fps";
   function readFlag() {
     try {
-      return localStorage.getItem(KEY) === "1";
+      return localStorage.getItem(KEY2) === "1";
     } catch {
       return false;
     }
   }
   function saveFlag(on) {
     try {
-      localStorage.setItem(KEY, on ? "1" : "0");
+      localStorage.setItem(KEY2, on ? "1" : "0");
     } catch {
     }
   }
@@ -12101,7 +12385,7 @@ svg.papiro {
   };
 
   // src/audio/music.js
-  var KEY2 = "ships.musica";
+  var KEY3 = "ships.musica";
   var VOLUME = 1;
   var MUSIC_VOL = 0.75;
   var FX_VOL = 1;
@@ -12113,7 +12397,7 @@ svg.papiro {
       this.storage = storage;
       let off = false;
       try {
-        off = !!storage && storage.getItem(KEY2) === "0";
+        off = !!storage && storage.getItem(KEY3) === "0";
       } catch {
         off = false;
       }
@@ -12169,7 +12453,7 @@ svg.papiro {
     toggle() {
       this.enabled = !this.enabled;
       try {
-        if (this.storage) this.storage.setItem(KEY2, this.enabled ? "1" : "0");
+        if (this.storage) this.storage.setItem(KEY3, this.enabled ? "1" : "0");
       } catch {
       }
       if (!this.enabled) {
