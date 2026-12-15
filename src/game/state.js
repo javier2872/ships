@@ -35,6 +35,7 @@ import { ShipMethods } from './state_ship.js';
 import { CombatMethods } from './state_combat.js';
 import { NewsMethods } from './state_news.js';
 import { FleetMethods, defineShipKeys } from './state_fleet.js';
+import { PortMethods } from './state_port.js';
 
 export const WEAPONS = B.WEAPONS;
 
@@ -84,6 +85,7 @@ export class GameState {
       upkeepAcc: s.upkeepAcc,
       warehouses: s.warehouses, // ciudad -> { mercancía: unidades } (solo si tienes almacén)
       buildings: s.buildings, // ciudad -> { mercancía: nº de edificios }
+      ports: s.ports, // ciudad -> nivel del puerto (0 muelle, 1 alargado, 2 dársena; state_port.js)
       prog: s.prog, // ciudad -> { mercancía: unidades a medio producir }
       lastReport: {}, // ciudad -> { mercancía: por qué está parado } (se recalcula)
       influence: s.influence, // ciudad -> 0..100
@@ -152,5 +154,6 @@ mixin(
   CombatMethods,
   NewsMethods,
   FleetMethods,
+  PortMethods,
 );
 defineShipKeys(GameState); // state.cargo, state.hull… = los del barco que manejas

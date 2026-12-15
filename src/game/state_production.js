@@ -27,7 +27,7 @@ export const ProductionMethods = {
   upkeep() {
     let u = Object.keys(this.warehouses).length * Buildings.WAREHOUSE.upkeep;
     for (const bs of Object.values(this.buildings)) for (const [id, n] of Object.entries(bs)) u += n * Buildings.forGood(id).upkeep;
-    return u;
+    return u + this.portUpkeep();
   },
 
   // ---------------------------------------------------------------- comprar y construir

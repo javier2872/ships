@@ -157,6 +157,7 @@ export const FleetMethods = {
     let why = p.why;
     if (this.fleet.length >= S.FLEET_MAX) why = `Tu flota ya tiene ${S.FLEET_MAX} barcos.`;
     else if (this.money < 0) why = 'Con deudas no te venden un barco.';
+    else if (!this.portFree(cityId)) why = `No tienes amarre libre en ${this.cityName(cityId)}: amplía el puerto en la pestaña Ciudad.`;
     return { ...p, level, info, price, ok: !why, why };
   },
   // compra el barco: queda atracado en cityId con CREW_MIN marineros nuevos (sin capitán).

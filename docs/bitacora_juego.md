@@ -314,10 +314,18 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 - El barco nuevo queda atracado en esa ciudad con 8 marineros y un nombre que no repite el de otro barco tuyo. La madera sale del almacén de esa ciudad o del mercado (no de la bodega de tu barco, que puede estar en otra parte).
 - **Fichas de la flota** bajo la barra del casco: una por barco (número, casco y su vida). Tocar otra ficha → **manejas ese barco** («Manejas el «X»»). No se puede cambiar atracando o zarpando, hundiéndose ni con piratas persiguiéndote.
 - **Cada barco es suyo**: casco, bodega, tripulación (con su moral), capitán, armas, flechas, defensas y viaje con el capitán. Las monedas, los almacenes, los edificios, la influencia y las misiones son de tu casa comercial. Los sueldos se pagan por todos los barcos.
-- **Los barcos que no manejas se quedan donde los dejaste**: atracados en su amarradero (caben dos atracados por puerto; los demás quedan fondeados junto al muelle) o fondeados en el mar. Se ven en el mar, en el minimapa y en el mapa de la región (círculos numerados; con raya discontinua si están de viaje con su capitán). Fondeados en el mar, su tripulación lo cuenta como estar en el mar.
+- **Los barcos que no manejas se quedan donde los dejaste**: atracados en su amarradero (en tus amarres del puerto) o fondeados en el mar. Se ven en el mar, en el minimapa y en el mapa de la región (círculos numerados; con raya discontinua si están de viaje con su capitán). Fondeados en el mar, su tripulación lo cuenta como estar en el mar.
 - **Mapa de la región → Barcos**: la lista de tu flota con dónde está cada uno; «Ver barco» en el que manejas y «Manejar» en los demás; tocar un barco en el mapa también lo selecciona.
 - **Transportes**: la carga va en el barco que aceptó la misión; para entregarla hay que llegar con ese barco. Varios barcos pueden estar de viaje con su capitán a la vez.
 - **Hundimiento con varios barcos**: si no pagas el rescate se pierden el barco y su tripulación (con un solo barco, como antes: gaulo pequeño con 8 marineros nuevos). Un **motín** sin nada que llevarse, con varios barcos, se lleva ese barco.
+- **Amarres por puerto**: en cada ciudad tienes **2 amarres** para tus barcos (los del muelle). Si están ocupados por tus barcos, el botón dice **«Puerto lleno»**: no se puede atracar (fondea en el mar), no se puede comprar un barco allí y el capitán no acepta un viaje a ese puerto. Un barco que llega de viaje con el puerto lleno queda fondeado junto a él. Se amplía en la pestaña **Ciudad** («Tu puerto»), con almacén en esa ciudad:
+
+| Mejora | Amarres | Coste | Mantenimiento |
+|---|---|---|---|
+| Muelle alargado (el muelle sale más mar adentro, con 2 amarres en la punta) | 4 | 2.000 monedas + 30 de madera | 8 monedas/hora |
+| Dársena propia (un muelle más corto al lado) | 5 | 5.000 monedas + 50 de madera + 15 herramientas | 15 monedas/hora |
+
+  Al atracar, el barco no pasa por encima de los tuyos amarrados (a los amarres de dentro se entra en diagonal). Tiro tenía de verdad dos puertos, el «sidonio» y el «egipcio».
 - Próximas entregas: **navegar en grupo** (los barcos con capitán siguen al que manejas) y **rutas comerciales** de los capitanes.
 
 ### 5.7 Piratas y combate ✅
@@ -497,6 +505,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | 2026-12-14 | **Vela arreglada** (gira la mitad del ángulo del viento, sin saltos), **noticias de la costa** que mueven los precios, **rumores de piratas** en la taberna (zona roja en el mapa; allí, más piratas y más fuertes) y **música y sonido** (música alegre según mar, puerto o batalla; olas, gaviotas, remos, flechas, espadas, espolón y fuego) |
 | 2026-12-14 | **Piratas armados**: mal armados, armados o armados hasta los dientes; cuanto mejor armados, más fuertes en el abordaje y más botín; se ve en su rótulo y un marinero tuyo lo grita al avistarlos |
 | 2026-12-15 | **Tu flota** (entrega 1): comprar hasta 5 barcos en el Astillero, fichas para cambiar de barco, cada barco con su tripulación, carga y casco; los demás se quedan atracados o fondeados y se ven en el mar y en los mapas |
+| 2026-12-15 | **Amarres por puerto**: 2 amarres para tus barcos en cada puerto («Puerto lleno» si están ocupados); se amplía en la pestaña Ciudad a 4 (muelle alargado) y a 5 (dársena propia) |
 | 2026-12-13 | **Batallas 1**: aviso «¡Van a embestir!» con flecha (de proa o de popa solo te rozan), romper los remos pasando pegado a su costado, «¡Cortad los cabos!» al engancharte, órdenes en el abordaje (defender la carga, al ataque o rendirse) y «Agua» para apagar el fuego, que crece si no lo apagas |
 | 2026-12-13 | Vino y aceite con comprador (Tiro, Sidón y Berito) y comprobación de que todo lo que se produce se necesita en otra ciudad; el forro de plomo pide 10 herramientas; el nombre del barco bajo su icono y la barra del casco como botón con el resumen del barco (bodega, armamento y defensas); con la vela izada se recogen los remos |
 | 2026-12-13 | Espadas para el abordaje, «Flechas» (antes Arcos) con las flechas de fuego al lado; contrabando de armas, fardos sin marcar y pasajeros; moral por encima de 100 (entusiasmados); la influencia mejora misiones, edificios y precios; las ciudades grandes necesitan más; comprar al almacén; barra del casco junto a Reparar; sin 8 marineros no se zarpa; lista de la bodega encima de las casillas; fallo arreglado: la carga de un contrabando que fallaba se quedaba para siempre en la bodega |

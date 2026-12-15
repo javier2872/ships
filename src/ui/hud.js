@@ -113,7 +113,8 @@ export class UI {
       const s = this.ship;
       if (s.mode === 'sail') {
         const c = this.land.portNear(s.x, s.y);
-        if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B), this.freeBerths ? this.freeBerths(c) : c.berths);
+        if (c && this.portFull(c)) this.notice('Puerto lleno', this.fullText(c));
+        else if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B), this.freeBerths ? this.freeBerths(c) : c.berths);
       } // bordeando la costa
       else if (s.mode === 'docked' && !this.state.voyage) {
         // de viaje con el capitán no hay barco; con menos de CREW_MIN marineros no se puede zarpar
@@ -267,23 +268,32 @@ export class UI {
     }
     this.showVoyage(v);
     if (s.mode !== 'docked' && this.cityWin.isOpen) this.cityWin.close();
-    const short = btn === 'zarpar' && !this.state.canSail; // faltan marineros: Zarpar apagado
+    const full = btn === 'atracar' && this.portFull(c); // todos tus amarres ocupados: Atracar apagado
+    const short = (btn === 'zarpar' && !this.state.canSail) || full; // faltan marineros: Zarpar apagado
     const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id : '') + '|' + short;
     if (key === this.portKey) return; // solo se toca el DOM cuando cambia
     this.portKey = key;
-    this.showPort({ msg, icon, btn, enter, short }, c);
+    this.showPort({ msg, icon, btn, enter, short, full }, c);
+  }
+  // ¿están ocupados todos tus amarres del puerto c (por los demás barcos de tu flota)?
+  portFull(c) {
+    return !!(this.freeBerths && c && c.berths.length && !this.freeBerths(c).length);
+  }
+  fullText(c) {
+    const n = this.state.portBerths(c.id);
+    return `Tus ${n} amarres de ${c.name} están ocupados por tus barcos. Amplía el puerto en la pestaña Ciudad o fondea en el mar.`;
   }
   // pinta el aviso del puerto, sus recursos y los botones Atracar / Zarpar y «Entrar en …»
-  showPort({ msg, icon, btn, enter, short }, c) {
+  showPort({ msg, icon, btn, enter, short, full }, c) {
     this._safe = null; // el aviso cambia de tamaño: la zona libre también
     this.el.toast.querySelector('b').innerHTML = msg ? BUTTON_ICONS[icon] + escapeHTML(msg) : '';
     this.el.toast.classList.toggle('on', !!msg);
     this.showResources(msg ? c : null);
-    const label = { atracar: 'Atracar', zarpar: 'Zarpar' }[btn];
+    const label = full ? 'Puerto lleno' : { atracar: 'Atracar', zarpar: 'Zarpar' }[btn];
     this.el.dock.innerHTML = label ? iconLabel(btn, label) : '';
     this.el.dock.classList.toggle('on', !!btn);
     this.el.dock.classList.toggle('off', short);
-    this.el.dock.title = short ? this.state.sailBlock : '';
+    this.el.dock.title = full ? this.fullText(c) : short ? this.state.sailBlock : '';
     this.el.enter.textContent = enter;
     this.el.enter.classList.toggle('on', !!enter);
     this.syncSailBtn();

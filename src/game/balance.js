@@ -489,6 +489,16 @@ export const BALANCE = {
   SPREAD: 0.05, // diferencia entre comprar y vender (+5 % / −5 %)
 
   // ---------------------------------------------------------------- almacenes y edificios
+  // amarres de tus barcos en cada puerto (state_port.js): al principio 2 (los del muelle). Se amplía
+  // en la pestaña Ciudad, con almacén en esa ciudad: alargar el muelle (4 amarres) y la dársena
+  // propia (5). Mantenimiento en monedas/hora, como el almacén
+  PORT: {
+    LEVELS: [
+      { name: 'Muelle', berths: 2, coins: 0, goods: {}, upkeep: 0 },
+      { name: 'Muelle alargado', berths: 4, coins: 2000, goods: { madera: 30 }, upkeep: 8 },
+      { name: 'Dársena propia', berths: 5, coins: 5000, goods: { madera: 50, herramientas: 15 }, upkeep: 15 },
+    ],
+  },
   WAREHOUSE: { name: 'Almacén', cost: 400, upkeep: 5, capacity: 150 }, // mantenimiento en monedas/hora; capacidad en espacio (antes 100 unidades)
   MAX_PER_TYPE: 3, // como mucho 3 edificios iguales por ciudad
   RAW_COST: [20, 150], // coste de una granja, mina…: 20 × precio base + 150

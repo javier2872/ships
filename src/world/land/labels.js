@@ -84,7 +84,7 @@ export const LabelMethods = {
   // zona libre sin tapar el barco. Se guarda por ciudad mientras no cambien pantalla, zoom ni tamaño.
   // L = { bw, bh } tamaño de la etiqueta; view = { z, VW, VH, safe }
   labelSide(c, { bw, bh }, { z, VW, VH, safe }) {
-    const key = [VW, VH, z.toFixed(3), bw, bh, safe ? [safe.x0, safe.y0, safe.x1, safe.y1].join(',') : 0].join('|');
+    const key = [VW, VH, z.toFixed(3), bw, bh, c.berths.length, safe ? [safe.x0, safe.y0, safe.x1, safe.y1].join(',') : 0].join('|');
     const cache = this._labelSide || (this._labelSide = {});
     if (cache[c.id] && cache[c.id].key === key) return cache[c.id].off;
     const cands = labelCandidates(c.pier, { bw, bh }, z);

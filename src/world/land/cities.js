@@ -6,6 +6,8 @@ import { Noise } from '../../core/noise.js';
 import { MathX } from '../../core/math.js';
 import { ShipModel } from '../../ship/model3d.js';
 const portPos = c => c.port;
+const PORT_EXT = [210, 240, 180, 270]; // cuánto se alarga el muelle hacia el mar (se prueba en este orden)
+const DOCK_OFFSETS = [150, 180, 210, 130, 240, 270, 300, 330]; // a qué distancia del muelle principal va la dársena
 
 export const CityMethods = {
   makeCity(c) {
@@ -52,7 +54,95 @@ export const CityMethods = {
       // el muelle sale 200 u desde la costa hacia el mar (aunque el punto del puerto esté más cerca)
       pier = { x0: px + (dx / L) * (k - 200), y0: py + (dy / L) * (k - 200), x1: px + (dx / L) * (k + 20), y1: py + (dy / L) * (k + 20) };
     }
-    return { buildings: b, R, pier, berths: pier ? this.makeBerths(pier) : [] };
+    if (!pier) return { buildings: b, R, pier, piers: [], berths: [], harbor: null };
+    const harbor = this.makePort(pier);
+    return { buildings: b, R, pier, piers: [pier], berths: harbor.levels[0], harbor, portLevel: 0 };
+  },
+
+  // el puerto de una ciudad según cuánto lo hayas ampliado (state_port.js): los muelles y los
+  // amarraderos de cada nivel. 0: el muelle con sus 2 amarraderos. 1: el muelle alargado hacia el mar
+  // (EXT u) con 2 amarraderos más en la punta; los de dentro entran en diagonal para no pasar por
+  // encima de los barcos de la punta. 2: además, la dársena: un muelle más corto al lado, con el
+  // quinto amarradero por fuera → { base, ext, dock, levels: [[…], […], […]] }
+  makePort(p0) {
+    const L = Math.hypot(p0.x1 - p0.x0, p0.y1 - p0.y0),
+      u = /** @type {[number, number]} */ ([(p0.x1 - p0.x0) / L, (p0.y1 - p0.y0) / L]);
+    const base = this.makeBerths(p0);
+    let ext = null,
+      outer = [];
+    for (const k of PORT_EXT) {
+      const q = { ...p0, x0: p0.x0 - u[0] * k, y0: p0.y0 - u[1] * k };
+      const bs = this.makeBerths(q).filter(B => this.approachFree(B));
+      if (!this.inside(q.x0, q.y0) && bs.length === 2) {
+        ext = q;
+        outer = bs;
+        break;
+      }
+    }
+    const inner = this.makeBerths(p0).map(B => this.sideApproach(B));
+    const dock = ext ? this.makeDock(p0, u, [...inner, ...outer]) : null;
+    return {
+      base: p0,
+      ext,
+      dock: dock && dock.pier,
+      levels: [base, ext ? [...inner, ...outer] : base, ext && dock ? [...inner, ...outer, dock.berth] : ext ? [...inner, ...outer] : base],
+    };
+  },
+  // entrada en diagonal a un amarradero de dentro del muelle alargado: el punto de aproximación se
+  // aparta hacia el agua (la recta final pasa por fuera de los barcos de la punta)
+  sideApproach(B) {
+    const ax = B.x - B.ux * 200 + B.nx * 125,
+      ay = B.y - B.uy * 200 + B.ny * 125;
+    return { ...B, ax, ay };
+  },
+  // ¿el punto de aproximación del amarradero está en el mar, lejos de la costa?
+  approachFree(B) {
+    if (this.inside(B.ax, B.ay) || this.seaDist(B.ax, B.ay) <= BALANCE.DOCK_CLEARANCE) return false;
+    // cabe el barco más largo (gran gaulo, 1,3 × 55 u de proa a centro) sin tocar tierra
+    for (const a of [-75, -40, 0, 40, 75])
+      for (const sd of [-17, 0, 17]) if (this.inside(B.x + B.ux * a + B.nx * sd, B.y + B.uy * a + B.ny * sd)) return false;
+    return true;
+  },
+  // la dársena: un muelle paralelo al principal, a un lado, con un amarradero por fuera que no
+  // estorba a los demás → { pier, berth } o null
+  makeDock(p0, [ux, uy], others) {
+    for (const off of DOCK_OFFSETS)
+      for (const side of [1, -1]) {
+        const nx = -uy * side,
+          ny = ux * side,
+          r = this.tryDock(p0, [ux, uy], [nx, ny], off, others);
+        if (r) return r;
+      }
+    return null;
+  },
+  // la dársena a `off` u del muelle principal, por el lado (nx, ny): se prueba empezando a varias
+  // distancias de la punta (más corta o más larga) → { pier, berth } o null
+  tryDock(p0, [ux, uy], [nx, ny], off, others) {
+    for (const along of [40, 100, -40]) {
+      const q = { x0: p0.x0 + nx * off + ux * along, y0: p0.y0 + ny * off + uy * along, x1: p0.x1 + nx * off, y1: p0.y1 + ny * off };
+      if (this.inside(q.x0, q.y0)) continue;
+      let k = 0;
+      while (k < 800 && !this.inside(q.x1 + ux * k, q.y1 + uy * k)) k += 8;
+      if (k >= 800) continue;
+      q.x1 += ux * (k + 20);
+      q.y1 += uy * (k + 20);
+      const berth = this.makeBerths(q).find(
+        B => B.nx * nx + B.ny * ny > 0 && this.approachFree(B) && others.every(o => Math.hypot(o.x - B.x, o.y - B.y) > 140),
+      );
+      if (berth) return { pier: q, berth };
+    }
+    return null;
+  },
+  // pone el puerto de la ciudad c en el nivel l (muelles que se dibujan y chocan, y amarraderos)
+  setPortLevel(c, l) {
+    if (!c.harbor || c.portLevel === l) return false;
+    const P = c.harbor,
+      lv = Math.max(0, Math.min(l, 2));
+    c.portLevel = lv;
+    c.pier = lv >= 1 && P.ext ? P.ext : P.base;
+    c.piers = lv >= 2 && P.dock ? [c.pier, P.dock] : [c.pier];
+    c.berths = P.levels[lv];
+    return true;
   },
 
   // amarraderos a cada lado del muelle: el barco queda paralelo, con la proa hacia tierra

@@ -38,14 +38,13 @@ export const CollisionMethods = {
   // se aleja de lo que está tocando
   clearance(x, y) {
     let d = Math.min(this.seaDist(x, y), this.hazards.clearance(x, y));
-    for (const c of this.ports) {
-      const p = c.pier;
-      if (!p) continue;
-      const dx = p.x1 - p.x0,
-        dy = p.y1 - p.y0,
-        t = MathX.clamp(((x - p.x0) * dx + (y - p.y0) * dy) / (dx * dx + dy * dy), 0, 1);
-      d = Math.min(d, Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t));
-    }
+    for (const c of this.ports)
+      for (const p of c.piers) {
+        const dx = p.x1 - p.x0,
+          dy = p.y1 - p.y0,
+          t = MathX.clamp(((x - p.x0) * dx + (y - p.y0) * dy) / (dx * dx + dy * dy), 0, 1);
+        d = Math.min(d, Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t));
+      }
     return d;
   },
 
@@ -67,18 +66,20 @@ export const CollisionMethods = {
     const pts = [];
     for (const k of [-1, -0.5, 0, 0.5, 1].map(f => f * 55 * (ship.len || 1)))
       for (const sd of [0, 15, -15]) pts.push([ship.x + fx * k - fy * sd, ship.y + fy * k + fx * sd]);
-    for (const c of this.ports) {
-      const p = c.pier;
-      if (!p) continue;
-      if (Math.hypot(ship.x - p.x0, ship.y - p.y0) > 400) continue; // muelle lejano
-      const dx = p.x1 - p.x0,
-        dy = p.y1 - p.y0,
-        L2 = dx * dx + dy * dy;
-      for (const [x, y] of pts) {
-        const t = MathX.clamp(((x - p.x0) * dx + (y - p.y0) * dy) / L2, 0, 1);
-        if (Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t) < PIER_HALF) return true;
-      }
-    }
+    for (const c of this.ports) for (const p of c.piers) if (pierHit(p, ship, pts, PIER_HALF)) return true;
     return false;
   },
 };
+
+// ¿algún punto del casco toca el muelle p (segmento de PIER_HALF × 2 de ancho)?
+function pierHit(p, ship, pts, half) {
+  if (Math.hypot(ship.x - p.x0, ship.y - p.y0) > 400 + Math.hypot(p.x1 - p.x0, p.y1 - p.y0)) return false; // muelle lejano
+  const dx = p.x1 - p.x0,
+    dy = p.y1 - p.y0,
+    L2 = dx * dx + dy * dy;
+  for (const [x, y] of pts) {
+    const t = MathX.clamp(((x - p.x0) * dx + (y - p.y0) * dy) / L2, 0, 1);
+    if (Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t) < half) return true;
+  }
+  return false;
+}

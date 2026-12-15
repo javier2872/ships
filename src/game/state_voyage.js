@@ -35,6 +35,7 @@ export const VoyageMethods = {
     if (this.voyage) return 'tu barco ya está de viaje';
     if (!this.canSail) return `faltan marineros: hacen falta ${B.CREW_MIN} para zarpar`;
     if (m.to === cityId) return 'ya estás en el destino: entrégala tú';
+    if (!this.portFree(m.to)) return `tu puerto de ${this.cityName(m.to)} está lleno`;
     return '';
   },
   // la carga: un transporte, toda a bordo; un encargo de llevar, en el barco o en tu almacén de esta

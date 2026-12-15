@@ -261,12 +261,24 @@ function shipRecordOf(r, { id, sailors, cityIds, active, now }) {
     cargo: counts(r.cargo, Goods.isCargo), // mercancías y cargas del contrabando
   });
 }
+// nivel del puerto en cada ciudad (solo los ampliados: 1 o 2)
+function portsOf(p, cityIds) {
+  const out = {};
+  if (isObj(p))
+    for (const id of cityIds)
+      if (Object.hasOwn(p, id)) {
+        const l = int(p[id], 0, 0, B.PORT.LEVELS.length - 1);
+        if (l) out[id] = l;
+      }
+  return out;
+}
 const validPos = p => isObj(p) && [p.x, p.y, p.h].every(Number.isFinite) && Math.abs(p.x) < 1e6 && Math.abs(p.y) < 1e6;
 
 // almacenes, edificios y lo que tienen a medio producir; influencia; encargos y registro
 function economyOf(s, { cityIds, good, missions, oldVersion }) {
   return {
     warehouses: perCity(s.warehouses, cityIds, w => counts(w, good)),
+    ports: portsOf(s.ports, cityIds),
     buildings: perCity(s.buildings, cityIds, b => {
       const out = counts(b, good);
       for (const id in out) out[id] = Math.min(out[id], B.MAX_PER_TYPE);
@@ -335,6 +347,7 @@ export function serialize(st) {
     wageAcc: st.wageAcc,
     upkeepAcc: st.upkeepAcc,
     warehouses: st.warehouses,
+    ports: st.ports,
     buildings: st.buildings,
     prog: st.prog,
     influence: st.influence,

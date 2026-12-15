@@ -69,11 +69,29 @@ const state = new GameState(land.cities);
 // los demás barcos de tu flota: dónde están y cómo se dibujan (world/fleet_view.js)
 const fleetView = new FleetView({ state, land });
 
-// deja el barco atracado (amarrado al muelle) en la ciudad c, en un amarradero libre de la flota
+// los muelles y amarraderos de cada puerto según lo que lo hayas ampliado (state_port.js); si
+// cambia el puerto donde está atracado tu barco, sigue en el mismo amarradero (el de las mismas
+// coordenadas en el muelle nuevo)
+function syncPorts() {
+  for (const c of land.ports) {
+    if (!land.setPortLevel(c, state.portLevel(c.id))) continue;
+    if (ship.port === c && ship.berth) {
+      const b = ship.berth;
+      ship.berth = c.berths.find(B => Math.hypot(B.x - b.x, B.y - b.y) < 1) || b;
+    }
+  }
+}
+syncPorts();
+
+// deja el barco atracado (amarrado al muelle) en la ciudad c, en un amarradero libre de la flota; si
+// todos tus amarres están ocupados, fondeado junto al puerto
 function dockAt(c) {
   ship.mode = 'sail'; // para que los demás barcos de la flota no cuenten su amarradero de antes
-  const B = c && c.berths && (fleetView.freeBerths(c)[0] || c.berths[0]);
-  if (!B) return false;
+  const B = c && c.berths && fleetView.freeBerths(c)[0];
+  if (!B) {
+    if (c && c.port) anchorAt(fleetView.anchorage(c, 0));
+    return false;
+  }
   Object.assign(ship, {
     mode: 'docked',
     port: c,
@@ -348,7 +366,9 @@ function frame(t) {
   perf.mark('partida');
   wind.update(dt);
   stepShip(dt);
+  syncPorts();
   fleetView.sync(ship); // dónde queda el barco que manejas (atracado o fondeado)
+  fleetView.settle(); // los que no caben en el puerto, fondeados junto a él
   perf.mark('barco');
   for (const e of pirates.update(dt, ship, state)) pirateEvent(e);
   if (pirates.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED; // enganchado por los piratas

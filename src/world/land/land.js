@@ -169,7 +169,7 @@ export class Land {
     for (const c of this.cities) {
       if (Math.abs(c.x - cam.x) > mx || Math.abs(c.y - cam.y) > my) continue;
       if (c.id === 'tiro') self.drawWalls(ctx, toS, z);
-      if (c.pier) self.drawPier(ctx, c.pier, toS, z, SE);
+      for (const p of c.piers) self.drawPier(ctx, p, toS, z, SE);
       for (const q of c.buildings) self.drawBuilding(ctx, q, toS, z, SE);
     }
   }

@@ -113,7 +113,7 @@ def test_barco(b):
     pg.evaluate("() => window.__demo.cityWin.close()"); pg.wait_for_timeout(400)
     r = pg.evaluate("""() => { const d = window.__demo, f = d.fleetView.places(), sh = d.ship;
       return { botones: document.querySelectorAll('#fleet button').length, sel: document.querySelector('#fleet button.sel') && document.querySelector('#fleet button.sel').dataset.id,
-               otro: f.length === 1 && !!f[0].spot && !!f[0].spot.berth, separados: f.length && Math.hypot(f[0].x - sh.x, f[0].y - sh.y) > 40 }; }""")
+               otro: f.length === 1 && !!f[0].berth, separados: f.length && Math.hypot(f[0].x - sh.x, f[0].y - sh.y) > 40 }; }""")
     check('con dos barcos sale la fila de barcos y el nuevo está en el otro amarradero', r == {'botones': 2, 'sel': '1', 'otro': True, 'separados': True}, r)
     pg.click('#fleet button:nth-child(2)'); pg.wait_for_timeout(500)
     r = pg.evaluate("() => { const d = window.__demo; return { sel: d.state.ship.id, nivel: d.state.shipLevel, modo: d.ship.mode, puerto: d.ship.port && d.ship.port.id, aviso: document.getElementById('away').textContent }; }")
@@ -134,4 +134,49 @@ def test_barco(b):
     r = pg.evaluate("() => { const s = window.__demo.state; return { n: s.fleet.length, sel: s.ship.id, dos: [s.fleet[1].at, !!s.fleet[1].pos, s.fleet[1].shipLevel] }; }")
     check('la flota se guarda: los dos barcos, cuál manejas y dónde está cada uno', r == {'n': 2, 'sel': 1, 'dos': [None, True, 2]}, r)
     check('[flota] sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+
+    # ---- puerto: con tus 2 amarres ocupados, «Puerto lleno»; ampliarlo en la pestaña Ciudad (4 y 5)
+    pg = open_page(b, sail=False)
+    pg.evaluate("() => { const s = window.__demo.state; s.money = 40000; s.buyShip('tiro', 1); s.buyWarehouse('tiro'); s.warehouses.tiro.madera = 80; s.warehouses.tiro.herramientas = 15; }")
+    pg.wait_for_timeout(300)
+    # el barco que manejas sale del muelle: los dos amarres siguen siendo tuyos (el otro barco y… nadie)
+    r = pg.evaluate("""async () => { const d = window.__demo, sleep = ms => new Promise(f => setTimeout(f, ms));
+      d.state.buyShip('tiro', 1) ; // no cabe: 2 amarres, 2 barcos
+      d.state.fleet[1].at = 'tiro';
+      document.getElementById('dock').click(); let t = 0; while (d.ship.mode !== 'sail' && t < 20000) { await sleep(100); t += 100; }
+      // otro barco ocupa el amarradero que has dejado
+      d.state.money += 400 + 200; const r = d.state.buyShip('tiro', 1);
+      await sleep(300);
+      const btn = document.getElementById('dock');
+      return { flota: d.state.fleet.length, compra: !!r, lleno: btn.textContent.trim(), off: btn.classList.contains('off') }; }""")
+    check('con tus 2 amarres ocupados, el botón dice «Puerto lleno» y está apagado', r == {'flota': 3, 'compra': True, 'lleno': 'Puerto lleno', 'off': True}, r)
+    r = pg.evaluate("() => { document.getElementById('dock').click(); return [window.__demo.ship.mode, document.getElementById('away').textContent]; }")
+    check('tocarlo no atraca y explica por qué', r[0] == 'sail' and 'ocupados' in r[1], r)
+    # ampliar el puerto con el barco 2, que está atracado
+    pg.evaluate("() => window.__demo.switchShip(window.__demo.state.fleet[1].id)"); pg.wait_for_timeout(500)
+    pg.click('#enterCity'); pg.wait_for_timeout(300)
+    pg.click('#cityWin [data-tab=ciudad]'); pg.wait_for_timeout(300)
+    r = pg.evaluate("() => document.querySelector('#cityWin [data-port]').textContent.replace(/\\s+/g, ' ')")
+    check('la pestaña Ciudad enseña tu puerto: amarres ocupados y ampliarlo', '2/2 amarres' in r and 'Ampliar' in r, r)
+    pg.click('#cityWin [data-act=port]'); pg.wait_for_timeout(400)
+    r = pg.evaluate("() => { const d = window.__demo, c = d.land.cities.find(c => c.id === 'tiro'); return [d.state.portBerths('tiro'), c.berths.length, c.piers.length, d.state.money]; }")
+    check('muelle alargado: 4 amarres en el mapa, 2.000 monedas y la madera del almacén', r[:3] == [4, 4, 1], r)
+    pg.click('#cityWin [data-act=port]'); pg.wait_for_timeout(400)
+    r = pg.evaluate("() => { const d = window.__demo, c = d.land.cities.find(c => c.id === 'tiro'); return [d.state.portBerths('tiro'), c.berths.length, c.piers.length, !document.querySelector('#cityWin [data-act=port]')]; }")
+    check('dársena propia: 5 amarres y un muelle más; ya no se puede ampliar', r == [5, 5, 2, True], r)
+    pg.evaluate("() => window.__demo.cityWin.close()"); pg.wait_for_timeout(300)
+    # el barco fondeado ya puede atracar: entra en un amarradero libre sin tocar tierra
+    r = pg.evaluate("""async () => { const d = window.__demo, sleep = ms => new Promise(f => setTimeout(f, ms));
+      d.switchShip(d.state.fleet[0].id); await sleep(400);
+      const half = 55 * d.ship.len, tierra = () => [0, half, -half].some(k => d.land.inside(d.ship.x + d.ship.fwd[0] * k, d.ship.y + d.ship.fwd[1] * k));
+      const btn = document.getElementById('dock'), txt = btn.textContent.trim();
+      btn.click(); let t = 0, toca = 0; while (d.ship.mode !== 'docked' && t < 30000) { await sleep(100); t += 100; if (tierra()) toca++; }
+      const ocupados = d.fleetView.docked('tiro').map(x => x.berth);
+      return { txt, modo: d.ship.mode, toca, libre: !ocupados.includes(d.ship.berth) }; }""")
+    check('con el puerto ampliado vuelve a salir «Atracar» y atraca en un amarradero libre sin tocar tierra', r == {'txt': 'Atracar', 'modo': 'docked', 'toca': 0, 'libre': True}, r)
+    pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(600)
+    r = pg.evaluate("() => { const d = window.__demo; return [d.state.portLevel('tiro'), d.land.cities.find(c => c.id === 'tiro').berths.length]; }")
+    check('el puerto ampliado se guarda', r == [2, 5], r)
+    check('[puerto] sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

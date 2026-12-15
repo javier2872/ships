@@ -41,12 +41,12 @@ test('flota: comprar un barco lo deja atracado con 8 marineros nuevos, sin capit
     r.sailors.every(x => !names0.includes(x.name)),
     'marineros con otros nombres',
   );
-  for (let i = 0; i < 3; i++) assert.ok(s.buyShip('tiro', 1));
+  for (const c of ['sidon', 'aco', 'berito']) assert.ok(s.buyShip(c, 1)); // en Tiro solo hay 2 amarres
   assert.equal(s.fleet.length, S.FLEET_MAX);
-  const p = s.buyShipPlan('tiro', 1);
+  const p = s.buyShipPlan('sarepta', 1);
   assert.equal(p.ok, false);
   assert.match(p.why, /5 barcos/);
-  assert.equal(s.buyShip('tiro', 1), null);
+  assert.equal(s.buyShip('sarepta', 1), null);
   assert.equal(new Set(s.fleet.map(x => x.id)).size, S.FLEET_MAX, 'ids distintos');
   assert.equal(new Set(s.fleet.map(x => x.shipName)).size, S.FLEET_MAX, 'nombres distintos');
   // sin monedas o con deudas, no

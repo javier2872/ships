@@ -17,7 +17,7 @@ const coinBtn = (act, label, p, extra = '') =>
 const lower = id => Goods.name(id).toLowerCase();
 
 // de dónde salen los materiales: «10 madera (4 de la bodega, 6 comprada)»
-function matsText(plan) {
+export function matsText(plan) {
   return plan.mats
     .map(p => {
       const from = [p.cargo && `${p.cargo} de la bodega`, p.warehouse && `${p.warehouse} del almacén`, p.buy && `${p.buy} comprada`];
@@ -27,7 +27,7 @@ function matsText(plan) {
     .join(' + ');
 }
 // «600 monedas + 10 madera»
-const priceText = (coins, goods) =>
+export const priceText = (coins, goods) =>
   [
     `${coins} monedas`,
     ...Object.entries(goods || {})

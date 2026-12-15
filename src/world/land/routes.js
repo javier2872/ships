@@ -20,15 +20,31 @@ export const RouteMethods = {
     const nearStart = start && Math.hypot(x - start[0], y - start[1]) < 120;
     if (!nearStart && this.seaDist(x, y) < BALANCE.DOCK_CLEARANCE) return false;
     if (this.hazards && this.hazards.blocks(x, y, BALANCE.DOCK_CLEARANCE)) return false; // rocas, arrecifes…
+    if (!nearStart && this.nearBerth(x, y)) return false; // por encima de un barco amarrado
+    return !this.nearPier(x, y, 30); // eje del muelle ± 30 u
+  },
+  // ¿(x, y) está a menos de r del eje de algún muelle?
+  nearPier(x, y, r) {
+    for (const c of this.ports)
+      for (const p of c.piers) {
+        const dx = p.x1 - p.x0,
+          dy = p.y1 - p.y0,
+          t = MathX.clamp(((x - p.x0) * dx + (y - p.y0) * dy) / (dx * dx + dy * dy), 0, 1);
+        if (Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t) < r) return true;
+      }
+    return false;
+  },
+  // ¿(x, y) cae sobre un amarradero (donde puede haber un barco tuyo amarrado)? El barco amarrado es
+  // un segmento de ±75 u a lo largo del muelle; se deja un margen de 40 u
+  nearBerth(x, y) {
     for (const c of this.ports) {
-      const p = c.pier;
-      if (!p) continue;
-      const dx = p.x1 - p.x0,
-        dy = p.y1 - p.y0,
-        t = MathX.clamp(((x - p.x0) * dx + (y - p.y0) * dy) / (dx * dx + dy * dy), 0, 1);
-      if (Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t) < 30) return false; // eje del muelle ± 30 u
+      if (Math.hypot(x - c.port[0], y - c.port[1]) > 1200) continue;
+      for (const B of c.berths) {
+        const t = MathX.clamp((x - B.x) * B.ux + (y - B.y) * B.uy, -75, 75);
+        if (Math.hypot(x - B.x - B.ux * t, y - B.y - B.uy * t) < 40) return true;
+      }
     }
-    return true;
+    return false;
   },
   // ¿se puede ir en línea recta de a a b?
   segmentFree(a, b, start = null) {

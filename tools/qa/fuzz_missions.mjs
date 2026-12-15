@@ -33,6 +33,7 @@ function check(s) {
   for (let i = 0; i < s.fleet.length; i++) bad.push(...s.withShip(i, () => checkShip(s)));
   if (new Set(s.fleet.map(f => f.id)).size !== s.fleet.length) bad.push('barcos con el mismo id');
   if (s.fleet.length > B.SHIP.FLEET_MAX) bad.push(`${s.fleet.length} barcos`);
+  for (const [id, l] of Object.entries(s.ports)) if (!B.PORT.LEVELS[l] || !l) bad.push(`puerto ${id} = ${l}`);
   return bad;
 }
 function checkShip(s) {
@@ -266,6 +267,10 @@ function game(seed) {
       'flota',
       () => {
         if (r() < 0.4) return { what: 'comprar barco ' + !!s.buyShip(here, 1 + Math.floor(r() * 2)) };
+        if (r() < 0.3) {
+          if (!s.hasWarehouse(here)) s.buyWarehouse(here);
+          return { what: 'ampliar puerto ' + s.upgradePort(here) };
+        }
         const f = s.fleet[Math.floor(r() * s.fleet.length)];
         return { what: 'manejar ' + f.id + ' ' + s.selectShip(f.id) };
       },

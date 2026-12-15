@@ -3,6 +3,8 @@
 import { Goods } from '../../data/goods.js';
 import { Buildings } from '../../data/buildings.js';
 import { coin, decimal, goodImg as gi, stopReason } from '../format.js';
+import { BUTTON_ICONS } from '../button_icons.js';
+import { matsText, priceText } from './dock_tab.js';
 
 export const BuildTab = {
   render(w) {
@@ -29,6 +31,7 @@ export const BuildTab = {
     const note = has ? '' : '<p class="hint">Primero compra un almacén: los edificios dejan ahí lo que producen.</p>';
     return `<div class="build">
       <section><h3>Almacén</h3>${wh}</section>
+      <section><h3>Tu puerto: amarres para tus barcos</h3>${portRow(s, c)}</section>
       <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${Buildings.forCity(c).map(row).join('')}
         <p class="hint">Los talleres gastan de tu almacén las materias que necesitan; tráelas en el barco y déjalas en el almacén.</p></section>
     </div>`;
@@ -36,6 +39,10 @@ export const BuildTab = {
   act(act, d, w) {
     const s = w.state,
       c = w.city;
+    if (act === 'port')
+      return s.upgradePort(c.id)
+        ? `Puerto ampliado: ${s.portInfo(c.id).name.toLowerCase()}, ${s.portBerths(c.id)} amarres.`
+        : 'No se ha podido ampliar.';
     if (act === 'warehouse') return s.buyWarehouse(c.id) ? `Ya tienes almacén en ${c.name}.` : 'No tienes monedas suficientes.';
     if (act === 'build') {
       const B = Buildings.forGood(d.id);
@@ -44,3 +51,20 @@ export const BuildTab = {
     return '';
   },
 };
+
+// fila del puerto: cuántos amarres tienes y cuántos ocupan tus barcos, y ampliarlo (muelle alargado,
+// dársena propia) con lo que cuesta, de dónde sale la madera y el mantenimiento
+function portRow(s, c) {
+  const info = s.portInfo(c.id),
+    p = s.portPlan(c.id);
+  const now = `${info.name} · ${s.portUsed(c.id)}/${info.berths} amarres ocupados`;
+  if (!p)
+    return `<div class="row" data-port>${BUTTON_ICONS.atracar}<span class="nm">${now}<small>Tu puerto ya está al máximo (${info.berths} amarres) · mantenimiento ${info.upkeep} monedas/hora</small></span></div>`;
+  const N = p.next,
+    how = p.ok ? `${N.coins} monedas${p.mats.length ? ' + ' + matsText(p) : ''}` : `${priceText(N.coins, N.goods)} · ${p.why}`;
+  const what =
+    p.level === 1 ? 'el muelle sale más mar adentro, con 2 amarres más en la punta' : 'un muelle propio al lado, con un amarre más';
+  return `<div class="row" data-port>${BUTTON_ICONS.atracar}<span class="nm">${now}
+      <small>Sin amarre libre no puedes atracar aquí ni comprar un barco. Ampliar a ${N.name.toLowerCase()}: ${what} (${N.berths} amarres) · ${how} · mantenimiento ${N.upkeep} monedas/hora</small></span>
+      <button data-act="port" ${p.ok ? '' : 'disabled'}>Ampliar ${coin()}${p.cost}</button></div>`;
+}

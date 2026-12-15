@@ -1,21 +1,21 @@
 // Los demás barcos de tu flota en el mar (los que no manejas): dónde están y cómo se dibujan.
 // El barco que manejas lo mueve main.js con su física (ship/physics.js); los demás se quedan
-// quietos donde los dejaste: atracados en un amarradero (o, si ya están ocupados, fondeados en la
-// rada del puerto) o fondeados en el mar con la vela arriada. Los que van de viaje con su capitán
+// quietos donde los dejaste: atracados en un amarradero de tu puerto (si llegan con todos ocupados,
+// fondeados junto a él) o fondeados en el mar con la vela arriada. Los que van de viaje con su capitán
 // no se dibujan en el mar, pero sí en los mapas, por su ruta.
 // Lo usa main.js (dibujar, sincronizar la posición del que manejas y los mapas).
 import { Ship } from '../ship/physics.js';
 import { ShipModel } from '../ship/model3d.js';
 
 const SE = ShipModel.SE;
-// la rada: sitios donde fondear junto al puerto cuando los amarraderos están ocupados (a lo largo
-// del carril de entrada, hacia el mar, y a cada lado)
-const RADA = [
-  [60, 75],
-  [60, -75],
-  [150, 75],
-  [150, -75],
-  [240, 0],
+// dónde fondean junto al puerto los barcos que llegan con todos tus amarres ocupados (un viaje del
+// capitán o una partida de antes): a lo largo del carril de entrada, hacia el mar, y a cada lado
+const ANCHORAGE = [
+  [120, 160],
+  [120, -160],
+  [300, 160],
+  [300, -160],
+  [420, 0],
 ];
 
 export class FleetView {
@@ -25,40 +25,48 @@ export class FleetView {
     /** @type {any} Land con los métodos de sus mixins */
     this.land = land;
     this.inst = new Map(); // id del barco → Ship (solo para dibujarlo)
-    this.spotCache = new Map(); // ciudad → sitios (amarraderos y rada)
   }
 
-  // sitios del puerto c: sus amarraderos y luego la rada (los que caen en el mar)
-  spots(c) {
-    if (this.spotCache.has(c.id)) return this.spotCache.get(c.id);
-    const out = c.berths.map(b => ({ x: b.x, y: b.y, h: b.h, berth: b }));
-    const b = c.berths[0];
-    if (b) {
-      const dx = (b.ax - b.x) / 230,
-        dy = (b.ay - b.y) / 230; // hacia el mar
-      for (const [along, side] of RADA) {
-        const x = b.ax + dx * along - dy * side,
-          y = b.ay + dy * along + dx * side;
-        if (!this.land.inside(x, y) && this.land.seaDist(x, y) > 45) out.push({ x, y, h: b.h, berth: null });
-      }
-    }
-    this.spotCache.set(c.id, out);
-    return out;
-  }
-  // amarradero libre para que atraque el barco que manejas en c (los ocupados por los demás no)
+  // amarraderos libres para que atraque el barco que manejas en c (los ocupados por los demás no)
   freeBerths(c) {
-    const taken = new Set(this.docked(c.id).map(d => d.spot.berth));
+    const taken = new Set(this.docked(c.id).map(d => d.berth));
     return c.berths.filter(b => !taken.has(b));
   }
-  // los demás barcos atracados en la ciudad cityId, cada uno en su sitio: primero los amarraderos
-  // que no usa el barco que manejas, luego la rada → [{ rec, spot }]
+  // los demás barcos atracados en la ciudad cityId, cada uno en su amarradero (los que no usa el
+  // barco que manejas) → [{ rec, berth }]. Los que no caben los fondea settle()
   docked(cityId, ship = this.ship) {
     const c = this.land.cities.find(x => x.id === cityId);
     if (!c) return [];
     const mine = ship && ship.mode !== 'sail' && ship.port === c ? ship.berth : null;
-    const free = this.spots(c).filter(s => !s.berth || s.berth !== mine);
+    const free = c.berths.filter(b => !mine || Math.hypot(b.x - mine.x, b.y - mine.y) > 1);
     const recs = this.others().filter(r => r.at === cityId);
-    return recs.map((rec, i) => ({ rec, spot: free[Math.min(i, free.length - 1)] }));
+    return recs.slice(0, free.length).map((rec, i) => ({ rec, berth: free[i] }));
+  }
+  // los barcos que están en un puerto sin amarradero libre (llegaron de viaje con el puerto lleno, o
+  // de una partida de antes) quedan fondeados junto a él. Cada fotograma; casi nunca hace nada
+  settle() {
+    for (const c of this.land.ports) {
+      const recs = this.others().filter(r => r.at === c.id);
+      if (!recs.length) continue;
+      const room = this.docked(c.id).length;
+      recs.slice(room).forEach((r, i) => Object.assign(r, { at: null, pos: this.anchorage(c, i) }));
+    }
+  }
+  // sitio i para fondear junto al puerto c (en el mar) → { x, y, h }
+  anchorage(c, i) {
+    const B = c.harbor ? c.harbor.levels[0][0] : c.berths[0],
+      [px, py] = c.port;
+    if (!B) return { x: px, y: py, h: 0 };
+    const dx = -B.ux,
+      dy = -B.uy; // hacia el mar
+    for (let k = 0; k < ANCHORAGE.length * 3; k++) {
+      const [along, side] = ANCHORAGE[(i + k) % ANCHORAGE.length],
+        far = 1 + Math.floor(k / ANCHORAGE.length) * 0.5;
+      const x = B.ax + dx * along * far - dy * side,
+        y = B.ay + dy * along * far + dx * side;
+      if (!this.land.inside(x, y) && this.land.seaDist(x, y) > 60) return { x: Math.round(x), y: Math.round(y), h: B.h };
+    }
+    return { x: Math.round(B.ax), y: Math.round(B.ay), h: B.h };
   }
   // los barcos que no manejas y están en el mar o en un puerto (no de viaje ni hundiéndose)
   others() {
@@ -86,7 +94,7 @@ export class FleetView {
       else if (r.pos) out.push({ rec: r, ...r.pos });
     }
     for (const c of this.land.cities)
-      for (const d of this.docked(c.id)) out.push({ rec: d.rec, x: d.spot.x, y: d.spot.y, h: d.spot.h, spot: d.spot });
+      for (const d of this.docked(c.id)) out.push({ rec: d.rec, x: d.berth.x, y: d.berth.y, h: d.berth.h, berth: d.berth });
     return out;
   }
   // de viaje con el capitán: entre el puerto de salida y el de llegada, según lo que lleva
@@ -103,7 +111,7 @@ export class FleetView {
     let sh = this.inst.get(p.rec.id);
     if (!sh) this.inst.set(p.rec.id, (sh = new Ship(p.x, p.y)));
     const r = p.rec,
-      berth = p.spot ? p.spot.berth : null;
+      berth = p.berth || null;
     Object.assign(sh, {
       x: p.x,
       y: p.y,
