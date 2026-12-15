@@ -2189,3 +2189,163 @@ svg.papiro {
     height: 40px;
   }
 }
+
+/* ruta comercial de un barco (ui/route_window.js): encima del mapa de la región */
+#routeWin {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: rgba(8, 18, 28, 0.55);
+  align-items: center;
+  justify-content: center;
+}
+#routeWin.on {
+  display: flex;
+}
+#routeWin .box {
+  width: min(760px, 94vw);
+  max-height: 94vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 10px 14px 12px;
+  border-radius: 14px;
+  background: #f3e6c4;
+  border: 3px solid #7b2d8e;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  color: #3a2414;
+  font:
+    14px Georgia,
+    serif;
+  line-height: 1.35;
+}
+#routeWin .top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#routeWin h2 {
+  margin: 0;
+  font-size: 18px;
+  color: #5a2470;
+}
+#routeWin button {
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  border: 2px solid #5a3518;
+  background: #7b2d8e;
+  color: #f6ecd4;
+  font:
+    bold 14px Georgia,
+    serif;
+}
+#routeWin button.x,
+#routeWin button.del {
+  min-width: 44px;
+  background: #6b5a44;
+}
+#routeWin button.add {
+  background: #8a6a2f;
+  margin-top: 4px;
+}
+#routeWin button.stop {
+  background: #8a2b20;
+}
+#routeWin .intro,
+#routeWin .loop,
+#routeWin .none {
+  margin: 4px 0;
+  font-size: 12.5px;
+  color: #5e4a33;
+}
+#routeWin .why {
+  margin: 6px 0;
+  color: #8a2b20;
+  font-weight: bold;
+}
+#routeWin .limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 6px 0;
+}
+#routeWin .limits img,
+#routeWin .order img,
+#routeWin .res img {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+#routeWin input,
+#routeWin select {
+  min-height: 40px;
+  box-sizing: border-box;
+  border: 1.5px solid #b08f3c;
+  border-radius: 8px;
+  background: #fbf4e2;
+  color: #3a2414;
+  font:
+    14px Georgia,
+    serif;
+  padding: 2px 6px;
+}
+#routeWin input[type='number'] {
+  width: 84px;
+  margin: 0 4px;
+}
+#routeWin .stops {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+  gap: 8px;
+}
+#routeWin .stop {
+  border: 1.5px solid #d0b882;
+  border-radius: 10px;
+  padding: 6px 8px;
+  background: rgba(138, 106, 47, 0.08);
+}
+#routeWin .stop .head,
+#routeWin .order {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 3px 0;
+}
+#routeWin .stop .head .res {
+  font-size: 12px;
+  flex: 1;
+}
+#routeWin .order select {
+  width: 150px;
+}
+#routeWin .order select[data-f='good'] {
+  width: 128px;
+}
+#routeWin .order input[type='number'] {
+  width: 64px;
+  margin: 0;
+}
+#routeWin .status {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(74, 122, 40, 0.12);
+  font-size: 13px;
+}
+#routeWin .status ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+#routeWin .acts {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 8px;
+}
+#routeWin .acts button {
+  min-width: 170px;
+  min-height: 48px;
+}

@@ -333,7 +333,12 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
   - Los **piratas** pueden ir a por cualquiera del grupo: el que te sigue **se defiende solo** (su capitán dispara lanzas, flechas de fuego o flechas, defiende la carga en el abordaje y apaga el fuego). Si se hunde, se pierde con su tripulación y su carga.
   - Si pasas a manejar otro barco del grupo, el que dejas pasa a seguirte (tiene capitán); los que quedan lejos dejan el grupo.
   - Despedir a su capitán o mandarlo de viaje lo saca del grupo. Sus fichas llevan borde verde y un cabo.
-- Próxima entrega: **rutas comerciales** de los capitanes.
+- **Rutas comerciales**: en el mapa de la región → Barcos, **«Ruta»** en un barco con capitán (que no manejas y que esté atracado). Se eligen de **2 a 4 ciudades**, que recorre en bucle, y en cada una hasta 4 **órdenes**:
+  - **Descargar** a tu almacén, **vender** (solo lo que la ciudad necesita), **cargar** de tu almacén y **comprar** (solo lo que produce), con una cantidad (vacía = todo lo que se pueda). Las cumple en ese orden.
+  - **Tu dinero**: no compra si te dejaría por debajo de la **reserva mínima** (500 monedas al empezar) ni gasta más del **límite por parada** (1.000).
+  - Cada trayecto dura y sale bien **como un viaje con el capitán** (80 / 92 / 99 % según su experiencia); si sale mal, daños en el casco y los piratas se llevan la mitad de la carga. Con el casco por debajo de 30 el capitán no zarpa y la ruta se para.
+  - Sigue **con el juego cerrado**. La ventana dice por dónde va, lo ganado y lo que hizo en sus últimas paradas; en el mapa se ve su ruta (línea verde discontinua) y el barco por ella.
+  - **«Detener ruta»**: se queda en la ciudad donde esté o a la que llegue. Mientras está en ruta no se puede manejar ni hacer que te siga.
 
 ### 5.7 Piratas y combate ✅
 
@@ -514,6 +519,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | 2026-12-15 | **Tu flota** (entrega 1): comprar hasta 5 barcos en el Astillero, fichas para cambiar de barco, cada barco con su tripulación, carga y casco; los demás se quedan atracados o fondeados y se ven en el mar y en los mapas |
 | 2026-12-15 | **Amarres por puerto**: 2 amarres para tus barcos en cada puerto («Puerto lleno» si están ocupados); se amplía en la pestaña Ciudad a 4 (muelle alargado) y a 5 (dársena propia) |
 | 2026-12-15 | **Navegar en grupo**: los barcos con capitán te siguen en cuña, zarpan y atracan contigo y se defienden solos de los piratas |
+| 2026-12-15 | **Rutas comerciales**: los capitanes recorren de 2 a 4 ciudades en bucle con tus órdenes (descargar, vender, cargar, comprar), con reserva mínima y límite por parada, también con el juego cerrado |
 | 2026-12-13 | **Batallas 1**: aviso «¡Van a embestir!» con flecha (de proa o de popa solo te rozan), romper los remos pasando pegado a su costado, «¡Cortad los cabos!» al engancharte, órdenes en el abordaje (defender la carga, al ataque o rendirse) y «Agua» para apagar el fuego, que crece si no lo apagas |
 | 2026-12-13 | Vino y aceite con comprador (Tiro, Sidón y Berito) y comprobación de que todo lo que se produce se necesita en otra ciudad; el forro de plomo pide 10 herramientas; el nombre del barco bajo su icono y la barra del casco como botón con el resumen del barco (bodega, armamento y defensas); con la vela izada se recogen los remos |
 | 2026-12-13 | Espadas para el abordaje, «Flechas» (antes Arcos) con las flechas de fuego al lado; contrabando de armas, fardos sin marcar y pasajeros; moral por encima de 100 (entusiasmados); la influencia mejora misiones, edificios y precios; las ciudades grandes necesitan más; comprar al almacén; barra del casco junto a Reparar; sin 8 marineros no se zarpa; lista de la bodega encima de las casillas; fallo arreglado: la carga de un contrabando que fallaba se quedaba para siempre en la bodega |

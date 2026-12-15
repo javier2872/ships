@@ -74,7 +74,7 @@ function loanLine(s) {
 }
 
 export class ProfilePanel {
-  constructor(el, { state, land, getShip, onCity, onBlank, onShip, onResize, sound, onManage = null, onFollow = null }) {
+  constructor(el, { state, land, getShip, onCity, onBlank, onShip, onResize, sound, onManage = null, onFollow = null, onRoute = null }) {
     /** @type {HTMLElement} el panel */
     this.el = el;
     /** @type {HTMLElement} la columna de iconos */
@@ -88,6 +88,7 @@ export class ProfilePanel {
     this.onBlank = onBlank;
     this.onShip = onShip; // «Ver barco»: abre la ficha del barco
     this.onManage = onManage; // «Manejar»: pasa a manejar otro barco de la flota (id)
+    this.onRoute = onRoute; // «Ruta»: abre la ruta comercial del barco (id)
     this.onFollow = onFollow; // «Seguirme» / «Dejar de seguir»: navegar en grupo (id, sí o no)
     this.sel0 = 0; // el barco que manejas mientras se pinta la lista
     this.onResize = onResize; // al plegar o desplegar el panel, el mapa se recoloca
@@ -133,24 +134,26 @@ export class ProfilePanel {
     this.update(0);
     if (this.onResize) this.onResize();
   }
+  // botones de los barcos: «Ver barco», «Ruta», «Seguirme» y «Manejar» → true si era uno
+  shipAct(t) {
+    const b = /** @type {HTMLElement} */ (t.closest('[data-act]'));
+    const ACTS = {
+      ship: () => this.onShip && this.onShip(),
+      route: () => this.onRoute && this.onRoute(+b.dataset.id),
+      follow: () => {
+        if (this.onFollow) this.onFollow(+b.dataset.id, b.dataset.on === '1');
+        this.t = 1;
+        this.update(0);
+      },
+      manage: () => this.onManage && this.onManage(+b.dataset.id),
+    };
+    if (!b || !ACTS[b.dataset.act]) return false;
+    ACTS[b.dataset.act]();
+    return true;
+  }
   click(e) {
     const t = /** @type {HTMLElement} */ (e.target);
-    if (t.closest('[data-act="ship"]')) {
-      if (this.onShip) this.onShip();
-      return;
-    }
-    const fol = /** @type {HTMLElement} */ (t.closest('[data-act="follow"]'));
-    if (fol) {
-      if (this.onFollow) this.onFollow(+fol.dataset.id, fol.dataset.on === '1');
-      this.t = 1;
-      this.update(0);
-      return;
-    }
-    const man = /** @type {HTMLElement} */ (t.closest('[data-act="manage"]'));
-    if (man) {
-      if (this.onManage) this.onManage(+man.dataset.id);
-      return;
-    }
+    if (this.shipAct(t)) return;
     if (t.closest('[data-act="sound"]')) {
       if (this.sound) this.sound.toggle();
       this.t = 1;
@@ -254,20 +257,16 @@ export class ProfilePanel {
       arms = Object.entries(WEAPONS)
         .map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`)
         .join(', ');
-    const r = s.ship,
-      follow =
-        r.captain && !r.voyage
-          ? `<button class="shipBtn" data-act="follow" data-id="${r.id}" data-on="${r.follow ? 0 : 1}">${r.follow ? 'Dejar de seguir' : 'Seguirme'}</button>`
-          : '';
     const btn = mine
       ? '<button class="shipBtn" data-act="ship">Ver barco</button>'
-      : `<span class="shipBtns">${follow}<button class="shipBtn" data-act="manage" data-id="${r.id}">Manejar</button></span>`;
+      : `<span class="shipBtns">${shipButtons(s.ship)}</span>`;
     return `<div class="m ship${mine ? ' sel' : ''}"><div class="shipRow"><b>${i + 1}. «${escapeHTML(s.shipName)}»</b>${btn}</div><small>${s.shipInfo.name} · ${mine ? this.where() : this.whereOther(s.ship)} · casco ${Math.ceil(s.hull)} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? ' y capitán' : ' sin capitán'} · ${arms}</small></div>`;
   }
   // dónde está un barco que no manejas
   whereOther(r) {
     const s = this.state;
     if (r.voyage) return `de viaje hacia ${s.cityName(r.voyage.to)}`;
+    if (r.route) return `en ruta: ${s.routeWhere(r)} · ganado ${Math.round(r.route.earned)}`;
     if (r.follow) return r.at ? `te sigue · atracado en ${s.cityName(r.at)}` : 'te sigue';
     if (r.at) return `atracado en ${s.cityName(r.at)}`;
     const c = r.pos ? this.land.berthNear(r.pos.x, r.pos.y) : null;
@@ -332,4 +331,16 @@ export class ProfilePanel {
       this.el.innerHTML = h;
     }
   }
+}
+
+// botones de un barco que no manejas: «Seguirme» / «Dejar de seguir» (con capitán y sin ruta),
+// «Ruta» (con capitán) y «Manejar» (si no está en ruta)
+function shipButtons(r) {
+  const free = r.captain && !r.voyage && !r.route,
+    btn = (act, label, extra = '') => `<button class="shipBtn" data-act="${act}" data-id="${r.id}"${extra}>${label}</button>`;
+  return [
+    free ? btn('follow', r.follow ? 'Dejar de seguir' : 'Seguirme', ` data-on="${r.follow ? 0 : 1}"`) : '',
+    r.captain && !r.voyage ? btn('route', 'Ruta') : '',
+    r.route ? '' : btn('manage', 'Manejar'),
+  ].join('');
 }

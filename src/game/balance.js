@@ -248,6 +248,21 @@ export const BALANCE = {
     FAIL_DAMAGE: 20,
     OK_DAMAGE: [0, 6],
   },
+  // rutas comerciales de los capitanes (state_route.js): de 2 a 4 ciudades en bucle, con órdenes en
+  // cada una (descargar al almacén, vender, cargar del almacén, comprar). Cada trayecto dura lo que
+  // un viaje con el capitán (VOYAGE) y sale bien con su misma probabilidad; si sale mal, daños y los
+  // piratas se llevan STEAL_K de la carga. En cada ciudad comercia PORT_MIN minutos.
+  ROUTE: {
+    MIN_STOPS: 2,
+    MAX_STOPS: 4,
+    MAX_ORDERS: 4, // órdenes por parada
+    PORT_MIN: 1,
+    STEAL_K: 0.5,
+    MIN_HULL: 30, // con el casco por debajo de 30 el capitán no zarpa: la ruta se para
+    RESERVE: 500, // reserva mínima por defecto: no compra si te dejaría con menos monedas
+    CAP: 1000, // gasto máximo por parada por defecto
+    LOG: 8, // lo que recuerda de sus últimas paradas
+  },
   // bajos fondos (pestaña de cada ciudad): préstamos, perista, contrabando y rondas para la tripulación
   UNDERWORLD: {
     // préstamos: solo uno a la vez; se devuelve repay en DUE_MIN minutos. Pasado el plazo, cada

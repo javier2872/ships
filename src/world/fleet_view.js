@@ -107,6 +107,8 @@ export class FleetView {
     for (const [i, r] of s.fleet.entries()) {
       if (i === s.sel || r.wreck || (this.convoy && this.convoy.has(r.id))) continue;
       if (r.voyage) out.push({ rec: r, voyage: true, ...this.voyagePos(r) });
+      else if (r.route)
+        out.push({ rec: r, voyage: true, route: true, ...s.routePos(r, id => this.land.cities.find(c => c.id === id).port) });
       else if (r.pos) out.push({ rec: r, ...r.pos });
     }
     for (const c of this.land.cities)

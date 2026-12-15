@@ -313,6 +313,7 @@ export class RegionMap {
     g.font = 'bold 11px Georgia';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
+    for (const p of list) if (p.rec.route) this.drawRoute(g, p.rec.route);
     for (const p of list) {
       const [x, y] = this.toM(p.x, p.y),
         n = p.n;
@@ -328,6 +329,22 @@ export class RegionMap {
       g.fillStyle = '#5a3518';
       g.fillText(String(n), x, y + 0.5);
     }
+    g.restore();
+  }
+  // la ruta comercial de un barco: línea discontinua verde por sus ciudades, en bucle
+  drawRoute(g, rt) {
+    const pts = rt.stops.map(st => {
+      const c = this.land.cities.find(x => x.id === st.city);
+      return this.toM(c.port[0], c.port[1]);
+    });
+    g.save();
+    g.strokeStyle = 'rgba(74, 122, 40, 0.85)';
+    g.lineWidth = 2;
+    g.setLineDash([6, 4]);
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.stroke();
     g.restore();
   }
   drawShip(g) {

@@ -9,6 +9,7 @@ import { Crew } from './crew.js';
 import { levelFor } from './state_ship.js';
 import { validNews } from './news.js';
 import { shipRecord } from './state_fleet.js';
+import { cleanRoute } from './state_route.js';
 
 export const SAVE_KEY = 'ships.partida.v1';
 export const BACKUP_KEY = 'ships.partida.v1.copia'; // la partida anterior, por si la última se guarda mal
@@ -254,13 +255,42 @@ function shipRecordOf(r, { id, sailors, cityIds, active, now }) {
     voyage: validVoyage(r.voyage, cityIds, active) ? r.voyage : null, // viaje con el capitán
     wreck: validWreck(r.wreck, cityIds) ? { city: r.wreck.city, fire: !!r.wreck.fire } : null, // hundido, sin decidir el rescate
     captain: validCaptain(r.captain) ? r.captain : null,
-    follow: r.follow === true && validCaptain(r.captain) && !r.voyage, // en tu grupo
+    route: validCaptain(r.captain) && !r.voyage ? routeOf(r.route, cityIds, now) : null, // ruta comercial del capitán
+    follow: r.follow === true && validCaptain(r.captain) && !r.voyage && !r.route, // en tu grupo
     seaS: num(r.seaS, 0, 0, 1e7),
     payS: num(r.payS, 0, 0, B.WAGE_S),
     unpaidCount: int(r.unpaidCount, 0, 0, 1000),
     weapons: Object.fromEntries(Object.keys(B.WEAPONS).map(w => [w, int((r.weapons || {})[w], 0, 0, crew)])),
     cargo: counts(r.cargo, Goods.isCargo), // mercancías y cargas del contrabando
   });
+}
+// la ruta comercial de un barco, comprobada (o null): paradas y órdenes (cleanRoute), por dónde va y
+// su registro
+function routeOf(r, cityIds, now) {
+  const clean = isObj(r) ? cleanRoute(r, cityIds) : null;
+  if (!clean) return null;
+  const n = clean.stops.length,
+    i = int(r.i, 0, 0, n - 1);
+  const from = cityIds.has(r.from) ? r.from : clean.stops[(i + n - 1) % n].city;
+  const start = num(r.start, now, 0, 1e15),
+    end = num(r.end, now, start, 1e15);
+  const log = (Array.isArray(r.log) ? r.log : [])
+    .filter(e => isObj(e) && cityIds.has(e.city) && typeof e.text === 'string')
+    .slice(0, B.ROUTE.LOG)
+    .map(e => ({ t: num(e.t, now, 0, 1e15), city: e.city, text: e.text.slice(0, 300) }));
+  return {
+    ...clean,
+    i,
+    phase: r.phase === 'sail' ? 'sail' : 'port',
+    from,
+    start,
+    end,
+    ok: r.ok !== false,
+    dmg: num(r.dmg, 0, 0, B.HULL_MAX),
+    stopAfter: r.stopAfter === true,
+    earned: num(r.earned, 0, -1e9, 1e9),
+    log,
+  };
 }
 // nivel del puerto en cada ciudad (solo los ampliados: 1 o 2)
 function portsOf(p, cityIds) {
@@ -316,6 +346,7 @@ export function serialize(st) {
       at: r.at,
       pos: r.pos,
       follow: r.follow,
+      route: r.route,
       hull: r.hull,
       voyage: r.voyage,
       wreck: r.wreck,

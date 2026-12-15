@@ -43,6 +43,7 @@ export function shipRecord({ id, level = 1, name = '', at = null, pos = null, sa
     id,
     at, // ciudad donde está atracado, o null
     pos, // { x, y, h } si está fondeado en el mar, o null
+    route: null, // ruta comercial del capitán (state_route.js): { stops, reserve, cap, i, phase, from, start, end, ok, dmg, stopAfter, earned, log }
     follow: false, // navega en tu grupo, siguiendo al barco que manejas (world/convoy.js); hace falta capitán
     hull: B.HULL_MAX,
     shipLevel: level,
@@ -110,6 +111,7 @@ export const FleetMethods = {
   // están fondeados en el mar
   shipAtSea(i) {
     const r = this.fleet[i];
+    if (r.route) return r.route.phase === 'sail'; // en ruta: en el mar navegando, en puerto comerciando
     return i === this.sel ? this.atSea : !!(r.voyage || r.pos);
   },
   // sueldos de toda la flota cada WAGE_S (wagePerPeriod es el del barco seleccionado)
@@ -130,6 +132,7 @@ export const FleetMethods = {
     const r = this.shipById(id);
     if (!r) return 'ese barco ya no está';
     if (this.wreck) return 'tu barco se está hundiendo';
+    if (r.route) return 'está en una ruta comercial: detén la ruta (en Barcos del mapa) para manejarlo';
     return '';
   },
   selectShip(id) {
@@ -185,6 +188,7 @@ export const FleetMethods = {
     if (r === this.ship) return 'Es el barco que manejas.';
     if (!r.captain) return 'Necesita un capitán para seguirte.';
     if (r.voyage) return 'Está de viaje con su capitán.';
+    if (r.route) return 'Está en una ruta comercial.';
     if (r.wreck) return 'Se ha hundido.';
     return '';
   },
@@ -197,7 +201,7 @@ export const FleetMethods = {
   },
   // los barcos de tu grupo (los que te siguen)
   get followers() {
-    return this.fleet.filter((r, i) => i !== this.sel && r.follow && !r.voyage && !r.wreck);
+    return this.fleet.filter((r, i) => i !== this.sel && r.follow && !r.voyage && !r.route && !r.wreck);
   },
   // un nombre de SHIP.NAMES que no tenga otro barco de la flota (si no queda ninguno, con número)
   freeShipName() {
@@ -215,6 +219,12 @@ export const FleetMethods = {
     if (i < 0 || this.fleet.length < 2) return false;
     this.fleet.splice(i, 1);
     this.sel = Math.min(this.sel > i ? this.sel - 1 : this.sel, this.fleet.length - 1);
+    if (this.ship.route) {
+      // el que pasas a manejar estaba en ruta: mejor otro libre; si no hay, deja la ruta
+      const k = this.fleet.findIndex(r => !r.route && !r.voyage);
+      if (k >= 0) this.sel = k;
+      else this.endRoute(this.ship, this.ship.route.stops[this.ship.route.i].city, 'Ruta detenida: ahora manejas este barco.');
+    }
     return true;
   },
 };

@@ -33,6 +33,9 @@ function check(s) {
   for (let i = 0; i < s.fleet.length; i++) bad.push(...s.withShip(i, () => checkShip(s)));
   if (new Set(s.fleet.map(f => f.id)).size !== s.fleet.length) bad.push('barcos con el mismo id');
   if (s.fleet.length > B.SHIP.FLEET_MAX) bad.push(`${s.fleet.length} barcos`);
+  for (const f of s.fleet)
+    if (f.route && (f.at || f.voyage || f.follow || f === s.ship))
+      bad.push(`barco ${f.id} en ruta y además atracado, de viaje, siguiéndote o manejado`);
   for (const [id, l] of Object.entries(s.ports)) if (!B.PORT.LEVELS[l] || !l) bad.push(`puerto ${id} = ${l}`);
   return bad;
 }
@@ -270,6 +273,21 @@ function game(seed) {
         if (r() < 0.3) {
           if (!s.hasWarehouse(here)) s.buyWarehouse(here);
           return { what: 'ampliar puerto ' + s.upgradePort(here) };
+        }
+        if (r() < 0.3) {
+          const f = s.fleet.find(x => x !== s.ship);
+          if (!f) return { what: 'ruta: no hay otro barco' };
+          if (f.route) return { what: 'parar ruta ' + s.stopRoute(f.id) };
+          f.captain = f.captain || { name: 'Hiram', level: 1 + Math.floor(r() * 3), years: 5, look: 1 };
+          const cs = CITIES.map(c => c.id)
+            .sort(() => r() - 0.5)
+            .slice(0, 2 + Math.floor(r() * 3));
+          const kinds = ['buy', 'sell', 'load', 'unload'];
+          const stops = cs.map(c => ({
+            city: c,
+            orders: [{ kind: kinds[Math.floor(r() * 4)], good: Goods.ids[Math.floor(r() * Goods.ids.length)], n: Math.floor(r() * 30) }],
+          }));
+          return { what: 'ruta ' + s.startRoute(f.id, { stops, reserve: Math.floor(r() * 800), cap: Math.floor(r() * 2000) }) };
         }
         const f = s.fleet[Math.floor(r() * s.fleet.length)];
         return { what: 'manejar ' + f.id + ' ' + s.selectShip(f.id) };

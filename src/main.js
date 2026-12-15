@@ -18,6 +18,7 @@ import { WreckDialog } from './ui/wreck_dialog.js';
 import { FleetBar } from './ui/fleet_bar.js';
 import { FleetView } from './world/fleet_view.js';
 import { Convoy } from './world/convoy.js';
+import { RouteWindow } from './ui/route_window.js';
 import { Pirates } from './world/pirates.js';
 import { drawPirates } from './world/pirates_draw.js';
 import { GameState } from './game/state.js';
@@ -154,6 +155,9 @@ ui.minimap.fleet = fleetMarks;
 ui.regionMap.fleetMarks = fleetMarks;
 ui.regionMap.onFleetTap = id => switchShip(id);
 ui.onManage = id => switchShip(id);
+// «Ruta» (Barcos del mapa): la ruta comercial de un barco con capitán (ui/route_window.js)
+const routeWin = new RouteWindow({ state, press });
+ui.onRoute = id => routeWin.open(id);
 // «Seguirme» / «Dejar de seguir» (Barcos del mapa): hace falta capitán y estar cerca
 ui.onFollow = (id, on) => {
   const why = on ? convoy.joinBlock(id, ship) : '';
@@ -365,6 +369,11 @@ const mutinyNotice = watcher(
   },
 );
 // noticias que mueven los precios: aviso cuando llega una mientras juegas
+// rutas comerciales: piratas en la ruta o una ruta que se para (state_route.js, routeNews)
+function routeNotice() {
+  const n = state.routeNews && state.routeNews.shift();
+  if (n) ui.notice(`Ruta del «${n.ship}»`, n.text);
+}
 const newsNotice = watcher(
   () => state.latestNews,
   n => ui.notice('Noticias de la costa', `${n.text}. Mira los precios en el Mercado de ${state.cityName(n.city)}.`),
@@ -426,6 +435,7 @@ function frame(t) {
   combat.update();
   boardBar.update();
   fleetBar.update();
+  routeWin.update(dt);
   perf.mark('interfaz');
   perf.end();
   requestAnimationFrame(frame);
@@ -438,6 +448,7 @@ function stepGame() {
   crewGoneNotice();
   mutinyNotice();
   newsNotice();
+  routeNotice();
   ship.mapPos = voyageMapPos(); // de viaje: el barco se ve en los mapas por su ruta
   music.setMood(musicMood());
 }

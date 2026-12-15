@@ -36,6 +36,7 @@ import { CombatMethods } from './state_combat.js';
 import { NewsMethods } from './state_news.js';
 import { FleetMethods, defineShipKeys } from './state_fleet.js';
 import { PortMethods } from './state_port.js';
+import { RouteMethods } from './state_route.js';
 
 export const WEAPONS = B.WEAPONS;
 
@@ -155,5 +156,6 @@ mixin(
   NewsMethods,
   FleetMethods,
   PortMethods,
+  RouteMethods,
 );
 defineShipKeys(GameState); // state.cargo, state.hull… = los del barco que manejas
