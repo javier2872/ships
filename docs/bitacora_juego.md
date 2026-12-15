@@ -326,7 +326,14 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 | Dársena propia (un muelle más corto al lado) | 5 | 5.000 monedas + 50 de madera + 15 herramientas | 15 monedas/hora |
 
   Al atracar, el barco no pasa por encima de los tuyos amarrados (a los amarres de dentro se entra en diagonal). Tiro tenía de verdad dos puertos, el «sidonio» y el «egipcio».
-- Próximas entregas: **navegar en grupo** (los barcos con capitán siguen al que manejas) y **rutas comerciales** de los capitanes.
+- **Navegar en grupo**: en el mapa de la región → Barcos, **«Seguirme»** en un barco con capitán que esté cerca (a menos de ~5 km o en tu mismo puerto); **«Dejar de seguir»** lo deja donde esté. Los que te siguen:
+  - Salen de sus amarres detrás de ti cuando zarpas, uno detrás de otro.
+  - Navegan en **cuña** detrás de ti (dos a cada lado, en filas); junto a la costa, donde su sitio caería en tierra, van **por tu estela**, y si hay un muelle en medio lo rodean.
+  - Cuando atracas, **atracan también** en tus amarres libres de ese puerto; si no hay, fondean junto a él.
+  - Los **piratas** pueden ir a por cualquiera del grupo: el que te sigue **se defiende solo** (su capitán dispara lanzas, flechas de fuego o flechas, defiende la carga en el abordaje y apaga el fuego). Si se hunde, se pierde con su tripulación y su carga.
+  - Si pasas a manejar otro barco del grupo, el que dejas pasa a seguirte (tiene capitán); los que quedan lejos dejan el grupo.
+  - Despedir a su capitán o mandarlo de viaje lo saca del grupo. Sus fichas llevan borde verde y un cabo.
+- Próxima entrega: **rutas comerciales** de los capitanes.
 
 ### 5.7 Piratas y combate ✅
 
@@ -506,6 +513,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | 2026-12-14 | **Piratas armados**: mal armados, armados o armados hasta los dientes; cuanto mejor armados, más fuertes en el abordaje y más botín; se ve en su rótulo y un marinero tuyo lo grita al avistarlos |
 | 2026-12-15 | **Tu flota** (entrega 1): comprar hasta 5 barcos en el Astillero, fichas para cambiar de barco, cada barco con su tripulación, carga y casco; los demás se quedan atracados o fondeados y se ven en el mar y en los mapas |
 | 2026-12-15 | **Amarres por puerto**: 2 amarres para tus barcos en cada puerto («Puerto lleno» si están ocupados); se amplía en la pestaña Ciudad a 4 (muelle alargado) y a 5 (dársena propia) |
+| 2026-12-15 | **Navegar en grupo**: los barcos con capitán te siguen en cuña, zarpan y atracan contigo y se defienden solos de los piratas |
 | 2026-12-13 | **Batallas 1**: aviso «¡Van a embestir!» con flecha (de proa o de popa solo te rozan), romper los remos pasando pegado a su costado, «¡Cortad los cabos!» al engancharte, órdenes en el abordaje (defender la carga, al ataque o rendirse) y «Agua» para apagar el fuego, que crece si no lo apagas |
 | 2026-12-13 | Vino y aceite con comprador (Tiro, Sidón y Berito) y comprobación de que todo lo que se produce se necesita en otra ciudad; el forro de plomo pide 10 herramientas; el nombre del barco bajo su icono y la barra del casco como botón con el resumen del barco (bodega, armamento y defensas); con la vela izada se recogen los remos |
 | 2026-12-13 | Espadas para el abordaje, «Flechas» (antes Arcos) con las flechas de fuego al lado; contrabando de armas, fardos sin marcar y pasajeros; moral por encima de 100 (entusiasmados); la influencia mejora misiones, edificios y precios; las ciudades grandes necesitan más; comprar al almacén; barra del casco junto a Reparar; sin 8 marineros no se zarpa; lista de la bodega encima de las casillas; fallo arreglado: la carga de un contrabando que fallaba se quedaba para siempre en la bodega |

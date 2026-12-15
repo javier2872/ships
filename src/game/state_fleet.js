@@ -43,6 +43,7 @@ export function shipRecord({ id, level = 1, name = '', at = null, pos = null, sa
     id,
     at, // ciudad donde está atracado, o null
     pos, // { x, y, h } si está fondeado en el mar, o null
+    follow: false, // navega en tu grupo, siguiendo al barco que manejas (world/convoy.js); hace falta capitán
     hull: B.HULL_MAX,
     shipLevel: level,
     shipName: name,
@@ -134,6 +135,7 @@ export const FleetMethods = {
   selectShip(id) {
     if (this.selectBlock(id)) return false;
     this.sel = this.shipIndex(id);
+    this.ship.follow = false; // el que manejas va delante: no sigue a nadie
     this.changed();
     return true;
   },
@@ -174,6 +176,28 @@ export const FleetMethods = {
     this.note(`Has comprado el «${r.shipName}», un ${p.info.name.toLowerCase()}, en ${this.cityName(cityId)}.`);
     this.changed();
     return r;
+  },
+  // ---------------------------------------------------------------- navegar en grupo
+  // ¿por qué no puede seguirte el barco id? ('' si puede; la distancia la mira world/convoy.js)
+  followBlock(id) {
+    const r = this.shipById(id);
+    if (!r) return 'Ese barco ya no está.';
+    if (r === this.ship) return 'Es el barco que manejas.';
+    if (!r.captain) return 'Necesita un capitán para seguirte.';
+    if (r.voyage) return 'Está de viaje con su capitán.';
+    if (r.wreck) return 'Se ha hundido.';
+    return '';
+  },
+  setFollow(id, on) {
+    const r = this.shipById(id);
+    if (!r || (on && this.followBlock(id))) return false;
+    r.follow = !!on;
+    this.changed();
+    return true;
+  },
+  // los barcos de tu grupo (los que te siguen)
+  get followers() {
+    return this.fleet.filter((r, i) => i !== this.sel && r.follow && !r.voyage && !r.wreck);
   },
   // un nombre de SHIP.NAMES que no tenga otro barco de la flota (si no queda ninguno, con número)
   freeShipName() {

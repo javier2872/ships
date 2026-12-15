@@ -74,7 +74,7 @@ function loanLine(s) {
 }
 
 export class ProfilePanel {
-  constructor(el, { state, land, getShip, onCity, onBlank, onShip, onResize, sound, onManage = null }) {
+  constructor(el, { state, land, getShip, onCity, onBlank, onShip, onResize, sound, onManage = null, onFollow = null }) {
     /** @type {HTMLElement} el panel */
     this.el = el;
     /** @type {HTMLElement} la columna de iconos */
@@ -88,6 +88,7 @@ export class ProfilePanel {
     this.onBlank = onBlank;
     this.onShip = onShip; // «Ver barco»: abre la ficha del barco
     this.onManage = onManage; // «Manejar»: pasa a manejar otro barco de la flota (id)
+    this.onFollow = onFollow; // «Seguirme» / «Dejar de seguir»: navegar en grupo (id, sí o no)
     this.sel0 = 0; // el barco que manejas mientras se pinta la lista
     this.onResize = onResize; // al plegar o desplegar el panel, el mapa se recoloca
     this.sound = sound; // { on(): boolean, toggle() } (Ajustes)
@@ -136,6 +137,13 @@ export class ProfilePanel {
     const t = /** @type {HTMLElement} */ (e.target);
     if (t.closest('[data-act="ship"]')) {
       if (this.onShip) this.onShip();
+      return;
+    }
+    const fol = /** @type {HTMLElement} */ (t.closest('[data-act="follow"]'));
+    if (fol) {
+      if (this.onFollow) this.onFollow(+fol.dataset.id, fol.dataset.on === '1');
+      this.t = 1;
+      this.update(0);
       return;
     }
     const man = /** @type {HTMLElement} */ (t.closest('[data-act="manage"]'));
@@ -246,15 +254,21 @@ export class ProfilePanel {
       arms = Object.entries(WEAPONS)
         .map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`)
         .join(', ');
+    const r = s.ship,
+      follow =
+        r.captain && !r.voyage
+          ? `<button class="shipBtn" data-act="follow" data-id="${r.id}" data-on="${r.follow ? 0 : 1}">${r.follow ? 'Dejar de seguir' : 'Seguirme'}</button>`
+          : '';
     const btn = mine
       ? '<button class="shipBtn" data-act="ship">Ver barco</button>'
-      : `<button class="shipBtn" data-act="manage" data-id="${s.ship.id}">Manejar</button>`;
+      : `<span class="shipBtns">${follow}<button class="shipBtn" data-act="manage" data-id="${r.id}">Manejar</button></span>`;
     return `<div class="m ship${mine ? ' sel' : ''}"><div class="shipRow"><b>${i + 1}. «${escapeHTML(s.shipName)}»</b>${btn}</div><small>${s.shipInfo.name} · ${mine ? this.where() : this.whereOther(s.ship)} · casco ${Math.ceil(s.hull)} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? ' y capitán' : ' sin capitán'} · ${arms}</small></div>`;
   }
   // dónde está un barco que no manejas
   whereOther(r) {
     const s = this.state;
     if (r.voyage) return `de viaje hacia ${s.cityName(r.voyage.to)}`;
+    if (r.follow) return r.at ? `te sigue · atracado en ${s.cityName(r.at)}` : 'te sigue';
     if (r.at) return `atracado en ${s.cityName(r.at)}`;
     const c = r.pos ? this.land.berthNear(r.pos.x, r.pos.y) : null;
     return c ? `fondeado cerca de ${c.name}` : 'fondeado';

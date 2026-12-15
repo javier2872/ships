@@ -489,6 +489,24 @@ export const BALANCE = {
   SPREAD: 0.05, // diferencia entre comprar y vender (+5 % / −5 %)
 
   // ---------------------------------------------------------------- almacenes y edificios
+  // navegar en grupo (world/convoy.js): los barcos con capitán que te siguen van en cuña detrás de ti
+  // (fila n: BACK × n hacia atrás y SIDE × n a cada lado); si su sitio cae en tierra o junto a la
+  // costa, van por tu estela, a TRAIL_GAP uno de otro
+  CONVOY: {
+    JOIN_R: 500, // para unirse al grupo hay que estar a menos de 500 u (~5 km) o en tu mismo puerto
+    KEEP_R: 1500, // al cambiar de barco, los que quedan a más de 1.500 u (~15 km) dejan el grupo
+    BACK: 190,
+    SIDE: 150,
+    TRAIL_GAP: 230,
+    MAX_V: 140, // velocidad máxima para alcanzar su sitio (u/s; tu barco va hasta ~110)
+    CATCH_K: 1.2, // cuánto aceleran según lo lejos que estén de su sitio
+    ACC_TAU: 1.5, // inercia (s)
+    TURN: 1.0, // giro máximo (rad/s)
+    LAND_MARGIN: 45, // su sitio tiene que estar a más de 45 u de la costa
+    UNDOCK_GAP_S: 1.5, // al zarpar, salen uno detrás de otro cada 1,5 s
+    GRAPPLED_V: 6, // enganchado por los piratas casi no se mueve
+  },
+
   // amarres de tus barcos en cada puerto (state_port.js): al principio 2 (los del muelle). Se amplía
   // en la pestaña Ciudad, con almacén en esa ciudad: alargar el muelle (4 amarres) y la dársena
   // propia (5). Mantenimiento en monedas/hora, como el almacén

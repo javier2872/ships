@@ -180,3 +180,50 @@ def test_barco(b):
     check('el puerto ampliado se guarda', r == [2, 5], r)
     check('[puerto] sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
+
+    # ---- navegar en grupo: «Seguirme», zarpan contigo, van en cuña, atracan contigo y los piratas
+    pg = open_page(b, sail=False)
+    pg.evaluate(f"() => ({FIX_WIND})(3.0, 0.7)")
+    pg.evaluate("""async () => { const d = window.__demo, s = d.state; s.money = 40000; s.ports.tiro = 2; await new Promise(f => setTimeout(f, 200));
+      s.addCargo('madera', 10); s.buyShip('tiro', 2); s.buyShip('tiro', 1); s.fleet[1].captain = { name: 'Hiram', level: 2, years: 9, look: 3 }; }""")
+    pg.click('#minimap'); pg.wait_for_timeout(600)
+    pg.evaluate("() => { const P = window.__demo.ui.profile; P.section = 'barcos'; P.open = true; P.t = 1; P.update(0); }")
+    r = pg.evaluate("() => [...document.querySelectorAll('#regionMap .profile [data-act=follow]')].map(b => b.textContent)")
+    check('en Barcos, «Seguirme» solo en los barcos con capitán', r == ['Seguirme'], r)
+    pg.click('#regionMap .profile [data-act=follow]'); pg.wait_for_timeout(300)
+    r = pg.evaluate("() => [window.__demo.state.followers.map(x => x.id), document.querySelector('#regionMap .profile [data-act=follow]').textContent, !!document.querySelector('#fleet button.follow')]")
+    check('«Seguirme» lo une al grupo: «Dejar de seguir» y su ficha marcada', r == [[2], 'Dejar de seguir', True], r)
+    r = pg.evaluate("() => { const d = window.__demo, s = d.state; s.fleet[2].captain = { name: 'Abibaal', level: 1, years: 2, look: 1 }; s.fleet[2].at = null; s.fleet[2].pos = { x: d.ship.x - 3000, y: d.ship.y, h: 0 }; return d.convoy.joinBlock(s.fleet[2].id, d.ship); }")
+    check('un barco lejos no puede unirse', 'lejos' in r, r)
+    pg.evaluate("() => window.__demo.regionMap.close()"); pg.wait_for_timeout(300)
+    pg.evaluate("() => document.getElementById('dock').click()")
+    pg.wait_for_function("() => window.__demo.ship.mode === 'sail'", timeout=30000)
+    r = pg.evaluate("() => { const f = [...window.__demo.convoy.ships.values()]; return [f.length, f.map(x => x.sh.mode)]; }")
+    check('al zarpar tú, el que te sigue sale de su amarre detrás', r[0] == 1 and r[1][0] in ('undocking', 'sail'), r)
+    pg.evaluate("() => { window.__demo.ship.sailUp = true; }")
+    pg.wait_for_timeout(25000)
+    r = pg.evaluate("""() => { const d = window.__demo, L = d.ship, f = [...d.convoy.ships.values()][0], sh = f.sh;
+      const back = -((sh.x - L.x) * L.fwd[0] + (sh.y - L.y) * L.fwd[1]);
+      return { dist: Math.round(Math.hypot(sh.x - L.x, sh.y - L.y)), back: Math.round(back), tierra: d.land.inside(sh.x, sh.y), pos: !!d.state.fleet[1].pos }; }""")
+    check('navegando, te sigue en cuña: detrás de ti, a ~250 u, en el mar', 120 < r['dist'] < 450 and r['back'] > 80 and not r['tierra'] and r['pos'], r)
+    # un pirata va a por él: se defiende solo
+    pg.evaluate("""() => { const d = window.__demo, r = d.state.fleet[1]; r.weapons.arcos = 8; r.arrows = 100; const sh = [...d.convoy.ships.values()][0].sh;
+      const p = d.pirates.add('lembos', sh.x - 200, sh.y + 100, 0, 'mal'); p.mode = 'chase'; p.preyId = r.id; d.pirates.next = 1e9; }""")
+    pg.wait_for_timeout(6000)
+    r = pg.evaluate("() => { const d = window.__demo; return { flechas: d.state.fleet[1].arrows, pirata: d.pirates.list.map(p => [p.preyId, Math.round(p.hull)]) }; }")
+    check('si los piratas van a por el que te sigue, su capitán dispara solo', r['flechas'] < 100 and all(p[0] == 2 for p in r['pirata']), r)
+    pg.evaluate("() => window.__demo.pirates.reset()")
+    # de vuelta a Tiro: atracas y él atraca en otro amarre libre
+    r = pg.evaluate("""async () => { const d = window.__demo, sleep = ms => new Promise(f => setTimeout(f, ms)), c = d.land.cities.find(c => c.id === 'tiro');
+      d.ship.sailUp = false; d.ship.v = 0;
+      for (const [ox, oy] of [[-250, 150], [-250, -150], [0, -300], [-350, 0]]) if (!d.land.inside(c.port[0] + ox, c.port[1] + oy) && d.land.seaDist(c.port[0] + ox, c.port[1] + oy) > 80) { Object.assign(d.ship, { x: c.port[0] + ox, y: c.port[1] + oy }); break; }
+      await sleep(300); document.getElementById('dock').click();
+      let t = 0; while ((d.ship.mode !== 'docked' || d.convoy.ships.size) && t < 60000) { await sleep(200); t += 200; }
+      const r = d.state.fleet[1], b = c.berths[r.berthAt];
+      return { modo: d.ship.mode, at: r.at, sigue: r.follow, otro: !!b && Math.hypot(b.x - d.ship.x, b.y - d.ship.y) > 30 }; }""")
+    check('al atracar tú, el que te sigue atraca también, en otro amarre', r == {'modo': 'docked', 'at': 'tiro', 'sigue': True, 'otro': True}, r)
+    pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(600)
+    r = pg.evaluate("() => window.__demo.state.followers.map(x => x.id)")
+    check('el grupo se guarda', r == [2], r)
+    check('[grupo] sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()

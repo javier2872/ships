@@ -254,6 +254,7 @@ function shipRecordOf(r, { id, sailors, cityIds, active, now }) {
     voyage: validVoyage(r.voyage, cityIds, active) ? r.voyage : null, // viaje con el capitán
     wreck: validWreck(r.wreck, cityIds) ? { city: r.wreck.city, fire: !!r.wreck.fire } : null, // hundido, sin decidir el rescate
     captain: validCaptain(r.captain) ? r.captain : null,
+    follow: r.follow === true && validCaptain(r.captain) && !r.voyage, // en tu grupo
     seaS: num(r.seaS, 0, 0, 1e7),
     payS: num(r.payS, 0, 0, B.WAGE_S),
     unpaidCount: int(r.unpaidCount, 0, 0, 1000),
@@ -314,6 +315,7 @@ export function serialize(st) {
       id: r.id,
       at: r.at,
       pos: r.pos,
+      follow: r.follow,
       hull: r.hull,
       voyage: r.voyage,
       wreck: r.wreck,

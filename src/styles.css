@@ -1676,6 +1676,12 @@ body {
   gap: 8px;
   margin-bottom: 2px;
 }
+#regionMap .profile .shipBtns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
 #regionMap .profile .shipBtn {
   position: relative;
   flex: none;
@@ -2161,6 +2167,21 @@ svg.papiro {
 #fleet button.away {
   opacity: 0.6;
   border-style: dashed;
+}
+/* te sigue (navega en tu grupo): borde verde y un cabo arriba a la derecha */
+#fleet button.follow {
+  border-color: #8fb35a;
+}
+#fleet button.follow::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #b8d880;
+  border-radius: 50%;
+  box-shadow: -4px 3px 0 -2px #b8d880;
 }
 @media (max-height: 380px) {
   #fleet button {

@@ -72,6 +72,7 @@ export const VoyageMethods = {
     const dmg = ok ? V.OK_DAMAGE[0] + this.rand() * (V.OK_DAMAGE[1] - V.OK_DAMAGE[0]) : V.FAIL_DAMAGE;
     this.voyage = { id: m.id, from: cityId, to: m.to, via: null, start: this.t, end: this.t + p.mins * 60000, ok, dmg: Math.round(dmg) };
     this.seaS = 0;
+    this.ship.follow = false; // se va de viaje: sale de tu grupo
     this.changed();
     return true;
   },

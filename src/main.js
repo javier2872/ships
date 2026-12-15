@@ -17,6 +17,7 @@ import { BoardBar } from './ui/board_bar.js';
 import { WreckDialog } from './ui/wreck_dialog.js';
 import { FleetBar } from './ui/fleet_bar.js';
 import { FleetView } from './world/fleet_view.js';
+import { Convoy } from './world/convoy.js';
 import { Pirates } from './world/pirates.js';
 import { drawPirates } from './world/pirates_draw.js';
 import { GameState } from './game/state.js';
@@ -68,6 +69,8 @@ const state = new GameState(land.cities);
 
 // los demás barcos de tu flota: dónde están y cómo se dibujan (world/fleet_view.js)
 const fleetView = new FleetView({ state, land });
+// los que te siguen (navegar en grupo): en cuña detrás de ti, atracan y zarpan contigo (world/convoy.js)
+const convoy = new Convoy({ state, land, fleetView });
 
 // los muelles y amarraderos de cada puerto según lo que lo hayas ampliado (state_port.js); si
 // cambia el puerto donde está atracado tu barco, sigue en el mismo amarradero (el de las mismas
@@ -151,6 +154,12 @@ ui.minimap.fleet = fleetMarks;
 ui.regionMap.fleetMarks = fleetMarks;
 ui.regionMap.onFleetTap = id => switchShip(id);
 ui.onManage = id => switchShip(id);
+// «Seguirme» / «Dejar de seguir» (Barcos del mapa): hace falta capitán y estar cerca
+ui.onFollow = (id, on) => {
+  const why = on ? convoy.joinBlock(id, ship) : '';
+  if (why) ui.notice('No puede seguirte', why);
+  else state.setFollow(id, on);
+};
 ui.minimap.pirates = pirates.list;
 const input = new Input({
   canvas: cv,
@@ -167,6 +176,7 @@ const input = new Input({
 // ventana de la ciudad, lo deja atracado y centra la cámara
 function relocate(c) {
   if (ui.cityWin.isOpen) ui.cityWin.close();
+  convoy.releaseAll();
   dockAt(c);
   cam.x = ship.x;
   cam.y = ship.y;
@@ -192,10 +202,14 @@ function switchShip(id) {
     ui.notice('No puedes cambiar de barco', why);
     return;
   }
-  fleetView.sync(ship); // el que dejas se queda donde está
+  const prev = state.ship,
+    wasGroup = state.followers.length > 0;
+  convoy.releaseAll(); // los que te seguían se quedan donde están…
+  fleetView.sync(ship); // …y el que dejas, también
   state.selectShip(id);
   pirates.reset();
   relocateSelected();
+  convoy.regroup(prev, wasGroup, ship); // el que dejas pasa a seguirte (si tiene capitán) y los lejanos dejan el grupo
   const r = state.ship,
     where = state.voyage
       ? `va de viaje con su capitán hacia ${state.cityName(state.voyage.to)}`
@@ -220,6 +234,7 @@ function watcher(get, show, seq = 0) {
 const sinking = { on: false, t: 0, fire: false, name: '' };
 function beginSink(fire = ship.burning) {
   if (sinking.on) return;
+  convoy.releaseAll(); // los que te seguían se quedan fondeados donde están
   const c = land.berthNear(ship.x, ship.y);
   Object.assign(sinking, { on: true, t: 0, fire: !!fire, name: state.shipName });
   state.startWreck(c.id, fire);
@@ -295,7 +310,31 @@ function lookoutShout(arms) {
 }
 function pirateEvent(e) {
   if (music.fx) music.fx.event(e); // el espolón, los garfios, cortar los cabos, hundirse…
-  PIRATE_EVENTS[e.type](e, e.p && pirates.T[e.p.type]);
+  const T = e.p && pirates.T[e.p.type];
+  if (e.p && e.p.preyId != null) followerEvent(e, T);
+  else PIRATE_EVENTS[e.type](e, T);
+}
+// lo que les pasa a los barcos que te siguen (se defienden solos; si se hunden lo avisa convoyLostNotice)
+const FOLLOWER_EVENTS = {
+  hit: (e, T, n) => e.killed.length && ui.notice(`¡Bajas en el «${n}»!`, `Las flechas piratas han matado a ${e.killed.join(', ')}.`),
+  ram: (e, T, n) =>
+    ui.notice(`¡Embisten al «${n}»!`, `${cap(T.el)} ${T.name.toLowerCase()} lo ha embestido con el espolón: −${e.dmg} de casco.`),
+  board: (e, T, n) => ui.notice(`¡Abordan al «${n}»!`, 'Los piratas lo han enganchado con garfios. Su capitán defiende la carga.'),
+  boarded: (e, T, n) => ui.notice(e.win ? `El «${n}» rechaza el abordaje` : `Han abordado al «${n}»`, boardText(e)),
+};
+function followerEvent(e, T) {
+  const r = state.shipById(e.p.preyId),
+    show = FOLLOWER_EVENTS[e.type];
+  if (r && show) show(e, T, r.shipName);
+  else if (e.type === 'seen' || e.type === 'sunk' || e.type === 'flee' || e.type === 'noArrows') PIRATE_EVENTS[e.type](e, T);
+}
+function convoyLostNotice() {
+  const l = convoy.lost.shift();
+  if (l)
+    ui.notice(
+      `El «${l.name}» se ha hundido`,
+      `${l.fire ? 'El fuego' : 'Los piratas'} lo han hundido: se pierden el barco, su tripulación y su carga.`,
+    );
 }
 // resultado del abordaje: fuerzas, bajas y lo que se han llevado (o el botín)
 function boardText(e) {
@@ -368,9 +407,12 @@ function frame(t) {
   stepShip(dt);
   syncPorts();
   fleetView.sync(ship); // dónde queda el barco que manejas (atracado o fondeado)
+  convoy.held = pirates.grappledIds; // los que te siguen y están enganchados por los piratas, casi parados
+  if (!sinking.on) convoy.update(dt, ship, wind);
+  convoyLostNotice();
   fleetView.settle(); // los que no caben en el puerto, fondeados junto a él
   perf.mark('barco');
-  for (const e of pirates.update(dt, ship, state)) pirateEvent(e);
+  for (const e of pirates.update(dt, ship, state, convoy.targets())) pirateEvent(e);
   if (pirates.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED; // enganchado por los piratas
   stepSound(dt);
   perf.mark('piratas');
@@ -529,6 +571,7 @@ if (SHIPS_TESTS)
     cityWin: ui.cityWin,
     pirates,
     fleetView,
+    convoy,
     switchShip,
     MAP,
     Goods,

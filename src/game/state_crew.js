@@ -137,6 +137,7 @@ export const CrewMethods = {
   fireCaptain() {
     if (!this.captain || this.voyage) return false; // de viaje no se le puede despedir
     this.captain = null;
+    this.ship.follow = false; // sin capitán no puede seguirte
     this.changed();
     return true;
   },

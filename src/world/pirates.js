@@ -114,6 +114,7 @@ export class Pirates {
       ramFx: 0, // salpicadura de la embestida (dibujo)
       rowT: 0, // reloj de los remos (dibujo)
       gone: false, // ya no está (se quita de la lista)
+      preyId: /** @type {number | null} */ (null), // a quién va: null = tu barco; si no, el id de un barco que te sigue
     };
     this.list.push(p);
     return p;
@@ -132,22 +133,57 @@ export class Pirates {
   // has partido los remos), 'board' (te enganchan), 'cut' (has cortado los cabos), 'boarded'
   // (resultado del abordaje: lo de state.board), 'surrendered' (te has rendido: given), 'sunk' (lo
   // has hundido: city) o 'destroyed' (tu barco hundido, sin p si fue el fuego)
-  update(dt, ship, state) {
+  // targets: los barcos que te siguen y navegan (world/convoy.js), [{ id, ship }]: los piratas
+  // también pueden ir a por ellos (p.preyId; null = tu barco)
+  update(dt, ship, state, targets = []) {
     const events = [];
     for (const k in this.cool) this.cool[k] = Math.max(0, this.cool[k] - dt);
     this.shots = this.shots.filter(s => (s.t += dt) < s.dur);
     const atSea = ship.mode === 'sail' && !state.voyage,
       safe = !atSea || this.portDist(ship.x, ship.y) < P.PORT_SAFE;
-    const zone = this.zoneAt(ship, state); // donde dice el rumor (si es cierto): más piratas y más fuertes
-    if (atSea && !safe && !this.list.length && (this.next -= dt * (zone ? P_ZONE.SPAWN_K : 1)) <= 0) {
-      if (zone) this.spawnInZone(ship, state.shipLevel, zone);
-      else this.spawn(ship, state.shipLevel);
-      this.next = this.delay();
-    }
-    for (const p of this.list) this.step(p, dt, { ship, state, safe, events, dt });
+    if (atSea && !safe) this.maybeSpawn(dt, ship, state);
+    for (const p of this.list) this.step(p, dt, this.preyCtx(p, { ship, state, safe, events, dt }, targets));
+    this.defend(dt, targets, state); // los que te siguen disparan a los piratas que tienen cerca
     this.list = this.list.filter(p => !p.gone);
     if (state.burnStep(dt)) events.push({ type: 'destroyed' });
     return events;
+  }
+  // de vez en cuando aparece uno (más a menudo y más fuertes en la zona de un rumor cierto)
+  maybeSpawn(dt, ship, state) {
+    const zone = this.zoneAt(ship, state);
+    if (this.list.length || (this.next -= dt * (zone ? P_ZONE.SPAWN_K : 1)) > 0) return;
+    if (zone) this.spawnInZone(ship, state.shipLevel, zone);
+    else this.spawn(ship, state.shipLevel);
+    this.next = this.delay();
+  }
+  // a quién va el pirata p: al que ya perseguía (si sigue navegando) o, patrullando, al más
+  // cercano de tu grupo → el contexto con ese barco (y la partida de ese barco)
+  preyCtx(p, ctx, targets) {
+    const all = [{ id: null, ship: ctx.ship }, ...targets];
+    let t = all.find(a => a.id === p.preyId);
+    if (!t && p.mode === 'board') {
+      this.endBoarding(p, false); // el barco que abordaba ya no navega (atracado, hundido…): se va
+      t = all[0];
+    } else if (!t || p.mode === 'patrol') t = MathX.nearest(all, p.x, p.y, a => [a.ship.x, a.ship.y]).item || all[0];
+    p.preyId = t.id;
+    return t.id === null ? ctx : { ...ctx, ship: t.ship, state: this.stateFor(ctx.state, t.id) };
+  }
+  // la partida vista desde el barco id de tu flota: lo que le pasa (flechas, espolón, abordaje) le
+  // pasa a ese barco (state.withShipId)
+  stateFor(state, id) {
+    const cache = this._states || (this._states = new Map());
+    if (!cache.has(id))
+      cache.set(
+        id,
+        new Proxy(state, {
+          get(s, k) {
+            const v = s[k];
+            if (typeof v === 'function') return (...a) => s.withShipId(id, () => v.apply(s, a));
+            return s.withShipId(id, () => s[k]);
+          },
+        }),
+      );
+    return cache.get(id);
   }
   step(p, dt, ctx) {
     if (p.mode === 'sinking') {
@@ -296,18 +332,19 @@ export class Pirates {
   // decide con tu orden (state.board) o rindiéndote (order('surrender'))
   boarding(p, dt, { state, events }) {
     if ((p.boardT += dt) < P.CUT_S + P.BOARD_S) return;
-    const r = state.board(p.type, p.crew, this.order, p.arms);
+    const mine = p.preyId == null,
+      r = state.board(p.type, p.crew, mine ? this.order : 'defend', p.arms); // los que te siguen: su capitán defiende la carga
     p.crew = Math.max(0, p.crew - r.theirLoss);
     this.endBoarding(p, !r.win);
     events.push({ type: 'boarded', p, ...r });
   }
   endBoarding(p, robbed) {
     Object.assign(p, { mode: 'flee', side: 0, robbed });
-    this.order = null;
+    if (p.preyId == null) this.order = null;
   }
   // el abordaje en curso (para los botones) → { p, phase: 'cut' | 'fight', left (s), order } o null
   get boardState() {
-    const p = this.list.find(q => q.mode === 'board');
+    const p = this.list.find(q => q.mode === 'board' && q.preyId == null);
     if (!p) return null;
     const cut = p.boardT < P.CUT_S;
     return { p, phase: cut ? 'cut' : 'fight', left: cut ? P.CUT_S - p.boardT : P.CUT_S + P.BOARD_S - p.boardT, order: this.order };
@@ -333,7 +370,11 @@ export class Pirates {
   }
   // enganchados a un pirata: tu barco casi no se mueve (lo usa main.js)
   get grappled() {
-    return this.list.some(p => p.mode === 'board');
+    return this.list.some(p => p.mode === 'board' && p.preyId == null);
+  }
+  // ids de los barcos que te siguen enganchados por los piratas (world/convoy.js los frena)
+  get grappledIds() {
+    return new Set(this.list.filter(p => p.mode === 'board' && p.preyId != null).map(p => p.preyId));
   }
   // a tiro de flecha, dispara cada RELOAD.pirate segundos (la gran hemiolia, una de cada dos con fuego)
   fireAt(p, dt, d, T, { ship, state, events }) {
@@ -358,7 +399,7 @@ export class Pirates {
     events.push({ type: 'noArrows', p });
   }
   sink(p, events) {
-    if (p.mode === 'board') this.order = null; // hundido en pleno abordaje: tu orden ya no vale
+    if (p.mode === 'board' && p.preyId == null) this.order = null; // hundido en pleno abordaje: tu orden ya no vale
     p.mode = 'sinking';
     p.burnT = 0;
     events.push({ type: 'sunk', p, city: this.nearestPort(p.x, p.y) });
@@ -418,6 +459,38 @@ export class Pirates {
       n: Math.min(P.VOLLEY_SHOWN, r.n),
     });
     return { ...r, p };
+  }
+  // los barcos que te siguen disparan solos (su capitán): al pirata más cercano que va a por
+  // alguien de tu grupo, cada RELOAD[kind] s, con lanzas si está muy cerca y si no con flechas
+  defend(dt, targets, state) {
+    const cool = this._defCool || (this._defCool = new Map());
+    for (const { id, ship } of targets) {
+      const left = Math.max(0, (cool.get(id) || 0) - dt);
+      cool.set(id, left);
+      if (left > 0) continue;
+      const tg = this.target(ship);
+      if (!tg || !['chase', 'close', 'board'].includes(tg.p.mode) || tg.d > P.ARROW_RANGE) continue;
+      const st = this.stateFor(state, id),
+        kind = ['lanzas', 'fuego', 'flechas'].find(k => st.volleySize(k) && tg.d <= this.range(k));
+      const r = kind && st.shoot(kind);
+      if (!r) continue;
+      cool.set(id, P.RELOAD[kind]);
+      const p = tg.p;
+      p.hull -= r.damage;
+      p.crew = Math.max(0, p.crew - r.kills);
+      if (r.ignite) p.burnT = P.BURN_S;
+      this.shots.push({
+        x0: ship.x,
+        y0: ship.y,
+        x1: p.x,
+        y1: p.y,
+        t: 0,
+        dur: kind === 'lanzas' ? 0.6 : 0.9,
+        fire: kind === 'fuego',
+        spear: kind === 'lanzas',
+        n: Math.min(P.VOLLEY_SHOWN, r.n),
+      });
+    }
   }
   // tu barco destruido o atracado en otro sitio: el mar se despeja
   reset() {

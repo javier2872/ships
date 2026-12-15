@@ -245,3 +245,38 @@ test('flota: un motín sin nada que llevarse, con más barcos, se queda con ese 
   assert.notEqual(s.ship, r);
   assert.ok(Crew);
 });
+
+test('grupo: solo te sigue un barco con capitán; despedirlo, mandarlo de viaje o manejarlo lo saca del grupo', () => {
+  const s = fresh();
+  s.money = 1e5;
+  const r = s.buyShip('sidon', 1);
+  assert.match(s.followBlock(r.id), /capitán/);
+  assert.equal(s.setFollow(r.id, true), false);
+  assert.match(s.followBlock(s.ship.id), /manejas/);
+  r.captain = { name: 'Hiram', level: 2, years: 9, look: 3 };
+  assert.equal(s.followBlock(r.id), '');
+  assert.ok(s.setFollow(r.id, true));
+  assert.deepEqual(s.followers, [r]);
+  s.withShipId(r.id, () => s.fireCaptain());
+  assert.equal(r.follow, false, 'sin capitán deja el grupo');
+  r.captain = { name: 'Hiram', level: 2, years: 9, look: 3 };
+  s.setFollow(r.id, true);
+  s.selectShip(r.id);
+  assert.equal(r.follow, false, 'el que manejas no sigue a nadie');
+  assert.deepEqual(s.followers, []);
+});
+
+test('grupo: se guarda (y sin capitán no se lee como del grupo)', () => {
+  const s = fresh();
+  s.money = 1e5;
+  const r = s.buyShip('sidon', 1),
+    q = s.buyShip('aco', 1);
+  r.captain = { name: 'Hiram', level: 2, years: 9, look: 3 };
+  s.setFollow(r.id, true);
+  q.follow = true; // sin capitán: dato raro
+  const t = reopen(s);
+  assert.deepEqual(
+    t.fleet.map(x => x.follow),
+    [false, true, false],
+  );
+});

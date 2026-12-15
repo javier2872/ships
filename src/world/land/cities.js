@@ -7,6 +7,13 @@ import { MathX } from '../../core/math.js';
 import { ShipModel } from '../../ship/model3d.js';
 const portPos = c => c.port;
 const PORT_EXT = [210, 240, 180, 270]; // cuánto se alarga el muelle hacia el mar (se prueba en este orden)
+// distancia del punto (x, y) al muelle p (segmento de x0, y0 a x1, y1)
+function segDist(p, x, y) {
+  const dx = p.x1 - p.x0,
+    dy = p.y1 - p.y0,
+    t = Math.max(0, Math.min(1, ((x - p.x0) * dx + (y - p.y0) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t);
+}
 const DOCK_OFFSETS = [150, 180, 210, 130, 240, 270, 300, 330]; // a qué distancia del muelle principal va la dársena
 
 export const CityMethods = {
@@ -126,6 +133,7 @@ export const CityMethods = {
       if (k >= 800) continue;
       q.x1 += ux * (k + 20);
       q.y1 += uy * (k + 20);
+      if (others.some(o => segDist(q, o.ax, o.ay) < 70)) continue; // taparía la entrada de otro amarradero
       const berth = this.makeBerths(q).find(
         B => B.nx * nx + B.ny * ny > 0 && this.approachFree(B) && others.every(o => Math.hypot(o.x - B.x, o.y - B.y) > 140),
       );

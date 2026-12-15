@@ -25,6 +25,7 @@ export class FleetView {
     /** @type {any} Land con los métodos de sus mixins */
     this.land = land;
     this.inst = new Map(); // id del barco → Ship (solo para dibujarlo)
+    this.convoy = null; // los barcos que te siguen (world/convoy.js): los mueve y dibuja él
   }
 
   // amarraderos libres para que atraque el barco que manejas en c (los ocupados por los demás no)
@@ -40,7 +41,22 @@ export class FleetView {
     const mine = ship && ship.mode !== 'sail' && ship.port === c ? ship.berth : null;
     const free = c.berths.filter(b => !mine || Math.hypot(b.x - mine.x, b.y - mine.y) > 1);
     const recs = this.others().filter(r => r.at === cityId);
-    return recs.slice(0, free.length).map((rec, i) => ({ rec, berth: free[i] }));
+    // primero cada uno en el amarradero donde atracó (berthAt), si sigue libre; luego los demás
+    const out = [],
+      used = new Set();
+    const put = (rec, b) => {
+      used.add(b);
+      out.push({ rec, berth: b });
+    };
+    for (const rec of recs) {
+      const b = c.berths[rec.berthAt];
+      if (b && free.includes(b) && !used.has(b)) put(rec, b);
+    }
+    for (const rec of recs.filter(r => !out.some(d => d.rec === r))) {
+      const b = free.find(x => !used.has(x));
+      if (b) put(rec, b);
+    }
+    return out;
   }
   // los barcos que están en un puerto sin amarradero libre (llegaron de viaje con el puerto lleno, o
   // de una partida de antes) quedan fondeados junto a él. Cada fotograma; casi nunca hace nada
@@ -71,7 +87,7 @@ export class FleetView {
   // los barcos que no manejas y están en el mar o en un puerto (no de viaje ni hundiéndose)
   others() {
     const s = this.state;
-    return s.fleet.filter((r, i) => i !== s.sel && !r.voyage && !r.wreck);
+    return s.fleet.filter((r, i) => i !== s.sel && !r.voyage && !r.wreck && !(this.convoy && this.convoy.has(r.id)));
   }
 
   // cada fotograma: apunta dónde está el barco que manejas (atracado en… o en el mar)
@@ -89,12 +105,13 @@ export class FleetView {
     const s = this.state,
       out = [];
     for (const [i, r] of s.fleet.entries()) {
-      if (i === s.sel || r.wreck) continue;
+      if (i === s.sel || r.wreck || (this.convoy && this.convoy.has(r.id))) continue;
       if (r.voyage) out.push({ rec: r, voyage: true, ...this.voyagePos(r) });
       else if (r.pos) out.push({ rec: r, ...r.pos });
     }
     for (const c of this.land.cities)
       for (const d of this.docked(c.id)) out.push({ rec: d.rec, x: d.berth.x, y: d.berth.y, h: d.berth.h, berth: d.berth });
+    if (this.convoy) out.push(...this.convoy.places()); // los que te siguen, con su barco en movimiento
     return out;
   }
   // de viaje con el capitán: entre el puerto de salida y el de llegada, según lo que lleva
@@ -108,11 +125,19 @@ export class FleetView {
 
   // el Ship con el que se dibuja el barco rec, colocado en su sitio
   shipFor(p) {
+    const r = p.rec,
+      look = {
+        oars: 2 * Math.floor(r.sailors.length / 2),
+        len: this.state.withShipId(r.id, () => this.state.shipLen),
+        gear: r.defenses,
+        hullPct: r.hull,
+        burning: r.burnT > 0,
+      };
+    if (p.ship) return Object.assign(p.ship, look); // te sigue: su barco se mueve solo (convoy.js)
     let sh = this.inst.get(p.rec.id);
     if (!sh) this.inst.set(p.rec.id, (sh = new Ship(p.x, p.y)));
-    const r = p.rec,
-      berth = p.berth || null;
-    Object.assign(sh, {
+    const berth = p.berth || null;
+    Object.assign(sh, look, {
       x: p.x,
       y: p.y,
       h: p.h,
@@ -122,10 +147,6 @@ export class FleetView {
       reef: 0,
       stow: 1,
       yard: berth ? 1.4 : 0,
-      oars: 2 * Math.floor(r.sailors.length / 2),
-      len: this.state.withShipId(r.id, () => this.state.shipLen),
-      gear: r.defenses,
-      hullPct: r.hull,
     });
     return sh;
   }

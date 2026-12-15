@@ -35,6 +35,7 @@ export class UI {
     this.ship = ship;
     this.freeBerths = null; // amarraderos que no ocupan los demás barcos de tu flota (main.js)
     this.onManage = null; // pasar a manejar otro barco de la flota (main.js)
+    this.onFollow = null; // un barco se une a tu grupo o lo deja (main.js)
     /** @type {any} la música (audio/music.js) */
     this.music = music;
     /** @type {any} Land con los métodos de sus mixins */
@@ -163,6 +164,7 @@ export class UI {
       },
       sound: { on: () => !!this.music && this.music.enabled, toggle: () => this.toggleSound() },
       onManage: id => this.onManage && this.onManage(id), // «Manejar» otro barco de la flota (main.js)
+      onFollow: (id, on) => this.onFollow && this.onFollow(id, on), // «Seguirme» (main.js)
     });
     this.regionMap.hasPanel = true;
     this.regionMap.panelWidth = VW => this.profile.width(VW);
