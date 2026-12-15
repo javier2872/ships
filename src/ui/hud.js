@@ -33,6 +33,8 @@ export function press(el, fn) {
 export class UI {
   constructor({ ship, land, wind, cam, world, state, music = null }) {
     this.ship = ship;
+    this.freeBerths = null; // amarraderos que no ocupan los demás barcos de tu flota (main.js)
+    this.onManage = null; // pasar a manejar otro barco de la flota (main.js)
     /** @type {any} la música (audio/music.js) */
     this.music = music;
     /** @type {any} Land con los métodos de sus mixins */
@@ -111,7 +113,7 @@ export class UI {
       const s = this.ship;
       if (s.mode === 'sail') {
         const c = this.land.portNear(s.x, s.y);
-        if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B));
+        if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B), this.freeBerths ? this.freeBerths(c) : c.berths);
       } // bordeando la costa
       else if (s.mode === 'docked' && !this.state.voyage) {
         // de viaje con el capitán no hay barco; con menos de CREW_MIN marineros no se puede zarpar
@@ -159,6 +161,7 @@ export class UI {
         this.regionMap.draw(0, true);
       },
       sound: { on: () => !!this.music && this.music.enabled, toggle: () => this.toggleSound() },
+      onManage: id => this.onManage && this.onManage(id), // «Manejar» otro barco de la flota (main.js)
     });
     this.regionMap.hasPanel = true;
     this.regionMap.panelWidth = VW => this.profile.width(VW);

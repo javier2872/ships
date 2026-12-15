@@ -2119,12 +2119,74 @@ svg.papiro {
     min-height: 46px;
   }
 }
+
+/* flota: un botón por barco bajo la barra del casco (ui/fleet_bar.js; solo con más de un barco) */
+#fleet {
+  position: absolute;
+  display: none;
+  gap: 5px;
+  z-index: 6;
+}
+#fleet.on {
+  display: flex;
+}
+#fleet button {
+  position: relative;
+  width: 42px;
+  height: 44px;
+  padding: 2px 0 6px;
+  border-radius: 8px;
+  border: 1.5px solid #b08f3c;
+  background: rgba(30, 22, 14, 0.72);
+  color: #e9dcc0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font:
+    bold 12px Georgia,
+    serif;
+  overflow: hidden;
+}
+#fleet button svg {
+  width: 20px;
+  height: 20px;
+}
+#fleet button b {
+  position: absolute;
+  top: 1px;
+  left: 4px;
+  font-size: 11px;
+}
+#fleet button i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+}
+#fleet button.sel {
+  background: #7b2d8e;
+  border-color: #f3d27a;
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(243, 210, 122, 0.45);
+}
+#fleet button.away {
+  opacity: 0.6;
+  border-style: dashed;
+}
+@media (max-height: 380px) {
+  #fleet button {
+    width: 38px;
+    height: 40px;
+  }
+}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <canvas id="compass" width="150" height="160"></canvas>
 <div id="hull" aria-label="Tu barco"><span class="shipId"><span class="ico"></span><b class="nm"></b></span><div class="track"><div class="fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div><span class="num"></span></div>
+<div id="fleet" aria-label="Tu flota"></div>
 <div id="sailBar"><button id="row"></button><button id="sail"></button></div>
 <div id="combat"></div>
 <div id="stick"><div id="knob"></div></div>
@@ -3816,6 +3878,12 @@ svg.papiro {
         "Viento de Biblos"
       ],
       NAME_MAX: 24,
+      // flota (state_fleet.js): como mucho FLEET_MAX barcos. Un barco nuevo cuesta NEW_BASE monedas
+      // más lo que costaría ampliarlo hasta su tamaño (monedas y madera de LEVELS), y hay que
+      // contratar sus CREW_MIN marineros (HIRE_COST cada uno): gaulo pequeño 400, gaulo 1.000 + 10
+      // madera, gaulo grande 2.500 + 30, gran gaulo 5.500 + 60
+      FLEET_MAX: 5,
+      NEW_BASE: 400,
       // defensas de los mercantes de la época (se compran una vez y se ven en el barco). Las de
       // combate (escudos, pieles) servirán cuando haya piratas; el forro de plomo ya protege el casco
       DEFENSES: {
@@ -4664,10 +4732,11 @@ svg.papiro {
     // ---------------------------------------------------------------- atracar / zarpar
     // Elige el amarradero libre más cercano del puerto y empieza la maniobra a remo.
     // route(x, y, h, B): puntos del camino hasta el amarradero B que bordea la tierra
-    // (Land.dockRoute, world/land/routes.js); sin él, curva directa.
-    dock(city2, route = null) {
+    // (Land.dockRoute, world/land/routes.js); sin él, curva directa. free: los amarraderos que no
+    // ocupan otros barcos de tu flota (si están todos ocupados, el más cercano: ellos pasan a la rada).
+    dock(city2, route = null, free = city2.berths) {
       if (this.mode !== "sail" || !city2.berths || !city2.berths.length) return false;
-      this.berth = city2.berths.reduce(
+      this.berth = (free && free.length ? free : city2.berths).reduce(
         (a, b) => Math.hypot(b.ax - this.x, b.ay - this.y) < Math.hypot(a.ax - this.x, a.ay - this.y) ? b : a
       );
       this.port = city2;
@@ -5293,7 +5362,7 @@ svg.papiro {
         return [x2 * ch - y1 * sh, x2 * sh + y1 * ch, z2];
       };
       const D2 = ((st.len || 1) - 1) * L, MID = 10;
-      const S3 = (p) => {
+      const S4 = (p) => {
         const a = Math.abs(p[0]);
         if (!D2 || a <= MID) return p;
         const nx = a >= L ? a + D2 : MID + (a - MID) * (L + D2 - MID) / (L - MID);
@@ -5304,7 +5373,7 @@ svg.papiro {
         r[2] += bob;
         return r;
       };
-      const Tw = (p) => Ts(S3(p));
+      const Tw = (p) => Ts(S4(p));
       const proj = (w) => [cx + w[0] * zoom, cy - (w[1] * SE + w[2] * CE) * zoom, w[1] * CE - w[2] * SE];
       const G = (p) => {
         const w = Tw(p);
@@ -5592,8 +5661,8 @@ svg.papiro {
       return this.land ? this.land.onLand(x, y) : false;
     }
     update(dt, cam2, VW2, VH2, ship2) {
-      const z = cam2.z, SE4 = ShipModel.SE;
-      const hw = VW2 / 2 / z + 120, hh = VH2 / 2 / (z * SE4) + 120;
+      const z = cam2.z, SE5 = ShipModel.SE;
+      const hw = VW2 / 2 / z + 120, hh = VH2 / 2 / (z * SE5) + 120;
       const inView = (p) => Math.abs(p.x - cam2.x) < hw && Math.abs(p.y - cam2.y) < hh;
       const spawn = (p) => {
         p.x = cam2.x + (Math.random() * 2 - 1) * hw;
@@ -5648,8 +5717,8 @@ svg.papiro {
       while (this.trail.length && this.trail[0].age > 7) this.trail.shift();
     }
     draw(ctx2, cam2, VW2, VH2) {
-      const z = cam2.z, SE4 = ShipModel.SE;
-      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE4 * z + VH2 / 2];
+      const z = cam2.z, SE5 = ShipModel.SE;
+      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE5 * z + VH2 / 2];
       const g = ctx2.createLinearGradient(0, 0, 0, VH2);
       g.addColorStop(0, "#2b82aa");
       g.addColorStop(1, "#1a6187");
@@ -5671,7 +5740,7 @@ svg.papiro {
     // GUST_STEPS fotogramas (con su propia posición de cámara) mientras se sigue viendo la anterior;
     // solo al cambiar el zoom o el tamaño de la pantalla se calcula entera de golpe
     drawGusts(ctx2, cam2, VW2, VH2) {
-      const z = cam2.z, SE4 = ShipModel.SE, CELL = GUST_CELL;
+      const z = cam2.z, SE5 = ShipModel.SE, CELL = GUST_CELL;
       const gw = Math.ceil(VW2 / CELL) + 4, gh = Math.ceil(VH2 / CELL) + 4;
       const G = this.gustAt;
       if (!G || G.z !== z || G.gw !== gw || G.gh !== gh) {
@@ -5682,7 +5751,7 @@ svg.papiro {
         this.gustRows(job, Math.ceil(gh / GUST_STEPS));
         if (job.row >= gh) this.finishGust(job);
       }
-      const A = this.gustAt, offX = (A.x - cam2.x) * z - 2 * CELL, offY = (A.y - cam2.y) * SE4 * z - 2 * CELL;
+      const A = this.gustAt, offX = (A.x - cam2.x) * z - 2 * CELL, offY = (A.y - cam2.y) * SE5 * z - 2 * CELL;
       ctx2.imageSmoothingEnabled = true;
       ctx2.drawImage(this.gust, 0, 0, gw, gh, offX, offY, gw * CELL, gh * CELL);
     }
@@ -5692,9 +5761,9 @@ svg.papiro {
     }
     // calcula hasta n filas más de la rejilla
     gustRows(job, n) {
-      const { x, y, z, VW: VW2, VH: VH2, gw, gh } = job, SE4 = ShipModel.SE, d = job.img.data;
+      const { x, y, z, VW: VW2, VH: VH2, gw, gh } = job, SE5 = ShipModel.SE, d = job.img.data;
       for (const end = Math.min(gh, job.row + n); job.row < end; job.row++) {
-        const j = job.row, wy = y + ((j - 2) * GUST_CELL - VH2 / 2) / (z * SE4);
+        const j = job.row, wy = y + ((j - 2) * GUST_CELL - VH2 / 2) / (z * SE5);
         for (let i = 0; i < gw; i++) gustPixel(d, (j * gw + i) * 4, this.wind.sample(x + ((i - 2) * GUST_CELL - VW2 / 2) / z, wy).s);
       }
       return job;
@@ -5728,7 +5797,7 @@ svg.papiro {
     }
     // una ola: cresta perpendicular al viento, más grande y con espuma cuanto más sopla
     drawWave(ctx2, toS, z, p) {
-      const SE4 = ShipModel.SE, w = p.w;
+      const SE5 = ShipModel.SE, w = p.w;
       const a = Math.sin(Math.PI * Math.min(1, p.age / p.life));
       const len = (10 + 38 * w.s) * p.k;
       const ux = Math.cos(w.dir), uy = -Math.sin(w.dir), vx = -uy, vy = ux;
@@ -5749,7 +5818,7 @@ svg.papiro {
       if (p.white && w.s > 0.55) {
         ctx2.fillStyle = `rgba(255,255,255,${(w.s - 0.55) * 1.6 * a})`;
         ctx2.beginPath();
-        ctx2.ellipse(sc[0], sc[1], len * 0.18 * z, len * 0.08 * z * SE4 + 0.5, 0, 0, Math.PI * 2);
+        ctx2.ellipse(sc[0], sc[1], len * 0.18 * z, len * 0.08 * z * SE5 + 0.5, 0, 0, Math.PI * 2);
         ctx2.fill();
       }
     }
@@ -5935,9 +6004,9 @@ svg.papiro {
       this.peaks = out;
     },
     drawShallows(ctx2, cam2, VW2, VH2) {
-      const z = cam2.z, SE4 = ShipModel.SE, o = [(0 - cam2.x) * z + VW2 / 2, (0 - cam2.y) * SE4 * z + VH2 / 2];
+      const z = cam2.z, SE5 = ShipModel.SE, o = [(0 - cam2.x) * z + VW2 / 2, (0 - cam2.y) * SE5 * z + VH2 / 2];
       ctx2.imageSmoothingEnabled = true;
-      ctx2.drawImage(this.shallow, o[0], o[1], this.shallow.width * 40 * z, this.shallow.height * 40 * SE4 * z);
+      ctx2.drawImage(this.shallow, o[0], o[1], this.shallow.width * 40 * z, this.shallow.height * 40 * SE5 * z);
     },
     // eslint-disable-next-line max-params -- ~300 picos por fotograma: se evita crear objetos
     drawPeaks(ctx2, toS, cam2, VW2, VH2, z) {
@@ -6144,9 +6213,9 @@ svg.papiro {
       ctx2.stroke();
       ctx2.restore();
     },
-    drawBuilding(ctx2, q, toS, z, SE4) {
+    drawBuilding(ctx2, q, toS, z, SE5) {
       const CE2 = ShipModel.CE, [sx, sy] = toS(q.x, q.y);
-      const w = q.w * z, d = q.d * SE4 * z, h = q.h * CE2 * z;
+      const w = q.w * z, d = q.d * SE5 * z, h = q.h * CE2 * z;
       const x0 = sx - w / 2, yTop = sy - d / 2 - h, yFront = sy + d / 2 - h;
       ctx2.fillStyle = "rgba(30,40,20,.22)";
       ctx2.fillRect(x0 + h * 0.35, sy - d / 2 + h * 0.15, w, d);
@@ -6425,8 +6494,8 @@ svg.papiro {
     // tamaño de pantalla y zoom): el que, con el barco atracado y la cámara centrada en él, cabe en
     // la zona libre de la pantalla (safe: sin brújula, minimapa, aviso ni botones) sin tapar el barco.
     drawLabels(ctx2, cam2, VW2, VH2, { hidePortOf = null, safe = null } = {}) {
-      const z = cam2.z, SE4 = ShipModel.SE;
-      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE4 * z + VH2 / 2];
+      const z = cam2.z, SE5 = ShipModel.SE;
+      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE5 * z + VH2 / 2];
       this.labelRects = [];
       const view = { toS, z, VW: VW2, VH: VH2, safe };
       ctx2.save();
@@ -6519,11 +6588,11 @@ svg.papiro {
     return cands;
   }
   function bestLabel(c, cands, { bw, bh }, { z, VW: VW2, VH: VH2, safe }) {
-    const SE4 = ShipModel.SE, p = c.pier;
+    const SE5 = ShipModel.SE, p = c.pier;
     const ship2 = { x0: VW2 / 2 - 75 * z, y0: VH2 / 2 - 105 * z, x1: VW2 / 2 + 75 * z, y1: VH2 / 2 + 45 * z };
     const score = ([ox, oy]) => Math.max(
       ...c.berths.map((B) => {
-        const x = (p.x1 - B.x) * z + VW2 / 2 + ox, y = (p.y1 - B.y) * SE4 * z + VH2 / 2 + oy;
+        const x = (p.x1 - B.x) * z + VW2 / 2 + ox, y = (p.y1 - B.y) * SE5 * z + VH2 / 2 + oy;
         return labelCost({ x0: x - bw / 2, y0: y - bh / 2, x1: x + bw / 2, y1: y + bh / 2 }, safe, ship2);
       })
     );
@@ -6855,11 +6924,11 @@ svg.papiro {
       ctx2.closePath();
     }
     view(cam2, VW2, VH2) {
-      const z = cam2.z, SE4 = ShipModel.SE;
-      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE4 * z + VH2 / 2];
-      const mx = VW2 / 2 / z + 200, my = VH2 / 2 / (z * SE4) + 200;
+      const z = cam2.z, SE5 = ShipModel.SE;
+      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE5 * z + VH2 / 2];
+      const mx = VW2 / 2 / z + 200, my = VH2 / 2 / (z * SE5) + 200;
       const seen = (o) => Math.abs(o.x - cam2.x) < mx + o.r && Math.abs(o.y - cam2.y) < my + o.r;
-      return { z, SE: SE4, toS, seen };
+      return { z, SE: SE5, toS, seen };
     }
     // bajo las olas: bajos de arena (arena clara con ondas) y arrecifes (turquesa con rompiente)
     drawUnder(ctx2, cam2, VW2, VH2, t = 0) {
@@ -6905,7 +6974,7 @@ svg.papiro {
     }
     // sobre las olas: islotes (agua clara, playa, verde con árboles) y rocas (con espuma)
     drawSolid(ctx2, cam2, VW2, VH2) {
-      const { z, SE: SE4, toS, seen } = this.view(cam2, VW2, VH2);
+      const { z, SE: SE5, toS, seen } = this.view(cam2, VW2, VH2);
       for (const o of this.islets) {
         if (!seen(o)) continue;
         const ring = (k, col) => {
@@ -6936,7 +7005,7 @@ svg.papiro {
           ctx2.beginPath();
           for (let i = 0; i < 9; i++) {
             const a = i / 9 * Math.PI * 2, kk = k * (0.75 + 0.25 * Math.abs(Math.sin(o.s * 40 + i * 2.7)));
-            ctx2[i ? "lineTo" : "moveTo"](x + dx + Math.cos(a) * r * kk, y + dy + Math.sin(a) * r * kk * SE4);
+            ctx2[i ? "lineTo" : "moveTo"](x + dx + Math.cos(a) * r * kk, y + dy + Math.sin(a) * r * kk * SE5);
           }
           ctx2.closePath();
         };
@@ -7069,8 +7138,8 @@ svg.papiro {
         /** @type {any} */
         this
       );
-      const z = cam2.z, SE4 = ShipModel.SE;
-      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE4 * z + VH2 / 2];
+      const z = cam2.z, SE5 = ShipModel.SE;
+      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE5 * z + VH2 / 2];
       const path = () => {
         ctx2.beginPath();
         for (const p of this.polys)
@@ -7092,10 +7161,10 @@ svg.papiro {
       ctx2.clip("nonzero");
       const o = toS(0, 0);
       ctx2.imageSmoothingEnabled = true;
-      ctx2.drawImage(self2.tex, o[0], o[1], self2.tex.width * self2.TC * z, self2.tex.height * self2.TC * SE4 * z);
+      ctx2.drawImage(self2.tex, o[0], o[1], self2.tex.width * self2.TC * z, self2.tex.height * self2.TC * SE5 * z);
       if (!this.detailPat) this.detailPat = ctx2.createPattern(self2.detail, "repeat");
       const k = 2.6 * z;
-      this.detailPat.setTransform(new DOMMatrix([k, 0, 0, k * SE4, o[0], o[1]]));
+      this.detailPat.setTransform(new DOMMatrix([k, 0, 0, k * SE5, o[0], o[1]]));
       ctx2.fillStyle = this.detailPat;
       ctx2.fillRect(0, 0, VW2, VH2);
       self2.drawPeaks(ctx2, toS, cam2, VW2, VH2, z);
@@ -7107,12 +7176,12 @@ svg.papiro {
       ctx2.restore();
       this.hazards.drawSolid(ctx2, cam2, VW2, VH2);
       self2.drawMapLabels(ctx2, toS, VW2, VH2);
-      const mx = VW2 / 2 / z + 500, my = VH2 / 2 / (z * SE4) + 500;
+      const mx = VW2 / 2 / z + 500, my = VH2 / 2 / (z * SE5) + 500;
       for (const c of this.cities) {
         if (Math.abs(c.x - cam2.x) > mx || Math.abs(c.y - cam2.y) > my) continue;
         if (c.id === "tiro") self2.drawWalls(ctx2, toS, z);
-        if (c.pier) self2.drawPier(ctx2, c.pier, toS, z, SE4);
-        for (const q of c.buildings) self2.drawBuilding(ctx2, q, toS, z, SE4);
+        if (c.pier) self2.drawPier(ctx2, c.pier, toS, z, SE5);
+        for (const q of c.buildings) self2.drawBuilding(ctx2, q, toS, z, SE5);
       }
     }
     // dibujo para el minimapa (una vez)
@@ -7516,6 +7585,7 @@ svg.papiro {
     constructor(el, { world, wind: wind2, land: land2, cam: cam2, ship: ship2, onTap }) {
       this.el = el;
       this.pirates = [];
+      this.fleet = null;
       this.world = world;
       this.wind = wind2;
       this.land = land2;
@@ -7589,21 +7659,31 @@ svg.papiro {
           ctx2.lineTo(X + ux * l - ux * 3 - uy * 2, Y + uy * l - uy * 3 + ux * 2);
           ctx2.stroke();
         }
-      const SE4 = ShipModel.SE, vw = VW2 / cam2.z, vh = VH2 / (cam2.z * SE4);
+      const SE5 = ShipModel.SE, vw = VW2 / cam2.z, vh = VH2 / (cam2.z * SE5);
       ctx2.strokeStyle = "#fff";
       ctx2.strokeRect((cam2.x - vw / 2) * kx, (cam2.y - vh / 2) * ky, vw * kx, vh * ky);
-      ctx2.fillStyle = "#c0392b";
-      for (const q of this.pirates || []) {
-        if (q.mode === "sinking") continue;
-        ctx2.beginPath();
-        ctx2.arc(q.x * kx, q.y * ky, 3, 0, Math.PI * 2);
-        ctx2.fill();
-      }
+      this.dots(
+        ctx2,
+        (this.pirates || []).filter((q) => q.mode !== "sinking"),
+        "#c0392b",
+        3,
+        { kx, ky }
+      );
+      this.dots(ctx2, this.fleet ? this.fleet() : [], "#f3e6c4", 2.5, { kx, ky });
       ctx2.fillStyle = "#ffd34d";
       ctx2.beginPath();
       const p = ship2.mapPos || ship2;
       ctx2.arc(p.x * kx, p.y * ky, 3, 0, Math.PI * 2);
       ctx2.fill();
+    }
+    // puntos de una lista de { x, y } del mundo
+    dots(ctx2, list, color, r, { kx, ky }) {
+      ctx2.fillStyle = color;
+      for (const q of list) {
+        ctx2.beginPath();
+        ctx2.arc(q.x * kx, q.y * ky, r, 0, Math.PI * 2);
+        ctx2.fill();
+      }
     }
   };
 
@@ -7623,6 +7703,9 @@ svg.papiro {
       this.owned = null;
       this.panelWidth = null;
       this.onShipTap = null;
+      this.fleetMarks = null;
+      this.onFleetTap = null;
+      this.fleetAt = [];
       this.shipAt = null;
       this.rumorZone = null;
       this.cv = el.querySelector("canvas");
@@ -7717,6 +7800,11 @@ svg.papiro {
       const label = this.hitAt(x, y, true);
       if (label) {
         this.onCity(label);
+        return;
+      }
+      const other = this.fleetAt.find((f) => Math.hypot(x - f.x, y - f.y) < 18);
+      if (other && this.onFleetTap) {
+        this.onFleetTap(other.id);
         return;
       }
       if (this.shipHit(x, y)) {
@@ -7844,7 +7932,32 @@ svg.papiro {
       g.fillText("Piratas (rumor)", x - r * 0.2, y + r * 0.72);
       g.restore();
     }
+    // los demás barcos de tu flota: su número en un círculo de pergamino (de viaje, con borde discontinuo)
+    drawFleet(g) {
+      this.fleetAt = [];
+      const list = this.fleetMarks ? this.fleetMarks() : [];
+      g.save();
+      g.font = "bold 11px Georgia";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      for (const p of list) {
+        const [x, y] = this.toM(p.x, p.y), n = p.n;
+        this.fleetAt.push({ id: p.rec.id, x, y });
+        g.fillStyle = "#f3e6c4";
+        g.strokeStyle = "#5a3518";
+        g.lineWidth = 1.5;
+        g.setLineDash(p.voyage ? [3, 2] : []);
+        g.beginPath();
+        g.arc(x, y, 8, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.fillStyle = "#5a3518";
+        g.fillText(String(n), x, y + 0.5);
+      }
+      g.restore();
+    }
     drawShip(g) {
+      this.drawFleet(g);
       const sh = this.getShip();
       if (!sh) return;
       const p = sh.mapPos || sh;
@@ -8663,9 +8776,11 @@ svg.papiro {
       const m = this.market(cityId), sells = !!(m && m.goods[id] && m.goods[id].kind === "produce");
       return { cargo: this.free(id), warehouse: (this.warehouses[cityId] || {})[id] || 0, market: sells ? m.stock(id) : 0, sells };
     },
-    // cómo sacar `need` de id: { cargo, warehouse, buy, buyCost, ok }
-    materialPlan(cityId, id, need) {
+    // cómo sacar `need` de id: { cargo, warehouse, buy, buyCost, ok } (noCargo: sin tocar la bodega,
+    // cuando el barco no está: de viaje con el capitán)
+    materialPlan(cityId, id, need, noCargo = false) {
       const src = this.goodSources(cityId, id);
+      if (noCargo) src.cargo = 0;
       const cargo = Math.min(need, src.cargo), warehouse = Math.min(need - cargo, src.warehouse), buy = need - cargo - warehouse;
       const ok = buy <= src.market;
       return { id, need, cargo, warehouse, buy, buyCost: buy && ok ? this.costToBuy(cityId, id, buy) : 0, ok, sells: src.sells };
@@ -8681,13 +8796,14 @@ svg.papiro {
       this.money -= p.buyCost;
     },
     // todas las mercancías de goods ({ madera: 10 }) × n, más `coins` monedas
-    // → { mats, cost (total en monedas), ok, why }
-    purchasePlanFor(cityId, goods, coins, n = 1) {
-      const mats = Object.entries(goods || {}).map(([id, k]) => this.materialPlan(cityId, id, k * n));
+    // → { mats, cost (total en monedas), ok, why }. anyShip: no hace falta el barco (comprar otro
+    // barco): si está de viaje, los materiales salen del almacén y del mercado
+    purchasePlanFor(cityId, goods, coins, n = 1, anyShip = false) {
+      const away = !!this.voyage, mats = Object.entries(goods || {}).map(([id, k]) => this.materialPlan(cityId, id, k * n, away));
       const cost = coins + mats.reduce((a, p) => a + p.buyCost, 0);
       const lack = mats.find((p) => !p.ok);
       let why = "";
-      if (this.voyage) why = "Tu barco está de viaje con el capitán.";
+      if (away && !anyShip) why = "Tu barco está de viaje con el capitán.";
       else if (lack)
         why = `Te falta ${lack.id}: llévalo en la bodega o en tu almacén${lack.sells ? " (el mercado no tiene bastante)" : " o ve a una ciudad que lo produzca"}.`;
       else if (cost > this.money) why = "No tienes monedas suficientes.";
@@ -8778,6 +8894,200 @@ svg.papiro {
     return i < 0 ? S.LEVELS.length : i + 1;
   }
 
+  // src/game/state_fleet.js
+  var S2 = BALANCE.SHIP;
+  var SHIP_KEYS = [
+    "hull",
+    // vida del casco (0-100)
+    "shipLevel",
+    // 1-4 (state_ship.js)
+    "shipName",
+    "defenses",
+    // { escudos, pieles, plomo }
+    "fireArrows",
+    // flechas de fuego
+    "arrows",
+    // flechas normales
+    "burnT",
+    // segundos que le quedan ardiendo
+    "burnAge",
+    // segundos que lleva ardiendo
+    "waterCool",
+    // segundos para el siguiente cubo de agua
+    "waterT",
+    // segundos que los marineros siguen con los cubos
+    "wreck",
+    // hundido esperando el rescate { city, fire } o null
+    "voyage",
+    // viaje con el capitán o null
+    "sailors",
+    // sus marineros
+    "captain",
+    // su capitán o null
+    "seaS",
+    // segundos seguidos en el mar
+    "rowS",
+    // segundos seguidos remando
+    "payS",
+    // segundos hasta su próximo día de paga
+    "unpaidCount",
+    // pagas seguidas sin cobrar
+    "weapons",
+    // { lanzas, arcos, escudos, espadas }
+    "cargo"
+    // su bodega
+  ];
+  function shipRecord({ id, level = 1, name = "", at = null, pos = null, sailors = [] }) {
+    return {
+      id,
+      at,
+      // ciudad donde está atracado, o null
+      pos,
+      // { x, y, h } si está fondeado en el mar, o null
+      hull: BALANCE.HULL_MAX,
+      shipLevel: level,
+      shipName: name,
+      defenses: { escudos: false, pieles: false, plomo: false },
+      fireArrows: 0,
+      arrows: 0,
+      burnT: 0,
+      burnAge: 0,
+      waterCool: 0,
+      waterT: 0,
+      wreck: null,
+      voyage: null,
+      sailors,
+      captain: null,
+      seaS: 0,
+      rowS: 0,
+      payS: 0,
+      unpaidCount: 0,
+      weapons: Object.fromEntries(Object.keys(BALANCE.WEAPONS).map((w) => [w, 0])),
+      cargo: {}
+    };
+  }
+  function defineShipKeys(cls) {
+    for (const k of SHIP_KEYS)
+      Object.defineProperty(cls.prototype, k, {
+        get() {
+          return this.fleet[this.sel][k];
+        },
+        set(v) {
+          this.fleet[this.sel][k] = v;
+        },
+        configurable: true
+      });
+  }
+  var FleetMethods = {
+    // el barco seleccionado (el que manejas)
+    get ship() {
+      return this.fleet[this.sel];
+    },
+    shipIndex(id) {
+      return this.fleet.findIndex((r) => r.id === id);
+    },
+    shipById(id) {
+      return this.fleet.find((r) => r.id === id) || null;
+    },
+    // hace fn con el barco i seleccionado un momento (y vuelve al que estaba)
+    withShip(i, fn) {
+      const old = this.sel;
+      this.sel = i;
+      try {
+        return fn(this.fleet[i]);
+      } finally {
+        this.sel = Math.min(old, this.fleet.length - 1);
+      }
+    },
+    withShipId(id, fn) {
+      const i = this.shipIndex(id);
+      return this.withShip(i < 0 ? this.sel : i, fn);
+    },
+    // ¿navega? (para la moral): el seleccionado lo dice main.js; los demás, si van de viaje o
+    // están fondeados en el mar
+    shipAtSea(i) {
+      const r = this.fleet[i];
+      return i === this.sel ? this.atSea : !!(r.voyage || r.pos);
+    },
+    // sueldos de toda la flota cada WAGE_S (wagePerPeriod es el del barco seleccionado)
+    get fleetWagePerPeriod() {
+      return this.fleet.reduce((a, r, i) => a + this.withShip(i, () => this.wagePerPeriod), 0);
+    },
+    get fleetWagePerHour() {
+      return Math.round(this.fleetWagePerPeriod * 3600 / BALANCE.WAGE_S);
+    },
+    // todos los nombres de marineros de la flota (para no repetirlos)
+    get crewNames() {
+      return this.fleet.flatMap((r) => r.sailors.map((x) => x.name));
+    },
+    // ---------------------------------------------------------------- cambiar de barco
+    // ¿se puede manejar el barco id? → '' o por qué no
+    selectBlock(id) {
+      const r = this.shipById(id);
+      if (!r) return "ese barco ya no está";
+      if (this.wreck) return "tu barco se está hundiendo";
+      return "";
+    },
+    selectShip(id) {
+      if (this.selectBlock(id)) return false;
+      this.sel = this.shipIndex(id);
+      this.changed();
+      return true;
+    },
+    // ---------------------------------------------------------------- comprar barcos
+    // precio de un barco nuevo de nivel `level`: NEW_BASE + lo que cuesta ampliarlo hasta ahí
+    // → { coins, wood, hire } (hire: sus CREW_MIN marineros)
+    newShipPrice(level) {
+      const L = S2.LEVELS.slice(1, level);
+      return {
+        coins: S2.NEW_BASE + L.reduce((a, l) => a + l.cost, 0),
+        wood: L.reduce((a, l) => a + l.wood, 0),
+        hire: BALANCE.CREW_MIN * BALANCE.HIRE_COST
+      };
+    },
+    // ¿puedes comprar un barco de nivel `level` en cityId? → plan de compra con { level, info, price, cost, ok, why }
+    buyShipPlan(cityId, level) {
+      const info = S2.LEVELS[level - 1], price = this.newShipPrice(level);
+      const p = this.purchasePlanFor(cityId, { madera: price.wood }, price.coins + price.hire, 1, true);
+      let why = p.why;
+      if (this.fleet.length >= S2.FLEET_MAX) why = `Tu flota ya tiene ${S2.FLEET_MAX} barcos.`;
+      else if (this.money < 0) why = "Con deudas no te venden un barco.";
+      return { ...p, level, info, price, ok: !why, why };
+    },
+    // compra el barco: queda atracado en cityId con CREW_MIN marineros nuevos (sin capitán).
+    // Devuelve el barco o null
+    buyShip(cityId, level) {
+      const p = this.buyShipPlan(cityId, level);
+      if (!p.ok) return null;
+      this.payPlan(cityId, p, p.price.coins + p.price.hire);
+      const names = this.crewNames, sailors = [];
+      while (sailors.length < BALANCE.CREW_MIN) sailors.push(Crew.sailor(this.sailorSeq++, [...names, ...sailors.map((x) => x.name)]));
+      const r = shipRecord({ id: this.nextShipId++, level, name: this.freeShipName(), at: cityId, sailors });
+      this.fleet.push(r);
+      this.note(`Has comprado el «${r.shipName}», un ${p.info.name.toLowerCase()}, en ${this.cityName(cityId)}.`);
+      this.changed();
+      return r;
+    },
+    // un nombre de SHIP.NAMES que no tenga otro barco de la flota (si no queda ninguno, con número)
+    freeShipName() {
+      const used = new Set(this.fleet.map((r) => r.shipName));
+      const free = S2.NAMES.find((n) => !used.has(n));
+      if (free) return free;
+      for (let k = 2; ; k++) {
+        const n = `${S2.NAMES[k % S2.NAMES.length]} ${k}`;
+        if (!used.has(n)) return n;
+      }
+    },
+    // quita un barco de la flota (hundido y sin rescate) y selecciona otro
+    removeShip(id) {
+      const i = this.shipIndex(id);
+      if (i < 0 || this.fleet.length < 2) return false;
+      this.fleet.splice(i, 1);
+      this.sel = Math.min(this.sel > i ? this.sel - 1 : this.sel, this.fleet.length - 1);
+      return true;
+    }
+  };
+
   // src/game/save.js
   var SAVE_KEY = "ships.partida.v1";
   var BACKUP_KEY = "ships.partida.v1.copia";
@@ -8799,24 +9109,24 @@ svg.papiro {
     return out;
   };
   var validGood = (m) => (Goods.has(m.good) || m.smuggle === true && Goods.special(m.good)) && (m.kind === void 0 || Object.hasOwn(BALANCE.UNDERWORLD.SMUGGLE.KINDS, m.kind));
+  var optionalFields = (m) => (m.smuggle === void 0 || m.smuggle === true) && (m.ship === void 0 || Number.isInteger(m.ship));
   function validMission(m, cityIds) {
-    return isObj(m) && (m.type === "deliver" || m.type === "transport") && (m.smuggle === void 0 || m.smuggle === true) && // contrabando de los bajos fondos
-    cityIds.has(m.from) && cityIds.has(m.to) && validGood(m) && Number.isInteger(m.qty) && m.qty > 0 && m.mins > 0 && ["id", "mins", "offered", "due", "reward", "infl"].every((k) => Number.isFinite(m[k]));
+    return isObj(m) && (m.type === "deliver" || m.type === "transport") && optionalFields(m) && cityIds.has(m.from) && cityIds.has(m.to) && validGood(m) && Number.isInteger(m.qty) && m.qty > 0 && m.mins > 0 && ["id", "mins", "offered", "due", "reward", "infl"].every((k) => Number.isFinite(m[k]));
   }
   function validSailor(x) {
     return isObj(x) && typeof x.name === "string" && x.name.length < 40 && Number.isFinite(x.look) && Number.isFinite(x.morale) && isObj(x.sens) && ["cap", "sea", "pay"].every((k) => Number.isFinite(x.sens[k]));
   }
   function shipOf(s, crew, now) {
-    const S3 = BALANCE.SHIP;
-    const arrows = Number.isFinite(s.fireArrowsN) ? int(s.fireArrowsN, 0, 0, 1e5) : int(s.fireArrows, 0, 0, 1e4) * S3.FIRE_ARROWS.per;
+    const S4 = BALANCE.SHIP;
+    const arrows = Number.isFinite(s.fireArrowsN) ? int(s.fireArrowsN, 0, 0, 1e5) : int(s.fireArrows, 0, 0, 1e4) * S4.FIRE_ARROWS.per;
     const plain = plainArrowsOf(s, crew);
-    const space = Goods.space(counts(s.cargo, Goods.isCargo)) + Math.ceil(arrows / S3.FIRE_ARROWS.per) * S3.FIRE_ARROWS.space + Math.ceil(plain / S3.ARROWS.per) * S3.ARROWS.space;
-    const name = typeof s.shipName === "string" ? s.shipName.replace(/\s+/g, " ").trim().slice(0, S3.NAME_MAX) : "";
+    const space = Goods.space(counts(s.cargo, Goods.isCargo)) + Math.ceil(arrows / S4.FIRE_ARROWS.per) * S4.FIRE_ARROWS.space + Math.ceil(plain / S4.ARROWS.per) * S4.ARROWS.space;
+    const name = typeof s.shipName === "string" ? s.shipName.replace(/\s+/g, " ").trim().slice(0, S4.NAME_MAX) : "";
     const defenses = {};
-    for (const id of Object.keys(S3.DEFENSES)) defenses[id] = isObj(s.defenses) && s.defenses[id] === true;
+    for (const id of Object.keys(S4.DEFENSES)) defenses[id] = isObj(s.defenses) && s.defenses[id] === true;
     return {
       shipLevel: levelFor(s.shipLevel, crew, space),
-      shipName: name || S3.NAMES[Math.abs(Math.floor(now / 1e3)) % S3.NAMES.length],
+      shipName: name || S4.NAMES[Math.abs(Math.floor(now / 1e3)) % S4.NAMES.length],
       defenses,
       fireArrows: arrows,
       arrows: plain
@@ -8897,14 +9207,14 @@ svg.papiro {
     const cityIds = new Set(cities.map((c) => c.id)), good = (id) => Goods.has(id);
     const isNew = !isObj(s);
     if (isNew) s = {};
-    const { sailors, sailorSeq } = crewOf(s);
-    const crew = sailors.length;
-    const weapons = Object.fromEntries(Object.keys(BALANCE.WEAPONS).map((w) => [w, int((s.weapons || {})[w], 0, 0, crew)]));
     const missions = (list) => Array.isArray(list) ? list.filter((m) => validMission(m, cityIds)) : [];
     const active = missions(s.active).slice(0, BALANCE.MAX_ACTIVE);
     const oldVersion = !isNew && !Number.isFinite(s.last);
     if (oldVersion) for (const m of active) Object.assign(m, { mins: 20, offered: now, due: now + 20 * 6e4 });
+    const fleet = fleetOf(s, { cityIds, active, now });
     return {
+      ...fleet,
+      // tus barcos, cuál manejas y la semilla de los marineros
       ...economyOf(s, { cityIds, good, missions, oldVersion }),
       // almacenes, edificios, influencia, encargos, registro
       isNew,
@@ -8912,30 +9222,11 @@ svg.papiro {
       last: Number.isFinite(s.last) ? s.last : null,
       money: int(s.money, BALANCE.START_MONEY, -1e6),
       // negativo = deuda
-      hull: num(s.hull, BALANCE.HULL_MAX, 1, BALANCE.HULL_MAX),
-      // vida del casco
-      ...shipOf(s, crew, now),
-      // nivel, nombre, defensas y flechas de fuego
-      voyage: validVoyage(s.voyage, cityIds, active) ? s.voyage : null,
-      // viaje con el capitán
-      wreck: validWreck(s.wreck, cityIds) ? { city: s.wreck.city, fire: !!s.wreck.fire } : null,
-      // hundido, sin decidir el rescate
       ...underworldOf(s, cityIds),
       // préstamo, contrabando y rondas (bajos fondos)
       ...newsOf(s, cityIds, now),
       // noticias que mueven los precios y el último rumor oído
-      crew,
-      // = sailors.length (state.crew es un getter)
-      sailors,
-      sailorSeq,
-      captain: validCaptain(s.captain) ? s.captain : null,
       payLevel: Object.hasOwn(BALANCE.PAY_LEVELS, s.payLevel) ? s.payLevel : "normal",
-      seaS: num(s.seaS, 0, 0, 1e7),
-      payS: num(s.payS, 0, 0, BALANCE.WAGE_S),
-      unpaidCount: int(s.unpaidCount, 0, 0, 1e3),
-      weapons,
-      cargo: counts(s.cargo, Goods.isCargo),
-      // mercancías y cargas del contrabando
       wageAcc: num(s.wageAcc, 0, 0, 1),
       upkeepAcc: num(s.upkeepAcc, 0, 0, 1),
       active,
@@ -8943,6 +9234,47 @@ svg.papiro {
       // cada Market comprueba las suyas
     };
   }
+  function fleetOf(s, { cityIds, active, now }) {
+    const raws = (Array.isArray(s.fleet) && s.fleet.some(isObj) ? s.fleet.filter(isObj) : [s]).slice(0, BALANCE.SHIP.FLEET_MAX);
+    let seq = int(s.sailorSeq, 1, 1);
+    const ids = /* @__PURE__ */ new Set();
+    const fleet = raws.map((r, i) => {
+      const c = crewOf({ ...r, sailorSeq: seq });
+      seq = c.sailorSeq;
+      let id = int(r.id, i + 1, 1, 1e6);
+      while (ids.has(id)) id++;
+      ids.add(id);
+      return shipRecordOf(r, { id, sailors: c.sailors, cityIds, active, now });
+    });
+    const sel = int(s.sel, 0, 0, fleet.length - 1);
+    for (const m of active) if (m.type === "transport" && !ids.has(m.ship)) m.ship = fleet[sel].id;
+    return { fleet, sel, sailorSeq: seq, nextShipId: Math.max(int(s.nextShipId, 1, 1), Math.max(...ids) + 1) };
+  }
+  function shipRecordOf(r, { id, sailors, cityIds, active, now }) {
+    const crew = sailors.length;
+    const ship2 = shipRecord({ id, sailors });
+    return Object.assign(ship2, {
+      at: cityIds.has(r.at) ? r.at : null,
+      // atracado en…
+      pos: validPos(r.pos) ? { x: r.pos.x, y: r.pos.y, h: r.pos.h } : null,
+      // o fondeado en el mar
+      hull: num(r.hull, BALANCE.HULL_MAX, 1, BALANCE.HULL_MAX),
+      ...shipOf(r, crew, now),
+      // nivel, nombre, defensas y flechas
+      voyage: validVoyage(r.voyage, cityIds, active) ? r.voyage : null,
+      // viaje con el capitán
+      wreck: validWreck(r.wreck, cityIds) ? { city: r.wreck.city, fire: !!r.wreck.fire } : null,
+      // hundido, sin decidir el rescate
+      captain: validCaptain(r.captain) ? r.captain : null,
+      seaS: num(r.seaS, 0, 0, 1e7),
+      payS: num(r.payS, 0, 0, BALANCE.WAGE_S),
+      unpaidCount: int(r.unpaidCount, 0, 0, 1e3),
+      weapons: Object.fromEntries(Object.keys(BALANCE.WEAPONS).map((w) => [w, int((r.weapons || {})[w], 0, 0, crew)])),
+      cargo: counts(r.cargo, Goods.isCargo)
+      // mercancías y cargas del contrabando
+    });
+  }
+  var validPos = (p) => isObj(p) && [p.x, p.y, p.h].every(Number.isFinite) && Math.abs(p.x) < 1e6 && Math.abs(p.y) < 1e6;
   function economyOf(s, { cityIds, good, missions, oldVersion }) {
     return {
       warehouses: perCity(s.warehouses, cityIds, (w) => counts(w, good)),
@@ -8972,14 +9304,29 @@ svg.papiro {
     return {
       last: st.t,
       money: st.money,
-      hull: st.hull,
-      voyage: st.voyage,
-      wreck: st.wreck,
-      shipLevel: st.shipLevel,
-      shipName: st.shipName,
-      defenses: st.defenses,
-      fireArrowsN: st.fireArrows,
-      arrowsN: st.arrows,
+      fleet: st.fleet.map((r) => ({
+        id: r.id,
+        at: r.at,
+        pos: r.pos,
+        hull: r.hull,
+        voyage: r.voyage,
+        wreck: r.wreck,
+        shipLevel: r.shipLevel,
+        shipName: r.shipName,
+        defenses: r.defenses,
+        fireArrowsN: r.fireArrows,
+        arrowsN: r.arrows,
+        crew: r.sailors.length,
+        sailors: r.sailors,
+        captain: r.captain,
+        seaS: r.seaS,
+        payS: r.payS,
+        unpaidCount: r.unpaidCount,
+        weapons: r.weapons,
+        cargo: r.cargo
+      })),
+      sel: st.sel,
+      nextShipId: st.nextShipId,
       loan: st.loan,
       smuggleTaken: st.smuggleTaken,
       roundT: st.roundT,
@@ -8989,16 +9336,8 @@ svg.papiro {
       newsSeq: st.newsSeq,
       rumorHeard: st.rumorHeard,
       diceT: st.diceT,
-      crew: st.crew,
-      sailors: st.sailors,
       sailorSeq: st.sailorSeq,
-      captain: st.captain,
       payLevel: st.payLevel,
-      seaS: st.seaS,
-      payS: st.payS,
-      unpaidCount: st.unpaidCount,
-      weapons: st.weapons,
-      cargo: st.cargo,
       wageAcc: st.wageAcc,
       upkeepAcc: st.upkeepAcc,
       warehouses: st.warehouses,
@@ -9079,7 +9418,7 @@ svg.papiro {
         const d = Math.min(left, BALANCE.SIM_STEP_S);
         left -= d;
         this.t += d * 1e3;
-        if (playing) this.crewStep(d);
+        if (playing) this.fleetCrewStep(d);
         this.upkeepAcc = this.pay(this.upkeepAcc + this.upkeep() * d / 3600);
         this.produce(d, made);
         for (const m of Object.values(this.markets)) m.tick(d);
@@ -9125,7 +9464,7 @@ svg.papiro {
     // carga de misiones de transporte en curso: está bloqueada (no se vende, no se descarga ni
     // sirve para otras misiones) hasta entregarla o hasta que la misión falla
     locked(id) {
-      return this.active.reduce((n, m) => n + (m.type === "transport" && m.good === id ? m.qty : 0), 0);
+      return this.active.reduce((n, m) => n + (m.type === "transport" && m.good === id && this.carries(m) ? m.qty : 0), 0);
     },
     free(id) {
       return Math.max(0, this.have(id) - this.locked(id));
@@ -9472,10 +9811,24 @@ svg.papiro {
     rowersExhausted() {
       for (const s of this.sailors) Crew.exhausted(s, this.captainLevel);
     },
-    // d segundos jugando (desde simulate): sueldos, pagas sin cobrar y moral
-    crewStep(d) {
+    // d segundos jugando (desde simulate) en toda la flota: los sueldos de todos de una vez y, en
+    // cada barco, sus pagas y la moral de sus marineros (navegando si va de viaje o fondeado; el
+    // que manejas, según main.js; solo remas en el que manejas)
+    fleetCrewStep(d) {
+      this.wageAcc = this.pay(this.wageAcc + this.fleetWagePerPeriod * d / BALANCE.WAGE_S);
+      const sel = this.sel, { atSea, rowing } = this, sea3 = this.fleet.map((_, i) => this.shipAtSea(i));
+      for (let i = 0; i < this.fleet.length; i++)
+        this.withShip(i, () => {
+          Object.assign(this, { atSea: sea3[i], rowing: i === sel && rowing });
+          this.crewStep(d, false);
+        });
+      Object.assign(this, { atSea, rowing });
+    },
+    // d segundos jugando en el barco seleccionado: sueldos (si wages; la flota los cobra junta),
+    // pagas sin cobrar y moral
+    crewStep(d, wages = true) {
       if (this.atSea) this.seaS += d;
-      this.wageAcc = this.pay(this.wageAcc + this.wagePerPeriod * d / BALANCE.WAGE_S);
+      if (wages) this.wageAcc = this.pay(this.wageAcc + this.wagePerPeriod * d / BALANCE.WAGE_S);
       this.payS += d;
       while (this.payS >= BALANCE.WAGE_S) {
         this.payS -= BALANCE.WAGE_S;
@@ -9525,6 +9878,18 @@ svg.papiro {
       const seq = (this.mutinyResult ? this.mutinyResult.seq : 0) + 1;
       const goods = Object.keys(this.cargo).length + this.fireArrows + this.arrows + Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
       const works = Object.values(this.buildings).reduce((a, bs) => a + Object.keys(bs).length, 0);
+      if (!goods && !works && this.fleet.length > 1) {
+        const name = this.shipName;
+        this.removeShip(this.ship.id);
+        this.mutinyResult = {
+          lost: false,
+          shipLost: true,
+          seq,
+          text: `Los marineros del «${name}» se han amotinado y, como no había nada que llevarse, se han quedado con el barco. Ahora manejas el «${this.shipName}».`
+        };
+        this.note(`Motín: has perdido el «${name}».`);
+        return;
+      }
       if (!goods && !works) {
         this.resetAll();
         this.mutinyResult = {
@@ -9629,7 +9994,10 @@ svg.papiro {
       list.splice(list.indexOf(m), 1);
       m.reward = this.rewardOf(m);
       m.due = this.t + m.mins * 6e4;
-      if (m.type === "transport") this.addCargo(m.good, m.qty);
+      if (m.type === "transport") {
+        this.addCargo(m.good, m.qty);
+        m.ship = this.ship.id;
+      }
       this.active.push(m);
       this.changed();
       return true;
@@ -9637,9 +10005,14 @@ svg.papiro {
     // ¿se puede entregar ya? (en la ciudad de destino y con la mercancía en la bodega)
     // un transporte se entrega con su propia carga; un encargo de llevar, solo con mercancía libre
     canDeliver(m, cityId) {
-      return m.to === cityId && this.missing(m) === 0 && (!this.voyage || this.voyage.to === cityId);
+      return m.to === cityId && this.carries(m) && this.missing(m) === 0 && (!this.voyage || this.voyage.to === cityId);
+    },
+    // un transporte se entrega con el barco que lleva su carga (los demás encargos, con cualquiera)
+    carries(m) {
+      return m.type !== "transport" || m.ship === void 0 || m.ship === this.ship.id;
     },
     missing(m) {
+      if (!this.carries(m)) return m.qty;
       return Math.max(0, m.qty - (m.type === "transport" ? this.have(m.good) : this.free(m.good)));
     },
     deliver(missionId, cityId) {
@@ -9662,7 +10035,7 @@ svg.papiro {
     // te queda la deuda por la carga
     failMission(m, why = "") {
       this.active.splice(this.active.indexOf(m), 1);
-      if (Goods.special(m.good)) this.addCargo(m.good, -Math.min(m.qty, this.have(m.good)));
+      if (Goods.special(m.good)) this.withShipId(m.ship, () => this.addCargo(m.good, -Math.min(m.qty, this.have(m.good))));
       this.addInfluence(m.from, -BALANCE.FAIL_INFLUENCE);
       const debt = Missions.debt(m);
       this.money -= debt;
@@ -9673,7 +10046,7 @@ svg.papiro {
     // pierdes toda la carga del barco (naufragio, piratas): los transportes fallan con su deuda y
     // también se pierden las flechas de fuego → lo que llevabas (con las flechas en `fuego`)
     loseCargo(why) {
-      for (const m of this.active.filter((a) => a.type === "transport")) this.failMission(m, why);
+      for (const m of this.active.filter((a) => a.type === "transport" && this.carries(a))) this.failMission(m, why);
       const lost = { ...this.cargo };
       if (this.fireArrows) lost.fuego = this.fireArrows;
       if (this.arrows) lost.flechas = this.arrows;
@@ -9726,23 +10099,35 @@ svg.papiro {
     // flechas y defensas; los transportes fallan con su deuda) y sigues con un gaulo pequeño en el
     // puerto más cercano. Con rescate salvas a tu tripulación (el capitán y los marineros que caben en
     // el gaulo pequeño, los más leales primero); sin él, contratas 8 marineros nuevos y sin capitán.
-    // → { rescued, cost, city, lost: marineros que no caben }
+    // Si tienes más barcos y no pagas, el hundido y su tripulación se pierden del todo (removed) y
+    // pasas a manejar otro.
+    // → { rescued, cost, city, lost: marineros que no caben (o los perdidos), removed }
     resolveWreck(rescue) {
       const w = this.wreck;
       if (!w) return null;
       const rescued = !!rescue && this.canRescue, cost = rescued ? this.rescueCost : 0, name = this.shipName;
       this.loseCargo(" por el naufragio");
+      if (!rescued && this.fleet.length > 1) return this.loseShip(w, name);
       this.money -= cost;
       this.resetShip();
       const lost = rescued ? this.keepLoyal() : this.newCrew();
       this.wreck = null;
       this.seaS = 0;
+      Object.assign(this.ship, { at: w.city, pos: null });
       const where = this.cityName(w.city);
       this.note(
         rescued ? `Se hundió el «${name}». Pagaste ${cost} monedas de rescate: tu tripulación está a salvo en ${where} con un gaulo pequeño.` : `Se hundió el «${name}». Sin rescate: empiezas en ${where} con un gaulo pequeño y 8 marineros nuevos.`
       );
       this.changed();
-      return { rescued, cost, city: w.city, lost };
+      return { rescued, cost, city: w.city, lost, removed: false };
+    },
+    // sin rescate y con más barcos: se pierden el barco y su tripulación
+    loseShip(w, name) {
+      const lost = this.crew;
+      this.removeShip(this.ship.id);
+      this.note(`Se hundió el «${name}» con sus ${lost} marineros. Ahora manejas el «${this.shipName}».`);
+      this.changed();
+      return { rescued: false, cost: 0, city: w.city, lost, removed: true };
     },
     // el barco nuevo: gaulo pequeño, casco entero, sin defensas, armas ni flechas
     resetShip() {
@@ -9884,12 +10269,17 @@ svg.papiro {
       const v = this.voyage;
       return v ? Math.min(1, Math.max(0, (this.t - v.start) / (v.end - v.start))) : 0;
     },
-    // ¿ha llegado? (desde housekeeping, antes de que venzan las misiones)
+    // ¿ha llegado algún barco? (desde housekeeping, antes de que venzan las misiones)
     voyageStep() {
+      for (let i = 0; i < this.fleet.length; i++) if (this.fleet[i].voyage) this.withShip(i, () => this.shipVoyageStep());
+    },
+    // el viaje del barco seleccionado: si ha llegado, entrega o falla y queda atracado en el destino
+    shipVoyageStep() {
       const v = this.voyage;
       if (!v || this.t < v.end) return;
       this.voyage = null;
       this.seaS = 0;
+      Object.assign(this.ship, { at: v.to, pos: null });
       const m = this.active.find((a) => a.id === v.id), cap2 = this.captain ? this.captain.name : "El capitán";
       let text;
       if (m && v.ok && this.canDeliver(m, v.to)) {
@@ -9900,7 +10290,7 @@ svg.papiro {
         text = `Una tormenta retrasó a ${cap2} y la misión ha fallado. El «${this.shipName}» está en ${this.cityName(v.to)}.`;
       }
       this.damageHull(Math.min(v.dmg, Math.max(0, this.hull - 1) / BALANCE.CAPTAINS[this.captainLevel].hull));
-      this.voyageResult = { to: v.to, ok: v.ok, text, seq: (this.voyageResult ? this.voyageResult.seq : 0) + 1 };
+      this.voyageResult = { ship: this.ship.id, to: v.to, ok: v.ok, text, seq: (this.voyageResult ? this.voyageResult.seq : 0) + 1 };
       this.changed();
     }
   };
@@ -9988,7 +10378,7 @@ svg.papiro {
     acceptSmuggle(cityId) {
       const o = this.smuggleOffer(cityId);
       if (!o || this.voyage || this.active.length >= BALANCE.MAX_ACTIVE || this.fitsInShip(o.good) < o.qty) return false;
-      const m = { ...o, id: this.nextMissionId++, offered: this.t, due: this.t + o.mins * MIN2 };
+      const m = { ...o, id: this.nextMissionId++, offered: this.t, due: this.t + o.mins * MIN2, ship: this.ship.id };
       this.addCargo(m.good, m.qty);
       this.active.push(m);
       this.smuggleTaken = { ...this.smuggleTaken || {}, [cityId]: Missions.slot(this.t) };
@@ -10133,9 +10523,9 @@ svg.papiro {
     },
     // tu fuerza en un abordaje: marineros + lanzas y escudos que te quedan + capitán
     get boardStrength() {
-      const S3 = P.STRENGTH, c = this.crew;
-      const arms = ["espadas", "lanzas", "escudos"].reduce((t, w) => t + S3[w] * Math.min(this.weapons[w], c), 0);
-      return (c + arms + S3.captain * this.captainLevel) * (this.elated ? BALANCE.MORALE.ELATED.BOARD : 1);
+      const S4 = P.STRENGTH, c = this.crew;
+      const arms = ["espadas", "lanzas", "escudos"].reduce((t, w) => t + S4[w] * Math.min(this.weapons[w], c), 0);
+      return (c + arms + S4.captain * this.captainLevel) * (this.elated ? BALANCE.MORALE.ELATED.BOARD : 1);
     },
     // abordaje contra `crew` piratas de tipo `type`, armados como `arms` (PIRATES.ARMS), con tu orden
     // (ORDERS: 'defend', 'attack' o nada) → { win, mine, theirs, lost, theirLoss, stolen, loot }
@@ -10174,7 +10564,8 @@ svg.papiro {
     stealPart(k, why) {
       if (k >= 1) return this.loseCargo(why);
       const stolen = this.takeFromHold((id) => Math.floor(this.have(id) * k), k);
-      for (const m of this.active.filter((a) => a.type === "transport" && this.have(a.good) < this.need(a.good))) this.failMission(m, why);
+      for (const m of this.active.filter((a) => a.type === "transport" && this.carries(a) && this.have(a.good) < this.need(a.good)))
+        this.failMission(m, why);
       return stolen;
     },
     // quita de la bodega howMany(id) de cada carga y la parte k de las flechas de fuego y de las
@@ -10201,7 +10592,7 @@ svg.papiro {
     },
     // unidades de id que necesitan tus transportes en curso
     need(id) {
-      return this.active.filter((m) => m.type === "transport" && m.good === id).reduce((t, m) => t + m.qty, 0);
+      return this.active.filter((m) => m.type === "transport" && m.good === id && this.carries(m)).reduce((t, m) => t + m.qty, 0);
     }
   };
   function pirateStrength(arms) {
@@ -10331,49 +10722,22 @@ svg.papiro {
       this.saveT = 0;
       this.t = self2.now();
       const s = sanitize(readSave(storage), cities, this.t);
+      this.fleet = s.fleet;
+      this.sel = s.sel;
+      this.nextShipId = s.nextShipId;
       Object.assign(this, {
         money: s.money,
-        hull: s.hull,
-        // vida del casco (0-100)
-        shipLevel: s.shipLevel,
-        // nivel del barco 1-4 (state_ship.js)
-        shipName: s.shipName,
-        defenses: s.defenses,
-        // { escudos, pieles, plomo }: true si la tienes
-        fireArrows: s.fireArrows,
-        // flechas de fuego (se compran por cajas de SHIP.FIRE_ARROWS.per)
-        arrows: s.arrows,
-        // flechas normales (se gastan; se compran por haces de SHIP.ARROWS.per)
-        burnT: 0,
-        // segundos que le quedan ardiendo a tu barco (flechas de fuego de los piratas)
-        burnAge: 0,
-        // segundos que lleva ardiendo (el fuego crece)
-        waterCool: 0,
-        // segundos para el siguiente cubo de agua
-        waterT: 0,
-        // segundos que los marineros siguen con los cubos (reman menos)
-        wreck: s.wreck,
-        // barco hundido esperando a que decidas el rescate { city, fire } o null (state_hull.js)
-        voyage: s.voyage,
-        // viaje con el capitán { id, from, to, via, start, end, ok, dmg } o null (state_voyage.js)
         voyageResult: null,
-        // cómo acabó el último viaje { to, ok, text, seq } (lo lee main.js)
-        sailors: s.sailors,
-        // cada marinero: { name, look, morale, sens } (game/crew.js)
+        // cómo acabó el último viaje { ship, to, ok, text, seq } (lo lee main.js)
         sailorSeq: s.sailorSeq,
-        // semilla del próximo marinero
-        captain: s.captain,
-        // { name, level, years, look } o null
+        // semilla del próximo marinero (de toda la flota)
         payLevel: s.payLevel,
-        // 'baja' | 'normal' | 'generosa'
-        seaS: s.seaS,
-        // segundos seguidos en el mar (0 al atracar)
+        // 'baja' | 'normal' | 'generosa' (para toda la flota)
         atSea: false,
-        // lo pone main.js cada fotograma; la partida empieza atracada
+        // el barco que manejas: lo pone main.js cada fotograma; la partida empieza atracada
         rowing: false,
-        // remando ahora (main.js) y a qué ritmo; rowS = segundos seguidos remando
+        // remando ahora (main.js) y a qué ritmo
         rowPace: 1,
-        rowS: 0,
         crewGone: null,
         // los últimos que se han ido { names, seq } (aviso en main.js)
         loan: s.loan,
@@ -10387,12 +10751,6 @@ svg.papiro {
         // última victoria contra los piratas (ms; moral por encima de 100)
         mutinyResult: null,
         // el último motín { lost, text, seq } (aviso en main.js)
-        payS: s.payS,
-        // segundos hasta el próximo día de paga
-        unpaidCount: s.unpaidCount,
-        // pagas seguidas sin cobrar
-        weapons: s.weapons,
-        cargo: s.cargo,
         wageAcc: s.wageAcc,
         upkeepAcc: s.upkeepAcc,
         warehouses: s.warehouses,
@@ -10468,8 +10826,10 @@ svg.papiro {
     UnderworldMethods,
     ShipMethods,
     CombatMethods,
-    NewsMethods
+    NewsMethods,
+    FleetMethods
   );
+  defineShipKeys(GameState);
 
   // src/ui/city_window/dock_tab.js
   var SH = BALANCE.SHIP;
@@ -10498,7 +10858,10 @@ svg.papiro {
     plomo: svg2(
       '<path d="M3 10 H29 L25 24 H7 Z" fill="#8a5a2c" stroke="#3a2410" stroke-width="1.3"/><path d="M5 17 H27 L25 24 H7 Z" fill="#7d8790" stroke="#3a3f44" stroke-width="1.2"/><g fill="#3a3f44"><circle cx="10" cy="20" r="0.9"/><circle cx="16" cy="20" r="0.9"/><circle cx="22" cy="20" r="0.9"/></g><path d="M1 17 H31" stroke="#2f7fa6" stroke-width="1.2"/>'
     ),
-    fuego: fireArrowIcon
+    fuego: fireArrowIcon,
+    barco: svg2(
+      '<path d="M3 19 H29 L24 27 H8 Z" fill="#8a5a2c" stroke="#3a2410" stroke-width="1.3"/><path d="M16 4 V19" stroke="#3a2410" stroke-width="1.6"/><path d="M16 5 L25 16 H16 Z" fill="#e9dcc0" stroke="#3a2410" stroke-width="1.1"/><path d="M1 23 H31" stroke="#2f7fa6" stroke-width="1.2"/>'
+    )
   };
   function shipCard(w) {
     const s = w.state, I = s.shipInfo, up = s.upgradePlan(w.city.id);
@@ -10510,6 +10873,16 @@ svg.papiro {
     return `<h3>Tu barco</h3>${name}
     <div class="row" data-upgrade>${goodImg("madera")}<span class="nm">Ampliar a ${up.next.name.toLowerCase()}<small>hasta ${up.next.crew} marineros · bodega ${up.next.capacity} · casco más largo<br>${how}</small></span>
       ${coinBtn("upgrade", "Ampliar", up)}</div>`;
+  }
+  function buyShipView(w) {
+    const s = w.state, full = s.fleet.length >= SH.FLEET_MAX;
+    const rows = SH.LEVELS.map((L, i) => {
+      const p = s.buyShipPlan(w.city.id, i + 1), P4 = p.price;
+      const how = p.ok ? `${P4.coins} monedas${p.mats.length && P4.wood ? " + " + matsText(p) : ""} + ${P4.hire} por sus ${BALANCE.CREW_MIN} marineros` : `${priceText(P4.coins + P4.hire, { madera: P4.wood })} · ${p.why}`;
+      return `<div class="row" data-buyship="${i + 1}">${ICON.barco}<span class="nm">${L.name}<small>hasta ${L.crew} marineros · bodega ${L.capacity}<br>${how}</small></span>
+      ${coinBtn("buyShip", "Comprar", p, `data-level="${i + 1}"`)}</div>`;
+    }).join("");
+    return `<h3>Comprar un barco</h3><p class="hint">Tu flota: ${s.fleet.length} de ${SH.FLEET_MAX} barcos${full ? " (no caben más)" : ""}. El barco nuevo queda atracado aquí con ${BALANCE.CREW_MIN} marineros y sin capitán; lo manejas tocándolo en la fila de barcos, bajo la barra del casco.</p>${full ? "" : rows}`;
   }
   function defensesView(w) {
     const s = w.state;
@@ -10563,6 +10936,10 @@ svg.papiro {
     sellWeapon: (s, d) => s.sellWeapon(d.id) ? "Has vendido " + WEAPONS[d.id].one + "." : "",
     upgrade: (s, d, w) => s.upgradeShip(w.city.id) ? `¡Barco ampliado! Ahora es un ${s.shipInfo.name.toLowerCase()}.` : "No se ha podido ampliar.",
     defense: (s, d, w) => s.buyDefense(w.city.id, d.id) ? `${SH.DEFENSES[d.id].name}: instalada.` : "No se ha podido comprar.",
+    buyShip(s, d, w) {
+      const r = s.buyShip(w.city.id, +d.level);
+      return r ? `Has comprado el «${escapeHTML(r.shipName)}». Está atracado en ${w.city.name}.` : "No se ha podido comprar.";
+    },
     bundles: (s, d, w) => s.buyBundles(w.city.id, 1) ? `Has comprado un haz de ${SH.ARROWS.per} flechas.` : "No se han podido comprar.",
     arrows: (s, d, w) => s.buyArrows(w.city.id, 1) ? `Has comprado una caja de ${SH.FIRE_ARROWS.per} flechas de fuego.` : "No se han podido comprar.",
     rename(s, d, w) {
@@ -10587,7 +10964,8 @@ svg.papiro {
       return `<div class="port dock">
       <section class="ship"><canvas class="shipPic"></canvas>
         ${shipCard(w)}
-        <h3>Defensas</h3>${defensesView(w)}</section>
+        <h3>Defensas</h3>${defensesView(w)}
+        ${buyShipView(w)}</section>
       <section class="crewArms">
         ${repairView(w)}
         <h3>Armamento</h3>${Object.entries(WEAPONS).map((e) => weaponRow(s, e)).join("")}
@@ -10978,7 +11356,8 @@ svg.papiro {
         <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? "" : "disabled"}>Aceptar</button></div>`;
       const active = (m) => {
         const here = s.canDeliver(m, c.id);
-        const why = m.to !== c.id ? `entrégalo en ${name(m.to)}` : s.missing(m) ? `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${s.locked(m.good) && m.type === "deliver" ? " (la de otras misiones no cuenta)" : ""}` : "";
+        const carrier = s.carries(m) ? null : s.shipById(m.ship);
+        const why = carrier ? `la carga va en el «${escapeHTML(carrier.shipName)}»` : m.to !== c.id ? `entrégalo en ${name(m.to)}` : s.missing(m) ? `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${s.locked(m.good) && m.type === "deliver" ? " (la de otras misiones no cuenta)" : ""}` : "";
         return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${m.smuggle ? '<b class="smug">Contrabando</b> ' : ""}${Missions.text(m, name)}<small>${left(m)}${why ? " · " + why : ""}${m.smuggle ? ` · ${Math.round(BALANCE.UNDERWORLD.SMUGGLE.CATCH * 100)} % de que te pillen al entregarlo` : ""}</small></span>
         <span class="pr">${coin()}${m.reward}</span>
@@ -11292,13 +11671,13 @@ svg.papiro {
     ctx2.fillRect(0, 0, W, H2);
   }
   function waves(ctx2, { W, H: H2, ox, oy }) {
-    const S3 = 46;
+    const S4 = 46;
     ctx2.strokeStyle = "rgba(255,255,255,0.5)";
     ctx2.lineWidth = 1.4;
     ctx2.beginPath();
-    for (let j = -1; j < H2 / S3 + 1; j++)
-      for (let i = -1; i < W / S3 + 1; i++) {
-        const x = i * S3 + ((ox + j % 2 * S3 * 0.5) % S3 + S3) % S3, y = j * S3 + (oy % S3 + S3) % S3;
+    for (let j = -1; j < H2 / S4 + 1; j++)
+      for (let i = -1; i < W / S4 + 1; i++) {
+        const x = i * S4 + ((ox + j % 2 * S4 * 0.5) % S4 + S4) % S4, y = j * S4 + (oy % S4 + S4) % S4;
         ctx2.moveTo(x + 6, y);
         ctx2.arc(x, y, 6, 0, Math.PI, true);
       }
@@ -11322,17 +11701,17 @@ svg.papiro {
   var GAP = 6;
   var KEY = "ships.mapa.panel";
   var svg4 = (body) => `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
-  var S2 = 'stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  var S3 = 'stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
   var ICONS = {
-    casa: svg4(`<path d="M5 15 L16 6 L27 15" ${S2}/><path d="M8 14 V26 H24 V14" ${S2}/><circle cx="16" cy="19" r="3" ${S2}/>`),
-    barcos: svg4(`<path d="M4 20 H28 L24 26 H8 Z" ${S2}/><path d="M16 4 V20 M16 6 L25 17 H16" ${S2}/>`),
-    ciudades: svg4(`<path d="M5 26 V13 L11 9 L17 13 V26 M17 26 V8 H27 V26 M3 26 H29" ${S2}/><path d="M20 12 H24 M20 17 H24" ${S2}/>`),
-    misiones: svg4(`<path d="M8 5 H22 L25 8 V27 H8 Z" ${S2}/><path d="M12 12 H21 M12 17 H21 M12 22 H18" ${S2}/>`),
+    casa: svg4(`<path d="M5 15 L16 6 L27 15" ${S3}/><path d="M8 14 V26 H24 V14" ${S3}/><circle cx="16" cy="19" r="3" ${S3}/>`),
+    barcos: svg4(`<path d="M4 20 H28 L24 26 H8 Z" ${S3}/><path d="M16 4 V20 M16 6 L25 17 H16" ${S3}/>`),
+    ciudades: svg4(`<path d="M5 26 V13 L11 9 L17 13 V26 M17 26 V8 H27 V26 M3 26 H29" ${S3}/><path d="M20 12 H24 M20 17 H24" ${S3}/>`),
+    misiones: svg4(`<path d="M8 5 H22 L25 8 V27 H8 Z" ${S3}/><path d="M12 12 H21 M12 17 H21 M12 22 H18" ${S3}/>`),
     noticias: svg4(
-      `<rect x="7" y="7" width="18" height="18" ${S2}/><path d="M7 7 C3 7 3 25 7 25 M25 7 C29 7 29 25 25 25" ${S2}/><path d="M11 12 H21 M11 16 H21 M11 20 H17" ${S2}/>`
+      `<rect x="7" y="7" width="18" height="18" ${S3}/><path d="M7 7 C3 7 3 25 7 25 M25 7 C29 7 29 25 25 25" ${S3}/><path d="M11 12 H21 M11 16 H21 M11 20 H17" ${S3}/>`
     ),
     ajustes: svg4(
-      `<circle cx="16" cy="16" r="4" ${S2}/><path d="M16 4 V8 M16 24 V28 M4 16 H8 M24 16 H28 M7.5 7.5 L10.3 10.3 M21.7 21.7 L24.5 24.5 M7.5 24.5 L10.3 21.7 M21.7 10.3 L24.5 7.5" ${S2}/>`
+      `<circle cx="16" cy="16" r="4" ${S3}/><path d="M16 4 V8 M16 24 V28 M4 16 H8 M24 16 H28 M7.5 7.5 L10.3 10.3 M21.7 21.7 L24.5 24.5 M7.5 24.5 L10.3 21.7 M21.7 10.3 L24.5 7.5" ${S3}/>`
     )
   };
   var SECTIONS = [
@@ -11363,7 +11742,7 @@ svg.papiro {
     return `<div class="kv loan${left > 0 ? "" : " late"}">Préstamo <b>−${L.owe}</b></div><small class="loanAt">se devuelve en ${s.cityName(L.city)} · ${when}</small>`;
   }
   var ProfilePanel = class {
-    constructor(el, { state: state2, land: land2, getShip, onCity, onBlank, onShip, onResize, sound }) {
+    constructor(el, { state: state2, land: land2, getShip, onCity, onBlank, onShip, onResize, sound, onManage = null }) {
       this.el = el;
       this.rail = /** @type {HTMLElement} */
       el.parentElement.querySelector(".rail");
@@ -11373,6 +11752,8 @@ svg.papiro {
       this.onCity = onCity;
       this.onBlank = onBlank;
       this.onShip = onShip;
+      this.onManage = onManage;
+      this.sel0 = 0;
       this.onResize = onResize;
       this.sound = sound;
       const saved = this.load();
@@ -11430,6 +11811,14 @@ svg.papiro {
         if (this.onShip) this.onShip();
         return;
       }
+      const man = (
+        /** @type {HTMLElement} */
+        t.closest('[data-act="manage"]')
+      );
+      if (man) {
+        if (this.onManage) this.onManage(+man.dataset.id);
+        return;
+      }
       if (t.closest('[data-act="sound"]')) {
         if (this.sound) this.sound.toggle();
         this.t = 1;
@@ -11475,7 +11864,7 @@ svg.papiro {
     counts() {
       const s = this.state;
       return {
-        barcos: 1,
+        barcos: s.fleet.length,
         ciudades: Object.keys(s.warehouses).length,
         misiones: s.active.length,
         noticias: s.news.length + (s.heardRumor ? 1 : 0)
@@ -11487,11 +11876,12 @@ svg.papiro {
     }
     // arriba siempre: monedas y lo que ganas y gastas por hora
     head() {
-      const s = this.state, out = s.upkeep() + s.wagePerHour;
+      const s = this.state, out = s.upkeep() + s.fleetWagePerHour;
       return `<div class="head"><div class="kv">Monedas <b>${money(s.money)}</b></div>
       <div class="kv bal"><span class="up">+${production(s)}</span><span class="down">−${out}</span><small>por hora</small></div>${loanLine(s)}</div>`;
     }
     render() {
+      this.sel0 = this.state.sel;
       const view = {
         casa: this.casa,
         barcos: this.barcos,
@@ -11506,15 +11896,31 @@ svg.papiro {
       return `<h3>Tu casa comercial</h3>
       <div class="kv">Producción <span>+${production(s)} /hora</span></div>
       <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
-      <div class="kv">Sueldos <span>−${s.wagePerHour} /hora</span></div>
+      <div class="kv">Sueldos <span>−${s.fleetWagePerHour} /hora</span></div>
+      <div class="kv">Barcos <span>${s.fleet.length}</span></div>
       <div class="kv">Almacenes <span>${Object.keys(s.warehouses).length}</span></div>
       <div class="kv">Misiones <span>${s.active.length}/${Missions.MAX_ACTIVE}</span></div>
       <div class="kv">Préstamo <span>${s.loan ? `${s.loan.owe} monedas` : "ninguno"}</span></div>`;
     }
+    // tu flota: el que manejas (con «Ver barco») y los demás (con «Manejar»)
     barcos(s) {
-      const arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
-      return `<h3>Tus barcos (1)</h3><div class="m ship"><div class="shipRow"><b>«${escapeHTML(s.shipName)}»</b><button class="shipBtn" data-act="ship">Ver barco</button></div><small>${s.shipInfo.name} · ${this.where()} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? " y capitán" : ""} · ${arms}</small></div>
-      <p class="none">Toca tu barco en el mapa para ir a él.</p>`;
+      const rows = s.fleet.map((r, i) => s.withShip(i, () => this.shipRow(s, i))).join("");
+      return `<h3>Tus barcos (${s.fleet.length})</h3>${rows}
+      <p class="none">Toca un barco en el mapa para ir a él${s.fleet.length > 1 ? " o para manejarlo" : ""}. Se compran en el astillero.</p>`;
+    }
+    // un barco de la flota (con él seleccionado un momento: state.cargo… son los suyos)
+    shipRow(s, i) {
+      const mine = i === this.sel0, arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
+      const btn2 = mine ? '<button class="shipBtn" data-act="ship">Ver barco</button>' : `<button class="shipBtn" data-act="manage" data-id="${s.ship.id}">Manejar</button>`;
+      return `<div class="m ship${mine ? " sel" : ""}"><div class="shipRow"><b>${i + 1}. «${escapeHTML(s.shipName)}»</b>${btn2}</div><small>${s.shipInfo.name} · ${mine ? this.where() : this.whereOther(s.ship)} · casco ${Math.ceil(s.hull)} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? " y capitán" : " sin capitán"} · ${arms}</small></div>`;
+    }
+    // dónde está un barco que no manejas
+    whereOther(r) {
+      const s = this.state;
+      if (r.voyage) return `de viaje hacia ${s.cityName(r.voyage.to)}`;
+      if (r.at) return `atracado en ${s.cityName(r.at)}`;
+      const c = r.pos ? this.land.berthNear(r.pos.x, r.pos.y) : null;
+      return c ? `fondeado cerca de ${c.name}` : "fondeado";
     }
     ciudades(s) {
       const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
@@ -11578,6 +11984,8 @@ svg.papiro {
   var UI = class _UI {
     constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, state: state2, music: music2 = null }) {
       this.ship = ship2;
+      this.freeBerths = null;
+      this.onManage = null;
       this.music = music2;
       this.land = land2;
       this.wind = wind2;
@@ -11648,7 +12056,7 @@ svg.papiro {
         const s = this.ship;
         if (s.mode === "sail") {
           const c = this.land.portNear(s.x, s.y);
-          if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B));
+          if (c) s.dock(c, (x, y, h, B) => this.land.dockRoute(x, y, h, B), this.freeBerths ? this.freeBerths(c) : c.berths);
         } else if (s.mode === "docked" && !this.state.voyage) {
           if (this.state.canSail) s.undock();
           else this.notice("Faltan marineros", this.state.sailBlock);
@@ -11690,7 +12098,9 @@ svg.papiro {
           this.regionMap.layout();
           this.regionMap.draw(0, true);
         },
-        sound: { on: () => !!this.music && this.music.enabled, toggle: () => this.toggleSound() }
+        sound: { on: () => !!this.music && this.music.enabled, toggle: () => this.toggleSound() },
+        onManage: (id) => this.onManage && this.onManage(id)
+        // «Manejar» otro barco de la flota (main.js)
       });
       this.regionMap.hasPanel = true;
       this.regionMap.panelWidth = (VW2) => this.profile.width(VW2);
@@ -12044,7 +12454,7 @@ svg.papiro {
       <p>Unos pescadores de ${escapeHTML(city2)} pueden rescatar a ${who} por ${cost} monedas.</p>
       <div class="acts"><button data-act="rescue" ${s.canRescue ? "" : "disabled"}>Pagar el rescate · ${coin()}${cost}
         <small>${s.canRescue ? `sigues con tu tripulación en un gaulo pequeño` : "no tienes bastantes monedas"}</small></button>
-      <button data-act="none">No pagar<small>8 marineros nuevos y un gaulo pequeño</small></button></div></div>`;
+      <button data-act="none">No pagar<small>${s.fleet.length > 1 ? "se pierden el barco y su tripulación" : "8 marineros nuevos y un gaulo pequeño"}</small></button></div></div>`;
       this.el.querySelectorAll("button").forEach((b) => this.press(b, () => this.choose(b)));
       this.el.classList.add("on");
     }
@@ -12052,6 +12462,169 @@ svg.papiro {
       if (b.disabled || !this.isOpen) return;
       this.el.classList.remove("on");
       this.onChoose(b.dataset.act === "rescue");
+    }
+  };
+
+  // src/ui/fleet_bar.js
+  var HULL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h20l-3 6H6z" fill="currentColor"/><path d="M12 3v10M12 4l6 7h-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  var FleetBar = class {
+    constructor(el, { state: state2, press: press2, onSelect }) {
+      this.el = el;
+      this.state = state2;
+      this.press = press2;
+      this.onSelect = onSelect;
+      this.sig = "";
+    }
+    // cada fotograma: se repinta solo si algo cambia (barcos, cuál manejas, viajes, casco)
+    update() {
+      const s = this.state, sig = s.fleet.length > 1 ? `${s.sel}|` + s.fleet.map((r) => `${r.id}:${r.voyage ? 1 : 0}:${Math.ceil(r.hull / 10)}:${r.shipName}`).join(",") : "";
+      if (sig !== this.sig) {
+        this.sig = sig;
+        this.render();
+      }
+      if (sig) this.place();
+    }
+    render() {
+      const s = this.state;
+      this.el.classList.toggle("on", s.fleet.length > 1);
+      if (s.fleet.length < 2) {
+        this.el.innerHTML = "";
+        return;
+      }
+      this.el.innerHTML = s.fleet.map((r, i) => {
+        const k = r.hull / 100, tip = `${r.shipName}${r.voyage ? " (de viaje con el capitán)" : ""}`;
+        return `<button data-id="${r.id}" class="${i === s.sel ? "sel" : ""}${r.voyage ? " away" : ""}" aria-label="${tip}" title="${tip}">
+          ${HULL_ICON}<b>${i + 1}</b><i style="width:${Math.round(k * 100)}%;background:${strengthColor(k)}"></i></button>`;
+      }).join("");
+      this.el.querySelectorAll("button").forEach((b) => this.press(b, () => this.onSelect(+b.dataset.id)));
+    }
+    // bajo la barra del casco o, si ahí pisaría el joystick, a su derecha
+    place() {
+      const hull = document.getElementById("hull").getBoundingClientRect(), stick = document.getElementById("stick").getBoundingClientRect(), h = this.el.offsetHeight;
+      const below = hull.bottom + 6 + h < stick.top - 4;
+      this.el.style.left = `${below ? hull.left : hull.right + 6}px`;
+      this.el.style.top = `${below ? hull.bottom + 6 : hull.top}px`;
+    }
+  };
+
+  // src/world/fleet_view.js
+  var SE2 = ShipModel.SE;
+  var RADA = [
+    [60, 75],
+    [60, -75],
+    [150, 75],
+    [150, -75],
+    [240, 0]
+  ];
+  var FleetView = class {
+    constructor({ state: state2, land: land2 }) {
+      this.state = state2;
+      this.land = land2;
+      this.inst = /* @__PURE__ */ new Map();
+      this.spotCache = /* @__PURE__ */ new Map();
+    }
+    // sitios del puerto c: sus amarraderos y luego la rada (los que caen en el mar)
+    spots(c) {
+      if (this.spotCache.has(c.id)) return this.spotCache.get(c.id);
+      const out = c.berths.map((b2) => ({ x: b2.x, y: b2.y, h: b2.h, berth: b2 }));
+      const b = c.berths[0];
+      if (b) {
+        const dx = (b.ax - b.x) / 230, dy = (b.ay - b.y) / 230;
+        for (const [along, side] of RADA) {
+          const x = b.ax + dx * along - dy * side, y = b.ay + dy * along + dx * side;
+          if (!this.land.inside(x, y) && this.land.seaDist(x, y) > 45) out.push({ x, y, h: b.h, berth: null });
+        }
+      }
+      this.spotCache.set(c.id, out);
+      return out;
+    }
+    // amarradero libre para que atraque el barco que manejas en c (los ocupados por los demás no)
+    freeBerths(c) {
+      const taken = new Set(this.docked(c.id).map((d) => d.spot.berth));
+      return c.berths.filter((b) => !taken.has(b));
+    }
+    // los demás barcos atracados en la ciudad cityId, cada uno en su sitio: primero los amarraderos
+    // que no usa el barco que manejas, luego la rada → [{ rec, spot }]
+    docked(cityId, ship2 = this.ship) {
+      const c = this.land.cities.find((x) => x.id === cityId);
+      if (!c) return [];
+      const mine = ship2 && ship2.mode !== "sail" && ship2.port === c ? ship2.berth : null;
+      const free = this.spots(c).filter((s) => !s.berth || s.berth !== mine);
+      const recs = this.others().filter((r) => r.at === cityId);
+      return recs.map((rec, i) => ({ rec, spot: free[Math.min(i, free.length - 1)] }));
+    }
+    // los barcos que no manejas y están en el mar o en un puerto (no de viaje ni hundiéndose)
+    others() {
+      const s = this.state;
+      return s.fleet.filter((r, i) => i !== s.sel && !r.voyage && !r.wreck);
+    }
+    // cada fotograma: apunta dónde está el barco que manejas (atracado en… o en el mar)
+    sync(ship2) {
+      const s = this.state;
+      this.ship = ship2;
+      if (s.voyage || s.wreck) return;
+      const r = s.ship;
+      if (ship2.mode === "docked") Object.assign(r, { at: ship2.port.id, pos: null });
+      else if (ship2.mode === "sail") Object.assign(r, { at: null, pos: { x: Math.round(ship2.x), y: Math.round(ship2.y), h: ship2.h } });
+    }
+    // dónde está cada barco que no manejas (atracado, fondeado o de viaje) → [{ rec, x, y, h, voyage }]
+    places() {
+      const s = this.state, out = [];
+      for (const [i, r] of s.fleet.entries()) {
+        if (i === s.sel || r.wreck) continue;
+        if (r.voyage) out.push({ rec: r, voyage: true, ...this.voyagePos(r) });
+        else if (r.pos) out.push({ rec: r, ...r.pos });
+      }
+      for (const c of this.land.cities)
+        for (const d of this.docked(c.id)) out.push({ rec: d.rec, x: d.spot.x, y: d.spot.y, h: d.spot.h, spot: d.spot });
+      return out;
+    }
+    // de viaje con el capitán: entre el puerto de salida y el de llegada, según lo que lleva
+    voyagePos(r) {
+      const v = r.voyage, a = this.land.cities.find((c) => c.id === v.from).port, b = this.land.cities.find((c) => c.id === v.to).port;
+      const k = Math.min(1, Math.max(0, (this.state.t - v.start) / (v.end - v.start)));
+      return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
+    }
+    // el Ship con el que se dibuja el barco rec, colocado en su sitio
+    shipFor(p) {
+      let sh = this.inst.get(p.rec.id);
+      if (!sh) this.inst.set(p.rec.id, sh = new Ship(p.x, p.y));
+      const r = p.rec, berth = p.spot ? p.spot.berth : null;
+      Object.assign(sh, {
+        x: p.x,
+        y: p.y,
+        h: p.h,
+        mode: berth ? "docked" : "sail",
+        berth,
+        sailUp: false,
+        reef: 0,
+        stow: 1,
+        yard: berth ? 1.4 : 0,
+        oars: 2 * Math.floor(r.sailors.length / 2),
+        len: this.state.withShipId(r.id, () => this.state.shipLen),
+        gear: r.defenses,
+        hullPct: r.hull
+      });
+      return sh;
+    }
+    // dibuja los barcos que no manejas que se ven en pantalla
+    draw(ctx2, { cam: cam2, VW: VW2, VH: VH2 }) {
+      const z = cam2.z, pad = 140 * z;
+      for (const p of this.places()) {
+        if (p.voyage) continue;
+        const sx = (p.x - cam2.x) * z + VW2 / 2, sy = (p.y - cam2.y) * SE2 * z + VH2 / 2;
+        if (sx < -pad || sx > VW2 + pad || sy < -pad || sy > VH2 + pad) continue;
+        ShipModel.render(ctx2, sx, sy, z, this.shipFor(p).renderState());
+      }
+    }
+    // el barco que no manejas más cercano al punto (x, y) del mundo, a menos de r → rec o null
+    nearest(x, y, r) {
+      let best = null, bd = r;
+      for (const p of this.places()) {
+        const d = Math.hypot(p.x - x, p.y - y);
+        if (d < bd) [best, bd] = [p.rec, d];
+      }
+      return best;
     }
   };
 
@@ -12473,7 +13046,7 @@ svg.papiro {
   };
 
   // src/world/pirates_draw.js
-  var SE2 = ShipModel.SE;
+  var SE3 = ShipModel.SE;
   var PAL = {
     "178,50,42": [38, 30, 26],
     "150,98,52": [84, 60, 42],
@@ -12661,7 +13234,7 @@ svg.papiro {
     if (p.charging && p.mode === "close") drawRamWarn(ctx2, at, scr(ship2.x, ship2.y), t);
   }
   function drawPirates(ctx2, { cam: cam2, VW: VW2, VH: VH2, t, ship: ship2 }, pirates3) {
-    const z = cam2.z, scr = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE2 * z + VH2 / 2];
+    const z = cam2.z, scr = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE3 * z + VH2 / 2];
     for (const p of pirates3.list) {
       const [sx, sy] = scr(p.x, p.y);
       if (sx < -300 || sx > VW2 + 300 || sy < -300 || sy > VH2 + 300) continue;
@@ -13690,7 +14263,7 @@ svg.papiro {
   }
 
   // src/main.js
-  var SE3 = ShipModel.SE;
+  var SE4 = ShipModel.SE;
   var WORLD = { w: MAP.w, h: MAP.h };
   var cv = (
     /** @type {HTMLCanvasElement} */
@@ -13721,8 +14294,10 @@ svg.papiro {
   ship.h = ship.desired = MAP.start.heading;
   var sea2 = new Sea(WORLD, wind, land);
   var state = new GameState(land.cities);
+  var fleetView = new FleetView({ state, land });
   function dockAt(c) {
-    const B = c && c.berths && c.berths[0];
+    ship.mode = "sail";
+    const B = c && c.berths && (fleetView.freeBerths(c)[0] || c.berths[0]);
     if (!B) return false;
     Object.assign(ship, {
       mode: "docked",
@@ -13743,8 +14318,19 @@ svg.papiro {
     });
     return true;
   }
+  function anchorAt(pos) {
+    Object.assign(ship, { mode: "sail", port: null, berth: null, path: null, x: pos.x, y: pos.y, h: pos.h, desired: pos.h });
+    Object.assign(ship, { v: 0, dvx: 0, dvy: 0, sailUp: false, reef: 0, stow: 1, strokeT: Infinity });
+  }
   var city = (id) => land.cities.find((c) => c.id === id);
-  dockAt(city(state.voyage ? state.voyage.from : state.voyageResult ? state.voyageResult.to : "tiro"));
+  function placeSelected() {
+    const r = state.ship;
+    if (state.voyage) dockAt(city(state.voyage.from));
+    else if (r.at) dockAt(city(r.at));
+    else if (r.pos) anchorAt(r.pos);
+    else dockAt(city("tiro"));
+  }
+  placeSelected();
   var cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
   var music = new Music(GameState.storage());
   music.voice.native = nativeSpeaker();
@@ -13757,6 +14343,13 @@ svg.papiro {
   var combat = new CombatBar(document.getElementById("combat"), { state, ship, pirates: pirates2, press });
   var boardBar = new BoardBar({ state, pirates: pirates2, press, onEvent: (e) => pirateEvent(e) });
   var wreckDialog = new WreckDialog({ state, press, onChoose: (rescue) => endSink(rescue) });
+  var fleetBar = new FleetBar(document.getElementById("fleet"), { state, press, onSelect: (id) => switchShip(id) });
+  ui.freeBerths = (c) => fleetView.freeBerths(c);
+  var fleetMarks = () => fleetView.places().map((p) => ({ ...p, n: state.fleet.indexOf(p.rec) + 1 }));
+  ui.minimap.fleet = fleetMarks;
+  ui.regionMap.fleetMarks = fleetMarks;
+  ui.regionMap.onFleetTap = (id) => switchShip(id);
+  ui.onManage = (id) => switchShip(id);
   ui.minimap.pirates = pirates2.list;
   var input = new Input({
     canvas: cv,
@@ -13774,6 +14367,32 @@ svg.papiro {
     dockAt(c);
     cam.x = ship.x;
     cam.y = ship.y;
+  }
+  function relocateSelected() {
+    if (ui.cityWin.isOpen) ui.cityWin.close();
+    placeSelected();
+    cam.x = ship.x;
+    cam.y = ship.y;
+  }
+  function switchBlock() {
+    if (sinking.on) return "Tu barco se está hundiendo.";
+    if (ship.mode === "docking" || ship.mode === "undocking") return "Espera a que termine de atracar o de zarpar.";
+    if (pirates2.list.some((p) => ["chase", "close", "board"].includes(p.mode))) return "Hay piratas cerca: no puedes dejar el timón ahora.";
+    return "";
+  }
+  function switchShip(id) {
+    if (id === state.ship.id) return;
+    const why = switchBlock() || state.selectBlock(id);
+    if (why) {
+      ui.notice("No puedes cambiar de barco", why);
+      return;
+    }
+    fleetView.sync(ship);
+    state.selectShip(id);
+    pirates2.reset();
+    relocateSelected();
+    const r = state.ship, where = state.voyage ? `va de viaje con su capitán hacia ${state.cityName(state.voyage.to)}` : r.at ? `está atracado en ${state.cityName(r.at)}` : "está fondeado en el mar";
+    ui.notice(`Manejas el «${state.shipName}»`, `El ${state.shipInfo.name.toLowerCase()} ${where}.`);
   }
   function watcher(get, show, seq = 0) {
     return () => {
@@ -13805,6 +14424,11 @@ svg.papiro {
     const r = state.resolveWreck(rescue);
     sinking.on = false;
     ship.mode = "sail";
+    if (r.removed) {
+      relocateSelected();
+      ui.notice("Barco perdido", `El «${sinking.name}» se ha hundido con sus ${r.lost} marineros. Ahora manejas el «${state.shipName}».`);
+      return;
+    }
     relocate(city(r.city));
     ui.notice(
       r.rescued ? "Tripulación a salvo" : "Sin rescate",
@@ -13865,6 +14489,7 @@ svg.papiro {
     () => state.mutinyResult,
     (r) => {
       if (r.lost) relocate(city("tiro"));
+      if (r.shipLost) relocateSelected();
       ui.notice(r.lost ? "¡Motín! Lo has perdido todo" : "¡Motín a bordo!", r.text);
     }
   );
@@ -13876,7 +14501,7 @@ svg.papiro {
   var voyageEnd = watcher(
     () => state.voyageResult,
     (r) => {
-      relocate(city(r.to));
+      if (r.ship === void 0 || r.ship === state.ship.id) relocate(city(r.to));
       ui.notice(r.ok ? "Misión cumplida por el capitán" : "El capitán ha vuelto sin cumplir", r.text);
     },
     state.voyageResult ? state.voyageResult.seq : 0
@@ -13899,6 +14524,7 @@ svg.papiro {
     perf.mark("partida");
     wind.update(dt);
     stepShip(dt);
+    fleetView.sync(ship);
     perf.mark("barco");
     for (const e of pirates2.update(dt, ship, state)) pirateEvent(e);
     if (pirates2.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED;
@@ -13913,6 +14539,7 @@ svg.papiro {
     ui.minimap.pirates = pirates2.list;
     combat.update();
     boardBar.update();
+    fleetBar.update();
     perf.mark("interfaz");
     perf.end();
     requestAnimationFrame(frame);
@@ -14009,7 +14636,8 @@ svg.papiro {
     perf.mark("dibujo: mar");
     land.draw(ctx, cam, VW, VH, t);
     perf.mark("dibujo: tierra");
-    const z = cam.z, sx = (ship.x - cam.x) * z + VW / 2, sy = (ship.y - cam.y) * SE3 * z + VH / 2;
+    const z = cam.z, sx = (ship.x - cam.x) * z + VW / 2, sy = (ship.y - cam.y) * SE4 * z + VH / 2;
+    fleetView.draw(ctx, { cam, VW, VH });
     if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinkState(ship.renderState()));
     drawPirates(ctx, { cam, VW, VH, t, ship }, pirates2);
     perf.mark("dibujo: barcos");
@@ -14036,6 +14664,8 @@ svg.papiro {
       regionMap: ui.regionMap,
       cityWin: ui.cityWin,
       pirates: pirates2,
+      fleetView,
+      switchShip,
       MAP,
       Goods,
       Buildings,

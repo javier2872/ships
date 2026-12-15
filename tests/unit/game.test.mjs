@@ -123,8 +123,8 @@ test('partida guardada con datos raros: valores por defecto, nada de NaN', () =>
     now(),
   );
   assert.equal(s.money, B.START_MONEY);
-  assert.equal(s.crew, B.CREW_MAX);
-  assert.deepEqual(s.cargo, { lana: 2 });
+  assert.equal(s.fleet[0].sailors.length, B.CREW_MAX);
+  assert.deepEqual(s.fleet[0].cargo, { lana: 2 });
   assert.equal(s.active.length, 0);
   assert.equal(s.influence.tiro, 100);
   assert.equal(sanitize(null, CITIES, now()).isNew, true);
@@ -383,9 +383,10 @@ test('casco: los daños bajan la vida, se guarda y un casco dañado frena', asyn
   assert.equal(s.damageHull(30.4), false);
   assert.ok(Math.abs(s.hull - 69.6) < 1e-9);
   const saved = JSON.parse(s.storage.getItem(SAVE_KEY));
-  assert.ok(Math.abs(saved.hull - 69.6) < 1e-9);
-  assert.equal(sanitize({ ...saved, hull: 'x' }, CITIES, now()).hull, B.HULL_MAX);
-  assert.equal(sanitize({ ...saved, hull: -5 }, CITIES, now()).hull, 1);
+  assert.ok(Math.abs(saved.fleet[0].hull - 69.6) < 1e-9);
+  const withHull = hull => sanitize({ ...saved, fleet: [{ ...saved.fleet[0], hull }] }, CITIES, now()).fleet[0].hull;
+  assert.equal(withHull('x'), B.HULL_MAX);
+  assert.equal(withHull(-5), 1);
   assert.equal(Hull.speedFactor(80), 1);
   assert.equal(Hull.speedFactor(40), 0.85);
   assert.equal(Hull.speedFactor(10), 0.7);
@@ -418,7 +419,7 @@ test('hundimiento: el rescate cuesta el 6,7 % de tus monedas (mín. 50) y salva 
   assert.deepEqual(r.wreck, { city: 'sidon', fire: true });
   assert.equal(r.hull, 0);
   const res = r.resolveWreck(true);
-  assert.deepEqual(res, { rescued: true, cost: 200, city: 'sidon', lost: 7 });
+  assert.deepEqual(res, { rescued: true, cost: 200, city: 'sidon', lost: 7, removed: false });
   assert.equal(r.money, 3000 - 200 - debt);
   assert.equal(r.wreck, null);
   assert.equal(r.shipLevel, 1);
@@ -437,7 +438,7 @@ test('hundimiento: el rescate cuesta el 6,7 % de tus monedas (mín. 50) y salva 
   for (const x of n.sailors) x.morale = 10; // los de antes, descontentos
   n.startWreck('aco');
   const res2 = n.resolveWreck(false);
-  assert.deepEqual(res2, { rescued: false, cost: 0, city: 'aco', lost: 8 });
+  assert.deepEqual(res2, { rescued: false, cost: 0, city: 'aco', lost: 8, removed: false });
   assert.equal(n.money, 3000);
   assert.equal(n.captain, null);
   assert.equal(n.crew, 8);
@@ -458,8 +459,8 @@ test('hundimiento: si cierras el juego sin decidir el rescate, la pregunta sigue
   const s = fresh();
   s.startWreck('berito', false);
   const saved = sanitize(JSON.parse(JSON.stringify(serialize(s))), CITIES, s.t);
-  assert.deepEqual(saved.wreck, { city: 'berito', fire: false });
-  assert.equal(sanitize({ last: s.t, wreck: { city: 'atlantida' } }, CITIES, s.t).wreck, null, 'ciudad rara: nada');
+  assert.deepEqual(saved.fleet[0].wreck, { city: 'berito', fire: false });
+  assert.equal(sanitize({ last: s.t, wreck: { city: 'atlantida' } }, CITIES, s.t).fleet[0].wreck, null, 'ciudad rara: nada');
 });
 
 test('dársena: la madera sale de la bodega, luego del almacén y luego del mercado (si la ciudad la produce)', () => {

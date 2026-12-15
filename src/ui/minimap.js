@@ -9,6 +9,7 @@ export class Minimap {
     this.el = el;
     /** @type {any[]} barcos piratas (los pone main.js) */
     this.pirates = [];
+    this.fleet = null; // los demás barcos de tu flota: () => [{ x, y }] (main.js)
     this.world = world;
     this.wind = wind;
     /** @type {any} Land con los métodos de sus mixins */
@@ -102,17 +103,27 @@ export class Minimap {
       vh = VH / (cam.z * SE); // lo que se ve
     ctx.strokeStyle = '#fff';
     ctx.strokeRect((cam.x - vw / 2) * kx, (cam.y - vh / 2) * ky, vw * kx, vh * ky);
-    ctx.fillStyle = '#c0392b'; // piratas
-    for (const q of this.pirates || []) {
-      if (q.mode === 'sinking') continue;
-      ctx.beginPath();
-      ctx.arc(q.x * kx, q.y * ky, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    this.dots(
+      ctx,
+      (this.pirates || []).filter(q => q.mode !== 'sinking'),
+      '#c0392b',
+      3,
+      { kx, ky },
+    ); // piratas
+    this.dots(ctx, this.fleet ? this.fleet() : [], '#f3e6c4', 2.5, { kx, ky }); // los demás barcos de tu flota
     ctx.fillStyle = '#ffd34d';
     ctx.beginPath();
     const p = ship.mapPos || ship; // de viaje con el capitán, por su ruta
     ctx.arc(p.x * kx, p.y * ky, 3, 0, Math.PI * 2);
     ctx.fill();
+  }
+  // puntos de una lista de { x, y } del mundo
+  dots(ctx, list, color, r, { kx, ky }) {
+    ctx.fillStyle = color;
+    for (const q of list) {
+      ctx.beginPath();
+      ctx.arc(q.x * kx, q.y * ky, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }

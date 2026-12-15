@@ -47,7 +47,7 @@ test('contrabando: cada tipo con su carga, premio y riesgo; si falla, se llevan 
   // guardar y volver a abrir: la misión y su carga siguen
   const back = sanitize(JSON.parse(JSON.stringify(serialize(s))), CITIES, s.t);
   assert.equal(back.active.length, 1);
-  assert.equal(back.cargo.gente, o.qty);
+  assert.equal(back.fleet[0].cargo.gente, o.qty);
   // vence el plazo: los pasajeros se bajan y queda la deuda
   const m = s.active[0],
     money = s.money;

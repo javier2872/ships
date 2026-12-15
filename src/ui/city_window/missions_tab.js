@@ -57,8 +57,10 @@ export const MissionsTab = {
         <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? '' : 'disabled'}>Aceptar</button></div>`;
     const active = m => {
       const here = s.canDeliver(m, c.id);
-      const why =
-        m.to !== c.id
+      const carrier = s.carries(m) ? null : s.shipById(m.ship); // la carga va en otro barco de tu flota
+      const why = carrier
+        ? `la carga va en el «${escapeHTML(carrier.shipName)}»`
+        : m.to !== c.id
           ? `entrégalo en ${name(m.to)}`
           : s.missing(m)
             ? `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${s.locked(m.good) && m.type === 'deliver' ? ' (la de otras misiones no cuenta)' : ''}`

@@ -101,7 +101,7 @@ export const UnderworldMethods = {
   acceptSmuggle(cityId) {
     const o = this.smuggleOffer(cityId);
     if (!o || this.voyage || this.active.length >= B.MAX_ACTIVE || this.fitsInShip(o.good) < o.qty) return false;
-    const m = { ...o, id: this.nextMissionId++, offered: this.t, due: this.t + o.mins * MIN };
+    const m = { ...o, id: this.nextMissionId++, offered: this.t, due: this.t + o.mins * MIN, ship: this.ship.id }; // va en el barco que manejas
     this.addCargo(m.good, m.qty);
     this.active.push(m);
     this.smuggleTaken = { ...(this.smuggleTaken || {}), [cityId]: Missions.slot(this.t) };

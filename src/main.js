@@ -15,6 +15,8 @@ import { UI, press } from './ui/hud.js';
 import { CombatBar } from './ui/combat_bar.js';
 import { BoardBar } from './ui/board_bar.js';
 import { WreckDialog } from './ui/wreck_dialog.js';
+import { FleetBar } from './ui/fleet_bar.js';
+import { FleetView } from './world/fleet_view.js';
 import { Pirates } from './world/pirates.js';
 import { drawPirates } from './world/pirates_draw.js';
 import { GameState } from './game/state.js';
@@ -64,9 +66,13 @@ const sea = new Sea(WORLD, wind, land);
 /** @type {any} GameState con los métodos de sus mixins (state_*.js) */
 const state = new GameState(land.cities);
 
-// deja el barco atracado (amarrado al muelle) en la ciudad c
+// los demás barcos de tu flota: dónde están y cómo se dibujan (world/fleet_view.js)
+const fleetView = new FleetView({ state, land });
+
+// deja el barco atracado (amarrado al muelle) en la ciudad c, en un amarradero libre de la flota
 function dockAt(c) {
-  const B = c && c.berths && c.berths[0];
+  ship.mode = 'sail'; // para que los demás barcos de la flota no cuenten su amarradero de antes
+  const B = c && c.berths && (fleetView.freeBerths(c)[0] || c.berths[0]);
   if (!B) return false;
   Object.assign(ship, {
     mode: 'docked',
@@ -87,10 +93,22 @@ function dockAt(c) {
   });
   return true;
 }
-// la partida empieza atracada en Tiro; si el capitán está de viaje, en el puerto de salida, y si
-// acabó el viaje con el juego cerrado, en su destino
+// fondea el barco en el mar en pos { x, y, h } (vela arriada, quieto)
+function anchorAt(pos) {
+  Object.assign(ship, { mode: 'sail', port: null, berth: null, path: null, x: pos.x, y: pos.y, h: pos.h, desired: pos.h });
+  Object.assign(ship, { v: 0, dvx: 0, dvy: 0, sailUp: false, reef: 0, stow: 1, strokeT: Infinity });
+}
+// el barco que manejas, donde lo dejaste: atracado en su ciudad o fondeado en el mar; si su capitán
+// está de viaje, en el puerto de salida; en una partida de antes de la flota, en Tiro
 const city = id => land.cities.find(c => c.id === id);
-dockAt(city(state.voyage ? state.voyage.from : state.voyageResult ? state.voyageResult.to : 'tiro'));
+function placeSelected() {
+  const r = state.ship;
+  if (state.voyage) dockAt(city(state.voyage.from));
+  else if (r.at) dockAt(city(r.at));
+  else if (r.pos) anchorAt(r.pos);
+  else dockAt(city('tiro'));
+}
+placeSelected();
 
 // ---- cámara, interfaz y controles
 const cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
@@ -107,6 +125,14 @@ const pirates = new Pirates(land);
 const combat = new CombatBar(document.getElementById('combat'), { state, ship, pirates, press });
 const boardBar = new BoardBar({ state, pirates, press, onEvent: e => pirateEvent(e) }); // «Agua», cortar los cabos y órdenes del abordaje
 const wreckDialog = new WreckDialog({ state, press, onChoose: rescue => endSink(rescue) }); // ¿pagas el rescate?
+const fleetBar = new FleetBar(document.getElementById('fleet'), { state, press, onSelect: id => switchShip(id) }); // tus barcos
+ui.freeBerths = c => fleetView.freeBerths(c); // al atracar, un amarradero que no ocupe otro barco tuyo
+// en los mapas, los demás barcos de tu flota (con su número); tocar uno es pasar a manejarlo
+const fleetMarks = () => fleetView.places().map(p => ({ ...p, n: state.fleet.indexOf(p.rec) + 1 }));
+ui.minimap.fleet = fleetMarks;
+ui.regionMap.fleetMarks = fleetMarks;
+ui.regionMap.onFleetTap = id => switchShip(id);
+ui.onManage = id => switchShip(id);
 ui.minimap.pirates = pirates.list;
 const input = new Input({
   canvas: cv,
@@ -126,6 +152,39 @@ function relocate(c) {
   dockAt(c);
   cam.x = ship.x;
   cam.y = ship.y;
+}
+// pasa a manejar el barco seleccionado de la partida (allí donde lo dejaste) y centra la cámara
+function relocateSelected() {
+  if (ui.cityWin.isOpen) ui.cityWin.close();
+  placeSelected();
+  cam.x = ship.x;
+  cam.y = ship.y;
+}
+// ---- cambiar de barco (fila de barcos, mapa de la región): no en plena batalla ni maniobrando
+function switchBlock() {
+  if (sinking.on) return 'Tu barco se está hundiendo.';
+  if (ship.mode === 'docking' || ship.mode === 'undocking') return 'Espera a que termine de atracar o de zarpar.';
+  if (pirates.list.some(p => ['chase', 'close', 'board'].includes(p.mode))) return 'Hay piratas cerca: no puedes dejar el timón ahora.';
+  return '';
+}
+function switchShip(id) {
+  if (id === state.ship.id) return;
+  const why = switchBlock() || state.selectBlock(id);
+  if (why) {
+    ui.notice('No puedes cambiar de barco', why);
+    return;
+  }
+  fleetView.sync(ship); // el que dejas se queda donde está
+  state.selectShip(id);
+  pirates.reset();
+  relocateSelected();
+  const r = state.ship,
+    where = state.voyage
+      ? `va de viaje con su capitán hacia ${state.cityName(state.voyage.to)}`
+      : r.at
+        ? `está atracado en ${state.cityName(r.at)}`
+        : 'está fondeado en el mar';
+  ui.notice(`Manejas el «${state.shipName}»`, `El ${state.shipInfo.name.toLowerCase()} ${where}.`);
 }
 // avisos de cosas que pasan en la partida (GameState deja un resultado con un número `seq` que
 // cambia cada vez): `get()` lee el resultado y `show(r)` lo enseña una sola vez
@@ -164,6 +223,12 @@ function endSink(rescue) {
   const r = state.resolveWreck(rescue);
   sinking.on = false;
   ship.mode = 'sail';
+  if (r.removed) {
+    // se ha perdido del todo: pasas a manejar otro barco de la flota
+    relocateSelected();
+    ui.notice('Barco perdido', `El «${sinking.name}» se ha hundido con sus ${r.lost} marineros. Ahora manejas el «${state.shipName}».`);
+    return;
+  }
   relocate(city(r.city));
   ui.notice(
     r.rescued ? 'Tripulación a salvo' : 'Sin rescate',
@@ -238,6 +303,7 @@ const mutinyNotice = watcher(
   () => state.mutinyResult,
   r => {
     if (r.lost) relocate(city('tiro'));
+    if (r.shipLost) relocateSelected(); // se han quedado con el barco: manejas otro de la flota
     ui.notice(r.lost ? '¡Motín! Lo has perdido todo' : '¡Motín a bordo!', r.text);
   },
 );
@@ -247,11 +313,12 @@ const newsNotice = watcher(
   n => ui.notice('Noticias de la costa', `${n.text}. Mira los precios en el Mercado de ${state.cityName(n.city)}.`),
   state.latestNews ? state.latestNews.seq : 0,
 );
-// viaje con el capitán: al acabar, el barco aparece atracado en el destino
+// viaje con el capitán: al acabar, el barco aparece atracado en el destino (si es el que manejas,
+// la cámara va con él; si es otro de la flota, solo el aviso)
 const voyageEnd = watcher(
   () => state.voyageResult,
   r => {
-    relocate(city(r.to));
+    if (r.ship === undefined || r.ship === state.ship.id) relocate(city(r.to));
     ui.notice(r.ok ? 'Misión cumplida por el capitán' : 'El capitán ha vuelto sin cumplir', r.text);
   },
   state.voyageResult ? state.voyageResult.seq : 0,
@@ -281,6 +348,7 @@ function frame(t) {
   perf.mark('partida');
   wind.update(dt);
   stepShip(dt);
+  fleetView.sync(ship); // dónde queda el barco que manejas (atracado o fondeado)
   perf.mark('barco');
   for (const e of pirates.update(dt, ship, state)) pirateEvent(e);
   if (pirates.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED; // enganchado por los piratas
@@ -295,6 +363,7 @@ function frame(t) {
   ui.minimap.pirates = pirates.list;
   combat.update();
   boardBar.update();
+  fleetBar.update();
   perf.mark('interfaz');
   perf.end();
   requestAnimationFrame(frame);
@@ -408,6 +477,7 @@ function draw(t) {
   const z = cam.z,
     sx = (ship.x - cam.x) * z + VW / 2,
     sy = (ship.y - cam.y) * SE * z + VH / 2;
+  fleetView.draw(ctx, { cam, VW, VH }); // los demás barcos de tu flota
   if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinkState(ship.renderState()));
   drawPirates(ctx, { cam, VW, VH, t, ship }, pirates);
   perf.mark('dibujo: barcos');
@@ -438,6 +508,8 @@ if (SHIPS_TESTS)
     regionMap: ui.regionMap,
     cityWin: ui.cityWin,
     pirates,
+    fleetView,
+    switchShip,
     MAP,
     Goods,
     Buildings,

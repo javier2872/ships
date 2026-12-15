@@ -27,7 +27,15 @@ const memory = () => ({
 });
 
 // ---- invariantes: lo que siempre tiene que cumplirse
+// las comprobaciones, en cada barco de la flota
 function check(s) {
+  const bad = [];
+  for (let i = 0; i < s.fleet.length; i++) bad.push(...s.withShip(i, () => checkShip(s)));
+  if (new Set(s.fleet.map(f => f.id)).size !== s.fleet.length) bad.push('barcos con el mismo id');
+  if (s.fleet.length > B.SHIP.FLEET_MAX) bad.push(`${s.fleet.length} barcos`);
+  return bad;
+}
+function checkShip(s) {
   const bad = [];
   if (!Number.isFinite(s.money)) bad.push(`monedas no válidas: ${s.money}`);
   for (const [id, n] of Object.entries(s.cargo)) {
@@ -41,7 +49,7 @@ function check(s) {
   if (new Set(s.active.map(m => m.id)).size !== s.active.length) bad.push('dos misiones con el mismo id');
   // la carga de los transportes tiene que estar en el barco mientras dure la misión
   const need = {};
-  for (const m of s.active) if (m.type === 'transport') need[m.good] = (need[m.good] || 0) + m.qty;
+  for (const m of s.active) if (m.type === 'transport' && s.carries(m)) need[m.good] = (need[m.good] || 0) + m.qty;
   for (const [id, n] of Object.entries(need))
     if ((s.cargo[id] || 0) < n) bad.push(`falta carga de transporte: ${id} ${s.cargo[id] || 0} < ${n}`);
   for (const [cid, wh] of Object.entries(s.warehouses))
@@ -252,6 +260,14 @@ function game(seed) {
         if (k === 1) return { what: 'andanada ' + JSON.stringify(s.takeVolley(Math.floor(r() * 12), r() < 0.5)) };
         if (k === 2) return { what: 'embestida ' + s.rammed(r() * 30) };
         return { what: 'agua ' + s.douse() + ' ' + s.burnStep(r() * 5) };
+      },
+    ],
+    [
+      'flota',
+      () => {
+        if (r() < 0.4) return { what: 'comprar barco ' + !!s.buyShip(here, 1 + Math.floor(r() * 2)) };
+        const f = s.fleet[Math.floor(r() * s.fleet.length)];
+        return { what: 'manejar ' + f.id + ' ' + s.selectShip(f.id) };
       },
     ],
     [

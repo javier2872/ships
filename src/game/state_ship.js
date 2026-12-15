@@ -43,9 +43,11 @@ export const ShipMethods = {
       sells = !!(m && m.goods[id] && m.goods[id].kind === 'produce');
     return { cargo: this.free(id), warehouse: (this.warehouses[cityId] || {})[id] || 0, market: sells ? m.stock(id) : 0, sells };
   },
-  // cómo sacar `need` de id: { cargo, warehouse, buy, buyCost, ok }
-  materialPlan(cityId, id, need) {
+  // cómo sacar `need` de id: { cargo, warehouse, buy, buyCost, ok } (noCargo: sin tocar la bodega,
+  // cuando el barco no está: de viaje con el capitán)
+  materialPlan(cityId, id, need, noCargo = false) {
     const src = this.goodSources(cityId, id);
+    if (noCargo) src.cargo = 0;
     const cargo = Math.min(need, src.cargo),
       warehouse = Math.min(need - cargo, src.warehouse),
       buy = need - cargo - warehouse;
@@ -63,13 +65,15 @@ export const ShipMethods = {
     this.money -= p.buyCost;
   },
   // todas las mercancías de goods ({ madera: 10 }) × n, más `coins` monedas
-  // → { mats, cost (total en monedas), ok, why }
-  purchasePlanFor(cityId, goods, coins, n = 1) {
-    const mats = Object.entries(goods || {}).map(([id, k]) => this.materialPlan(cityId, id, k * n));
+  // → { mats, cost (total en monedas), ok, why }. anyShip: no hace falta el barco (comprar otro
+  // barco): si está de viaje, los materiales salen del almacén y del mercado
+  purchasePlanFor(cityId, goods, coins, n = 1, anyShip = false) {
+    const away = !!this.voyage,
+      mats = Object.entries(goods || {}).map(([id, k]) => this.materialPlan(cityId, id, k * n, away));
     const cost = coins + mats.reduce((a, p) => a + p.buyCost, 0);
     const lack = mats.find(p => !p.ok);
     let why = '';
-    if (this.voyage) why = 'Tu barco está de viaje con el capitán.';
+    if (away && !anyShip) why = 'Tu barco está de viaje con el capitán.';
     else if (lack)
       why = `Te falta ${lack.id}: llévalo en la bodega o en tu almacén${lack.sells ? ' (el mercado no tiene bastante)' : ' o ve a una ciudad que lo produzca'}.`;
     else if (cost > this.money) why = 'No tienes monedas suficientes.';

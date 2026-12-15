@@ -74,7 +74,7 @@ function loanLine(s) {
 }
 
 export class ProfilePanel {
-  constructor(el, { state, land, getShip, onCity, onBlank, onShip, onResize, sound }) {
+  constructor(el, { state, land, getShip, onCity, onBlank, onShip, onResize, sound, onManage = null }) {
     /** @type {HTMLElement} el panel */
     this.el = el;
     /** @type {HTMLElement} la columna de iconos */
@@ -87,6 +87,8 @@ export class ProfilePanel {
     this.onCity = onCity;
     this.onBlank = onBlank;
     this.onShip = onShip; // «Ver barco»: abre la ficha del barco
+    this.onManage = onManage; // «Manejar»: pasa a manejar otro barco de la flota (id)
+    this.sel0 = 0; // el barco que manejas mientras se pinta la lista
     this.onResize = onResize; // al plegar o desplegar el panel, el mapa se recoloca
     this.sound = sound; // { on(): boolean, toggle() } (Ajustes)
     const saved = this.load();
@@ -134,6 +136,11 @@ export class ProfilePanel {
     const t = /** @type {HTMLElement} */ (e.target);
     if (t.closest('[data-act="ship"]')) {
       if (this.onShip) this.onShip();
+      return;
+    }
+    const man = /** @type {HTMLElement} */ (t.closest('[data-act="manage"]'));
+    if (man) {
+      if (this.onManage) this.onManage(+man.dataset.id);
       return;
     }
     if (t.closest('[data-act="sound"]')) {
@@ -184,7 +191,7 @@ export class ProfilePanel {
   counts() {
     const s = this.state;
     return {
-      barcos: 1,
+      barcos: s.fleet.length,
       ciudades: Object.keys(s.warehouses).length,
       misiones: s.active.length,
       noticias: s.news.length + (s.heardRumor ? 1 : 0),
@@ -201,11 +208,12 @@ export class ProfilePanel {
   // arriba siempre: monedas y lo que ganas y gastas por hora
   head() {
     const s = this.state,
-      out = s.upkeep() + s.wagePerHour;
+      out = s.upkeep() + s.fleetWagePerHour;
     return `<div class="head"><div class="kv">Monedas <b>${money(s.money)}</b></div>
       <div class="kv bal"><span class="up">+${production(s)}</span><span class="down">−${out}</span><small>por hora</small></div>${loanLine(s)}</div>`;
   }
   render() {
+    this.sel0 = this.state.sel; // el que manejas (shipRow selecciona cada barco un momento)
     const view = {
       casa: this.casa,
       barcos: this.barcos,
@@ -220,17 +228,36 @@ export class ProfilePanel {
     return `<h3>Tu casa comercial</h3>
       <div class="kv">Producción <span>+${production(s)} /hora</span></div>
       <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
-      <div class="kv">Sueldos <span>−${s.wagePerHour} /hora</span></div>
+      <div class="kv">Sueldos <span>−${s.fleetWagePerHour} /hora</span></div>
+      <div class="kv">Barcos <span>${s.fleet.length}</span></div>
       <div class="kv">Almacenes <span>${Object.keys(s.warehouses).length}</span></div>
       <div class="kv">Misiones <span>${s.active.length}/${Missions.MAX_ACTIVE}</span></div>
       <div class="kv">Préstamo <span>${s.loan ? `${s.loan.owe} monedas` : 'ninguno'}</span></div>`;
   }
+  // tu flota: el que manejas (con «Ver barco») y los demás (con «Manejar»)
   barcos(s) {
-    const arms = Object.entries(WEAPONS)
-      .map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`)
-      .join(', ');
-    return `<h3>Tus barcos (1)</h3><div class="m ship"><div class="shipRow"><b>«${escapeHTML(s.shipName)}»</b><button class="shipBtn" data-act="ship">Ver barco</button></div><small>${s.shipInfo.name} · ${this.where()} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? ' y capitán' : ''} · ${arms}</small></div>
-      <p class="none">Toca tu barco en el mapa para ir a él.</p>`;
+    const rows = s.fleet.map((r, i) => s.withShip(i, () => this.shipRow(s, i))).join('');
+    return `<h3>Tus barcos (${s.fleet.length})</h3>${rows}
+      <p class="none">Toca un barco en el mapa para ir a él${s.fleet.length > 1 ? ' o para manejarlo' : ''}. Se compran en el astillero.</p>`;
+  }
+  // un barco de la flota (con él seleccionado un momento: state.cargo… son los suyos)
+  shipRow(s, i) {
+    const mine = i === this.sel0,
+      arms = Object.entries(WEAPONS)
+        .map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`)
+        .join(', ');
+    const btn = mine
+      ? '<button class="shipBtn" data-act="ship">Ver barco</button>'
+      : `<button class="shipBtn" data-act="manage" data-id="${s.ship.id}">Manejar</button>`;
+    return `<div class="m ship${mine ? ' sel' : ''}"><div class="shipRow"><b>${i + 1}. «${escapeHTML(s.shipName)}»</b>${btn}</div><small>${s.shipInfo.name} · ${mine ? this.where() : this.whereOther(s.ship)} · casco ${Math.ceil(s.hull)} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? ' y capitán' : ' sin capitán'} · ${arms}</small></div>`;
+  }
+  // dónde está un barco que no manejas
+  whereOther(r) {
+    const s = this.state;
+    if (r.voyage) return `de viaje hacia ${s.cityName(r.voyage.to)}`;
+    if (r.at) return `atracado en ${s.cityName(r.at)}`;
+    const c = r.pos ? this.land.berthNear(r.pos.x, r.pos.y) : null;
+    return c ? `fondeado cerca de ${c.name}` : 'fondeado';
   }
   ciudades(s) {
     const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);

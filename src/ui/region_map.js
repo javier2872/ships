@@ -34,6 +34,9 @@ export class RegionMap {
     this.panelWidth = null;
     /** @type {(() => void) | null} */
     this.onShipTap = null;
+    this.fleetMarks = null; // los demás barcos de la flota: () => [{ rec, n, x, y, h, voyage }] (main.js)
+    this.onFleetTap = null; // tocar uno: (id) => manejarlo
+    this.fleetAt = []; // dónde se han dibujado [{ id, x, y }]
     /** @type {{ x: number, y: number } | null} dónde se dibujó tu barco (para tocarlo) */
     this.shipAt = null;
     // zona del rumor de piratas que has oído ({ x, y, r } en el mundo) o null; la pone UI
@@ -159,6 +162,11 @@ export class RegionMap {
     const label = this.hitAt(x, y, true);
     if (label) {
       this.onCity(label);
+      return;
+    }
+    const other = this.fleetAt.find(f => Math.hypot(x - f.x, y - f.y) < 18);
+    if (other && this.onFleetTap) {
+      this.onFleetTap(other.id); // otro barco de tu flota: manejarlo
       return;
     }
     if (this.shipHit(x, y)) {
@@ -297,7 +305,33 @@ export class RegionMap {
     g.fillText('Piratas (rumor)', x - r * 0.2, y + r * 0.72);
     g.restore();
   }
+  // los demás barcos de tu flota: su número en un círculo de pergamino (de viaje, con borde discontinuo)
+  drawFleet(g) {
+    this.fleetAt = [];
+    const list = this.fleetMarks ? this.fleetMarks() : [];
+    g.save();
+    g.font = 'bold 11px Georgia';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (const p of list) {
+      const [x, y] = this.toM(p.x, p.y),
+        n = p.n;
+      this.fleetAt.push({ id: p.rec.id, x, y });
+      g.fillStyle = '#f3e6c4';
+      g.strokeStyle = '#5a3518';
+      g.lineWidth = 1.5;
+      g.setLineDash(p.voyage ? [3, 2] : []);
+      g.beginPath();
+      g.arc(x, y, 8, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#5a3518';
+      g.fillText(String(n), x, y + 0.5);
+    }
+    g.restore();
+  }
   drawShip(g) {
+    this.drawFleet(g);
     const sh = this.getShip();
     if (!sh) return;
     const p = sh.mapPos || sh; // de viaje con el capitán, por su ruta

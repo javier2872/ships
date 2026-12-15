@@ -48,6 +48,9 @@ const ICON = {
     '<path d="M3 10 H29 L25 24 H7 Z" fill="#8a5a2c" stroke="#3a2410" stroke-width="1.3"/><path d="M5 17 H27 L25 24 H7 Z" fill="#7d8790" stroke="#3a3f44" stroke-width="1.2"/><g fill="#3a3f44"><circle cx="10" cy="20" r="0.9"/><circle cx="16" cy="20" r="0.9"/><circle cx="22" cy="20" r="0.9"/></g><path d="M1 17 H31" stroke="#2f7fa6" stroke-width="1.2"/>',
   ),
   fuego: fireArrowIcon,
+  barco: svg(
+    '<path d="M3 19 H29 L24 27 H8 Z" fill="#8a5a2c" stroke="#3a2410" stroke-width="1.3"/><path d="M16 4 V19" stroke="#3a2410" stroke-width="1.6"/><path d="M16 5 L25 16 H16 Z" fill="#e9dcc0" stroke="#3a2410" stroke-width="1.1"/><path d="M1 23 H31" stroke="#2f7fa6" stroke-width="1.2"/>',
+  ),
 };
 
 // «Tu barco»: nombre (se puede cambiar), nivel y ampliarlo
@@ -65,6 +68,22 @@ function shipCard(w) {
   return `<h3>Tu barco</h3>${name}
     <div class="row" data-upgrade>${goodImg('madera')}<span class="nm">Ampliar a ${up.next.name.toLowerCase()}<small>hasta ${up.next.crew} marineros · bodega ${up.next.capacity} · casco más largo<br>${how}</small></span>
       ${coinBtn('upgrade', 'Ampliar', up)}</div>`;
+}
+
+// comprar un barco nuevo para tu flota: los cuatro tamaños, con sus 8 marineros
+function buyShipView(w) {
+  const s = w.state,
+    full = s.fleet.length >= SH.FLEET_MAX;
+  const rows = SH.LEVELS.map((L, i) => {
+    const p = s.buyShipPlan(w.city.id, i + 1),
+      P = p.price;
+    const how = p.ok
+      ? `${P.coins} monedas${p.mats.length && P.wood ? ' + ' + matsText(p) : ''} + ${P.hire} por sus ${B.CREW_MIN} marineros`
+      : `${priceText(P.coins + P.hire, { madera: P.wood })} · ${p.why}`;
+    return `<div class="row" data-buyship="${i + 1}">${ICON.barco}<span class="nm">${L.name}<small>hasta ${L.crew} marineros · bodega ${L.capacity}<br>${how}</small></span>
+      ${coinBtn('buyShip', 'Comprar', p, `data-level="${i + 1}"`)}</div>`;
+  }).join('');
+  return `<h3>Comprar un barco</h3><p class="hint">Tu flota: ${s.fleet.length} de ${SH.FLEET_MAX} barcos${full ? ' (no caben más)' : ''}. El barco nuevo queda atracado aquí con ${B.CREW_MIN} marineros y sin capitán; lo manejas tocándolo en la fila de barcos, bajo la barra del casco.</p>${full ? '' : rows}`;
 }
 
 // defensas: escudos en la borda, pieles mojadas y forro de plomo
@@ -144,6 +163,10 @@ const ACTIONS = {
   upgrade: (s, d, w) =>
     s.upgradeShip(w.city.id) ? `¡Barco ampliado! Ahora es un ${s.shipInfo.name.toLowerCase()}.` : 'No se ha podido ampliar.',
   defense: (s, d, w) => (s.buyDefense(w.city.id, d.id) ? `${SH.DEFENSES[d.id].name}: instalada.` : 'No se ha podido comprar.'),
+  buyShip(s, d, w) {
+    const r = s.buyShip(w.city.id, +d.level);
+    return r ? `Has comprado el «${escapeHTML(r.shipName)}». Está atracado en ${w.city.name}.` : 'No se ha podido comprar.';
+  },
   bundles: (s, d, w) => (s.buyBundles(w.city.id, 1) ? `Has comprado un haz de ${SH.ARROWS.per} flechas.` : 'No se han podido comprar.'),
   arrows: (s, d, w) =>
     s.buyArrows(w.city.id, 1) ? `Has comprado una caja de ${SH.FIRE_ARROWS.per} flechas de fuego.` : 'No se han podido comprar.',
@@ -175,7 +198,8 @@ export const DockTab = {
     return `<div class="port dock">
       <section class="ship"><canvas class="shipPic"></canvas>
         ${shipCard(w)}
-        <h3>Defensas</h3>${defensesView(w)}</section>
+        <h3>Defensas</h3>${defensesView(w)}
+        ${buyShipView(w)}</section>
       <section class="crewArms">
         ${repairView(w)}
         <h3>Armamento</h3>${Object.entries(WEAPONS)

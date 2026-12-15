@@ -8,6 +8,7 @@ import { BALANCE as B } from './balance.js';
 import { Crew } from './crew.js';
 import { levelFor } from './state_ship.js';
 import { validNews } from './news.js';
+import { shipRecord } from './state_fleet.js';
 
 export const SAVE_KEY = 'ships.partida.v1';
 export const BACKUP_KEY = 'ships.partida.v1.copia'; // la partida anterior, por si la última se guarda mal
@@ -35,12 +36,14 @@ const validGood = m =>
   (Goods.has(m.good) || (m.smuggle === true && Goods.special(m.good))) &&
   (m.kind === undefined || Object.hasOwn(B.UNDERWORLD.SMUGGLE.KINDS, m.kind));
 
+// campos que pueden faltar: contrabando de los bajos fondos y el barco que lleva la carga de un transporte
+const optionalFields = m => (m.smuggle === undefined || m.smuggle === true) && (m.ship === undefined || Number.isInteger(m.ship));
 // una misión guardada es válida si tiene todos sus campos con sentido
 function validMission(m, cityIds) {
   return (
     isObj(m) &&
     (m.type === 'deliver' || m.type === 'transport') &&
-    (m.smuggle === undefined || m.smuggle === true) && // contrabando de los bajos fondos
+    optionalFields(m) &&
     cityIds.has(m.from) &&
     cityIds.has(m.to) &&
     validGood(m) &&
@@ -198,41 +201,68 @@ export function sanitize(s, cities, now) {
     good = id => Goods.has(id);
   const isNew = !isObj(s);
   if (isNew) s = {};
-  const { sailors, sailorSeq } = crewOf(s);
-  const crew = sailors.length;
-  const weapons = Object.fromEntries(Object.keys(B.WEAPONS).map(w => [w, int((s.weapons || {})[w], 0, 0, crew)]));
   const missions = list => (Array.isArray(list) ? list.filter(m => validMission(m, cityIds)) : []);
   const active = missions(s.active).slice(0, B.MAX_ACTIVE);
   const oldVersion = !isNew && !Number.isFinite(s.last); // partida de la versión con días
   if (oldVersion) for (const m of active) Object.assign(m, { mins: 20, offered: now, due: now + 20 * 60000 });
+  const fleet = fleetOf(s, { cityIds, active, now });
   return {
+    ...fleet, // tus barcos, cuál manejas y la semilla de los marineros
     ...economyOf(s, { cityIds, good, missions, oldVersion }), // almacenes, edificios, influencia, encargos, registro
     isNew,
     oldVersion,
     last: Number.isFinite(s.last) ? s.last : null,
     money: int(s.money, B.START_MONEY, -1e6), // negativo = deuda
-    hull: num(s.hull, B.HULL_MAX, 1, B.HULL_MAX), // vida del casco
-    ...shipOf(s, crew, now), // nivel, nombre, defensas y flechas de fuego
-    voyage: validVoyage(s.voyage, cityIds, active) ? s.voyage : null, // viaje con el capitán
-    wreck: validWreck(s.wreck, cityIds) ? { city: s.wreck.city, fire: !!s.wreck.fire } : null, // hundido, sin decidir el rescate
     ...underworldOf(s, cityIds), // préstamo, contrabando y rondas (bajos fondos)
     ...newsOf(s, cityIds, now), // noticias que mueven los precios y el último rumor oído
-    crew, // = sailors.length (state.crew es un getter)
-    sailors,
-    sailorSeq,
-    captain: validCaptain(s.captain) ? s.captain : null,
     payLevel: Object.hasOwn(B.PAY_LEVELS, s.payLevel) ? s.payLevel : 'normal',
-    seaS: num(s.seaS, 0, 0, 1e7),
-    payS: num(s.payS, 0, 0, B.WAGE_S),
-    unpaidCount: int(s.unpaidCount, 0, 0, 1000),
-    weapons,
-    cargo: counts(s.cargo, Goods.isCargo), // mercancías y cargas del contrabando
     wageAcc: num(s.wageAcc, 0, 0, 1),
     upkeepAcc: num(s.upkeepAcc, 0, 0, 1),
     active,
     markets: isObj(s.markets) ? s.markets : {}, // cada Market comprueba las suyas
   };
 }
+// ---------------------------------------------------------------- la flota
+// Tus barcos (`fleet`, hasta SHIP.FLEET_MAX), cuál manejas (`sel`) y la semilla de los marineros
+// (común, para no repetir nombres). Las partidas de antes guardaban un solo barco en el primer
+// nivel del fichero: pasa a ser el primero de la flota. Los transportes sin barco van en el que manejas.
+function fleetOf(s, { cityIds, active, now }) {
+  const raws = (Array.isArray(s.fleet) && s.fleet.some(isObj) ? s.fleet.filter(isObj) : [s]).slice(0, B.SHIP.FLEET_MAX);
+  let seq = int(s.sailorSeq, 1, 1);
+  const ids = new Set();
+  const fleet = raws.map((r, i) => {
+    const c = crewOf({ ...r, sailorSeq: seq });
+    seq = c.sailorSeq;
+    let id = int(r.id, i + 1, 1, 1e6);
+    while (ids.has(id)) id++;
+    ids.add(id);
+    return shipRecordOf(r, { id, sailors: c.sailors, cityIds, active, now });
+  });
+  const sel = int(s.sel, 0, 0, fleet.length - 1);
+  for (const m of active) if (m.type === 'transport' && !ids.has(m.ship)) m.ship = fleet[sel].id;
+  return { fleet, sel, sailorSeq: seq, nextShipId: Math.max(int(s.nextShipId, 1, 1), Math.max(...ids) + 1) };
+}
+// un barco guardado, comprobado campo a campo (lo que falta, con los valores de un barco nuevo)
+function shipRecordOf(r, { id, sailors, cityIds, active, now }) {
+  const crew = sailors.length;
+  const ship = shipRecord({ id, sailors });
+  return Object.assign(ship, {
+    at: cityIds.has(r.at) ? r.at : null, // atracado en…
+    pos: validPos(r.pos) ? { x: r.pos.x, y: r.pos.y, h: r.pos.h } : null, // o fondeado en el mar
+    hull: num(r.hull, B.HULL_MAX, 1, B.HULL_MAX),
+    ...shipOf(r, crew, now), // nivel, nombre, defensas y flechas
+    voyage: validVoyage(r.voyage, cityIds, active) ? r.voyage : null, // viaje con el capitán
+    wreck: validWreck(r.wreck, cityIds) ? { city: r.wreck.city, fire: !!r.wreck.fire } : null, // hundido, sin decidir el rescate
+    captain: validCaptain(r.captain) ? r.captain : null,
+    seaS: num(r.seaS, 0, 0, 1e7),
+    payS: num(r.payS, 0, 0, B.WAGE_S),
+    unpaidCount: int(r.unpaidCount, 0, 0, 1000),
+    weapons: Object.fromEntries(Object.keys(B.WEAPONS).map(w => [w, int((r.weapons || {})[w], 0, 0, crew)])),
+    cargo: counts(r.cargo, Goods.isCargo), // mercancías y cargas del contrabando
+  });
+}
+const validPos = p => isObj(p) && [p.x, p.y, p.h].every(Number.isFinite) && Math.abs(p.x) < 1e6 && Math.abs(p.y) < 1e6;
+
 // almacenes, edificios y lo que tienen a medio producir; influencia; encargos y registro
 function economyOf(s, { cityIds, good, missions, oldVersion }) {
   return {
@@ -268,14 +298,29 @@ export function serialize(st) {
   return {
     last: st.t,
     money: st.money,
-    hull: st.hull,
-    voyage: st.voyage,
-    wreck: st.wreck,
-    shipLevel: st.shipLevel,
-    shipName: st.shipName,
-    defenses: st.defenses,
-    fireArrowsN: st.fireArrows,
-    arrowsN: st.arrows,
+    fleet: st.fleet.map(r => ({
+      id: r.id,
+      at: r.at,
+      pos: r.pos,
+      hull: r.hull,
+      voyage: r.voyage,
+      wreck: r.wreck,
+      shipLevel: r.shipLevel,
+      shipName: r.shipName,
+      defenses: r.defenses,
+      fireArrowsN: r.fireArrows,
+      arrowsN: r.arrows,
+      crew: r.sailors.length,
+      sailors: r.sailors,
+      captain: r.captain,
+      seaS: r.seaS,
+      payS: r.payS,
+      unpaidCount: r.unpaidCount,
+      weapons: r.weapons,
+      cargo: r.cargo,
+    })),
+    sel: st.sel,
+    nextShipId: st.nextShipId,
     loan: st.loan,
     smuggleTaken: st.smuggleTaken,
     roundT: st.roundT,
@@ -285,16 +330,8 @@ export function serialize(st) {
     newsSeq: st.newsSeq,
     rumorHeard: st.rumorHeard,
     diceT: st.diceT,
-    crew: st.crew,
-    sailors: st.sailors,
     sailorSeq: st.sailorSeq,
-    captain: st.captain,
     payLevel: st.payLevel,
-    seaS: st.seaS,
-    payS: st.payS,
-    unpaidCount: st.unpaidCount,
-    weapons: st.weapons,
-    cargo: st.cargo,
     wageAcc: st.wageAcc,
     upkeepAcc: st.upkeepAcc,
     warehouses: st.warehouses,

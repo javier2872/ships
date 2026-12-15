@@ -270,10 +270,11 @@ export class Ship {
   // ---------------------------------------------------------------- atracar / zarpar
   // Elige el amarradero libre más cercano del puerto y empieza la maniobra a remo.
   // route(x, y, h, B): puntos del camino hasta el amarradero B que bordea la tierra
-  // (Land.dockRoute, world/land/routes.js); sin él, curva directa.
-  dock(city, route = null) {
+  // (Land.dockRoute, world/land/routes.js); sin él, curva directa. free: los amarraderos que no
+  // ocupan otros barcos de tu flota (si están todos ocupados, el más cercano: ellos pasan a la rada).
+  dock(city, route = null, free = city.berths) {
     if (this.mode !== 'sail' || !city.berths || !city.berths.length) return false;
-    this.berth = city.berths.reduce((a, b) =>
+    this.berth = (free && free.length ? free : city.berths).reduce((a, b) =>
       Math.hypot(b.ax - this.x, b.ay - this.y) < Math.hypot(a.ax - this.x, a.ay - this.y) ? b : a,
     );
     this.port = city;

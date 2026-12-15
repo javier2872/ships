@@ -30,6 +30,12 @@ export const BALANCE = {
       'Viento de Biblos',
     ],
     NAME_MAX: 24,
+    // flota (state_fleet.js): como mucho FLEET_MAX barcos. Un barco nuevo cuesta NEW_BASE monedas
+    // más lo que costaría ampliarlo hasta su tamaño (monedas y madera de LEVELS), y hay que
+    // contratar sus CREW_MIN marineros (HIRE_COST cada uno): gaulo pequeño 400, gaulo 1.000 + 10
+    // madera, gaulo grande 2.500 + 30, gran gaulo 5.500 + 60
+    FLEET_MAX: 5,
+    NEW_BASE: 400,
     // defensas de los mercantes de la época (se compran una vez y se ven en el barco). Las de
     // combate (escudos, pieles) servirán cuando haya piratas; el forro de plomo ya protege el casco
     DEFENSES: {

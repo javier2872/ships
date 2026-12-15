@@ -128,13 +128,10 @@ test('partidas de antes de los niveles: el barco que da cabida a sus marineros y
   assert.equal(levelFor(undefined, 20, 0), 4);
   assert.equal(levelFor(3, 8, 0), 3, 'el nivel guardado manda');
   assert.equal(levelFor(9, 8, 0), 1, 'un nivel raro no vale');
-  const s = sanitize({ last: now(), crew: 12, cargo: { trigo: 10 } }, CITIES, now());
+  const s = sanitize({ last: now(), crew: 12, cargo: { trigo: 10 } }, CITIES, now()).fleet[0];
   assert.equal(s.shipLevel, 2);
-  const t = sanitize(
-    { last: now(), shipName: 42, defenses: { escudos: 'sí', plomo: true, toString: true }, fireArrows: -3 },
-    CITIES,
-    now(),
-  );
+  const t = sanitize({ last: now(), shipName: 42, defenses: { escudos: 'sí', plomo: true, toString: true }, fireArrows: -3 }, CITIES, now())
+    .fleet[0];
   assert.ok(S.NAMES.includes(t.shipName));
   assert.deepEqual(t.defenses, { escudos: false, pieles: false, plomo: true });
   assert.equal(t.fireArrows, 0);

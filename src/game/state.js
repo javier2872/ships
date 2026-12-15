@@ -1,5 +1,7 @@
-// La partida: tus monedas, tu barco (bodega, marineros, armamento), los mercados de las ciudades,
-// tus almacenes y edificios, tu influencia y tus misiones. Se guarda en el móvil en cada cambio.
+// La partida: tus monedas, tu flota (cada barco con su bodega, marineros y armamento), los mercados
+// de las ciudades, tus almacenes y edificios, tu influencia y tus misiones. Se guarda en el móvil en
+// cada cambio. Los campos de un barco (cargo, hull, sailors…) son los del barco que manejas: ver
+// state_fleet.js.
 // El tiempo es REAL y la partida no tiene principio ni fin.
 //
 // GameState está repartida por temas (los métodos se añaden a la clase al final):
@@ -12,6 +14,7 @@
 //   state_combat.js     combate con piratas: tus andanadas, sus flechas, incendio, botín y barco destruido
 //   state_news.js       noticias que mueven los precios (qué noticia sale: news.js)
 //   state_ship.js       el barco: nivel (marineros, bodega, largo), nombre, defensas y flechas de fuego
+//   state_fleet.js      la flota: varios barcos, cuál manejas, comprar barcos
 //   save.js             leer, comprobar y escribir la partida guardada
 //   balance.js          todos los números del juego
 // La usan main.js (la crea y llama a update() cada fotograma) y la interfaz (ui/).
@@ -31,6 +34,7 @@ import { UnderworldMethods } from './state_underworld.js';
 import { ShipMethods } from './state_ship.js';
 import { CombatMethods } from './state_combat.js';
 import { NewsMethods } from './state_news.js';
+import { FleetMethods, defineShipKeys } from './state_fleet.js';
 
 export const WEAPONS = B.WEAPONS;
 
@@ -56,30 +60,19 @@ export class GameState {
     this.saveT = 0;
     this.t = self.now(); // hora de la partida (ms)
     const s = sanitize(readSave(storage), cities, this.t);
+    // la flota: cada barco con su casco, nivel, nombre, defensas, flechas, viaje, hundimiento,
+    // marineros, capitán, armas y bodega (state_fleet.js SHIP_KEYS); sel = el que manejas
+    this.fleet = s.fleet;
+    this.sel = s.sel;
+    this.nextShipId = s.nextShipId;
     Object.assign(this, {
       money: s.money,
-      hull: s.hull, // vida del casco (0-100)
-      shipLevel: s.shipLevel, // nivel del barco 1-4 (state_ship.js)
-      shipName: s.shipName,
-      defenses: s.defenses, // { escudos, pieles, plomo }: true si la tienes
-      fireArrows: s.fireArrows, // flechas de fuego (se compran por cajas de SHIP.FIRE_ARROWS.per)
-      arrows: s.arrows, // flechas normales (se gastan; se compran por haces de SHIP.ARROWS.per)
-      burnT: 0, // segundos que le quedan ardiendo a tu barco (flechas de fuego de los piratas)
-      burnAge: 0, // segundos que lleva ardiendo (el fuego crece)
-      waterCool: 0, // segundos para el siguiente cubo de agua
-      waterT: 0, // segundos que los marineros siguen con los cubos (reman menos)
-      wreck: s.wreck, // barco hundido esperando a que decidas el rescate { city, fire } o null (state_hull.js)
-      voyage: s.voyage, // viaje con el capitán { id, from, to, via, start, end, ok, dmg } o null (state_voyage.js)
-      voyageResult: null, // cómo acabó el último viaje { to, ok, text, seq } (lo lee main.js)
-      sailors: s.sailors, // cada marinero: { name, look, morale, sens } (game/crew.js)
-      sailorSeq: s.sailorSeq, // semilla del próximo marinero
-      captain: s.captain, // { name, level, years, look } o null
-      payLevel: s.payLevel, // 'baja' | 'normal' | 'generosa'
-      seaS: s.seaS, // segundos seguidos en el mar (0 al atracar)
-      atSea: false, // lo pone main.js cada fotograma; la partida empieza atracada
-      rowing: false, // remando ahora (main.js) y a qué ritmo; rowS = segundos seguidos remando
+      voyageResult: null, // cómo acabó el último viaje { ship, to, ok, text, seq } (lo lee main.js)
+      sailorSeq: s.sailorSeq, // semilla del próximo marinero (de toda la flota)
+      payLevel: s.payLevel, // 'baja' | 'normal' | 'generosa' (para toda la flota)
+      atSea: false, // el barco que manejas: lo pone main.js cada fotograma; la partida empieza atracada
+      rowing: false, // remando ahora (main.js) y a qué ritmo
       rowPace: 1,
-      rowS: 0,
       crewGone: null, // los últimos que se han ido { names, seq } (aviso en main.js)
       loan: s.loan, // préstamo { kind, city, owe, due, late } o null (state_underworld.js)
       smuggleTaken: s.smuggleTaken, // ciudad -> turno en que aceptaste su contrabando
@@ -87,10 +80,6 @@ export class GameState {
       diceT: s.diceT,
       winT: s.winT, // última victoria contra los piratas (ms; moral por encima de 100)
       mutinyResult: null, // el último motín { lost, text, seq } (aviso en main.js)
-      payS: s.payS, // segundos hasta el próximo día de paga
-      unpaidCount: s.unpaidCount, // pagas seguidas sin cobrar
-      weapons: s.weapons,
-      cargo: s.cargo,
       wageAcc: s.wageAcc,
       upkeepAcc: s.upkeepAcc,
       warehouses: s.warehouses, // ciudad -> { mercancía: unidades } (solo si tienes almacén)
@@ -162,4 +151,6 @@ mixin(
   ShipMethods,
   CombatMethods,
   NewsMethods,
+  FleetMethods,
 );
+defineShipKeys(GameState); // state.cargo, state.hull… = los del barco que manejas

@@ -39,7 +39,10 @@ export const MissionMethods = {
     list.splice(list.indexOf(m), 1);
     m.reward = this.rewardOf(m);
     m.due = this.t + m.mins * 60000; // el plazo empieza al aceptarla
-    if (m.type === 'transport') this.addCargo(m.good, m.qty); // te dan el cargamento
+    if (m.type === 'transport') {
+      this.addCargo(m.good, m.qty); // te dan el cargamento, en el barco que manejas
+      m.ship = this.ship.id;
+    }
     this.active.push(m);
     this.changed();
     return true;
@@ -47,9 +50,14 @@ export const MissionMethods = {
   // ¿se puede entregar ya? (en la ciudad de destino y con la mercancía en la bodega)
   // un transporte se entrega con su propia carga; un encargo de llevar, solo con mercancía libre
   canDeliver(m, cityId) {
-    return m.to === cityId && this.missing(m) === 0 && (!this.voyage || this.voyage.to === cityId);
+    return m.to === cityId && this.carries(m) && this.missing(m) === 0 && (!this.voyage || this.voyage.to === cityId);
+  },
+  // un transporte se entrega con el barco que lleva su carga (los demás encargos, con cualquiera)
+  carries(m) {
+    return m.type !== 'transport' || m.ship === undefined || m.ship === this.ship.id;
   },
   missing(m) {
+    if (!this.carries(m)) return m.qty;
     return Math.max(0, m.qty - (m.type === 'transport' ? this.have(m.good) : this.free(m.good)));
   },
   deliver(missionId, cityId) {
@@ -73,7 +81,7 @@ export const MissionMethods = {
   failMission(m, why = '') {
     this.active.splice(this.active.indexOf(m), 1);
     // armas, fardos y pasajeros del contrabando no son tuyos: se los llevan (o se bajan) y queda la deuda
-    if (Goods.special(m.good)) this.addCargo(m.good, -Math.min(m.qty, this.have(m.good)));
+    if (Goods.special(m.good)) this.withShipId(m.ship, () => this.addCargo(m.good, -Math.min(m.qty, this.have(m.good))));
     this.addInfluence(m.from, -B.FAIL_INFLUENCE);
     const debt = Missions.debt(m);
     this.money -= debt;
@@ -85,7 +93,7 @@ export const MissionMethods = {
   // pierdes toda la carga del barco (naufragio, piratas): los transportes fallan con su deuda y
   // también se pierden las flechas de fuego → lo que llevabas (con las flechas en `fuego`)
   loseCargo(why) {
-    for (const m of this.active.filter(a => a.type === 'transport')) this.failMission(m, why);
+    for (const m of this.active.filter(a => a.type === 'transport' && this.carries(a))) this.failMission(m, why);
     const lost = { ...this.cargo };
     if (this.fireArrows) lost.fuego = this.fireArrows;
     if (this.arrows) lost.flechas = this.arrows;

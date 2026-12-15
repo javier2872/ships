@@ -155,11 +155,27 @@ export const CrewMethods = {
   rowersExhausted() {
     for (const s of this.sailors) Crew.exhausted(s, this.captainLevel);
   },
-  // d segundos jugando (desde simulate): sueldos, pagas sin cobrar y moral
-  crewStep(d) {
+  // d segundos jugando (desde simulate) en toda la flota: los sueldos de todos de una vez y, en
+  // cada barco, sus pagas y la moral de sus marineros (navegando si va de viaje o fondeado; el
+  // que manejas, según main.js; solo remas en el que manejas)
+  fleetCrewStep(d) {
+    this.wageAcc = this.pay(this.wageAcc + (this.fleetWagePerPeriod * d) / B.WAGE_S);
+    const sel = this.sel,
+      { atSea, rowing } = this,
+      sea = this.fleet.map((_, i) => this.shipAtSea(i));
+    for (let i = 0; i < this.fleet.length; i++)
+      this.withShip(i, () => {
+        Object.assign(this, { atSea: sea[i], rowing: i === sel && rowing });
+        this.crewStep(d, false);
+      });
+    Object.assign(this, { atSea, rowing });
+  },
+  // d segundos jugando en el barco seleccionado: sueldos (si wages; la flota los cobra junta),
+  // pagas sin cobrar y moral
+  crewStep(d, wages = true) {
     if (this.atSea) this.seaS += d;
     // día de paga cada WAGE_S: si no hay monedas, es una paga sin cobrar
-    this.wageAcc = this.pay(this.wageAcc + (this.wagePerPeriod * d) / B.WAGE_S);
+    if (wages) this.wageAcc = this.pay(this.wageAcc + (this.wagePerPeriod * d) / B.WAGE_S);
     this.payS += d;
     while (this.payS >= B.WAGE_S) {
       this.payS -= B.WAGE_S;
@@ -215,6 +231,19 @@ export const CrewMethods = {
       this.arrows +
       Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
     const works = Object.values(this.buildings).reduce((a, bs) => a + Object.keys(bs).length, 0);
+    if (!goods && !works && this.fleet.length > 1) {
+      // con más barcos, se quedan con este y te quedan los demás
+      const name = this.shipName;
+      this.removeShip(this.ship.id);
+      this.mutinyResult = {
+        lost: false,
+        shipLost: true,
+        seq,
+        text: `Los marineros del «${name}» se han amotinado y, como no había nada que llevarse, se han quedado con el barco. Ahora manejas el «${this.shipName}».`,
+      };
+      this.note(`Motín: has perdido el «${name}».`);
+      return;
+    }
     if (!goods && !works) {
       this.resetAll();
       this.mutinyResult = {

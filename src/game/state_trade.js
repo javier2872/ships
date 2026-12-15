@@ -25,7 +25,7 @@ export const TradeMethods = {
   // carga de misiones de transporte en curso: está bloqueada (no se vende, no se descarga ni
   // sirve para otras misiones) hasta entregarla o hasta que la misión falla
   locked(id) {
-    return this.active.reduce((n, m) => n + (m.type === 'transport' && m.good === id ? m.qty : 0), 0);
+    return this.active.reduce((n, m) => n + (m.type === 'transport' && m.good === id && this.carries(m) ? m.qty : 0), 0);
   },
   free(id) {
     return Math.max(0, this.have(id) - this.locked(id));

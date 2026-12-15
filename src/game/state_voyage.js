@@ -79,12 +79,17 @@ export const VoyageMethods = {
     const v = this.voyage;
     return v ? Math.min(1, Math.max(0, (this.t - v.start) / (v.end - v.start))) : 0;
   },
-  // ¿ha llegado? (desde housekeeping, antes de que venzan las misiones)
+  // ¿ha llegado algún barco? (desde housekeeping, antes de que venzan las misiones)
   voyageStep() {
+    for (let i = 0; i < this.fleet.length; i++) if (this.fleet[i].voyage) this.withShip(i, () => this.shipVoyageStep());
+  },
+  // el viaje del barco seleccionado: si ha llegado, entrega o falla y queda atracado en el destino
+  shipVoyageStep() {
     const v = this.voyage;
     if (!v || this.t < v.end) return;
     this.voyage = null;
     this.seaS = 0;
+    Object.assign(this.ship, { at: v.to, pos: null }); // atracado en el destino
     const m = this.active.find(a => a.id === v.id),
       cap = this.captain ? this.captain.name : 'El capitán';
     let text;
@@ -96,7 +101,7 @@ export const VoyageMethods = {
       text = `Una tormenta retrasó a ${cap} y la misión ha fallado. El «${this.shipName}» está en ${this.cityName(v.to)}.`;
     }
     this.damageHull(Math.min(v.dmg, Math.max(0, this.hull - 1) / B.CAPTAINS[this.captainLevel].hull));
-    this.voyageResult = { to: v.to, ok: v.ok, text, seq: (this.voyageResult ? this.voyageResult.seq : 0) + 1 };
+    this.voyageResult = { ship: this.ship.id, to: v.to, ok: v.ok, text, seq: (this.voyageResult ? this.voyageResult.seq : 0) + 1 };
     this.changed();
   },
 };

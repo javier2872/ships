@@ -145,7 +145,8 @@ export const CombatMethods = {
   stealPart(k, why) {
     if (k >= 1) return this.loseCargo(why);
     const stolen = this.takeFromHold(id => Math.floor(this.have(id) * k), k);
-    for (const m of this.active.filter(a => a.type === 'transport' && this.have(a.good) < this.need(a.good))) this.failMission(m, why);
+    for (const m of this.active.filter(a => a.type === 'transport' && this.carries(a) && this.have(a.good) < this.need(a.good)))
+      this.failMission(m, why);
     return stolen;
   },
   // quita de la bodega howMany(id) de cada carga y la parte k de las flechas de fuego y de las
@@ -172,7 +173,7 @@ export const CombatMethods = {
   },
   // unidades de id que necesitan tus transportes en curso
   need(id) {
-    return this.active.filter(m => m.type === 'transport' && m.good === id).reduce((t, m) => t + m.qty, 0);
+    return this.active.filter(m => m.type === 'transport' && m.good === id && this.carries(m)).reduce((t, m) => t + m.qty, 0);
   },
 };
 

@@ -39,7 +39,9 @@ export const HullMethods = {
   // flechas y defensas; los transportes fallan con su deuda) y sigues con un gaulo pequeño en el
   // puerto más cercano. Con rescate salvas a tu tripulación (el capitán y los marineros que caben en
   // el gaulo pequeño, los más leales primero); sin él, contratas 8 marineros nuevos y sin capitán.
-  // → { rescued, cost, city, lost: marineros que no caben }
+  // Si tienes más barcos y no pagas, el hundido y su tripulación se pierden del todo (removed) y
+  // pasas a manejar otro.
+  // → { rescued, cost, city, lost: marineros que no caben (o los perdidos), removed }
   resolveWreck(rescue) {
     const w = this.wreck;
     if (!w) return null;
@@ -47,11 +49,13 @@ export const HullMethods = {
       cost = rescued ? this.rescueCost : 0,
       name = this.shipName;
     this.loseCargo(' por el naufragio');
+    if (!rescued && this.fleet.length > 1) return this.loseShip(w, name);
     this.money -= cost;
     this.resetShip();
     const lost = rescued ? this.keepLoyal() : this.newCrew();
     this.wreck = null;
     this.seaS = 0; // en tierra
+    Object.assign(this.ship, { at: w.city, pos: null }); // el gaulo pequeño, atracado en el puerto más cercano
     const where = this.cityName(w.city);
     this.note(
       rescued
@@ -59,7 +63,15 @@ export const HullMethods = {
         : `Se hundió el «${name}». Sin rescate: empiezas en ${where} con un gaulo pequeño y 8 marineros nuevos.`,
     );
     this.changed();
-    return { rescued, cost, city: w.city, lost };
+    return { rescued, cost, city: w.city, lost, removed: false };
+  },
+  // sin rescate y con más barcos: se pierden el barco y su tripulación
+  loseShip(w, name) {
+    const lost = this.crew;
+    this.removeShip(this.ship.id);
+    this.note(`Se hundió el «${name}» con sus ${lost} marineros. Ahora manejas el «${this.shipName}».`);
+    this.changed();
+    return { rescued: false, cost: 0, city: w.city, lost, removed: true };
   },
   // el barco nuevo: gaulo pequeño, casco entero, sin defensas, armas ni flechas
   resetShip() {

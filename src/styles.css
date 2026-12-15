@@ -2107,3 +2107,64 @@ svg.papiro {
     min-height: 46px;
   }
 }
+
+/* flota: un botón por barco bajo la barra del casco (ui/fleet_bar.js; solo con más de un barco) */
+#fleet {
+  position: absolute;
+  display: none;
+  gap: 5px;
+  z-index: 6;
+}
+#fleet.on {
+  display: flex;
+}
+#fleet button {
+  position: relative;
+  width: 42px;
+  height: 44px;
+  padding: 2px 0 6px;
+  border-radius: 8px;
+  border: 1.5px solid #b08f3c;
+  background: rgba(30, 22, 14, 0.72);
+  color: #e9dcc0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font:
+    bold 12px Georgia,
+    serif;
+  overflow: hidden;
+}
+#fleet button svg {
+  width: 20px;
+  height: 20px;
+}
+#fleet button b {
+  position: absolute;
+  top: 1px;
+  left: 4px;
+  font-size: 11px;
+}
+#fleet button i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+}
+#fleet button.sel {
+  background: #7b2d8e;
+  border-color: #f3d27a;
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(243, 210, 122, 0.45);
+}
+#fleet button.away {
+  opacity: 0.6;
+  border-style: dashed;
+}
+@media (max-height: 380px) {
+  #fleet button {
+    width: 38px;
+    height: 40px;
+  }
+}
