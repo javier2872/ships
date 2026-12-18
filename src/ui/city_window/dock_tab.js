@@ -73,17 +73,16 @@ function shipCard(w) {
 // comprar un barco nuevo para tu flota: los cuatro tamaños, con sus 8 marineros
 function buyShipView(w) {
   const s = w.state,
-    full = s.fleet.length >= SH.FLEET_MAX;
-  const rows = SH.LEVELS.map((L, i) => {
-    const p = s.buyShipPlan(w.city.id, i + 1),
-      P = p.price;
-    const how = p.ok
-      ? `${P.coins} monedas${p.mats.length && P.wood ? ' + ' + matsText(p) : ''} + ${P.hire} por sus ${B.CREW_MIN} marineros`
-      : `${priceText(P.coins + P.hire, { madera: P.wood })} · ${p.why}`;
-    return `<div class="row" data-buyship="${i + 1}">${ICON.barco}<span class="nm">${L.name}<small>hasta ${L.crew} marineros · bodega ${L.capacity}<br>${how}</small></span>
-      ${coinBtn('buyShip', 'Comprar', p, `data-level="${i + 1}"`)}</div>`;
-  }).join('');
-  return `<h3>Comprar un barco</h3><p class="hint">Tu flota: ${s.fleet.length} de ${SH.FLEET_MAX} barcos${full ? ' (no caben más)' : ''}. El barco nuevo queda atracado aquí con ${B.CREW_MIN} marineros y sin capitán; lo manejas tocándolo en la fila de barcos, bajo la barra del casco.</p>${full ? '' : rows}`;
+    full = s.fleet.length >= SH.FLEET_MAX,
+    p = s.buyShipPlan(w.city.id),
+    P = p.price,
+    L = p.info;
+  const how = p.ok
+    ? `${P.coins} monedas + ${matsText(p)} + ${P.hire} por sus ${B.CREW_MIN} marineros`
+    : `${priceText(P.coins + P.hire, P.goods)} · ${p.why}`;
+  const row = `<div class="row" data-buyship="1">${ICON.barco}<span class="nm">${L.name}<small>hasta ${L.crew} marineros · bodega ${L.capacity} · luego se amplía como el tuyo<br>${how}</small></span>
+      ${coinBtn('buyShip', 'Construir', p)}</div>`;
+  return `<h3>Construir un barco</h3><p class="hint">Tu flota: ${s.fleet.length} de ${SH.FLEET_MAX} barcos${full ? ' (no caben más)' : ''}. Se construye un gaulo pequeño, que queda atracado aquí con ${B.CREW_MIN} marineros y sin capitán; lo manejas tocándolo en la fila de barcos, bajo la barra del casco.</p>${full ? '' : row}`;
 }
 
 // defensas: escudos en la borda, pieles mojadas y forro de plomo
@@ -164,8 +163,8 @@ const ACTIONS = {
     s.upgradeShip(w.city.id) ? `¡Barco ampliado! Ahora es un ${s.shipInfo.name.toLowerCase()}.` : 'No se ha podido ampliar.',
   defense: (s, d, w) => (s.buyDefense(w.city.id, d.id) ? `${SH.DEFENSES[d.id].name}: instalada.` : 'No se ha podido comprar.'),
   buyShip(s, d, w) {
-    const r = s.buyShip(w.city.id, +d.level);
-    return r ? `Has comprado el «${escapeHTML(r.shipName)}». Está atracado en ${w.city.name}.` : 'No se ha podido comprar.';
+    const r = s.buyShip(w.city.id);
+    return r ? `Te han construido el «${escapeHTML(r.shipName)}». Está atracado en ${w.city.name}.` : 'No se ha podido construir.';
   },
   bundles: (s, d, w) => (s.buyBundles(w.city.id, 1) ? `Has comprado un haz de ${SH.ARROWS.per} flechas.` : 'No se han podido comprar.'),
   arrows: (s, d, w) =>

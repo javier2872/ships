@@ -152,7 +152,7 @@ def test_ciudad(b):
       const row = document.querySelector(`#cityWin .sell .row[data-good=${g}]`), line = document.querySelector('#cityWin .newsLine');
       return { p0, p1: s.sellPrice(cid, g), tag: row && (row.querySelector('.nw') || {}).textContent, line: line && line.textContent }; }""")
     check('una noticia (fiesta en la ciudad) sube ×1,8 lo que necesita y se ve en el Mercado con su etiqueta',
-          abs(r['p1'] / r['p0'] - 1.8) < 0.08 and r['tag'] and 'Fiesta' in r['tag'] and '×1,8' in r['tag'] and 'Fiesta de' in (r['line'] or ''), r)
+          abs(r['p1'] / r['p0'] - 1.8) < 0.08 and r['tag'] and r['tag'].startswith('▲ ×1,8 ·') and 'Fiesta de' in (r['line'] or ''), r)
     pg.evaluate("() => { const s = window.__demo.state; s.news = []; s.applyNews(); s.changed(); }")
 
     # bajos fondos: prestamista, perista, piratas y ronda

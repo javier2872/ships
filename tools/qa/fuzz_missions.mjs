@@ -8,6 +8,7 @@
 //   node tools/qa/fuzz_missions.mjs [partidas=300] [pasos=250] [semilla=1]
 import { GameState } from '../../src/game/state.js';
 import { Goods } from '../../src/data/goods.js';
+import { Buildings } from '../../src/data/buildings.js';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { MAP } from '../../src/data/maps/fenicia.js';
 import { Noise } from '../../src/core/noise.js';
@@ -269,7 +270,13 @@ function game(seed) {
     [
       'flota',
       () => {
-        if (r() < 0.4) return { what: 'comprar barco ' + !!s.buyShip(here, 1 + Math.floor(r() * 2)) };
+        if (r() < 0.4) {
+          // a veces, con los materiales en tu almacén (si caben: no caben en la bodega del gaulo pequeño)
+          const need = Goods.space(B.SHIP.NEW.goods);
+          if (r() < 0.5 && s.hasWarehouse(here) && s.storedUsed(here) + need <= Buildings.WAREHOUSE.capacity)
+            for (const [id, k] of Object.entries(B.SHIP.NEW.goods)) s.warehouses[here][id] = (s.warehouses[here][id] || 0) + k;
+          return { what: 'construir barco ' + !!s.buyShip(here) };
+        }
         if (r() < 0.3) {
           if (!s.hasWarehouse(here)) s.buyWarehouse(here);
           return { what: 'ampliar puerto ' + s.upgradePort(here) };

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { SAVE_KEY, sanitize } from '../../src/game/save.js';
-import { CITIES, fresh, memory } from './helpers.mjs';
+import { CITIES, fresh, memory, buyNew } from './helpers.mjs';
 import { GameState } from '../../src/game/state.js';
 
 const P = B.PORT;
@@ -15,21 +15,21 @@ test('puerto: 2 amarres al principio; el barco atracado y los que van de viaje h
   s.ship.at = 'tiro';
   assert.deepEqual([s.portLevel('tiro'), s.portBerths('tiro'), s.portUsed('tiro'), s.portFree('tiro')], [0, 2, 1, 1]);
   s.money = 1e5;
-  assert.ok(s.buyShip('tiro', 1));
+  assert.ok(buyNew(s, 'tiro'));
   assert.equal(s.portFree('tiro'), 0);
-  const p = s.buyShipPlan('tiro', 1);
+  const p = s.buyShipPlan('tiro');
   assert.equal(p.ok, false);
   assert.match(p.why, /amarre libre en Tiro/);
   // un barco de viaje hacia Sidón ya cuenta allí
-  const r = s.buyShip('sidon', 1);
+  const r = buyNew(s, 'sidon');
   r.voyage = { id: 1, from: 'aco', to: 'sidon', via: null, start: s.t, end: s.t + 60000, ok: true, dmg: 0 };
   r.at = null;
   assert.equal(s.portUsed('sidon'), 1);
-  assert.ok(s.buyShip('sidon', 1));
+  assert.ok(buyNew(s, 'sidon'));
   assert.equal(s.portFree('sidon'), 0);
 });
 
-test('puerto: ampliar hace falta almacén; cuesta monedas y madera (y herramientas la dársena)', () => {
+test('puerto: ampliar hace falta almacén; cuesta monedas y madera y herramientas', () => {
   const s = fresh();
   s.money = 1e5;
   let p = s.portPlan('tiro');
@@ -37,7 +37,7 @@ test('puerto: ampliar hace falta almacén; cuesta monedas y madera (y herramient
   assert.match(p.why, /almacén en Tiro/);
   assert.ok(s.buyWarehouse('tiro'));
   s.warehouses.tiro.madera = 80;
-  s.warehouses.tiro.herramientas = 15;
+  s.warehouses.tiro.herramientas = 35;
   p = s.portPlan('tiro');
   assert.deepEqual([p.ok, p.level, p.cost], [true, 1, 2000]);
   const m0 = s.money;
@@ -69,8 +69,8 @@ test('puerto: el mantenimiento de las ampliaciones se suma al de los almacenes y
 test('puerto: el capitán no acepta un viaje que acabe en un puerto tuyo lleno', () => {
   const s = fresh();
   s.money = 1e5;
-  s.buyShip('sidon', 1);
-  s.buyShip('sidon', 1);
+  buyNew(s, 'sidon');
+  buyNew(s, 'sidon');
   assert.equal(s.portFree('sidon'), 0);
   assert.match(s.voyageBlock({ to: 'sidon' }, 'tiro') + s.voyageBlock({ to: 'aco' }, 'tiro'), /capitán/);
   s.captain = { name: 'Hiram', level: 2, years: 10, look: 1 };

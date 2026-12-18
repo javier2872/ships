@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { SAVE_KEY, sanitize } from '../../src/game/save.js';
 import { Crew } from '../../src/game/crew.js';
-import { CITIES, fresh, now, memory, withRand } from './helpers.mjs';
+import { CITIES, fresh, now, memory, withRand, buyNew, shipKit } from './helpers.mjs';
 import { GameState } from '../../src/game/state.js';
 
 const S = B.SHIP;
@@ -15,52 +15,53 @@ const reopen = s => {
   return new GameState(CITIES, memory({ [SAVE_KEY]: s.storage.data[SAVE_KEY] }));
 };
 
-test('flota: precio de un barco nuevo = NEW_BASE + ampliarlo hasta su tamaño (+ sus 8 marineros)', () => {
+test('flota: un barco nuevo es siempre un gaulo pequeño: monedas, madera, herramientas y telas (+ sus 8 marineros)', () => {
   const s = fresh();
   const hire = B.CREW_MIN * B.HIRE_COST;
-  assert.deepEqual(s.newShipPrice(1), { coins: 400, wood: 0, hire });
-  assert.deepEqual(s.newShipPrice(2), { coins: 1000, wood: 10, hire });
-  assert.deepEqual(s.newShipPrice(3), { coins: 2500, wood: 30, hire });
-  assert.deepEqual(s.newShipPrice(4), { coins: 5500, wood: 60, hire });
+  assert.deepEqual(s.newShipPrice(), { coins: 1500, goods: { madera: 20, herramientas: 10, telas: 10 }, hire });
 });
 
-test('flota: comprar un barco lo deja atracado con 8 marineros nuevos, sin capitán; hasta FLEET_MAX', () => {
+test('flota: construir un barco lo deja atracado con 8 marineros nuevos, sin capitán; hasta FLEET_MAX', () => {
   const s = fresh();
   s.money = 1e5;
-  s.addCargo('madera', 10);
+  shipKit(s);
   const names0 = s.sailors.map(x => x.name);
-  const r = s.buyShip('tiro', 2);
+  const r = s.buyShip('tiro');
   assert.ok(r);
-  assert.equal(s.money, 1e5 - 1000 - B.CREW_MIN * B.HIRE_COST);
-  assert.equal(s.free('madera'), 0, 'la madera sale de la bodega');
+  assert.equal(s.money, 1e5 - 1500 - B.CREW_MIN * B.HIRE_COST);
+  for (const id of ['madera', 'herramientas', 'telas']) assert.equal(s.free(id), 0, `${id} sale de la bodega`);
   assert.equal(s.fleet.length, 2);
   assert.equal(s.sel, 0, 'sigues manejando el tuyo');
-  assert.deepEqual([r.at, r.pos, r.shipLevel, r.hull, r.captain, r.sailors.length], ['tiro', null, 2, 100, null, 8]);
+  assert.deepEqual([r.at, r.pos, r.shipLevel, r.hull, r.captain, r.sailors.length], ['tiro', null, 1, 100, null, 8]);
   assert.notEqual(r.shipName, s.shipName, 'otro nombre');
   assert.ok(
     r.sailors.every(x => !names0.includes(x.name)),
     'marineros con otros nombres',
   );
-  for (const c of ['sidon', 'aco', 'berito']) assert.ok(s.buyShip(c, 1)); // en Tiro solo hay 2 amarres
+  for (const c of ['sidon', 'aco', 'berito']) assert.ok(buyNew(s, c)); // en Tiro solo hay 2 amarres
   assert.equal(s.fleet.length, S.FLEET_MAX);
-  const p = s.buyShipPlan('sarepta', 1);
+  shipKit(s);
+  const p = s.buyShipPlan('sarepta');
   assert.equal(p.ok, false);
   assert.match(p.why, /5 barcos/);
-  assert.equal(s.buyShip('sarepta', 1), null);
+  assert.equal(s.buyShip('sarepta'), null);
   assert.equal(new Set(s.fleet.map(x => x.id)).size, S.FLEET_MAX, 'ids distintos');
   assert.equal(new Set(s.fleet.map(x => x.shipName)).size, S.FLEET_MAX, 'nombres distintos');
-  // sin monedas o con deudas, no
+  // sin materiales, sin monedas o con deudas, no
   const t = fresh();
-  t.money = 300;
-  assert.match(t.buyShipPlan('tiro', 1).why, /monedas/);
+  t.money = 1e5;
+  assert.match(t.buyShipPlan('tiro').why, /falta madera/);
+  shipKit(t);
+  t.money = 1000;
+  assert.match(t.buyShipPlan('tiro').why, /monedas/);
   t.money = -10;
-  assert.match(t.buyShipPlan('tiro', 1).why, /deudas/);
+  assert.match(t.buyShipPlan('tiro').why, /deudas/);
 });
 
 test('flota: state.cargo, hull, sailors… son los del barco que manejas; cambiar de barco los cambia', () => {
   const s = fresh();
   s.money = 1e5;
-  const r = s.buyShip('sidon', 1);
+  const r = buyNew(s, 'sidon');
   s.addCargo('trigo', 4);
   s.hull = 60;
   assert.equal(s.selectShip(r.id), true);
@@ -85,7 +86,7 @@ test('flota: los sueldos se pagan por todos los barcos (y cada uno con su capit�
   const s = fresh();
   s.money = 1e5;
   const one = s.wagePerPeriod;
-  const r = s.buyShip('tiro', 1);
+  const r = buyNew(s, 'tiro');
   r.captain = { name: 'Hiram', level: 2, years: 9, look: 1 };
   const two = s.withShip(1, () => s.wagePerPeriod);
   assert.equal(two, B.CREW_MIN * B.WAGE * B.PAY_LEVELS[s.payLevel].k + B.CAPTAINS[2].wage);
@@ -99,8 +100,8 @@ test('flota: los sueldos se pagan por todos los barcos (y cada uno con su capit�
 test('flota: la moral de un barco fondeado en el mar baja con el tiempo; la de uno atracado, no', () => {
   const s = fresh();
   s.money = 1e5;
-  const a = s.buyShip('tiro', 1),
-    b = s.buyShip('tiro', 1);
+  const a = buyNew(s, 'tiro'),
+    b = buyNew(s, 'tiro');
   b.at = null;
   b.pos = { x: 1000, y: 1000, h: 0 };
   for (const r of [a, b]) for (const x of r.sailors) x.morale = 80;
@@ -128,7 +129,7 @@ test('flota: un transporte va en su barco: solo ese lo entrega y solo en él la 
   s.offers.tiro = [m];
   assert.ok(s.accept('tiro', m.id));
   assert.equal(m.ship, s.ship.id);
-  const r = s.buyShip('tiro', 1);
+  const r = buyNew(s, 'tiro');
   s.selectShip(r.id);
   s.addCargo('purpura', 5);
   assert.equal(s.locked('purpura'), 0, 'en el otro barco no hay nada bloqueado');
@@ -164,7 +165,9 @@ test('flota: el viaje con el capitán de un barco que no manejas acaba y lo deja
   assert.ok(s.accept('tiro', m.id));
   withRand(0, () => assert.ok(s.startVoyage(m.id, 'tiro')));
   const voyager = s.ship;
-  const r = s.buyShip('tiro', 1);
+  s.buyWarehouse('tiro'); // el barco está de viaje: los materiales salen del almacén
+  Object.assign(s.warehouses.tiro, B.SHIP.NEW.goods);
+  const r = s.buyShip('tiro');
   s.selectShip(r.id); // manejas el otro mientras tanto
   s.advance(40 * 60);
   assert.equal(voyager.voyage, null);
@@ -182,7 +185,7 @@ test('flota: se guarda y se vuelve a abrir (barcos, el que manejas, dónde está
   const s = fresh();
   s.money = 1e5;
   s.addCargo('trigo', 3);
-  const r = s.buyShip('aco', 1);
+  const r = buyNew(s, 'aco');
   r.at = null;
   r.pos = { x: 4000, y: 5000, h: 1 };
   r.cargo = { lana: 2 };
@@ -213,7 +216,7 @@ test('flota: se guarda y se vuelve a abrir (barcos, el que manejas, dónde está
 test('flota: hundido sin rescate con más barcos, se pierde del todo y pasas a otro; con rescate, gaulo pequeño', () => {
   const s = fresh();
   s.money = 1e5;
-  const r = s.buyShip('tiro', 1);
+  const r = buyNew(s, 'tiro');
   const first = s.ship.id;
   s.startWreck('sidon');
   const res = s.resolveWreck(false);
@@ -222,7 +225,7 @@ test('flota: hundido sin rescate con más barcos, se pierde del todo y pasas a o
   assert.equal(s.ship, r);
   assert.ok(!s.shipById(first));
   // con rescate no se pierde: gaulo pequeño atracado en el puerto más cercano
-  s.buyShip('tiro', 2 - 1);
+  buyNew(s, 'tiro');
   s.startWreck('aco');
   const res2 = s.resolveWreck(true);
   assert.equal(res2.removed, false);
@@ -233,7 +236,7 @@ test('flota: hundido sin rescate con más barcos, se pierde del todo y pasas a o
 test('flota: un motín sin nada que llevarse, con más barcos, se queda con ese barco', () => {
   const s = fresh();
   s.money = 1e5;
-  const r = s.buyShip('tiro', 1);
+  const r = buyNew(s, 'tiro');
   s.selectShip(r.id);
   for (const x of s.sailors) x.morale = 1;
   s.cargo = {};
@@ -249,7 +252,7 @@ test('flota: un motín sin nada que llevarse, con más barcos, se queda con ese 
 test('grupo: solo te sigue un barco con capitán; despedirlo, mandarlo de viaje o manejarlo lo saca del grupo', () => {
   const s = fresh();
   s.money = 1e5;
-  const r = s.buyShip('sidon', 1);
+  const r = buyNew(s, 'sidon');
   assert.match(s.followBlock(r.id), /capitán/);
   assert.equal(s.setFollow(r.id, true), false);
   assert.match(s.followBlock(s.ship.id), /manejas/);
@@ -269,8 +272,8 @@ test('grupo: solo te sigue un barco con capitán; despedirlo, mandarlo de viaje 
 test('grupo: se guarda (y sin capitán no se lee como del grupo)', () => {
   const s = fresh();
   s.money = 1e5;
-  const r = s.buyShip('sidon', 1),
-    q = s.buyShip('aco', 1);
+  const r = buyNew(s, 'sidon'),
+    q = buyNew(s, 'aco');
   r.captain = { name: 'Hiram', level: 2, years: 9, look: 3 };
   s.setFollow(r.id, true);
   q.follow = true; // sin capitán: dato raro

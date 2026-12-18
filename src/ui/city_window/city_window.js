@@ -16,7 +16,7 @@ import { MissionsTab } from './missions_tab.js';
 export class CityWindow {
   static TABS = [
     { id: 'muelle', name: 'Muelle', tab: PortTab, intro: 'carga y descarga tu barco' },
-    { id: 'astillero', name: 'Astillero', tab: DockTab, intro: 'repara y arma tu barco' },
+    { id: 'astillero', name: 'Astillero', tab: DockTab, intro: 'construye, repara y arma tus barcos' },
     { id: 'tripulacion', name: 'Tripulación', tab: CrewTab, intro: 'tu capitán y tus marineros' },
     { id: 'mercado', name: 'Mercado', tab: MarketTab, intro: w => `compra lo que produce ${w.city.name} y vende lo que necesita` },
     { id: 'ciudad', name: 'Ciudad', tab: BuildTab, intro: w => `tu almacén y tus edificios en ${w.city.name}` },

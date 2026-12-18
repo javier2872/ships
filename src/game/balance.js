@@ -30,12 +30,11 @@ export const BALANCE = {
       'Viento de Biblos',
     ],
     NAME_MAX: 24,
-    // flota (state_fleet.js): como mucho FLEET_MAX barcos. Un barco nuevo cuesta NEW_BASE monedas
-    // más lo que costaría ampliarlo hasta su tamaño (monedas y madera de LEVELS), y hay que
-    // contratar sus CREW_MIN marineros (HIRE_COST cada uno): gaulo pequeño 400, gaulo 1.000 + 10
-    // madera, gaulo grande 2.500 + 30, gran gaulo 5.500 + 60
+    // flota (state_fleet.js): como mucho FLEET_MAX barcos. Siempre se construye un gaulo pequeño
+    // (luego se amplía como el tuyo): NEW monedas y materiales, más sus CREW_MIN marineros
+    // (HIRE_COST cada uno)
     FLEET_MAX: 5,
-    NEW_BASE: 400,
+    NEW: { coins: 1500, goods: { madera: 20, herramientas: 10, telas: 10 } },
     // defensas de los mercantes de la época (se compran una vez y se ven en el barco). Las de
     // combate (escudos, pieles) servirán cuando haya piratas; el forro de plomo ya protege el casco
     DEFENSES: {
@@ -528,8 +527,8 @@ export const BALANCE = {
   PORT: {
     LEVELS: [
       { name: 'Muelle', berths: 2, coins: 0, goods: {}, upkeep: 0 },
-      { name: 'Muelle alargado', berths: 4, coins: 2000, goods: { madera: 30 }, upkeep: 8 },
-      { name: 'Dársena propia', berths: 5, coins: 5000, goods: { madera: 50, herramientas: 15 }, upkeep: 15 },
+      { name: 'Muelle alargado', berths: 4, coins: 2000, goods: { madera: 30, herramientas: 10 }, upkeep: 8 },
+      { name: 'Dársena propia', berths: 5, coins: 5000, goods: { madera: 50, herramientas: 25 }, upkeep: 15 },
     ],
   },
   WAREHOUSE: { name: 'Almacén', cost: 400, upkeep: 5, capacity: 150 }, // mantenimiento en monedas/hora; capacidad en espacio (antes 100 unidades)

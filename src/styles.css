@@ -770,6 +770,12 @@ body {
   gap: 10px;
   align-items: start;
 }
+/* pestaña Ciudad: a la izquierda el almacén y el puerto, uno debajo de otro; a la derecha, los edificios */
+#cityWin .build > .col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 #cityWin .hint.top {
   margin: 0 4px 8px;
 }
@@ -1863,7 +1869,11 @@ body {
 .nw {
   display: inline-block;
   align-self: flex-start;
-  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   margin-top: 2px;
   margin-left: 6px;
   padding: 1px 7px;

@@ -198,11 +198,10 @@ export class ProfilePanel {
   }
 
   // ---------------------------------------------------------------- lo que se pinta
-  // cuántos hay de cada sección (la pastilla de su icono)
+  // cuántos hay de cada sección (la pastilla de su icono; Barcos no lleva, que parecía un aviso)
   counts() {
     const s = this.state;
     return {
-      barcos: s.fleet.length,
       ciudades: Object.keys(s.warehouses).length,
       misiones: s.active.length,
       noticias: s.news.length + (s.heardRumor ? 1 : 0),

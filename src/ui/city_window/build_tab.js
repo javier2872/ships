@@ -30,8 +30,8 @@ export const BuildTab = {
     };
     const note = has ? '' : '<p class="hint">Primero compra un almacén: los edificios dejan ahí lo que producen.</p>';
     return `<div class="build">
-      <section><h3>Almacén</h3>${wh}</section>
-      <section><h3>Tu puerto: amarres para tus barcos</h3>${portRow(s, c)}</section>
+      <div class="col"><section><h3>Almacén</h3>${wh}</section>
+      <section><h3>Tu puerto: amarres para tus barcos</h3>${portRow(s, c)}</section></div>
       <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${Buildings.forCity(c).map(row).join('')}
         <p class="hint">Los talleres gastan de tu almacén las materias que necesitan; tráelas en el barco y déjalas en el almacén.</p></section>
     </div>`;

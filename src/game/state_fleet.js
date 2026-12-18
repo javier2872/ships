@@ -7,7 +7,7 @@
 // GameState que leen y escriben el barco SELECCIONADO (`sel`): state.cargo es la bodega del barco
 // que manejas. Para hacer algo con otro barco (sueldos y moral de todos, viajes que acaban, la
 // carga de una misión que falla) se usa withShip(i, fn), que lo selecciona un momento.
-// Los números, en game/balance.js (SHIP.FLEET_MAX, SHIP.NEW_BASE).
+// Los números, en game/balance.js (SHIP.FLEET_MAX, SHIP.NEW).
 import { BALANCE as B } from './balance.js';
 import { Crew } from './crew.js';
 
@@ -144,39 +144,33 @@ export const FleetMethods = {
   },
 
   // ---------------------------------------------------------------- comprar barcos
-  // precio de un barco nuevo de nivel `level`: NEW_BASE + lo que cuesta ampliarlo hasta ahí
-  // → { coins, wood, hire } (hire: sus CREW_MIN marineros)
-  newShipPrice(level) {
-    const L = S.LEVELS.slice(1, level);
-    return {
-      coins: S.NEW_BASE + L.reduce((a, l) => a + l.cost, 0),
-      wood: L.reduce((a, l) => a + l.wood, 0),
-      hire: B.CREW_MIN * B.HIRE_COST,
-    };
+  // precio de un barco nuevo (siempre un gaulo pequeño) → { coins, goods, hire } (hire: sus CREW_MIN marineros)
+  newShipPrice() {
+    return { coins: S.NEW.coins, goods: S.NEW.goods, hire: B.CREW_MIN * B.HIRE_COST };
   },
-  // ¿puedes comprar un barco de nivel `level` en cityId? → plan de compra con { level, info, price, cost, ok, why }
-  buyShipPlan(cityId, level) {
-    const info = S.LEVELS[level - 1],
-      price = this.newShipPrice(level);
-    const p = this.purchasePlanFor(cityId, { madera: price.wood }, price.coins + price.hire, 1, true);
+  // ¿puedes construir un barco en cityId? → plan de compra con { info, price, cost, ok, why }
+  buyShipPlan(cityId) {
+    const info = S.LEVELS[0],
+      price = this.newShipPrice();
+    const p = this.purchasePlanFor(cityId, price.goods, price.coins + price.hire, 1, true);
     let why = p.why;
     if (this.fleet.length >= S.FLEET_MAX) why = `Tu flota ya tiene ${S.FLEET_MAX} barcos.`;
-    else if (this.money < 0) why = 'Con deudas no te venden un barco.';
+    else if (this.money < 0) why = 'Con deudas no te construyen un barco.';
     else if (!this.portFree(cityId)) why = `No tienes amarre libre en ${this.cityName(cityId)}: amplía el puerto en la pestaña Ciudad.`;
-    return { ...p, level, info, price, ok: !why, why };
+    return { ...p, level: 1, info, price, ok: !why, why };
   },
   // compra el barco: queda atracado en cityId con CREW_MIN marineros nuevos (sin capitán).
   // Devuelve el barco o null
-  buyShip(cityId, level) {
-    const p = this.buyShipPlan(cityId, level);
+  buyShip(cityId) {
+    const p = this.buyShipPlan(cityId);
     if (!p.ok) return null;
     this.payPlan(cityId, p, p.price.coins + p.price.hire);
     const names = this.crewNames,
       sailors = [];
     while (sailors.length < B.CREW_MIN) sailors.push(Crew.sailor(this.sailorSeq++, [...names, ...sailors.map(x => x.name)]));
-    const r = shipRecord({ id: this.nextShipId++, level, name: this.freeShipName(), at: cityId, sailors });
+    const r = shipRecord({ id: this.nextShipId++, level: 1, name: this.freeShipName(), at: cityId, sailors });
     this.fleet.push(r);
-    this.note(`Has comprado el «${r.shipName}», un ${p.info.name.toLowerCase()}, en ${this.cityName(cityId)}.`);
+    this.note(`Te han construido el «${r.shipName}», un ${p.info.name.toLowerCase()}, en ${this.cityName(cityId)}.`);
     this.changed();
     return r;
   },

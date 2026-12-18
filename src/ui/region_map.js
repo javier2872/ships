@@ -109,13 +109,12 @@ export class RegionMap {
     this.x1 = Math.min(M.w, Math.max(...xs) + 1600);
     this.insets = RegionMap.safeInsets();
     // el mapa llena toda la pantalla (alto y ancho), mostrando más mar o más
-    // costa según la forma de la pantalla. Márgenes: los bordes de la pantalla más la zona de la cámara frontal (si la hay); abajo, sitio
-    // para el texto «Toca una ciudad…»
+    // costa según la forma de la pantalla. Márgenes: los bordes de la pantalla más la zona de la cámara frontal (si la hay)
     // a la izquierda, el perfil del jugador (28 % del ancho, entre 200 y 300 px)
     this.panelW = this.hasPanel ? (this.panelWidth ? this.panelWidth(VW) : Math.round(MathX.clamp(VW * 0.28, 200, 300))) : 0;
     const I = this.insets,
       top = 8 + I.top,
-      bottom = 26 + I.bottom,
+      bottom = 8 + I.bottom,
       left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0),
       right = VW - 12 - I.right;
     if (this.onLayout) this.onLayout(this.panelW, I);
@@ -272,12 +271,28 @@ export class RegionMap {
     g.beginPath();
     g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10);
     g.stroke();
+    this.drawHint(g);
+  }
+  // «Toca una ciudad para ver su ficha»: dentro del mapa, abajo a la izquierda (sobre el mar), en
+  // negrita sobre una franja de pergamino
+  drawHint(g) {
+    const text = 'Toca una ciudad para ver su ficha';
     g.save();
-    g.textAlign = 'center';
+    g.font = 'bold 13px Georgia';
+    const w = g.measureText(text).width + 20,
+      h = 24,
+      x = this.ox + 10,
+      y = this.oy + this.mapH - h - 10;
+    g.fillStyle = 'rgba(243, 230, 196, 0.92)';
+    g.strokeStyle = '#8a6a2f';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.roundRect(x, y, w, h, 8);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#3a2414';
     g.textBaseline = 'middle';
-    g.fillStyle = '#5a3d1e';
-    g.font = 'italic 12px Georgia';
-    g.fillText('Toca una ciudad para ver su ficha', this.ox + this.mapW / 2, this.oy + this.mapH + 13);
+    g.fillText(text, x + 10, y + h / 2 + 1);
     g.restore();
   }
   // la zona del rumor de piratas: círculo rojo discontinuo con «Piratas (rumor)»

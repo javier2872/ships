@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { SAVE_KEY } from '../../src/game/save.js';
 import { cleanRoute } from '../../src/game/state_route.js';
-import { CITIES, fresh, memory, withRand } from './helpers.mjs';
+import { CITIES, fresh, memory, withRand, buyNew } from './helpers.mjs';
 import { GameState } from '../../src/game/state.js';
 
 const R = B.ROUTE;
@@ -16,7 +16,7 @@ const CAPTAIN = { name: 'Hiram', level: 2, years: 9, look: 3 };
 function withShip(money = 5000) {
   const s = fresh();
   s.money = 1e5;
-  const r = s.buyShip('tiro', 1);
+  const r = buyNew(s, 'tiro');
   r.captain = { ...CAPTAIN };
   s.money = money;
   return { s, r };

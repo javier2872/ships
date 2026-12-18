@@ -37,3 +37,14 @@ export const withRand = (value, fn) => {
 
 // partida nueva (o la guardada saved) con almacenamiento en memoria
 export const fresh = saved => new GameState(CITIES, memory(saved ? { [SAVE_KEY]: JSON.stringify(saved) } : {}));
+
+// los materiales para construir un barco nuevo (gaulo pequeño), en la bodega del que manejas
+import { BALANCE } from '../../src/game/balance.js';
+export const shipKit = (s, n = 1) => {
+  for (const [id, k] of Object.entries(BALANCE.SHIP.NEW.goods)) s.addCargo(id, k * n);
+};
+// construir un barco nuevo en cityId con sus materiales
+export const buyNew = (s, cityId) => {
+  shipKit(s);
+  return s.buyShip(cityId);
+};

@@ -74,10 +74,11 @@ export function strengthColor(e) {
   return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(',')})`;
 }
 
-// etiqueta de una noticia que mueve un precio: «▲ Fiesta · ×1,8 · 23 min» (sube) o «▼ Buena cosecha · ×0,6» (baja)
+// etiqueta corta de una noticia que mueve un precio: «▲ ×1,8 · 23 min» (sube) o «▼ ×0,6 · 12 min» (baja);
+// el nombre de la noticia sale arriba, en las líneas de noticias (y en el título de la etiqueta)
 export function newsTag(n, now) {
   const up = n.k > 1;
-  return `<b class="nw ${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${NEWS_LABEL[n.kind]} · ×${decimal(n.k)} · ${Missions.timeText(n.end - now)}</b>`;
+  return `<b class="nw ${up ? 'up' : 'down'}" title="${NEWS_LABEL[n.kind]}">${up ? '▲' : '▼'} ×${decimal(n.k)} · ${Missions.timeText(n.end - now)}</b>`;
 }
 // icono de las noticias: un rollo de papiro
 export const NEWS_ICON =

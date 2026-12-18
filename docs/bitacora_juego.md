@@ -146,7 +146,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 - El mapa está **limpio**: sin título ni leyenda. Empieza arriba del todo.
 - El mapa ocupa **toda la pantalla**, sin leyenda: todo lo de cada ciudad está en su ficha.
 - En pantallas anchas muestra algo más de tierra adentro y de mar; en las estrechas, más costa al sur. En una tableta u ordenador las etiquetas de las ciudades se ven más grandes.
-- Debajo del mapa: «Toca una ciudad para ver su ficha». Ninguna etiqueta tapa el punto de otra ciudad.
+- Dentro del mapa, abajo a la izquierda y en negrita sobre pergamino: «Toca una ciudad para ver su ficha». Ninguna etiqueta tapa el punto de otra ciudad.
 - Muestra toda la costa con las ciudades **dibujadas encima**: cada una con su punto y, al lado, su nombre y los iconos de ▲ produce y ▼ necesita. Las etiquetas se alternan a izquierda (mar) y derecha (tierra) para que no se pisen, unidas con una línea a su ciudad. La flecha amarilla es tu barco.
 - **Tocando una ciudad** (o su etiqueta) se abre su ficha; la ficha se cierra con su ✕ o tocando el mapa de fondo, y vuelves al mapa.
 - Es una pantalla **bloqueada**: tocar fuera no la cierra; solo se sale con la **✕**.
@@ -302,16 +302,9 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 
 ### 5.6.1 Tu flota: varios barcos ✅
 
-- **Comprar un barco** en el **Astillero** de cualquier ciudad (sección «Comprar un barco»), hasta **5 barcos**. El precio suma lo que cuesta llegar a ese tamaño ampliando, más 8 marineros nuevos (8 × 25 = 200 monedas):
+- **Construir un barco** en el **Astillero** de cualquier ciudad (sección «Construir un barco»), hasta **5 barcos**. Siempre se construye un **gaulo pequeño**, que luego se amplía como el tuyo. Cuesta **1.500 monedas + 20 de madera + 10 herramientas + 10 telas** (las telas para la vela), más 8 marineros nuevos (8 × 25 = 200 monedas).
 
-| Barco nuevo | Precio |
-|---|---|
-| Gaulo pequeño | 400 monedas |
-| Gaulo | 1.000 monedas + 10 de madera |
-| Gaulo grande | 2.500 monedas + 30 de madera |
-| Gran gaulo | 5.500 monedas + 60 de madera |
-
-- El barco nuevo queda atracado en esa ciudad con 8 marineros y un nombre que no repite el de otro barco tuyo. La madera sale del almacén de esa ciudad o del mercado (no de la bodega de tu barco, que puede estar en otra parte).
+- El barco nuevo queda atracado en esa ciudad con 8 marineros y un nombre que no repite el de otro barco tuyo. Los materiales salen de la bodega de tu barco, del almacén de esa ciudad o del mercado si la ciudad los produce.
 - **Fichas de la flota** bajo la barra del casco: una por barco (número, casco y su vida). Tocar otra ficha → **manejas ese barco** («Manejas el «X»»). No se puede cambiar atracando o zarpando, hundiéndose ni con piratas persiguiéndote.
 - **Cada barco es suyo**: casco, bodega, tripulación (con su moral), capitán, armas, flechas, defensas y viaje con el capitán. Las monedas, los almacenes, los edificios, la influencia y las misiones son de tu casa comercial. Los sueldos se pagan por todos los barcos.
 - **Los barcos que no manejas se quedan donde los dejaste**: atracados en su amarradero (en tus amarres del puerto) o fondeados en el mar. Se ven en el mar, en el minimapa y en el mapa de la región (círculos numerados; con raya discontinua si están de viaje con su capitán). Fondeados en el mar, su tripulación lo cuenta como estar en el mar.
@@ -322,8 +315,8 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 
 | Mejora | Amarres | Coste | Mantenimiento |
 |---|---|---|---|
-| Muelle alargado (el muelle sale más mar adentro, con 2 amarres en la punta) | 4 | 2.000 monedas + 30 de madera | 8 monedas/hora |
-| Dársena propia (un muelle más corto al lado) | 5 | 5.000 monedas + 50 de madera + 15 herramientas | 15 monedas/hora |
+| Muelle alargado (el muelle sale más mar adentro, con 2 amarres en la punta) | 4 | 2.000 monedas + 30 de madera + 10 herramientas | 8 monedas/hora |
+| Dársena propia (un muelle más corto al lado) | 5 | 5.000 monedas + 50 de madera + 25 herramientas | 15 monedas/hora |
 
   Al atracar, el barco no pasa por encima de los tuyos amarrados (a los amarres de dentro se entra en diagonal). Tiro tenía de verdad dos puertos, el «sidonio» y el «egipcio».
 - **Navegar en grupo**: en el mapa de la región → Barcos, **«Seguirme»** en un barco con capitán que esté cerca (a menos de ~5 km o en tu mismo puerto); **«Dejar de seguir»** lo deja donde esté. Los que te siguen:
@@ -520,6 +513,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | 2026-12-15 | **Amarres por puerto**: 2 amarres para tus barcos en cada puerto («Puerto lleno» si están ocupados); se amplía en la pestaña Ciudad a 4 (muelle alargado) y a 5 (dársena propia) |
 | 2026-12-15 | **Navegar en grupo**: los barcos con capitán te siguen en cuña, zarpan y atracan contigo y se defienden solos de los piratas |
 | 2026-12-15 | **Rutas comerciales**: los capitanes recorren de 2 a 4 ciudades en bucle con tus órdenes (descargar, vender, cargar, comprar), con reserva mínima y límite por parada, también con el juego cerrado |
+| 2026-12-18 | Mejoras: los barcos nuevos se construyen siempre como gaulo pequeño (1.500 monedas + madera, herramientas y telas) y se amplían luego; ampliar el puerto pide herramientas; sin número en el icono de Barcos; «Toca una ciudad…» dentro del mapa; pestaña Ciudad en dos columnas; icono de troncos para la madera; etiqueta de noticias corta en el Mercado |
 | 2026-12-13 | **Batallas 1**: aviso «¡Van a embestir!» con flecha (de proa o de popa solo te rozan), romper los remos pasando pegado a su costado, «¡Cortad los cabos!» al engancharte, órdenes en el abordaje (defender la carga, al ataque o rendirse) y «Agua» para apagar el fuego, que crece si no lo apagas |
 | 2026-12-13 | Vino y aceite con comprador (Tiro, Sidón y Berito) y comprobación de que todo lo que se produce se necesita en otra ciudad; el forro de plomo pide 10 herramientas; el nombre del barco bajo su icono y la barra del casco como botón con el resumen del barco (bodega, armamento y defensas); con la vela izada se recogen los remos |
 | 2026-12-13 | Espadas para el abordaje, «Flechas» (antes Arcos) con las flechas de fuego al lado; contrabando de armas, fardos sin marcar y pasajeros; moral por encima de 100 (entusiasmados); la influencia mejora misiones, edificios y precios; las ciudades grandes necesitan más; comprar al almacén; barra del casco junto a Reparar; sin 8 marineros no se zarpa; lista de la bodega encima de las casillas; fallo arreglado: la carga de un contrabando que fallaba se quedaba para siempre en la bodega |

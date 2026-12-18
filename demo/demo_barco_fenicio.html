@@ -782,6 +782,12 @@ body {
   gap: 10px;
   align-items: start;
 }
+/* pestaña Ciudad: a la izquierda el almacén y el puerto, uno debajo de otro; a la derecha, los edificios */
+#cityWin .build > .col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 #cityWin .hint.top {
   margin: 0 4px 8px;
 }
@@ -1875,7 +1881,11 @@ body {
 .nw {
   display: inline-block;
   align-self: flex-start;
-  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   margin-top: 2px;
   margin-left: 6px;
   padding: 1px 7px;
@@ -3572,23 +3582,33 @@ svg.papiro {
           }
       },
       madera(g) {
-        P5(g, [
-          [12, 2],
-          [19, 11],
-          [15.5, 11],
-          [20, 16],
-          [4, 16],
-          [8.5, 11],
-          [5, 11]
-        ]);
-        fillStroke(g, "#3f6b3a");
-        P5(g, [
-          [10.5, 16],
-          [13.5, 16],
-          [13.5, 21],
-          [10.5, 21]
-        ]);
-        fillStroke(g, "#7a4f28", 0.9);
+        for (const [x, y] of [
+          [3, 15.5],
+          [3, 8.5],
+          [7, 12]
+        ].sort((a, b) => a[1] - b[1])) {
+          g.beginPath();
+          g.roundRect(x, y - 3.3, 12, 6.6, 2.5);
+          fillStroke(g, "#7a4f28", 0.9);
+          g.strokeStyle = "#5a3518";
+          g.lineWidth = 0.6;
+          g.beginPath();
+          g.moveTo(x + 2, y - 1);
+          g.lineTo(x + 9, y - 1);
+          g.moveTo(x + 3, y + 1.4);
+          g.lineTo(x + 10, y + 1.4);
+          g.stroke();
+          g.beginPath();
+          g.ellipse(x + 12, y, 3, 3.4, 0, 0, Math.PI * 2);
+          fillStroke(g, "#e2b878", 0.9);
+          g.beginPath();
+          g.ellipse(x + 12, y, 1.7, 2, 0, 0, Math.PI * 2);
+          g.strokeStyle = "#a8763c";
+          g.lineWidth = 0.7;
+          g.stroke();
+          g.fillStyle = "#8a5a2c";
+          g.fillRect(x + 11.6, y - 0.4, 0.8, 0.8);
+        }
       },
       lana(g) {
         for (const [x, y, r] of [
@@ -4059,12 +4079,11 @@ svg.papiro {
         "Viento de Biblos"
       ],
       NAME_MAX: 24,
-      // flota (state_fleet.js): como mucho FLEET_MAX barcos. Un barco nuevo cuesta NEW_BASE monedas
-      // más lo que costaría ampliarlo hasta su tamaño (monedas y madera de LEVELS), y hay que
-      // contratar sus CREW_MIN marineros (HIRE_COST cada uno): gaulo pequeño 400, gaulo 1.000 + 10
-      // madera, gaulo grande 2.500 + 30, gran gaulo 5.500 + 60
+      // flota (state_fleet.js): como mucho FLEET_MAX barcos. Siempre se construye un gaulo pequeño
+      // (luego se amplía como el tuyo): NEW monedas y materiales, más sus CREW_MIN marineros
+      // (HIRE_COST cada uno)
       FLEET_MAX: 5,
-      NEW_BASE: 400,
+      NEW: { coins: 1500, goods: { madera: 20, herramientas: 10, telas: 10 } },
       // defensas de los mercantes de la época (se compran una vez y se ven en el barco). Las de
       // combate (escudos, pieles) servirán cuando haya piratas; el forro de plomo ya protege el casco
       DEFENSES: {
@@ -4669,8 +4688,8 @@ svg.papiro {
     PORT: {
       LEVELS: [
         { name: "Muelle", berths: 2, coins: 0, goods: {}, upkeep: 0 },
-        { name: "Muelle alargado", berths: 4, coins: 2e3, goods: { madera: 30 }, upkeep: 8 },
-        { name: "Dársena propia", berths: 5, coins: 5e3, goods: { madera: 50, herramientas: 15 }, upkeep: 15 }
+        { name: "Muelle alargado", berths: 4, coins: 2e3, goods: { madera: 30, herramientas: 10 }, upkeep: 8 },
+        { name: "Dársena propia", berths: 5, coins: 5e3, goods: { madera: 50, herramientas: 25 }, upkeep: 15 }
       ]
     },
     WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 5, capacity: 150 },
@@ -8107,7 +8126,7 @@ svg.papiro {
       this.x1 = Math.min(M3.w, Math.max(...xs) + 1600);
       this.insets = _RegionMap.safeInsets();
       this.panelW = this.hasPanel ? this.panelWidth ? this.panelWidth(VW2) : Math.round(MathX.clamp(VW2 * 0.28, 200, 300)) : 0;
-      const I = this.insets, top = 8 + I.top, bottom = 26 + I.bottom, left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0), right = VW2 - 12 - I.right;
+      const I = this.insets, top = 8 + I.top, bottom = 8 + I.bottom, left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0), right = VW2 - 12 - I.right;
       if (this.onLayout) this.onLayout(this.panelW, I);
       const sH = (VH2 - top - bottom) / (this.y1 - this.y0), availW = right - left;
       this.x1 = Math.min(13900, Math.max(...xs) + Math.max(1600, 175 / sH));
@@ -8242,12 +8261,25 @@ svg.papiro {
       g.beginPath();
       g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10);
       g.stroke();
+      this.drawHint(g);
+    }
+    // «Toca una ciudad para ver su ficha»: dentro del mapa, abajo a la izquierda (sobre el mar), en
+    // negrita sobre una franja de pergamino
+    drawHint(g) {
+      const text = "Toca una ciudad para ver su ficha";
       g.save();
-      g.textAlign = "center";
+      g.font = "bold 13px Georgia";
+      const w = g.measureText(text).width + 20, h = 24, x = this.ox + 10, y = this.oy + this.mapH - h - 10;
+      g.fillStyle = "rgba(243, 230, 196, 0.92)";
+      g.strokeStyle = "#8a6a2f";
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.roundRect(x, y, w, h, 8);
+      g.fill();
+      g.stroke();
+      g.fillStyle = "#3a2414";
       g.textBaseline = "middle";
-      g.fillStyle = "#5a3d1e";
-      g.font = "italic 12px Georgia";
-      g.fillText("Toca una ciudad para ver su ficha", this.ox + this.mapW / 2, this.oy + this.mapH + 13);
+      g.fillText(text, x + 10, y + h / 2 + 1);
       g.restore();
     }
     // la zona del rumor de piratas: círculo rojo discontinuo con «Piratas (rumor)»
@@ -8587,7 +8619,7 @@ svg.papiro {
   }
   function newsTag(n, now) {
     const up = n.k > 1;
-    return `<b class="nw ${up ? "up" : "down"}">${up ? "▲" : "▼"} ${NEWS_LABEL[n.kind]} · ×${decimal(n.k)} · ${Missions.timeText(n.end - now)}</b>`;
+    return `<b class="nw ${up ? "up" : "down"}" title="${NEWS_LABEL[n.kind]}">${up ? "▲" : "▼"} ×${decimal(n.k)} · ${Missions.timeText(n.end - now)}</b>`;
   }
   var NEWS_ICON = '<svg class="papiro" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="#efe0b8" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="5" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="19" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><path d="M9 9 H16 M9 12 H16 M9 15 H14" stroke="#7a5a2e" stroke-width="1"/></svg>';
 
@@ -9401,37 +9433,31 @@ svg.papiro {
       return true;
     },
     // ---------------------------------------------------------------- comprar barcos
-    // precio de un barco nuevo de nivel `level`: NEW_BASE + lo que cuesta ampliarlo hasta ahí
-    // → { coins, wood, hire } (hire: sus CREW_MIN marineros)
-    newShipPrice(level) {
-      const L = S2.LEVELS.slice(1, level);
-      return {
-        coins: S2.NEW_BASE + L.reduce((a, l) => a + l.cost, 0),
-        wood: L.reduce((a, l) => a + l.wood, 0),
-        hire: BALANCE.CREW_MIN * BALANCE.HIRE_COST
-      };
+    // precio de un barco nuevo (siempre un gaulo pequeño) → { coins, goods, hire } (hire: sus CREW_MIN marineros)
+    newShipPrice() {
+      return { coins: S2.NEW.coins, goods: S2.NEW.goods, hire: BALANCE.CREW_MIN * BALANCE.HIRE_COST };
     },
-    // ¿puedes comprar un barco de nivel `level` en cityId? → plan de compra con { level, info, price, cost, ok, why }
-    buyShipPlan(cityId, level) {
-      const info = S2.LEVELS[level - 1], price = this.newShipPrice(level);
-      const p = this.purchasePlanFor(cityId, { madera: price.wood }, price.coins + price.hire, 1, true);
+    // ¿puedes construir un barco en cityId? → plan de compra con { info, price, cost, ok, why }
+    buyShipPlan(cityId) {
+      const info = S2.LEVELS[0], price = this.newShipPrice();
+      const p = this.purchasePlanFor(cityId, price.goods, price.coins + price.hire, 1, true);
       let why = p.why;
       if (this.fleet.length >= S2.FLEET_MAX) why = `Tu flota ya tiene ${S2.FLEET_MAX} barcos.`;
-      else if (this.money < 0) why = "Con deudas no te venden un barco.";
+      else if (this.money < 0) why = "Con deudas no te construyen un barco.";
       else if (!this.portFree(cityId)) why = `No tienes amarre libre en ${this.cityName(cityId)}: amplía el puerto en la pestaña Ciudad.`;
-      return { ...p, level, info, price, ok: !why, why };
+      return { ...p, level: 1, info, price, ok: !why, why };
     },
     // compra el barco: queda atracado en cityId con CREW_MIN marineros nuevos (sin capitán).
     // Devuelve el barco o null
-    buyShip(cityId, level) {
-      const p = this.buyShipPlan(cityId, level);
+    buyShip(cityId) {
+      const p = this.buyShipPlan(cityId);
       if (!p.ok) return null;
       this.payPlan(cityId, p, p.price.coins + p.price.hire);
       const names = this.crewNames, sailors = [];
       while (sailors.length < BALANCE.CREW_MIN) sailors.push(Crew.sailor(this.sailorSeq++, [...names, ...sailors.map((x) => x.name)]));
-      const r = shipRecord({ id: this.nextShipId++, level, name: this.freeShipName(), at: cityId, sailors });
+      const r = shipRecord({ id: this.nextShipId++, level: 1, name: this.freeShipName(), at: cityId, sailors });
       this.fleet.push(r);
-      this.note(`Has comprado el «${r.shipName}», un ${p.info.name.toLowerCase()}, en ${this.cityName(cityId)}.`);
+      this.note(`Te han construido el «${r.shipName}», un ${p.info.name.toLowerCase()}, en ${this.cityName(cityId)}.`);
       this.changed();
       return r;
     },
@@ -11533,14 +11559,11 @@ svg.papiro {
       ${coinBtn("upgrade", "Ampliar", up)}</div>`;
   }
   function buyShipView(w) {
-    const s = w.state, full = s.fleet.length >= SH.FLEET_MAX;
-    const rows = SH.LEVELS.map((L, i) => {
-      const p = s.buyShipPlan(w.city.id, i + 1), P5 = p.price;
-      const how = p.ok ? `${P5.coins} monedas${p.mats.length && P5.wood ? " + " + matsText(p) : ""} + ${P5.hire} por sus ${BALANCE.CREW_MIN} marineros` : `${priceText(P5.coins + P5.hire, { madera: P5.wood })} · ${p.why}`;
-      return `<div class="row" data-buyship="${i + 1}">${ICON.barco}<span class="nm">${L.name}<small>hasta ${L.crew} marineros · bodega ${L.capacity}<br>${how}</small></span>
-      ${coinBtn("buyShip", "Comprar", p, `data-level="${i + 1}"`)}</div>`;
-    }).join("");
-    return `<h3>Comprar un barco</h3><p class="hint">Tu flota: ${s.fleet.length} de ${SH.FLEET_MAX} barcos${full ? " (no caben más)" : ""}. El barco nuevo queda atracado aquí con ${BALANCE.CREW_MIN} marineros y sin capitán; lo manejas tocándolo en la fila de barcos, bajo la barra del casco.</p>${full ? "" : rows}`;
+    const s = w.state, full = s.fleet.length >= SH.FLEET_MAX, p = s.buyShipPlan(w.city.id), P5 = p.price, L = p.info;
+    const how = p.ok ? `${P5.coins} monedas + ${matsText(p)} + ${P5.hire} por sus ${BALANCE.CREW_MIN} marineros` : `${priceText(P5.coins + P5.hire, P5.goods)} · ${p.why}`;
+    const row4 = `<div class="row" data-buyship="1">${ICON.barco}<span class="nm">${L.name}<small>hasta ${L.crew} marineros · bodega ${L.capacity} · luego se amplía como el tuyo<br>${how}</small></span>
+      ${coinBtn("buyShip", "Construir", p)}</div>`;
+    return `<h3>Construir un barco</h3><p class="hint">Tu flota: ${s.fleet.length} de ${SH.FLEET_MAX} barcos${full ? " (no caben más)" : ""}. Se construye un gaulo pequeño, que queda atracado aquí con ${BALANCE.CREW_MIN} marineros y sin capitán; lo manejas tocándolo en la fila de barcos, bajo la barra del casco.</p>${full ? "" : row4}`;
   }
   function defensesView(w) {
     const s = w.state;
@@ -11595,8 +11618,8 @@ svg.papiro {
     upgrade: (s, d, w) => s.upgradeShip(w.city.id) ? `¡Barco ampliado! Ahora es un ${s.shipInfo.name.toLowerCase()}.` : "No se ha podido ampliar.",
     defense: (s, d, w) => s.buyDefense(w.city.id, d.id) ? `${SH.DEFENSES[d.id].name}: instalada.` : "No se ha podido comprar.",
     buyShip(s, d, w) {
-      const r = s.buyShip(w.city.id, +d.level);
-      return r ? `Has comprado el «${escapeHTML(r.shipName)}». Está atracado en ${w.city.name}.` : "No se ha podido comprar.";
+      const r = s.buyShip(w.city.id);
+      return r ? `Te han construido el «${escapeHTML(r.shipName)}». Está atracado en ${w.city.name}.` : "No se ha podido construir.";
     },
     bundles: (s, d, w) => s.buyBundles(w.city.id, 1) ? `Has comprado un haz de ${SH.ARROWS.per} flechas.` : "No se han podido comprar.",
     arrows: (s, d, w) => s.buyArrows(w.city.id, 1) ? `Has comprado una caja de ${SH.FIRE_ARROWS.per} flechas de fuego.` : "No se han podido comprar.",
@@ -11724,8 +11747,8 @@ svg.papiro {
       };
       const note = has ? "" : '<p class="hint">Primero compra un almacén: los edificios dejan ahí lo que producen.</p>';
       return `<div class="build">
-      <section><h3>Almacén</h3>${wh}</section>
-      <section><h3>Tu puerto: amarres para tus barcos</h3>${portRow(s, c)}</section>
+      <div class="col"><section><h3>Almacén</h3>${wh}</section>
+      <section><h3>Tu puerto: amarres para tus barcos</h3>${portRow(s, c)}</section></div>
       <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${Buildings.forCity(c).map(row4).join("")}
         <p class="hint">Los talleres gastan de tu almacén las materias que necesitan; tráelas en el barco y déjalas en el almacén.</p></section>
     </div>`;
@@ -12055,7 +12078,7 @@ svg.papiro {
   var CityWindow = class _CityWindow {
     static TABS = [
       { id: "muelle", name: "Muelle", tab: PortTab, intro: "carga y descarga tu barco" },
-      { id: "astillero", name: "Astillero", tab: DockTab, intro: "repara y arma tu barco" },
+      { id: "astillero", name: "Astillero", tab: DockTab, intro: "construye, repara y arma tus barcos" },
       { id: "tripulacion", name: "Tripulación", tab: CrewTab, intro: "tu capitán y tus marineros" },
       { id: "mercado", name: "Mercado", tab: MarketTab, intro: (w) => `compra lo que produce ${w.city.name} y vende lo que necesita` },
       { id: "ciudad", name: "Ciudad", tab: BuildTab, intro: (w) => `tu almacén y tus edificios en ${w.city.name}` },
@@ -12543,11 +12566,10 @@ svg.papiro {
       return shipWhere(this.state, this.land, this.getShip());
     }
     // ---------------------------------------------------------------- lo que se pinta
-    // cuántos hay de cada sección (la pastilla de su icono)
+    // cuántos hay de cada sección (la pastilla de su icono; Barcos no lleva, que parecía un aviso)
     counts() {
       const s = this.state;
       return {
-        barcos: s.fleet.length,
         ciudades: Object.keys(s.warehouses).length,
         misiones: s.active.length,
         noticias: s.news.length + (s.heardRumor ? 1 : 0)

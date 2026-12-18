@@ -382,24 +382,36 @@ export const Goods = (() => {
         }
     },
     madera(g) {
-      // cedro y tronco
-      P(g, [
-        [12, 2],
-        [19, 11],
-        [15.5, 11],
-        [20, 16],
-        [4, 16],
-        [8.5, 11],
-        [5, 11],
-      ]);
-      fillStroke(g, '#3f6b3a');
-      P(g, [
-        [10.5, 16],
-        [13.5, 16],
-        [13.5, 21],
-        [10.5, 21],
-      ]);
-      fillStroke(g, '#7a4f28', 0.9);
+      // pila de tres troncos cortados: dos abajo y uno encima, con los anillos en la punta
+      for (const [x, y] of [
+        [3, 15.5],
+        [3, 8.5],
+        [7, 12],
+      ].sort((a, b) => a[1] - b[1])) {
+        // el cuerpo del tronco (corteza)
+        g.beginPath();
+        g.roundRect(x, y - 3.3, 12, 6.6, 2.5);
+        fillStroke(g, '#7a4f28', 0.9);
+        g.strokeStyle = '#5a3518';
+        g.lineWidth = 0.6;
+        g.beginPath();
+        g.moveTo(x + 2, y - 1);
+        g.lineTo(x + 9, y - 1);
+        g.moveTo(x + 3, y + 1.4);
+        g.lineTo(x + 10, y + 1.4);
+        g.stroke();
+        // la punta cortada, con sus anillos
+        g.beginPath();
+        g.ellipse(x + 12, y, 3, 3.4, 0, 0, Math.PI * 2);
+        fillStroke(g, '#e2b878', 0.9);
+        g.beginPath();
+        g.ellipse(x + 12, y, 1.7, 2, 0, 0, Math.PI * 2);
+        g.strokeStyle = '#a8763c';
+        g.lineWidth = 0.7;
+        g.stroke();
+        g.fillStyle = '#8a5a2c';
+        g.fillRect(x + 11.6, y - 0.4, 0.8, 0.8);
+      }
     },
     lana(g) {
       // ovillo / vellón de lana

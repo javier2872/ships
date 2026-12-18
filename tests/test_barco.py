@@ -102,14 +102,14 @@ def test_barco(b):
 
     # ---- flota: comprar otro barco, la fila de barcos, cambiar de barco, el mapa y el guardado
     pg = open_page(b, sail=False)
-    pg.evaluate("() => { const s = window.__demo.state; s.money = 20000; s.addCargo('madera', 12); }")
+    pg.evaluate("() => { const s = window.__demo.state; s.money = 20000; Object.entries({ madera: 20, herramientas: 10, telas: 10 }).forEach(([k, v]) => s.addCargo(k, v)); }")
     pg.click('#enterCity'); pg.wait_for_timeout(300)
     pg.click('#cityWin [data-tab=astillero]'); pg.wait_for_timeout(300)
-    r = pg.evaluate("() => [...document.querySelectorAll('#cityWin [data-buyship]')].map(e => e.textContent.includes('Comprar'))")
-    check('en el astillero se compran barcos de los cuatro tamaños', r == [True] * 4, r)
-    pg.click('#cityWin [data-act=buyShip][data-level="2"]'); pg.wait_for_timeout(300)
+    r = pg.evaluate("() => [...document.querySelectorAll('#cityWin [data-buyship]')].map(e => [e.textContent.includes('Gaulo pequeño'), !e.querySelector('[data-act=buyShip]').disabled])")
+    check('en el astillero se construye siempre un gaulo pequeño', r == [[True, True]], r)
+    pg.click('#cityWin [data-act=buyShip]'); pg.wait_for_timeout(300)
     r = pg.evaluate("() => ({ n: window.__demo.state.fleet.length, money: window.__demo.state.money, nuevo: window.__demo.state.fleet[1] && [window.__demo.state.fleet[1].at, window.__demo.state.fleet[1].shipLevel, window.__demo.state.fleet[1].sailors.length] })")
-    check('comprar un gaulo: 1.000 monedas + 10 madera + 8 marineros; queda atracado en Tiro', r == {'n': 2, 'money': 18800, 'nuevo': ['tiro', 2, 8]}, r)
+    check('construir un gaulo pequeño: 1.500 monedas + materiales + 8 marineros; queda atracado en Tiro', r == {'n': 2, 'money': 18300, 'nuevo': ['tiro', 1, 8]}, r)
     pg.evaluate("() => window.__demo.cityWin.close()"); pg.wait_for_timeout(400)
     r = pg.evaluate("""() => { const d = window.__demo, f = d.fleetView.places(), sh = d.ship;
       return { botones: document.querySelectorAll('#fleet button').length, sel: document.querySelector('#fleet button.sel') && document.querySelector('#fleet button.sel').dataset.id,
@@ -117,7 +117,7 @@ def test_barco(b):
     check('con dos barcos sale la fila de barcos y el nuevo está en el otro amarradero', r == {'botones': 2, 'sel': '1', 'otro': True, 'separados': True}, r)
     pg.click('#fleet button:nth-child(2)'); pg.wait_for_timeout(500)
     r = pg.evaluate("() => { const d = window.__demo; return { sel: d.state.ship.id, nivel: d.state.shipLevel, modo: d.ship.mode, puerto: d.ship.port && d.ship.port.id, aviso: document.getElementById('away').textContent }; }")
-    check('tocar el 2 en la fila: manejas el barco nuevo, atracado en Tiro', r['sel'] == 2 and r['nivel'] == 2 and r['modo'] == 'docked' and r['puerto'] == 'tiro' and 'Manejas' in r['aviso'], r)
+    check('tocar el 2 en la fila: manejas el barco nuevo, atracado en Tiro', r['sel'] == 2 and r['nivel'] == 1 and r['modo'] == 'docked' and r['puerto'] == 'tiro' and 'Manejas' in r['aviso'], r)
     # zarpa con el 2 y lo deja fondeado; vuelve al 1 desde el mapa («Manejar»)
     pg.evaluate("() => { const d = window.__demo; Object.assign(d.ship, { mode: 'sail', berth: null, port: null, x: d.ship.x - 400, v: 0 }); }")
     pg.wait_for_timeout(300)
@@ -132,21 +132,21 @@ def test_barco(b):
     pg.evaluate("() => window.__demo.regionMap.close()")
     pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(600)
     r = pg.evaluate("() => { const s = window.__demo.state; return { n: s.fleet.length, sel: s.ship.id, dos: [s.fleet[1].at, !!s.fleet[1].pos, s.fleet[1].shipLevel] }; }")
-    check('la flota se guarda: los dos barcos, cuál manejas y dónde está cada uno', r == {'n': 2, 'sel': 1, 'dos': [None, True, 2]}, r)
+    check('la flota se guarda: los dos barcos, cuál manejas y dónde está cada uno', r == {'n': 2, 'sel': 1, 'dos': [None, True, 1]}, r)
     check('[flota] sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 
     # ---- puerto: con tus 2 amarres ocupados, «Puerto lleno»; ampliarlo en la pestaña Ciudad (4 y 5)
     pg = open_page(b, sail=False)
-    pg.evaluate("() => { const s = window.__demo.state; s.money = 40000; s.buyShip('tiro', 1); s.buyWarehouse('tiro'); s.warehouses.tiro.madera = 80; s.warehouses.tiro.herramientas = 15; }")
+    pg.evaluate("() => { const s = window.__demo.state; s.money = 40000; Object.entries({ madera: 20, herramientas: 10, telas: 10 }).forEach(([k, v]) => s.addCargo(k, v)); s.buyShip('tiro'); s.buyWarehouse('tiro'); s.warehouses.tiro.madera = 80; s.warehouses.tiro.herramientas = 35; }")
     pg.wait_for_timeout(300)
     # el barco que manejas sale del muelle: los dos amarres siguen siendo tuyos (el otro barco y… nadie)
     r = pg.evaluate("""async () => { const d = window.__demo, sleep = ms => new Promise(f => setTimeout(f, ms));
-      d.state.buyShip('tiro', 1) ; // no cabe: 2 amarres, 2 barcos
+      { const s = d.state; Object.entries({ madera: 20, herramientas: 10, telas: 10 }).forEach(([k, v]) => s.addCargo(k, v)); } d.state.buyShip('tiro') ; // no cabe: 2 amarres, 2 barcos
       d.state.fleet[1].at = 'tiro';
       document.getElementById('dock').click(); let t = 0; while (d.ship.mode !== 'sail' && t < 20000) { await sleep(100); t += 100; }
       // otro barco ocupa el amarradero que has dejado
-      d.state.money += 400 + 200; const r = d.state.buyShip('tiro', 1);
+      d.state.money += 1500 + 200; { const s = d.state; Object.entries({ madera: 20, herramientas: 10, telas: 10 }).forEach(([k, v]) => s.addCargo(k, v)); } const r = d.state.buyShip('tiro');
       await sleep(300);
       const btn = document.getElementById('dock');
       return { flota: d.state.fleet.length, compra: !!r, lleno: btn.textContent.trim(), off: btn.classList.contains('off') }; }""")
@@ -185,7 +185,7 @@ def test_barco(b):
     pg = open_page(b, sail=False)
     pg.evaluate(f"() => ({FIX_WIND})(3.0, 0.7)")
     pg.evaluate("""async () => { const d = window.__demo, s = d.state; s.money = 40000; s.ports.tiro = 2; await new Promise(f => setTimeout(f, 200));
-      s.addCargo('madera', 10); s.buyShip('tiro', 2); s.buyShip('tiro', 1); s.fleet[1].captain = { name: 'Hiram', level: 2, years: 9, look: 3 }; }""")
+      Object.entries({ madera: 20, herramientas: 10, telas: 10 }).forEach(([k, v]) => s.addCargo(k, v)); s.buyShip('tiro'); Object.entries({ madera: 20, herramientas: 10, telas: 10 }).forEach(([k, v]) => s.addCargo(k, v)); s.buyShip('tiro'); s.fleet[1].captain = { name: 'Hiram', level: 2, years: 9, look: 3 }; }""")
     pg.click('#minimap'); pg.wait_for_timeout(600)
     pg.evaluate("() => { const P = window.__demo.ui.profile; P.section = 'barcos'; P.open = true; P.t = 1; P.update(0); }")
     r = pg.evaluate("() => [...document.querySelectorAll('#regionMap .profile [data-act=follow]')].map(b => b.textContent)")
@@ -230,7 +230,7 @@ def test_barco(b):
 
     # ---- rutas comerciales: «Ruta» en Barcos, órdenes por parada, en marcha y detenerla
     pg = open_page(b, sail=False)
-    pg.evaluate("() => { const s = window.__demo.state; s.money = 1e5; const r = s.buyShip('tiro', 1); r.captain = { name: 'Hiram', level: 2, years: 9, look: 3 }; s.money = 5000; }")
+    pg.evaluate("() => { const s = window.__demo.state; s.money = 1e5; Object.entries({ madera: 20, herramientas: 10, telas: 10 }).forEach(([k, v]) => s.addCargo(k, v)); const r = s.buyShip('tiro'); r.captain = { name: 'Hiram', level: 2, years: 9, look: 3 }; s.money = 5000; }")
     pg.click('#minimap'); pg.wait_for_timeout(600)
     pg.evaluate("() => { const P = window.__demo.ui.profile; P.section = 'barcos'; P.open = true; P.t = 1; P.update(0); }")
     pg.click('#regionMap .profile [data-act=route]'); pg.wait_for_timeout(400)
