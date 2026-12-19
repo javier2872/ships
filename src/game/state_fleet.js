@@ -103,9 +103,14 @@ export const FleetMethods = {
       this.sel = Math.min(old, this.fleet.length - 1);
     }
   },
+  // lo mismo con el id del barco. Sin id (null: datos de antes de la flota) se usa el que manejas;
+  // con el id de un barco que ya no está (hundido, perdido en un motín) no se hace nada y devuelve
+  // undefined: antes se aplicaba al que manejas (p. ej. la carga especial de un contrabando que
+  // fallaba se quitaba de tu barco)
   withShipId(id, fn) {
+    if (id === null || id === undefined) return this.withShip(this.sel, fn);
     const i = this.shipIndex(id);
-    return this.withShip(i < 0 ? this.sel : i, fn);
+    return i < 0 ? undefined : this.withShip(i, fn);
   },
   // ¿navega? (para la moral): el seleccionado lo dice main.js; los demás, si van de viaje o
   // están fondeados en el mar

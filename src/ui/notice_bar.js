@@ -7,8 +7,7 @@
 import { Goods } from '../data/goods.js';
 import { timeLeft, newsTag } from './format.js';
 import { SECTION_ICONS } from './profile_panel.js';
-
-const KEY = 'ships.avisos.abierto';
+import { PREFS, readFlag, writeFlag } from '../core/prefs.js';
 
 export class NoticeBar {
   static AUTO_CLOSE = 8; // segundos abierto antes de cerrarse solo
@@ -32,7 +31,7 @@ export class NoticeBar {
     this.head = el.querySelector('.head');
     /** @type {HTMLElement} */
     this.list = el.querySelector('.list');
-    this.setOpen(NoticeBar.remembered(), false);
+    this.setOpen(readFlag(PREFS.notices), false);
     el.addEventListener('pointerdown', e => e.stopPropagation()); // no mueve el timón ni cierra la ficha
     el.addEventListener('click', e => this.click(/** @type {HTMLElement} */ (e.target)));
     document.addEventListener(
@@ -44,14 +43,6 @@ export class NoticeBar {
     );
   }
 
-  static remembered() {
-    try {
-      return localStorage.getItem(KEY) === '1';
-    } catch {
-      return false; // sin almacenamiento
-    }
-  }
-
   get isOpen() {
     return this.el.classList.contains('open');
   }
@@ -59,12 +50,7 @@ export class NoticeBar {
     this.el.classList.toggle('open', open);
     this.openT = 0;
     this.key = ''; // se vuelve a pintar
-    if (remember)
-      try {
-        localStorage.setItem(KEY, open ? '1' : '0');
-      } catch {
-        // sin almacenamiento: no se recuerda
-      }
+    if (remember) writeFlag(PREFS.notices, open);
   }
 
   click(t) {

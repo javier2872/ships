@@ -13,10 +13,10 @@ import { MathX } from '../core/math.js';
 import { BALANCE } from '../game/balance.js';
 import { goodImg, timeLeft, stopReason, money, decimal, escapeHTML, newsTag, NEWS_ICON } from './format.js';
 import { shipWhere } from './ship_card.js';
+import { PREFS, readJSON, writeJSON } from '../core/prefs.js';
 
 const RAIL = 62; // ancho de la columna de iconos (px)
 const GAP = 6;
-const KEY = 'ships.mapa.panel'; // { section, open }
 
 // iconos de la columna (SVG, sin emojis)
 const svg = body => `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
@@ -108,20 +108,12 @@ export class ProfilePanel {
     });
   }
   load() {
-    try {
-      const v = JSON.parse(localStorage.getItem(KEY) || '{}');
-      const ok = SECTIONS.some(x => x.id === v.section) || v.section === 'ajustes';
-      return { section: ok ? v.section : 'barcos', open: v.open !== false };
-    } catch {
-      return { section: 'barcos', open: true };
-    }
+    const v = readJSON(PREFS.mapPanel, {});
+    const ok = SECTIONS.some(x => x.id === v.section) || v.section === 'ajustes';
+    return { section: ok ? v.section : 'barcos', open: v.open !== false };
   }
   remember() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ section: this.section, open: this.open }));
-    } catch {
-      // sin almacenamiento: no se recuerda
-    }
+    writeJSON(PREFS.mapPanel, { section: this.section, open: this.open });
   }
   // tocar un icono: abre esa sección; si ya estaba abierta, pliega el panel
   select(sec) {

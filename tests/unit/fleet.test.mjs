@@ -233,6 +233,39 @@ test('flota: hundido sin rescate con más barcos, se pierde del todo y pasas a o
   assert.equal(s.ship.at, 'aco');
 });
 
+test('flota: lo que se pide para un barco que ya no está no le pasa al que manejas (withShipId)', () => {
+  const s = fresh();
+  s.money = 1e5;
+  const gone = buyNew(s, 'tiro');
+  s.removeShip(gone.id);
+  s.addCargo('armas', 4); // carga especial en el barco que manejas
+  assert.equal(
+    s.withShipId(gone.id, () => s.addCargo('armas', -4)),
+    undefined,
+  );
+  assert.equal(s.have('armas'), 4, 'tu barco no pierde nada');
+  // una misión de contrabando cuyo barco se hundió: al fallar no quita la carga de tu barco
+  s.active.push({
+    id: 999,
+    type: 'transport',
+    good: 'armas',
+    qty: 4,
+    from: 'tiro',
+    to: 'sidon',
+    due: s.t + 60e3,
+    reward: 10,
+    ship: gone.id,
+    smuggle: true,
+  });
+  s.failMission(s.active[s.active.length - 1]);
+  assert.equal(s.have('armas'), 4);
+  // sin id (datos de antes de la flota) sigue siendo el que manejas
+  assert.equal(
+    s.withShipId(null, () => s.ship.id),
+    s.ship.id,
+  );
+});
+
 test('flota: un motín sin nada que llevarse, con más barcos, se queda con ese barco', () => {
   const s = fresh();
   s.money = 1e5;

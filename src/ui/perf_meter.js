@@ -4,6 +4,7 @@
 // fotograma (mediana y el 5 % peor), la parte que más tarda y la resolución con que se pinta.
 // Se recuerda encendido o apagado (localStorage). Lo leen también las pruebas
 // (window.__demo.perf.stats()).
+import { PREFS, readFlag, writeFlag } from '../core/prefs.js';
 
 const N = 240; // fotogramas que se recuerdan (~4 s a 60 fps)
 
@@ -67,7 +68,7 @@ export class PerfMeter {
         this.toggle();
       }
     });
-    if (readFlag()) this.toggle();
+    if (readOn()) this.toggle();
   }
   toggle() {
     if (this.el) {
@@ -79,7 +80,7 @@ export class PerfMeter {
       document.body.appendChild(this.el);
       this.show();
     }
-    saveFlag(!!this.el);
+    saveOn(!!this.el);
   }
   show() {
     this.shownAt = this.lastFrame;
@@ -94,18 +95,5 @@ export class PerfMeter {
   }
 }
 
-const KEY = 'ships.fps';
-function readFlag() {
-  try {
-    return localStorage.getItem(KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-function saveFlag(on) {
-  try {
-    localStorage.setItem(KEY, on ? '1' : '0');
-  } catch {
-    /* sin almacenamiento: no se recuerda */
-  }
-}
+const readOn = () => readFlag(PREFS.fps);
+const saveOn = on => writeFlag(PREFS.fps, on);

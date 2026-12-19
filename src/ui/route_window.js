@@ -128,11 +128,14 @@ export class RouteWindow {
   loopMinutes() {
     const s = this.state,
       st = this.draft.stops;
-    return s.withShipId(this.id, () =>
-      st.reduce(
-        (a, x, i) => a + R.PORT_MIN + (x.city === st[(i + 1) % st.length].city ? 0 : s.voyageMinutes(x.city, st[(i + 1) % st.length].city)),
-        0,
-      ),
+    return (
+      s.withShipId(this.id, () =>
+        st.reduce(
+          (a, x, i) =>
+            a + R.PORT_MIN + (x.city === st[(i + 1) % st.length].city ? 0 : s.voyageMinutes(x.city, st[(i + 1) % st.length].city)),
+          0,
+        ),
+      ) ?? 0 // el barco ya no está (hundido)
     );
   }
 

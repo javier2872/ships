@@ -8913,9 +8913,14 @@ svg.papiro {
         this.sel = Math.min(old, this.fleet.length - 1);
       }
     },
+    // lo mismo con el id del barco. Sin id (null: datos de antes de la flota) se usa el que manejas;
+    // con el id de un barco que ya no está (hundido, perdido en un motín) no se hace nada y devuelve
+    // undefined: antes se aplicaba al que manejas (p. ej. la carga especial de un contrabando que
+    // fallaba se quitaba de tu barco)
     withShipId(id, fn) {
+      if (id === null || id === void 0) return this.withShip(this.sel, fn);
       const i = this.shipIndex(id);
-      return this.withShip(i < 0 ? this.sel : i, fn);
+      return i < 0 ? void 0 : this.withShip(i, fn);
     },
     // ¿navega? (para la moral): el seleccionado lo dice main.js; los demás, si van de viaje o
     // están fondeados en el mar
@@ -11259,10 +11264,57 @@ svg.papiro {
     }
   }
 
+  // src/core/prefs.js
+  var PREFS = {
+    sound: "ships.musica",
+    // '0' = sonido apagado
+    fps: "ships.fps",
+    // '1' = panel de fps visible
+    mapPanel: "ships.mapa.panel",
+    // { section, open }
+    notices: "ships.avisos.abierto"
+    // '1' = desplegable de avisos abierto
+  };
+  function store() {
+    try {
+      return typeof localStorage === "undefined" ? null : localStorage;
+    } catch {
+      return null;
+    }
+  }
+  function readPref(key) {
+    try {
+      const s = store();
+      return s ? s.getItem(key) : null;
+    } catch {
+      return null;
+    }
+  }
+  function writePref(key, value) {
+    try {
+      const s = store();
+      if (s) s.setItem(key, value);
+    } catch {
+    }
+  }
+  var readFlag = (key, dflt = false) => {
+    const v = readPref(key);
+    return v === null ? dflt : v === "1";
+  };
+  var writeFlag = (key, on) => writePref(key, on ? "1" : "0");
+  function readJSON(key, dflt) {
+    try {
+      const v = JSON.parse(readPref(key) || "null");
+      return v && typeof v === "object" ? v : dflt;
+    } catch {
+      return dflt;
+    }
+  }
+  var writeJSON = (key, value) => writePref(key, JSON.stringify(value));
+
   // src/ui/profile_panel.js
   var RAIL = 62;
   var GAP = 6;
-  var KEY = "ships.mapa.panel";
   var svg2 = (body) => `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
   var S3 = 'stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
   var ICONS = {
@@ -11342,19 +11394,12 @@ svg.papiro {
       });
     }
     load() {
-      try {
-        const v = JSON.parse(localStorage.getItem(KEY) || "{}");
-        const ok = SECTIONS.some((x) => x.id === v.section) || v.section === "ajustes";
-        return { section: ok ? v.section : "barcos", open: v.open !== false };
-      } catch {
-        return { section: "barcos", open: true };
-      }
+      const v = readJSON(PREFS.mapPanel, {});
+      const ok = SECTIONS.some((x) => x.id === v.section) || v.section === "ajustes";
+      return { section: ok ? v.section : "barcos", open: v.open !== false };
     }
     remember() {
-      try {
-        localStorage.setItem(KEY, JSON.stringify({ section: this.section, open: this.open }));
-      } catch {
-      }
+      writeJSON(PREFS.mapPanel, { section: this.section, open: this.open });
     }
     // tocar un icono: abre esa sección; si ya estaba abierta, pliega el panel
     select(sec) {
@@ -11553,7 +11598,6 @@ svg.papiro {
   }
 
   // src/ui/notice_bar.js
-  var KEY2 = "ships.avisos.abierto";
   var NoticeBar = class _NoticeBar {
     static AUTO_CLOSE = 8;
     // segundos abierto antes de cerrarse solo
@@ -11575,7 +11619,7 @@ svg.papiro {
       el.innerHTML = '<button class="head" aria-label="Misiones y noticias"></button><div class="list"></div>';
       this.head = el.querySelector(".head");
       this.list = el.querySelector(".list");
-      this.setOpen(_NoticeBar.remembered(), false);
+      this.setOpen(readFlag(PREFS.notices), false);
       el.addEventListener("pointerdown", (e) => e.stopPropagation());
       el.addEventListener("click", (e) => this.click(
         /** @type {HTMLElement} */
@@ -11592,13 +11636,6 @@ svg.papiro {
         true
       );
     }
-    static remembered() {
-      try {
-        return localStorage.getItem(KEY2) === "1";
-      } catch {
-        return false;
-      }
-    }
     get isOpen() {
       return this.el.classList.contains("open");
     }
@@ -11606,11 +11643,7 @@ svg.papiro {
       this.el.classList.toggle("open", open);
       this.openT = 0;
       this.key = "";
-      if (remember)
-        try {
-          localStorage.setItem(KEY2, open ? "1" : "0");
-        } catch {
-        }
+      if (remember) writeFlag(PREFS.notices, open);
     }
     click(t) {
       if (t.closest(".head")) return this.setOpen(!this.isOpen);
@@ -14057,7 +14090,7 @@ svg.papiro {
           (a, x, i) => a + R3.PORT_MIN + (x.city === st[(i + 1) % st.length].city ? 0 : s.voyageMinutes(x.city, st[(i + 1) % st.length].city)),
           0
         )
-      );
+      ) ?? 0;
     }
     // ---------------------------------------------------------------- tocar y cambiar
     click(e) {
@@ -14945,7 +14978,7 @@ svg.papiro {
           this.toggle();
         }
       });
-      if (readFlag()) this.toggle();
+      if (readOn()) this.toggle();
     }
     toggle() {
       if (this.el) {
@@ -14957,7 +14990,7 @@ svg.papiro {
         document.body.appendChild(this.el);
         this.show();
       }
-      saveFlag(!!this.el);
+      saveOn(!!this.el);
     }
     show() {
       this.shownAt = this.lastFrame;
@@ -14968,20 +15001,8 @@ svg.papiro {
       this.el.classList.toggle("slow", s.fps > 0 && s.fps < 40);
     }
   };
-  var KEY3 = "ships.fps";
-  function readFlag() {
-    try {
-      return localStorage.getItem(KEY3) === "1";
-    } catch {
-      return false;
-    }
-  }
-  function saveFlag(on) {
-    try {
-      localStorage.setItem(KEY3, on ? "1" : "0");
-    } catch {
-    }
-  }
+  var readOn = () => readFlag(PREFS.fps);
+  var saveOn = (on) => writeFlag(PREFS.fps, on);
 
   // src/audio/composer.js
   var MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -15579,7 +15600,7 @@ svg.papiro {
   };
 
   // src/audio/music.js
-  var KEY4 = "ships.musica";
+  var KEY = PREFS.sound;
   var VOLUME = 1;
   var MUSIC_VOL = 0.75;
   var FX_VOL = 1;
@@ -15591,7 +15612,7 @@ svg.papiro {
       this.storage = storage;
       let off = false;
       try {
-        off = !!storage && storage.getItem(KEY4) === "0";
+        off = !!storage && storage.getItem(KEY) === "0";
       } catch {
         off = false;
       }
@@ -15647,7 +15668,7 @@ svg.papiro {
     toggle() {
       this.enabled = !this.enabled;
       try {
-        if (this.storage) this.storage.setItem(KEY4, this.enabled ? "1" : "0");
+        if (this.storage) this.storage.setItem(KEY, this.enabled ? "1" : "0");
       } catch {
       }
       if (!this.enabled) {

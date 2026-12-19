@@ -90,7 +90,9 @@ test('ruta: solo un barco con capitán, atracado, que no manejas y sin carga de 
 test('ruta: compra en Tiro, vende en Aco y vuelve a empezar; lo ganado se apunta', () => {
   const { s, r } = withShip();
   s.startRoute(r.id, PURPLE);
-  wait(s, 1);
+  // el trayecto se decide (bien o mal) al zarpar: con el azar fijo sale bien (si no, el 8 % de las
+  // veces los piratas se llevaban la mitad de la carga y la prueba fallaba de vez en cuando)
+  withRand(0, () => wait(s, 1));
   assert.equal(r.cargo.purpura, 20, 'ha comprado 20 púrpura en Tiro');
   assert.equal(r.route.phase, 'sail');
   assert.equal(r.route.i, 1);

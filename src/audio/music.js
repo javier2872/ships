@@ -6,8 +6,9 @@
 import { PIECES, bar, barSeconds, stepSeconds, hz } from './composer.js';
 import { Sfx } from './sfx.js';
 import { Voice } from './voice.js';
+import { PREFS } from '../core/prefs.js';
 
-const KEY = 'ships.musica'; // '0' = sonido apagado
+const KEY = PREFS.sound; // '0' = sonido apagado (core/prefs.js)
 const VOLUME = 1; // volumen general
 const MUSIC_VOL = 0.75; // la música, un poco por debajo de los efectos
 const FX_VOL = 1;
