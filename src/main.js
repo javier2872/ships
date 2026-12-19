@@ -79,6 +79,7 @@ const convoy = new Convoy({ state, land, fleetView }); // los que te siguen (wor
 /** @type {any} */
 const app = { wind, land, ship, sea, state, fleetView, convoy };
 const placement = (app.placement = new Placement(app));
+for (const c of land.cities) land.rebuildCity(c); // las ciudades, del tamaño que tienen en la partida
 placement.syncPorts();
 placement.placeSelected();
 

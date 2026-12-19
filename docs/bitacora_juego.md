@@ -85,16 +85,16 @@ Al empezar se elige uno de tres caminos:
 Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350-333 a.C.), pero cada una tenía su especialidad. Esto es lo que se sabe por las fuentes antiguas (la Biblia, Homero, textos asirios) y la arqueología; de las ciudades pequeñas hay menos datos.
 
 - **Tiro**: la **púrpura**, el tinte del caracol múrex, carísimo, con el que teñía **telas de lana** para reyes y sacerdotes; y la **pesca**: la Biblia (Nehemías 13) cuenta que los de Tiro vendían pescado en Jerusalén. Era además el **gran mercado intermediario** del Mediterráneo (Ezequiel 27) y fundó colonias por todo el Mediterráneo (Cartago, según la tradición hacia el 814 a.C.). Pagaba tributo en **plata** a Asiria. Como era una isla, le faltaban **cereales, frutas** y tierra para pastos.
-- **Sidón**: su nombre viene de «pesca». **Púrpura** (se ha encontrado un enorme montón de conchas de múrex junto a la ciudad) y **telas bordadas** que ya alababa Homero; trabajo de la **plata**, que llegaba de Tarsis por mar; herreros, astilleros y marineros.
+- **Sidón**: su nombre viene de «pesca». **Púrpura** (se ha encontrado un enorme montón de conchas de múrex junto a la ciudad) y **telas bordadas** que ya alababa Homero; trabajo de los metales (plata de Tarsis y **bronce**: sus cuencos de bronce grabados se han encontrado por todo el Mediterráneo); herreros, astilleros y marineros. En el juego hace **bronce** con el **cobre** que vende Berito.
 - **Sarepta**: las excavaciones hallaron un barrio industrial con **hornos de alfarero** (ánforas y vajilla), instalaciones de **púrpura** y **prensas de aceite**; huertos al pie de las montañas. Famosa por la historia bíblica de Elías y la viuda.
 - **Aczib**: puerto agrícola y ganadero junto a las colinas de Galilea: **cerámica** fenicia de calidad (aparece en sus tumbas), **aceite, vino**, y rebaños de cabras y ovejas (**lana, carne y cuero**).
 - **Aco**: puerto natural de Galilea y del valle de Jezreel, la zona más fértil: **trigo, aceite**, ganado (**carne y cuero**), **sal** de las salinas de la bahía, y **hierro** que llegaba por las caravanas del interior.
-- **Berito**: la menos documentada en esta época. **Madera** de las montañas del Líbano, **vino**, **frutas** de sus huertos y **sal**.
+- **Berito**: la menos documentada en esta época. En el juego vende además el **cobre** (casi todo el de la época llegaba de Chipre, que todavía no está en el mapa). **Madera** de las montañas del Líbano, **vino**, **frutas** de sus huertos y **sal**.
 
 **Materias primas y productos elaborados.** Las mercancías están relacionadas: los productos elaborados se fabrican con materias primas. Las materias primas salen de la tierra de la ciudad o le llegan por caravana o por mar.
 
-- **Materias primas (10)**: trigo, lana, madera, hierro, plata, carne, cuero, sal, frutas y cerámica (hecha con la arcilla de la propia ciudad).
-- **Productos elaborados (5)**:
+- **Materias primas (11)**: trigo, lana, madera, hierro, cobre, carne, cuero, sal, frutas, púrpura y cerámica (hecha con la arcilla de la propia ciudad).
+- **Productos elaborados (6)**:
 
 | Producto | Se hace con | Por qué |
 |---|---|---|
@@ -103,19 +103,36 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 | Telas | Lana | Lana teñida con la púrpura del múrex local |
 | Herramientas | Hierro + Madera | Cabeza de hierro y mango de madera |
 | Pescado salado | Sal | El pescado se conservaba con la sal de las salinas |
+| Bronce | Cobre | Cobre fundido con un poco de estaño, que llegaba de muy lejos (en el juego no se cuenta). Sustituye a la plata (2026-12-20) |
 
 - Las ciudades que tienen ganado producen a la vez **carne y cuero**.
 
-**Qué produce y qué necesita cada ciudad**. Lo que necesita son las materias primas que le faltan para sus productos, más la comida:
+**Qué produce y qué necesita cada ciudad** cuando es una **metrópolis** (antes es más pequeña y solo tiene una parte: ver «Las ciudades crecen» más abajo). Lo que necesita son las materias primas que le faltan para sus productos, más la comida:
 
 | Ciudad | ▲ Produce (se compra barato) | ▼ Necesita (se vende caro) |
 |---|---|---|
-| Tiro | Telas, Pescado salado | Lana, Sal, Trigo, Plata, Frutas, Vino, Aceite de oliva |
-| Sarepta | Cerámica, Aceite de oliva, Telas, Frutas | Lana, Trigo, Carne, Cuero |
-| Aczib | Cerámica, Aceite de oliva, Vino, Lana, Carne, Cuero | Herramientas, Pescado salado |
-| Sidón | Plata, Telas, Herramientas, Pescado salado | Lana, Hierro, Madera, Sal, Trigo, Vino, Aceite de oliva |
-| Aco | Trigo, Aceite de oliva, Hierro, Carne, Cuero, Sal | Cerámica, Telas, Herramientas |
-| Berito | Madera, Vino, Sal, Frutas | Cerámica, Herramientas, Trigo, Aceite de oliva |
+| Tiro | Telas, Púrpura, Pescado salado | Lana, Sal, Trigo, Bronce, Frutas, Vino, Aceite de oliva |
+| Sarepta | Cerámica, Aceite de oliva, Telas, Púrpura, Frutas | Lana, Trigo, Carne, Cuero |
+| Aczib | Cerámica, Aceite de oliva, Vino, Lana, Carne, Cuero | Trigo, Herramientas, Pescado salado, Púrpura |
+| Sidón | Bronce, Telas, Púrpura, Herramientas, Pescado salado | Lana, Hierro, Cobre, Madera, Sal, Trigo, Vino, Aceite de oliva |
+| Aco | Trigo, Aceite de oliva, Hierro, Carne, Cuero, Sal | Madera, Cerámica, Telas, Herramientas, Púrpura, Bronce |
+| Berito | Madera, Cobre, Vino, Sal, Frutas | Cerámica, Herramientas, Trigo, Púrpura, Aceite de oliva |
+
+**Las ciudades crecen** ✅ (2026-12-20): todas empiezan siendo **pueblos** y crecen con lo que les llevas. Cada mercancía tiene un nivel y una ciudad solo la produce o la necesita desde ese tamaño:
+
+| Tamaño | Puntos | Mercancías de su nivel |
+|---|---|---|
+| Pueblo | 0 | Básicas: madera, trigo, frutas, lana, sal |
+| Villa | 100 | Medias: hierro, cobre, cerámica, carne, cuero, pescado salado |
+| Ciudad | 350 (250 más) | Altas: aceite, vino, herramientas, bronce |
+| Metrópolis | 850 (500 más) | De lujo: telas, púrpura |
+
+- Cada unidad que le vendes de lo que necesita (también tus capitanes en sus rutas) o que le entregas en un encargo de llevar suma **un punto**. Nunca baja de tamaño.
+- Al principio **Tiro y Sidón no producen nada**: solo necesitan lo básico. Aco necesita madera y Aczib trigo para que, siendo pueblos, puedan crecer.
+- Al crecer produce y necesita más cosas, su mercado mueve más mercancía (necesita ×0,6 de pueblo, ×0,8 de villa, ×1,1 de ciudad y ×1,5 de metrópolis), pide encargos mayores y se dibuja más grande (9, 20, 38 y 60 casas; el templo, desde villa). Sale el aviso «Tiro ya es una villa» con lo nuevo.
+- Se ve en la **ficha** de la ciudad (tamaño, puntos y lo que tendrá al crecer, en gris), en la pestaña **Ciudad** (casitas, barra y cuánto le falta) y en el **Mercado**.
+- Solo se construyen edificios de lo que la ciudad produce ahora; los que ya tenías siguen produciendo. En las partidas de antes, las ciudades pasan a ser pueblos y la plata pasa a ser bronce.
+- Algunas cosas llegan más tarde: las **herramientas** (ampliar puertos, forro de plomo) cuando Sidón sea ciudad, el **aceite** (flechas de fuego) cuando lo sea Sarepta, Aczib o Aco, y las **telas** (barcos nuevos) cuando haya una metrópolis.
 
 **Todo lo que se produce lo compra alguna otra ciudad, y todo lo que se necesita se produce en otra** ✅ (el generador del mapa no deja crear un mapa que no lo cumpla y una prueba lo vigila). El **vino** y el **aceite** no tenían comprador; ahora los compran las grandes ciudades (Tiro y Sidón) y Berito el aceite, como en Ezequiel 27, donde Tiro recibía aceite de Judá e Israel y vino de Helbón por Damasco.
 
@@ -124,7 +141,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 **En el juego**:
 - Debajo del nombre de cada ciudad hay dos filas de **iconos**: **▲ verde** con lo que produce y **▼ ocre** con lo que necesita. Al alejar mucho el zoom solo se ve el nombre.
 - En la **ficha** de cada ciudad se ven los nombres de sus mercancías y **de qué se hace cada producto**.
-- Las 16 mercancías tienen iconos dibujados en estilo antiguo (no emojis), para que se vean igual en todos los móviles.
+- Las 17 mercancías tienen iconos dibujados en estilo antiguo (no emojis), para que se vean igual en todos los móviles.
 - Más adelante, con el mercado: si a una ciudad le falta una materia prima, dejará de fabricar ese producto y lo que le falta subirá de precio.
 
 ![Ficha de Sidón con sus cadenas de producción](img/demo_ficha_ciudad.png)
@@ -180,7 +197,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
   - **Contratar y despedir** se hace aquí (antes, en Puerto): contratar cuesta 25 (llega contento, moral 75) y **despedir echa al más descontento**.
 - Arriba se ven tus **monedas** y la **bodega** ocupada. La moneda se llama simplemente «monedas», porque habrá más facciones.
 - **Muelle** ✅: tu barco dibujado y su **bodega** de **60 de espacio** (60 huecos con el icono de cada mercancía; cada carga dice cuánto ocupa). **Encima de las casillas, la lista** de lo que llevas y cuánto («Telas 8 (🔒5 de misión) · Pescado salado 3»), porque las casillas cuentan espacio y no unidades.
-  - **Cada mercancía ocupa según su tamaño** ✅: plata y púrpura ½; hierro, sal, cuero, telas y herramientas 1; aceite, vino, carne, frutas y pescado salado 1½; trigo, lana y cerámica 2; madera 3. Un ánfora de vino no ocupa lo mismo que un saco de trigo: en la bodega caben 120 de plata pero solo 20 de madera. El mercado dice lo que ocupa cada una, y las misiones de transporte necesitan sitio para toda la carga.
+  - **Cada mercancía ocupa según su tamaño** ✅: púrpura ½; hierro, cobre, bronce, sal, cuero, telas y herramientas 1; aceite, vino, carne, frutas y pescado salado 1½; trigo, lana y cerámica 2; madera 3. Un ánfora de vino no ocupa lo mismo que un saco de trigo: en la bodega caben 120 de púrpura pero solo 20 de madera. El mercado dice lo que ocupa cada una, y las misiones de transporte necesitan sitio para toda la carga.
   - **Marineros**: empiezas con 12, entre un mínimo de 8 y un **máximo de 20** (las armas que sobran al despedir se revenden a mitad de precio). Cada marinero cobra 1 moneda cada 5 minutos **mientras juegas** con la paga normal (con el juego cerrado no cobran). Se contratan y despiden en la pestaña Tripulación.
   - **Armamento** (en el Astillero): **espadas** (18; para luchar en cubierta: +1 cada una en un abordaje), **lanzas** (15; se lanzan de cerca y se gastan; las que te queden, +0,5 en el abordaje), **escudos** (12; +0,5) y **Arcos** (22; arco y aljaba, se compran una vez y no se gastan: disparan de lejos; las **flechas se gastan**, una por arco en cada andanada, y se compran por **haces de 50** a 25 monedas, cada haz ocupa ½ de bodega), como mucho **una de cada por marinero**; se revenden a mitad de precio. Las **flechas de fuego** van justo debajo, con el arco en llamas en el icono: también se disparan con los arcos, así que **sin arcos no se puede lanzar ninguna flecha**.
 - **Mercado** ✅: se **compra lo que produce** la ciudad y se **vende lo que necesita**.
@@ -189,12 +206,12 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
   - Botones +1 / +5 para comprar y −1 / Todo para vender; un aviso dice lo comprado o vendido y cuánto ha costado.
   - **Comprar al almacén** ✅: si tienes almacén en la ciudad, arriba sale «Llevar lo que compres a: **Barco** | **Almacén**» (con el espacio de cada uno). Lo comprado va a donde elijas; al almacén también se puede comprar con el barco de viaje con el capitán.
   - **Las ciudades grandes necesitan más** ✅: lo que una ciudad necesita y consume va según su tamaño: ×0,7 las pequeñas (Sarepta, Aczib), ×1 las medianas (Aco, Berito) y ×1,5 las grandes (Tiro, Sidón). En las grandes se vende más sin hundir el precio y sus encargos de llevar piden más.
-  - Precios base: trigo 8, lana 10, madera 9, hierro 16, plata 40, carne 10, cuero 12, sal 6, frutas 7, cerámica 8, aceite 22, vino 24, púrpura 30, telas 60, herramientas 36, pescado salado 16.
+  - Precios base: trigo 8, lana 10, madera 9, hierro 16, cobre 14, bronce 38, carne 10, cuero 12, sal 6, frutas 7, cerámica 8, aceite 22, vino 24, púrpura 30, telas 60, herramientas 36, pescado salado 16.
 - **Ciudad** ✅: comprar tu **almacén** en la ciudad y construir **edificios propios**, uno por cada mercancía que esa ciudad produce. Producen para ti **en tiempo real, también con el juego cerrado**, y lo dejan en tu almacén, como en *Patrician*.
   - Sin almacén no se puede construir. El almacén cuesta 400 monedas, guarda hasta **150 de espacio** (las mercancías ocupan según su tamaño, como en la bodega) y su mantenimiento es de 5 monedas por hora.
-  - **Materias primas** (granja de trigo, rebaño de ovejas, aserradero, minas de hierro y plata, granja de ganado, curtiduría, salinas, huerto, alfarería, pesquería de múrice): cuestan 20 × precio base + 150 (p. ej. mina de plata 950).
+  - **Materias primas** (granja de trigo, rebaño de ovejas, aserradero, minas de hierro y cobre, granja de ganado, curtiduría, salinas, huerto, alfarería, pesquería de múrice): cuestan 20 × precio base + 150 (p. ej. pesquería de múrice 750).
   - **Talleres** (almazara, lagar, taller de tintes, herrería, saladero): gastan de tu almacén una unidad de cada materia de su receta por unidad (la herrería, hierro + madera). Si falta alguna se paran y la ficha del edificio lo avisa («parado: falta hierro»). Cuestan 15 × precio base + 200.
-  - **Producción por hora acorde con el precio**: cada edificio produce en **unas 4 horas** lo que cuesta (a precio base): unidades por hora = coste ÷ (4 × precio base). Una granja de trigo (310) hace ~9,7 por hora y una mina de plata (950), ~5,9. El **mantenimiento** es el 15 % de lo que produce, cada hora (mina de plata, 35/hora).
+  - **Producción por hora acorde con el precio**: cada edificio produce en **unas 4 horas** lo que cuesta (a precio base): unidades por hora = coste ÷ (4 × precio base). Una granja de trigo (310) hace ~9,7 por hora y una pesquería de múrice (750), ~6,3. El **mantenimiento** es el 15 % de lo que produce, cada hora (pesquería de múrice, 28/hora). La **fundición de bronce** es un taller: gasta cobre de tu almacén.
   - **Con el juego cerrado** siguen produciendo y cobrando el mantenimiento (como mucho se cuentan 3 días). Cuando el almacén (150) se llena, se paran: con un edificio tarda unas 10-16 h, con tres unas 4-5 h. Al volver sale un aviso: «Mientras no estabas: +24 Trigo en Tiro». Sin monedas también se paran.
   - Como mucho **3 edificios iguales** por ciudad. Cada edificio dice si está produciendo o por qué está parado (falta una materia, almacén lleno o sin monedas).
 - **Misiones** ✅: encargos de cada ciudad que dan monedas e **influencia**.
@@ -226,7 +243,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 ![Noticias en el Mercado de Tiro: la fiesta de Melqart sube el vino y una buena cosecha abarata el pescado](img/noticias_mercado.png)
 
 - **Cada 12-20 minutos** llega una noticia a una ciudad y **cambia un precio** durante 25-45 minutos (como mucho 3 a la vez; la primera, a los 5 minutos de empezar). También llegan con el juego cerrado.
-- **Suben lo que la ciudad necesita** (te pagan más al vender): **escasez** (sequía, langosta, mala cosecha: comida ×1,7), **fiesta** de su dios (Melqart en Tiro, Eshmún en Sidón, Astarté, Baal; o las bodas del rey: vino, aceite, frutas, carne ×1,8), **la flota del Gran Rey** se aprovisiona (Fenicia es persa en esta época: trigo, madera, hierro, herramientas… ×1,6) y **gran encargo** de los talleres (lana, púrpura, plata, cerámica… ×1,5).
+- **Suben lo que la ciudad necesita** (te pagan más al vender): **escasez** (sequía, langosta, mala cosecha: comida ×1,7), **fiesta** de su dios (Melqart en Tiro, Eshmún en Sidón, Astarté, Baal; o las bodas del rey: vino, aceite, frutas, carne ×1,8), **la flota del Gran Rey** se aprovisiona (Fenicia es persa en esta época: trigo, madera, hierro, herramientas… ×1,6) y **gran encargo** de los talleres (lana, púrpura, cobre, bronce, cerámica… ×1,5).
 - **Abaratan lo que produce** (compras más barato): **buena cosecha** (×0,6) y **almacenes llenos** o una gran caravana (×0,65).
 - Se ven en el aviso **«Noticias de la costa»** al llegar, **arriba del Mercado** con un rollo de papiro y en la fila de la mercancía con su etiqueta (▲ verde si sube, ▼ azul si baja, con el tiempo que le queda), y en el **perfil del mapa de la región**, para planear el viaje.
 
@@ -517,6 +534,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | 2026-12-19 | Arreglo: «Toca una ciudad para ver su ficha» ya no tapa las ciudades del sur en el mapa de la región (va en una franja bajo el mapa) |
 | 2026-12-19 | **Avisos en la pantalla del mar**: desplegable a la izquierda, bajo la barra del casco, con tus misiones y las noticias de la costa; cada línea abre su sección del mapa |
 | 2026-12-19 | Refactorización (el juego se ve y funciona igual): código más fácil de leer y cambiar; arreglado un fallo de la flota (lo que se pedía para un barco hundido le pasaba al tuyo) |
+| 2026-12-20 | **Las ciudades crecen**: empiezan siendo pueblos (solo lo básico; Tiro y Sidón no producen nada) y pasan a villa, ciudad y metrópolis con lo que les vendes de lo que necesitan; con cada tamaño producen y necesitan más cosas y se dibujan más grandes. El **bronce** (con el cobre de Berito) sustituye a la plata |
 | 2026-12-13 | **Batallas 1**: aviso «¡Van a embestir!» con flecha (de proa o de popa solo te rozan), romper los remos pasando pegado a su costado, «¡Cortad los cabos!» al engancharte, órdenes en el abordaje (defender la carga, al ataque o rendirse) y «Agua» para apagar el fuego, que crece si no lo apagas |
 | 2026-12-13 | Vino y aceite con comprador (Tiro, Sidón y Berito) y comprobación de que todo lo que se produce se necesita en otra ciudad; el forro de plomo pide 10 herramientas; el nombre del barco bajo su icono y la barra del casco como botón con el resumen del barco (bodega, armamento y defensas); con la vela izada se recogen los remos |
 | 2026-12-13 | Espadas para el abordaje, «Flechas» (antes Arcos) con las flechas de fuego al lado; contrabando de armas, fardos sin marcar y pasajeros; moral por encima de 100 (entusiasmados); la influencia mejora misiones, edificios y precios; las ciudades grandes necesitan más; comprar al almacén; barra del casco junto a Reparar; sin 8 marineros no se zarpa; lista de la bodega encima de las casillas; fallo arreglado: la carga de un contrabando que fallaba se quedaba para siempre en la bodega |

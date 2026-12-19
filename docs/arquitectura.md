@@ -112,7 +112,8 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 | Navegar en grupo (los que te siguen: cuña, estela, atracar, piratas) | `world/convoy.js` (`Convoy`); los piratas contra tu grupo en `world/pirates.js` (`preyCtx`, `stateFor`, `defend`); «Seguirme» en `ui/profile_panel.js`; `state_fleet.js` (`followBlock`, `setFollow`, `followers`) |
 | Flota: varios barcos, el seleccionado, comprar, cambiar de barco | `game/state_fleet.js` (`fleet`, `sel`, `SHIP_KEYS`, `withShip`, `buyShip`, `selectShip`); guardado en `game/save.js` (`fleetOf`); los demás barcos en el mar en `world/fleet_view.js` (`FleetView`); fichas en `ui/fleet_bar.js` (`FleetBar`); cambiar en `app/placement.js` (`switchShip`, `switchBlock`) |
 | Ficha del barco en el mapa («Ver barco») | `ui/ship_card.js` (`ShipCard`); barra del casco en `ui/hud.js` (`syncHull`) |
-| Qué produce y necesita cada ciudad (y su comprobación) | `tools/map/build_map.py` (`GOODS`) → `data/maps/fenicia.js`; prueba en `tests/unit/improvements.test.mjs` |
+| Qué produce y necesita cada ciudad como metrópolis (y su comprobación) | `tools/map/build_map.py` (`GOODS`) → `data/maps/fenicia.js` (`c.trade`); prueba en `tests/unit/improvements.test.mjs` |
+| Ciudades que crecen (pueblo, villa, ciudad, metrópolis): qué produce y necesita según su tamaño, crecer, avisos y dibujo | `game/city_level.js` (`bindCity`: getters `produce`, `needs`, `size`, `level`), `game/state_city.js` (`growCity`, `cityInfo`), nivel de cada mercancía en `data/goods.js` (`TIER`), números en `balance.js` (`CITY_LEVELS`, `NEEDS_BY_SIZE`); el mercado abre lo nuevo en `game/market.js` (`sync`); el aviso en `app/notices.js` (`grewText`); casas en `world/land/cities.js` (`rebuildCity`, `CITY_R`, `CITY_HOUSES`); en la interfaz, `ui/city_window/build_tab.js` (`growthRow`), `market_tab.js` (`nothingYet`) y `ui/city_card.js` |
 | Pruebas exploratorias de las misiones y del combate | `tools/qa/fuzz_missions.mjs`, `tools/qa/fuzz_combat.mjs` (`npm run test:fuzz`, corto: `test:fuzz:quick`) |
 | El más cercano (puerto, pirata) | `core/math.js` (`MathX.nearest`); `Land.portNear` y `Land.berthNear` en `world/land/cities.js` |
 | Botones de combate (Flechas, Fuego, Lanzas) | `ui/combat_bar.js` (`CombatBar`), en `main.js` |
@@ -198,7 +199,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 <!-- deps -->
 | Módulo | Usa | Lo usan |
 |---|---|---|
-| `app/notices.js` | `game/sayings.js` | `main.js` |
+| `app/notices.js` | `game/sayings.js`, `data/goods.js` | `main.js` |
 | `app/placement.js` | — | `main.js` |
 | `app/sinking.js` | `game/balance.js` | `main.js` |
 | `app/sound_director.js` | `core/math.js`, `ship/physics.js` | `main.js` |
@@ -217,17 +218,19 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `core/resolution.js` | — | `main.js` |
 | `core/view.js` | — | `core/input.js`, `ship/model3d.js` |
 | `data/buildings.js` | `data/goods.js`, `game/balance.js` | `game/state_production.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/profile_panel.js` |
-| `data/goods.js` | `core/icon_canvas.js` | `data/buildings.js`, `game/market.js`, `game/missions.js`, `game/news.js`, `game/save.js`, `game/state_missions.js`, `game/state_production.js`, `game/state_route.js`, `game/state_trade.js`, `game/state_underworld.js`, `game/state_voyage.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/dock_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/underworld_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/format.js`, `ui/hud.js`, `ui/notice_bar.js`, `ui/profile_panel.js`, `ui/region_map.js`, `ui/route_window.js`, `ui/ship_card.js` |
+| `data/goods.js` | `core/icon_canvas.js` | `app/notices.js`, `data/buildings.js`, `game/city_level.js`, `game/market.js`, `game/missions.js`, `game/news.js`, `game/save.js`, `game/state_missions.js`, `game/state_production.js`, `game/state_route.js`, `game/state_trade.js`, `game/state_underworld.js`, `game/state_voyage.js`, `main.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/dock_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/underworld_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/format.js`, `ui/hud.js`, `ui/notice_bar.js`, `ui/profile_panel.js`, `ui/region_map.js`, `ui/route_window.js`, `ui/ship_card.js` |
 | `data/maps/fenicia.js` | — | `main.js` |
-| `game/balance.js` | — | `app/sinking.js`, `data/buildings.js`, `game/crew.js`, `game/market.js`, `game/missions.js`, `game/news.js`, `game/rumors.js`, `game/save.js`, `game/state.js`, `game/state_combat.js`, `game/state_crew.js`, `game/state_fleet.js`, `game/state_hull.js`, `game/state_missions.js`, `game/state_news.js`, `game/state_port.js`, `game/state_production.js`, `game/state_route.js`, `game/state_ship.js`, `game/state_time.js`, `game/state_trade.js`, `game/state_underworld.js`, `game/state_voyage.js`, `main.js`, `ship/hull.js`, `ship/physics.js`, `ui/board_bar.js`, `ui/city_window/crew_tab.js`, `ui/city_window/dock_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/underworld_tab.js`, `ui/format.js`, `ui/hud.js`, `ui/profile_panel.js`, `ui/route_window.js`, `ui/ship_card.js`, `ui/wreck_dialog.js`, `world/convoy.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/routes.js`, `world/pirates.js`, `world/pirates_draw.js` |
+| `game/balance.js` | — | `app/sinking.js`, `data/buildings.js`, `game/city_level.js`, `game/crew.js`, `game/market.js`, `game/missions.js`, `game/news.js`, `game/rumors.js`, `game/save.js`, `game/state.js`, `game/state_city.js`, `game/state_combat.js`, `game/state_crew.js`, `game/state_fleet.js`, `game/state_hull.js`, `game/state_missions.js`, `game/state_news.js`, `game/state_port.js`, `game/state_production.js`, `game/state_route.js`, `game/state_ship.js`, `game/state_time.js`, `game/state_trade.js`, `game/state_underworld.js`, `game/state_voyage.js`, `main.js`, `ship/hull.js`, `ship/physics.js`, `ui/board_bar.js`, `ui/city_window/build_tab.js`, `ui/city_window/crew_tab.js`, `ui/city_window/dock_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/underworld_tab.js`, `ui/format.js`, `ui/hud.js`, `ui/profile_panel.js`, `ui/route_window.js`, `ui/ship_card.js`, `ui/wreck_dialog.js`, `world/convoy.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/routes.js`, `world/pirates.js`, `world/pirates_draw.js` |
+| `game/city_level.js` | `data/goods.js`, `game/balance.js` | `game/market.js`, `game/state.js`, `game/state_city.js`, `world/land/land.js` |
 | `game/crew.js` | `core/noise.js`, `game/balance.js`, `game/sayings.js` | `game/save.js`, `game/state_crew.js`, `game/state_fleet.js`, `ui/city_window/crew_tab.js` |
-| `game/market.js` | `data/goods.js`, `core/noise.js`, `core/math.js`, `game/balance.js` | `game/state.js` |
-| `game/missions.js` | `data/goods.js`, `core/noise.js`, `game/balance.js` | `game/rumors.js`, `game/state.js`, `game/state_crew.js`, `game/state_missions.js`, `game/state_news.js`, `game/state_time.js`, `game/state_trade.js`, `game/state_underworld.js`, `game/state_voyage.js`, `ui/city_card.js`, `ui/city_window/missions_tab.js`, `ui/format.js`, `ui/profile_panel.js` |
+| `game/market.js` | `data/goods.js`, `core/noise.js`, `core/math.js`, `game/balance.js`, `game/city_level.js` | `game/state.js` |
+| `game/missions.js` | `data/goods.js`, `core/noise.js`, `game/balance.js` | `game/rumors.js`, `game/state.js`, `game/state_city.js`, `game/state_crew.js`, `game/state_missions.js`, `game/state_news.js`, `game/state_time.js`, `game/state_trade.js`, `game/state_underworld.js`, `game/state_voyage.js`, `ui/city_card.js`, `ui/city_window/missions_tab.js`, `ui/format.js`, `ui/profile_panel.js` |
 | `game/news.js` | `data/goods.js`, `game/balance.js` | `game/save.js`, `game/state_news.js`, `ui/format.js` |
 | `game/rumors.js` | `core/noise.js`, `game/balance.js`, `game/missions.js` | `game/state_news.js` |
 | `game/save.js` | `data/goods.js`, `game/balance.js`, `game/crew.js`, `game/state_ship.js`, `game/news.js`, `game/state_fleet.js`, `game/state_route.js` | `game/state.js` |
 | `game/sayings.js` | — | `app/notices.js`, `game/crew.js`, `main.js` |
-| `game/state.js` | `core/mixin.js`, `game/balance.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state_time.js`, `game/state_trade.js`, `game/state_production.js`, `game/state_crew.js`, `game/state_missions.js`, `game/state_hull.js`, `game/state_voyage.js`, `game/state_underworld.js`, `game/state_ship.js`, `game/state_combat.js`, `game/state_news.js`, `game/state_fleet.js`, `game/state_port.js`, `game/state_route.js` | `main.js`, `ui/city_window/dock_tab.js`, `ui/profile_panel.js` |
+| `game/state.js` | `core/mixin.js`, `game/balance.js`, `game/market.js`, `game/missions.js`, `game/save.js`, `game/state_time.js`, `game/state_trade.js`, `game/state_production.js`, `game/state_crew.js`, `game/state_missions.js`, `game/state_hull.js`, `game/state_voyage.js`, `game/state_underworld.js`, `game/state_ship.js`, `game/state_combat.js`, `game/state_news.js`, `game/state_fleet.js`, `game/state_port.js`, `game/state_route.js`, `game/state_city.js`, `game/city_level.js` | `main.js`, `ui/city_window/dock_tab.js`, `ui/profile_panel.js` |
+| `game/state_city.js` | `game/balance.js`, `game/city_level.js`, `game/missions.js` | `game/state.js` |
 | `game/state_combat.js` | `game/balance.js` | `game/state.js` |
 | `game/state_crew.js` | `game/balance.js`, `game/crew.js`, `game/missions.js` | `game/state.js` |
 | `game/state_fleet.js` | `game/balance.js`, `game/crew.js` | `game/save.js`, `game/state.js` |
@@ -249,11 +252,11 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `ui/board_bar.js` | `game/balance.js` | `main.js` |
 | `ui/button_icons.js` | — | `ui/city_window/build_tab.js`, `ui/hud.js`, `world/land/labels.js` |
 | `ui/city_card.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `ui/icons.js` | `ui/hud.js` |
-| `ui/city_window/build_tab.js` | `data/goods.js`, `data/buildings.js`, `ui/format.js`, `ui/button_icons.js`, `ui/city_window/dock_tab.js` | `ui/city_window/city_window.js` |
+| `ui/city_window/build_tab.js` | `data/goods.js`, `data/buildings.js`, `ui/format.js`, `ui/button_icons.js`, `ui/city_window/dock_tab.js`, `game/balance.js` | `ui/city_window/city_window.js` |
 | `ui/city_window/city_window.js` | `ui/icons.js`, `ui/format.js`, `ui/city_window/port_tab.js`, `ui/city_window/dock_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/build_tab.js`, `ui/city_window/crew_tab.js`, `ui/city_window/underworld_tab.js`, `ui/city_window/missions_tab.js` | `ui/hud.js` |
 | `ui/city_window/crew_tab.js` | `game/balance.js`, `game/crew.js`, `ui/format.js`, `ui/faces.js` | `ui/city_window/city_window.js` |
 | `ui/city_window/dock_tab.js` | `game/balance.js`, `data/goods.js`, `game/state.js`, `ui/format.js`, `ui/city_window/port_tab.js` | `ui/city_window/build_tab.js`, `ui/city_window/city_window.js` |
-| `ui/city_window/market_tab.js` | `data/goods.js`, `data/buildings.js`, `ui/format.js` | `ui/city_window/city_window.js` |
+| `ui/city_window/market_tab.js` | `data/goods.js`, `data/buildings.js`, `game/balance.js`, `ui/format.js` | `ui/city_window/city_window.js` |
 | `ui/city_window/missions_tab.js` | `game/balance.js`, `data/goods.js`, `game/missions.js`, `ui/format.js` | `ui/city_window/city_window.js` |
 | `ui/city_window/port_tab.js` | `data/goods.js`, `ship/model3d.js`, `ui/format.js`, `game/balance.js`, `ui/city_window/warehouse_tab.js` | `ui/city_window/city_window.js`, `ui/city_window/dock_tab.js` |
 | `ui/city_window/underworld_tab.js` | `game/balance.js`, `data/goods.js`, `ui/format.js` | `ui/city_window/city_window.js` |
@@ -279,7 +282,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `world/land/cities.js` | `game/balance.js`, `core/noise.js`, `core/math.js`, `ship/model3d.js` | `world/land/land.js` |
 | `world/land/collision.js` | `core/math.js` | `world/land/land.js` |
 | `world/land/labels.js` | `ship/model3d.js`, `ui/icons.js`, `ui/button_icons.js` | `world/land/land.js` |
-| `world/land/land.js` | `core/math.js`, `ship/model3d.js`, `world/land/terrain.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/collision.js`, `world/land/routes.js`, `world/hazards.js` | `main.js` |
+| `world/land/land.js` | `core/math.js`, `ship/model3d.js`, `world/land/terrain.js`, `world/land/cities.js`, `game/city_level.js`, `world/land/labels.js`, `world/land/collision.js`, `world/land/routes.js`, `world/hazards.js` | `main.js` |
 | `world/land/routes.js` | `core/math.js`, `game/balance.js`, `ship/physics.js` | `world/land/land.js` |
 | `world/land/terrain.js` | `core/math.js`, `core/noise.js`, `ship/model3d.js` | `world/land/land.js` |
 | `world/pirates.js` | `game/balance.js`, `core/math.js` | `main.js` |

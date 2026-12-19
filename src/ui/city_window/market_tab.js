@@ -3,6 +3,7 @@
 // en la ciudad, lo que compras puede ir al barco o al almacén (w.buyTo).
 import { Goods } from '../../data/goods.js';
 import { Buildings } from '../../data/buildings.js';
+import { BALANCE } from '../../game/balance.js';
 import { coin as coinImg, held, shipAway, decimal, newsTag, NEWS_ICON } from '../format.js';
 
 const coin = () => coinImg('c');
@@ -67,13 +68,26 @@ function buyFail(s, cid, id, to) {
   return s.markets[cid].stock(id) <= 0 ? 'no quedan existencias.' : 'no tienes monedas suficientes.';
 }
 
+// un pueblo que todavía no produce nada
+function nothingYet(w) {
+  const first = w.city.trade.produce.map(id => Goods.tier(id)).sort((a, b) => a - b)[0];
+  const when = first ? ` Empezará a producir cuando sea una ${BALANCE.CITY_LEVELS[first - 1].name.toLowerCase()}.` : '';
+  return `<p class="hint">${w.city.name} todavía es pequeña y no produce nada que vender.${when}</p>`;
+}
+// «Pueblo · 34/100 para villa»
+function growthText(w) {
+  const g = w.state.cityInfo(w.city.id);
+  return g.next ? `${g.name.toLowerCase()} · ${g.points}/${g.next.at} para ser una ${g.next.name.toLowerCase()}` : 'ya es una metrópolis';
+}
+
 export const MarketTab = {
   render(w) {
     const m = w.state.markets[w.city.id],
       bonus = Math.round(w.state.bonus(w.city.id) * 100);
     return `${newsLine(w)}${bonus ? `<p class="hint top">Por tu influencia en ${w.city.name}: compras un ${bonus} % más barato y vendes un ${bonus} % más caro.</p>` : ''}<div class="market">
-      <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${destPicker(w)}${m.produce.map(id => row(w, id, 'buy')).join('')}</section>
-      <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${shipAway(w.state)}${m.needs.map(id => row(w, id, 'sell')).join('')}</section>
+      <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${m.produce.length ? destPicker(w) + m.produce.map(id => row(w, id, 'buy')).join('') : nothingYet(w)}</section>
+      <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${shipAway(w.state)}${m.needs.map(id => row(w, id, 'sell')).join('')}
+        <p class="hint">Cada unidad que le vendes ayuda a ${w.city.name} a crecer (${growthText(w)}).</p></section>
     </div>`;
   },
   act(act, d, w) {

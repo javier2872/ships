@@ -15,6 +15,7 @@
 //   state_news.js       noticias que mueven los precios (qué noticia sale: news.js)
 //   state_ship.js       el barco: nivel (marineros, bodega, largo), nombre, defensas y flechas de fuego
 //   state_fleet.js      la flota: varios barcos, cuál manejas, comprar barcos
+//   state_city.js       las ciudades crecen: pueblo, villa, ciudad, metrópolis (city_level.js)
 //   save.js             leer, comprobar y escribir la partida guardada
 //   balance.js          todos los números del juego
 // La usan main.js (la crea y llama a update() cada fotograma) y la interfaz (ui/).
@@ -37,6 +38,8 @@ import { NewsMethods } from './state_news.js';
 import { FleetMethods, defineShipKeys } from './state_fleet.js';
 import { PortMethods } from './state_port.js';
 import { RouteMethods } from './state_route.js';
+import { GrowthMethods } from './state_city.js';
+import { bindCities } from './city_level.js';
 
 export const WEAPONS = B.WEAPONS;
 
@@ -50,6 +53,9 @@ export class GameState {
   static WAGE_S = B.WAGE_S;
   static now = () => Date.now(); // reloj (las pruebas pueden cambiarlo)
   static rand = () => Math.random(); // azar de las deserciones (las pruebas pueden cambiarlo)
+  // cómo empiezan las ciudades en una partida sin crecimiento guardado: todas pueblos (las pruebas
+  // pueden empezar con metrópolis)
+  static startGrowth = (_cities = []) => ({});
 
   constructor(cities, storage = GameState.storage()) {
     // los métodos de los mixins (state_time.js…) se añaden a la clase al final de este fichero:
@@ -100,6 +106,10 @@ export class GameState {
       newsSeq: s.newsSeq,
       rumorHeard: s.rumorHeard, // turno del último rumor de piratas que oíste en la taberna (state_news.js)
     });
+    // tamaño de cada ciudad (state_city.js): c.produce y c.needs pasan a ser los de su tamaño
+    this.growth = s.growth || GameState.startGrowth(cities); // ciudad -> puntos de crecimiento
+    this.cityGrew = null; // la última ciudad que ha crecido { city, level, seq } (aviso en app/notices.js)
+    bindCities(cities, id => self.cityLevel(id));
     this.markets = {};
     for (const c of cities) this.markets[c.id] = new Market(c, s.markets[c.id]);
     self.applyNews();
@@ -157,5 +167,6 @@ mixin(
   FleetMethods,
   PortMethods,
   RouteMethods,
+  GrowthMethods,
 );
 defineShipKeys(GameState); // state.cargo, state.hull… = los del barco que manejas

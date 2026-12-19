@@ -649,6 +649,23 @@ body {
   height: 100%;
   background: #c99be0;
 }
+#cityCard .bar.grow i {
+  background: #d9b25a;
+}
+#cityCard .later {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  opacity: 0.6;
+  padding: 2px 8px 4px;
+}
+#cityCard .later img {
+  width: 18px;
+  height: 18px;
+  filter: grayscale(0.6);
+}
 #cityCard .none {
   font-size: 13px;
   opacity: 0.7;
@@ -876,6 +893,28 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+/* tamaño de la ciudad: casitas y barra de lo que le falta para crecer */
+#cityWin .row.grow svg.ic {
+  flex: none;
+}
+#cityWin .row.grow .bar {
+  display: block;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: rgba(90, 53, 24, 0.15);
+  overflow: hidden;
+}
+#cityWin .row.grow .bar em {
+  display: block;
+  height: 100%;
+  background: #c98a4a;
+}
+#cityWin .hint.later img {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
 }
 #cityWin .hint.top {
   margin: 0 4px 8px;
@@ -3316,7 +3355,8 @@ svg.papiro {
     const LIST = {
       telas: "Telas",
       purpura: "Púrpura",
-      plata: "Plata",
+      bronce: "Bronce",
+      cobre: "Cobre",
       ceramica: "Cerámica",
       aceite: "Aceite de oliva",
       vino: "Vino",
@@ -3339,15 +3379,18 @@ svg.papiro {
       // lana teñida con púrpura: los famosos paños púrpura fenicios
       herramientas: ["hierro", "madera"],
       // cabeza de hierro y mango de madera
-      pescado: ["sal"]
+      pescado: ["sal"],
       // salado con la sal de las salinas
+      bronce: ["cobre"]
+      // cobre fundido (el estaño llegaba de muy lejos: en el juego no se cuenta)
     };
     const PRICES = {
       trigo: 8,
       lana: 10,
       madera: 9,
       hierro: 16,
-      plata: 40,
+      cobre: 14,
+      bronce: 38,
       carne: 10,
       cuero: 12,
       sal: 6,
@@ -3362,8 +3405,9 @@ svg.papiro {
       pescado: 16
     };
     const SIZE = {
-      plata: 0.5,
       purpura: 0.5,
+      cobre: 1,
+      bronce: 1,
       hierro: 1,
       sal: 1,
       cuero: 1,
@@ -3378,6 +3422,25 @@ svg.papiro {
       lana: 2,
       ceramica: 2,
       madera: 3
+    };
+    const TIER = {
+      madera: 1,
+      trigo: 1,
+      frutas: 1,
+      lana: 1,
+      sal: 1,
+      hierro: 2,
+      cobre: 2,
+      ceramica: 2,
+      carne: 2,
+      cuero: 2,
+      pescado: 2,
+      aceite: 3,
+      vino: 3,
+      herramientas: 3,
+      bronce: 3,
+      telas: 4,
+      purpura: 4
     };
     const SPECIAL = {
       armas: { name: "Cajas de armas", size: 1, price: 20 },
@@ -3521,57 +3584,59 @@ svg.papiro {
         g.quadraticCurveTo(2, 3, 3, 6.3);
         g.stroke();
       },
-      plata(g) {
-        const bar2 = (x, y) => {
-          P5(g, [
-            [x, y],
-            [x + 9, y],
-            [x + 11, y + 4],
-            [x - 2, y + 4]
-          ]);
-          fillStroke(g, "#d7dde2", 1);
-          P5(g, [
-            [x + 0.6, y + 0.6],
-            [x + 8.4, y + 0.6],
-            [x + 9, y + 1.8],
-            [x, y + 1.8]
-          ]);
-          g.fillStyle = "rgba(255,255,255,.75)";
-          g.fill();
+      cobre(g) {
+        const hide = (dx, dy, c) => {
+          g.beginPath();
+          g.moveTo(3 + dx, 9 + dy);
+          g.quadraticCurveTo(8 + dx, 11 + dy, 12 + dx, 9.5 + dy);
+          g.quadraticCurveTo(16 + dx, 11 + dy, 21 + dx, 9 + dy);
+          g.quadraticCurveTo(18.5 + dx, 13.5 + dy, 21 + dx, 18 + dy);
+          g.quadraticCurveTo(16 + dx, 16 + dy, 12 + dx, 17.5 + dy);
+          g.quadraticCurveTo(8 + dx, 16 + dy, 3 + dx, 18 + dy);
+          g.quadraticCurveTo(5.5 + dx, 13.5 + dy, 3 + dx, 9 + dy);
+          g.closePath();
+          fillStroke(g, c);
         };
-        g.save();
-        g.translate(0, 0);
-        P5(g, [
-          [3, 15],
-          [12, 15],
-          [13.5, 19.5],
-          [1.5, 19.5]
-        ]);
-        fillStroke(g, "#bfc7ce");
-        P5(g, [
-          [12.5, 15],
-          [21.5, 15],
-          [23, 19.5],
-          [11, 19.5]
-        ]);
-        fillStroke(g, "#bfc7ce");
-        bar2(7.5, 10.5);
-        g.restore();
-        g.fillStyle = "rgba(255,255,255,.7)";
-        P5(g, [
-          [4, 15.6],
-          [11.5, 15.6],
-          [12, 16.8],
-          [3.6, 16.8]
-        ]);
+        hide(0, 2.5, "#8e4a26");
+        hide(0, -2.5, "#c8733e");
+        g.fillStyle = "rgba(255,220,180,.55)";
+        g.beginPath();
+        g.ellipse(9.5, 9.6, 3.2, 0.9, 0, 0, Math.PI * 2);
         g.fill();
-        P5(g, [
-          [13.5, 15.6],
-          [21, 15.6],
-          [21.5, 16.8],
-          [13.1, 16.8]
-        ]);
-        g.fill();
+        g.fillStyle = "rgba(70,150,120,.7)";
+        for (const [x, y] of [
+          [15.5, 12],
+          [6.5, 12.6]
+        ])
+          g.fillRect(x, y, 1.3, 1.3);
+      },
+      bronce(g) {
+        g.beginPath();
+        g.ellipse(12, 10, 10, 4.2, 0, 0, Math.PI * 2);
+        fillStroke(g, "#c9963e");
+        g.beginPath();
+        g.moveTo(2, 10);
+        g.quadraticCurveTo(3, 19, 12, 19.5);
+        g.quadraticCurveTo(21, 19, 22, 10);
+        g.quadraticCurveTo(12, 15, 2, 10);
+        g.closePath();
+        fillStroke(g, "#9a6a26");
+        g.beginPath();
+        g.ellipse(12, 10, 7, 2.8, 0, 0, Math.PI * 2);
+        g.strokeStyle = "rgba(90,55,15,.7)";
+        g.lineWidth = 0.8;
+        g.setLineDash([1.1, 1]);
+        g.stroke();
+        g.setLineDash([]);
+        g.beginPath();
+        g.ellipse(12, 10, 2.4, 1.1, 0, 0, Math.PI * 2);
+        fillStroke(g, "#e2b45c", 0.8);
+        g.strokeStyle = "rgba(255,235,180,.8)";
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(5, 15);
+        g.quadraticCurveTo(8, 18, 12, 18.2);
+        g.stroke();
       },
       ceramica(g) {
         g.beginPath();
@@ -4037,14 +4102,17 @@ svg.papiro {
     const isRaw = (id) => !RECIPES[id];
     const price = (id) => special(id) ? SPECIAL[id].price : PRICES[id] || 10;
     const size = (id) => special(id) ? SPECIAL[id].size : SIZE[id] || 1;
+    const tier = (id) => TIER[id] || 1;
     const space = (pile) => Object.entries(pile || {}).reduce((a, [id, n]) => a + n * size(id), 0);
     return {
       LIST,
       RECIPES,
       PRICES,
       SIZE,
+      TIER,
       SPECIAL,
       size,
+      tier,
       space,
       has,
       special,
@@ -4060,7 +4128,7 @@ svg.papiro {
   })();
 
   // src/data/maps/fenicia.js
-  var MAP = { "name": "Costa de Fenicia", "cityScale": 4, "reliefs": [{ "name": "Monte Carmelo", "x": 4460.9, "y": 13314, "r": 900, "h": 0.95 }], "labels": [{ "text": "Montes del Líbano", "x": 10315.8, "y": 3106.6 }, { "text": "Monte Carmelo", "x": 5018.5, "y": 12925.7 }], "era": "c. 350-333 a.C.", "w": 11152, "h": 13314, "metersPerUnit": 10, "land": [[10160.8, -977.2], [10008.8, -491.1], [10011.1, -220.1], [10040.5, -178.6], [10090.4, -147], [10133.6, -94.6], [10138.1, 6.4], [10099.6, 52], [9945.3, 54.4], [9884, 76], [9816.7, 186.2], [9704.8, 451.6], [9625.3, 544.7], [9683.6, 550], [9697.1, 566.7], [9694.2, 612.8], [9645.8, 703.5], [9557.3, 924.3], [9498.3, 998.8], [9362.9, 1046.6], [9276, 1040.8], [9143.5, 1031.3], [9053.6, 1081.4], [8990, 1081.4], [8933.3, 1031.3], [8826.7, 985.2], [8704.1, 965.4], [8604.3, 998.8], [8554.4, 1086.3], [8585.5, 1177.5], [8642.9, 1284.1], [8673.2, 1415.1], [8670.9, 1495.8], [8655, 1956.3], [8618, 2175.7], [8251.2, 3069.2], [8257.2, 3202.3], [8100.6, 3302.5], [7991.7, 3758.1], [7847.3, 3883.6], [7905.4, 3959.5], [7550.8, 4922.4], [7531.1, 5065.5], [7426.7, 5393.7], [7184, 5648.4], [6700.7, 6018.9], [6738.6, 6158.1], [6679.5, 6295.3], [6510.1, 6549], [6475.4, 6703.4], [6469.2, 7002.3], [6446.5, 7148.5], [6271.1, 7633.4], [6131.2, 7839.7], [5932.2, 7988.3], [6125.9, 8270], [6085, 8600.8], [5805.2, 9207.2], [5771.9, 9135.8], [5741.7, 9121.4], [5685.7, 9131.7], [5741.7, 9207.2], [5678.2, 9301], [5620.7, 9427.5], [5554.1, 9538], [5348.4, 9624.8], [5248.6, 9722.2], [5165.3, 9847.4], [5107.9, 9971.5], [5115.4, 10005.4], [5115.4, 10033.3], [5129.1, 10046.9], [5171.5, 10040.5], [5160.1, 10089.3], [5160.1, 10107.3], [5151, 10112.8], [5107.9, 10123.2], [5171.5, 10199], [5128.4, 10233.8], [5078.4, 10303.3], [5038.3, 10344], [5076.1, 10536.3], [5036.8, 10748.9], [4911.3, 11107.8], [4846.9, 11783.7], [4790.3, 11948.4], [4905.2, 12006.2], [4921.9, 12139.8], [4884, 12281.2], [4805.4, 12572.3], [4765.3, 12666.7], [4439.3, 13018.8], [4356.2, 13036.4], [4214, 13008.4], [4025.6, 12883.8], [3907.6, 12854.9], [3769.3, 12932.6], [3694.4, 13157], [3643.7, 14151.6], [13940.3, 14151.6], [13940.3, -977.2]], "islands": [[[6000.8, 8074.9], [5997.2, 8017.1], [5964.3, 7965.1], [5919.6, 7920.6], [5869.9, 7880.4], [5809.4, 7849.9], [5738.7, 7839.3], [5669.1, 7847.9], [5605.8, 7860.7], [5539.4, 7867], [5463.9, 7876.2], [5394.4, 7905.7], [5356.1, 7958.5], [5354.2, 8019.4], [5368.9, 8074.9], [5381.1, 8125.7], [5394.9, 8176.9], [5425.5, 8224.9], [5475.8, 8262.1], [5535.2, 8289.7], [5598.1, 8315.2], [5669.1, 8336.1], [5746.4, 8336.7], [5813.6, 8306.9], [5857.9, 8257.9], [5888.5, 8210.1], [5925.4, 8170.3], [5970.3, 8128.1]]], "cities": [{ "id": "tiro", "name": "Tiro", "faction": "fenicios", "x": 5669.1, "y": 8074.9, "size": 3, "desc": "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.", "produce": ["telas", "purpura", "pescado"], "needs": ["lana", "sal", "trigo", "plata", "frutas", "vino", "aceite"], "port": [5576.1, 7744.3] }, { "id": "sarepta", "name": "Sarepta", "faction": "fenicios", "x": 6830.7, "y": 5991.3, "size": 1, "desc": "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.", "produce": ["ceramica", "aceite", "telas", "purpura", "frutas"], "needs": ["lana", "trigo", "carne", "cuero"], "port": [6617, 6024.6] }, { "id": "aczib", "name": "Aczib", "faction": "fenicios", "x": 5185.8, "y": 10562.4, "size": 1, "desc": "Puerto fenicio al sur de Tiro, en la frontera con Israel.", "produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"], "needs": ["herramientas", "pescado", "purpura"], "port": [4999.9, 10551.3] }, { "id": "sidon", "name": "Sidón", "faction": "fenicios", "x": 7676.5, "y": 4870.7, "size": 3, "desc": "La gran rival de Tiro: púrpura, pesca y astilleros.", "produce": ["plata", "telas", "purpura", "herramientas", "pescado"], "needs": ["lana", "hierro", "madera", "sal", "trigo", "vino", "aceite"], "port": [7462.7, 4815.2] }, { "id": "aco", "name": "Aco", "faction": "fenicios", "x": 4897.7, "y": 11949.3, "size": 2, "desc": "Puerto en la bahía, puerta de las caravanas hacia Damasco.", "produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"], "needs": ["ceramica", "telas", "herramientas", "purpura"], "port": [4702.5, 11982.6] }, { "id": "berito", "name": "Berito", "faction": "fenicios", "x": 8875.3, "y": 1165, "size": 2, "desc": "Puerto del norte junto al cabo, entre Biblos y Sidón.", "produce": ["madera", "vino", "sal", "frutas"], "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"], "port": [8884.6, 998.6] }], "factions": { "fenicios": { "nombre": "Fenicios", "color": "#7b2d8e" } }, "start": { "x": 5576.1, "y": 7677.7, "heading": 3.141592653589793 } };
+  var MAP = { "name": "Costa de Fenicia", "cityScale": 4, "reliefs": [{ "name": "Monte Carmelo", "x": 4460.9, "y": 13314, "r": 900, "h": 0.95 }], "labels": [{ "text": "Montes del Líbano", "x": 10315.8, "y": 3106.6 }, { "text": "Monte Carmelo", "x": 5018.5, "y": 12925.7 }], "era": "c. 350-333 a.C.", "w": 11152, "h": 13314, "metersPerUnit": 10, "land": [[10160.8, -977.2], [10008.8, -491.1], [10011.1, -220.1], [10040.5, -178.6], [10090.4, -147], [10133.6, -94.6], [10138.1, 6.4], [10099.6, 52], [9945.3, 54.4], [9884, 76], [9816.7, 186.2], [9704.8, 451.6], [9625.3, 544.7], [9683.6, 550], [9697.1, 566.7], [9694.2, 612.8], [9645.8, 703.5], [9557.3, 924.3], [9498.3, 998.8], [9362.9, 1046.6], [9276, 1040.8], [9143.5, 1031.3], [9053.6, 1081.4], [8990, 1081.4], [8933.3, 1031.3], [8826.7, 985.2], [8704.1, 965.4], [8604.3, 998.8], [8554.4, 1086.3], [8585.5, 1177.5], [8642.9, 1284.1], [8673.2, 1415.1], [8670.9, 1495.8], [8655, 1956.3], [8618, 2175.7], [8251.2, 3069.2], [8257.2, 3202.3], [8100.6, 3302.5], [7991.7, 3758.1], [7847.3, 3883.6], [7905.4, 3959.5], [7550.8, 4922.4], [7531.1, 5065.5], [7426.7, 5393.7], [7184, 5648.4], [6700.7, 6018.9], [6738.6, 6158.1], [6679.5, 6295.3], [6510.1, 6549], [6475.4, 6703.4], [6469.2, 7002.3], [6446.5, 7148.5], [6271.1, 7633.4], [6131.2, 7839.7], [5932.2, 7988.3], [6125.9, 8270], [6085, 8600.8], [5805.2, 9207.2], [5771.9, 9135.8], [5741.7, 9121.4], [5685.7, 9131.7], [5741.7, 9207.2], [5678.2, 9301], [5620.7, 9427.5], [5554.1, 9538], [5348.4, 9624.8], [5248.6, 9722.2], [5165.3, 9847.4], [5107.9, 9971.5], [5115.4, 10005.4], [5115.4, 10033.3], [5129.1, 10046.9], [5171.5, 10040.5], [5160.1, 10089.3], [5160.1, 10107.3], [5151, 10112.8], [5107.9, 10123.2], [5171.5, 10199], [5128.4, 10233.8], [5078.4, 10303.3], [5038.3, 10344], [5076.1, 10536.3], [5036.8, 10748.9], [4911.3, 11107.8], [4846.9, 11783.7], [4790.3, 11948.4], [4905.2, 12006.2], [4921.9, 12139.8], [4884, 12281.2], [4805.4, 12572.3], [4765.3, 12666.7], [4439.3, 13018.8], [4356.2, 13036.4], [4214, 13008.4], [4025.6, 12883.8], [3907.6, 12854.9], [3769.3, 12932.6], [3694.4, 13157], [3643.7, 14151.6], [13940.3, 14151.6], [13940.3, -977.2]], "islands": [[[6000.8, 8074.9], [5997.2, 8017.1], [5964.3, 7965.1], [5919.6, 7920.6], [5869.9, 7880.4], [5809.4, 7849.9], [5738.7, 7839.3], [5669.1, 7847.9], [5605.8, 7860.7], [5539.4, 7867], [5463.9, 7876.2], [5394.4, 7905.7], [5356.1, 7958.5], [5354.2, 8019.4], [5368.9, 8074.9], [5381.1, 8125.7], [5394.9, 8176.9], [5425.5, 8224.9], [5475.8, 8262.1], [5535.2, 8289.7], [5598.1, 8315.2], [5669.1, 8336.1], [5746.4, 8336.7], [5813.6, 8306.9], [5857.9, 8257.9], [5888.5, 8210.1], [5925.4, 8170.3], [5970.3, 8128.1]]], "cities": [{ "id": "tiro", "name": "Tiro", "faction": "fenicios", "x": 5669.1, "y": 8074.9, "desc": "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.", "trade": { "produce": ["telas", "purpura", "pescado"], "needs": ["lana", "sal", "trigo", "bronce", "frutas", "vino", "aceite"] }, "port": [5576.1, 7744.3] }, { "id": "sarepta", "name": "Sarepta", "faction": "fenicios", "x": 6830.7, "y": 5991.3, "desc": "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.", "trade": { "produce": ["ceramica", "aceite", "telas", "purpura", "frutas"], "needs": ["lana", "trigo", "carne", "cuero"] }, "port": [6617, 6024.6] }, { "id": "aczib", "name": "Aczib", "faction": "fenicios", "x": 5185.8, "y": 10562.4, "desc": "Puerto fenicio al sur de Tiro, en la frontera con Israel.", "trade": { "produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"], "needs": ["trigo", "herramientas", "pescado", "purpura"] }, "port": [4999.9, 10551.3] }, { "id": "sidon", "name": "Sidón", "faction": "fenicios", "x": 7676.5, "y": 4870.7, "desc": "La gran rival de Tiro: púrpura, pesca y astilleros.", "trade": { "produce": ["bronce", "telas", "purpura", "herramientas", "pescado"], "needs": ["lana", "hierro", "cobre", "madera", "sal", "trigo", "vino", "aceite"] }, "port": [7462.7, 4815.2] }, { "id": "aco", "name": "Aco", "faction": "fenicios", "x": 4897.7, "y": 11949.3, "desc": "Puerto en la bahía, puerta de las caravanas hacia Damasco.", "trade": { "produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"], "needs": ["madera", "ceramica", "telas", "herramientas", "purpura", "bronce"] }, "port": [4702.5, 11982.6] }, { "id": "berito", "name": "Berito", "faction": "fenicios", "x": 8875.3, "y": 1165, "desc": "Puerto del norte junto al cabo, entre Biblos y Sidón.", "trade": { "produce": ["madera", "cobre", "vino", "sal", "frutas"], "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"] }, "port": [8884.6, 998.6] }], "factions": { "fenicios": { "nombre": "Fenicios", "color": "#7b2d8e" } }, "start": { "x": 5576.1, "y": 7677.7, "heading": 3.141592653589793 } };
 
   // src/core/noise.js
   var Noise = /* @__PURE__ */ (() => {
@@ -4520,7 +4588,7 @@ svg.papiro {
         sequia: { side: "need", goods: ["trigo", "frutas", "carne", "pescado"], k: 1.7, weight: 3 },
         fiesta: { side: "need", goods: ["vino", "aceite", "frutas", "carne"], k: 1.8, weight: 2 },
         flota: { side: "need", goods: ["trigo", "madera", "hierro", "herramientas", "sal", "cuero", "pescado"], k: 1.6, weight: 2 },
-        talleres: { side: "need", goods: ["lana", "purpura", "plata", "ceramica", "telas", "herramientas"], k: 1.5, weight: 2 },
+        talleres: { side: "need", goods: ["lana", "purpura", "cobre", "bronce", "ceramica", "telas", "herramientas"], k: 1.5, weight: 2 },
         cosecha: { side: "produce", goods: ["trigo", "aceite", "vino", "frutas", "carne", "lana"], k: 0.6, weight: 2 },
         rebosan: { side: "produce", goods: null, k: 0.65, weight: 2 }
       }
@@ -4735,9 +4803,22 @@ svg.papiro {
     // existencias normales de lo que la ciudad produce
     NEED_TARGET: 30,
     // existencias con las que estaría bien servida de lo que necesita…
-    // …multiplicadas por el tamaño de la ciudad (1 pequeña, 2 mediana, 3 grande): las grandes
-    // necesitan y consumen más (se les puede vender más sin hundir el precio) y piden encargos mayores
-    NEEDS_BY_SIZE: { 1: 0.7, 2: 1, 3: 1.5 },
+    // …multiplicadas por el tamaño de la ciudad (1 pueblo, 2 villa, 3 ciudad, 4 metrópolis): las
+    // grandes necesitan y consumen más (se les puede vender más sin hundir el precio) y piden encargos mayores
+    NEEDS_BY_SIZE: { 1: 0.6, 2: 0.8, 3: 1.1, 4: 1.5 },
+    // ---------------------------------------------------------------- las ciudades crecen
+    // empiezan siendo pueblos y crecen con lo que les llevas: cada unidad que les vendes de lo que
+    // necesitan (también tus capitanes en sus rutas) o que les entregas en un encargo de llevar suma
+    // un punto. Nunca bajan. Con cada tamaño producen y necesitan las mercancías de ese nivel
+    // (Goods.TIER: 1 básicas, 2 medias, 3 altas, 4 de lujo; src/game/city_level.js)
+    CITY_LEVELS: [
+      { name: "Pueblo", at: 0 },
+      { name: "Villa", at: 100 },
+      { name: "Ciudad", at: 350 },
+      // 250 más
+      { name: "Metrópolis", at: 850 }
+      // 500 más
+    ],
     PRODUCE_K: 0.7,
     // lo que produce sale barato: 0,7 × precio base con existencias normales
     NEED_K: 1.4,
@@ -6457,20 +6538,28 @@ svg.papiro {
     const dx = p.x1 - p.x0, dy = p.y1 - p.y0, t = Math.max(0, Math.min(1, ((x - p.x0) * dx + (y - p.y0) * dy) / (dx * dx + dy * dy)));
     return Math.hypot(x - p.x0 - dx * t, y - p.y0 - dy * t);
   }
+  var CITY_R = [0, 150, 200, 270, 330];
+  var CITY_HOUSES = [0, 9, 20, 38, 60];
   var DOCK_OFFSETS = [150, 180, 210, 130, 240, 270, 300, 330];
   var CityMethods = {
     makeCity(c) {
-      const R4 = [0, 190, 270, 330][c.size], b = this.cityBuildings(c, R4);
+      const R4 = CITY_R[c.size] || CITY_R[1], b = this.cityBuildings(c, R4);
       const pier = c.port ? this.cityPier(c) : null;
       if (!pier) return { buildings: b, R: R4, pier, piers: [], berths: [], harbor: null };
       const harbor = this.makePort(pier);
       return { buildings: b, R: R4, pier, piers: [pier], berths: harbor.levels[0], harbor, portLevel: 0 };
     },
-    // los edificios de la ciudad, con semilla (siempre los mismos): cajas en tierra que no se tocan
-    // y, en el centro, el templo. Ordenados de atrás adelante para dibujarlos
+    // al crecer la ciudad (state_city.js): más casas y más extensión; el puerto no cambia
+    rebuildCity(c) {
+      c.R = CITY_R[c.size] || CITY_R[1];
+      c.buildings = this.cityBuildings(c, c.R);
+    },
+    // los edificios de la ciudad, con semilla (siempre los mismos, y al crecer se añaden casas sin
+    // mover las que había): cajas en tierra que no se tocan y, desde villa, el templo en el centro.
+    // Ordenados de atrás adelante para dibujarlos
     cityBuildings(c, R4) {
       const r = Noise.rng(c.id.split("").reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7));
-      const N3 = [0, 22, 38, 60][c.size];
+      const N3 = CITY_HOUSES[c.size] || CITY_HOUSES[1];
       const b = [];
       let tries = 0;
       while (b.length < N3 && tries++ < N3 * 30) {
@@ -6482,7 +6571,7 @@ svg.papiro {
         const near = 1 - d / R4;
         b.push({ x, y, w, d: dd, h: 12 + r() * 14 + near * 14, roof: r() < 0.18 ? 1 : 0, win: r() });
       }
-      if (b.length) {
+      if (b.length && c.size >= 2) {
         const t = b.reduce((m, q) => Math.hypot(q.x - c.x, q.y - c.y) < Math.hypot(m.x - c.x, m.y - c.y) ? q : m, b[0]);
         Object.assign(t, { w: t.w + 14, d: t.d + 10, h: t.h + 16, temple: true });
       }
@@ -6713,6 +6802,30 @@ svg.papiro {
     const n = t ? 5 : 1 + Math.floor(q.win * 3);
     const half = t ? 1.5 : 2, width = t ? 3 : 4, top = t ? 0.1 : 0.35, tall = t ? 0.85 : 0.3;
     for (let k = 0; k < n; k++) ctx2.fillRect(x0 + w * (k + 0.5) / n - half * z, yFront + h * top, width * z, h * tall);
+  }
+
+  // src/game/city_level.js
+  var CITY_MAX = BALANCE.CITY_LEVELS.length;
+  function levelFor(points) {
+    let lv = 1;
+    for (const [i, L] of BALANCE.CITY_LEVELS.entries()) if (points >= L.at) lv = i + 1;
+    return lv;
+  }
+  var openAt = (level, id) => Goods.tier(id) <= level;
+  function bindCity(c, levelOf = () => 1) {
+    const trade = c.trade || { produce: [], needs: [] };
+    const get = (fn) => ({ get: fn, configurable: true, enumerable: true });
+    Object.defineProperties(c, {
+      trade: { value: trade, writable: true, configurable: true, enumerable: true },
+      level: get(() => levelOf(c.id)),
+      size: get(() => levelOf(c.id)),
+      produce: get(() => trade.produce.filter((id) => openAt(levelOf(c.id), id))),
+      needs: get(() => trade.needs.filter((id) => openAt(levelOf(c.id), id)))
+    });
+    return c;
+  }
+  function bindCities(cities, levelOf) {
+    for (const c of cities) bindCity(c, levelOf);
   }
 
   // src/ui/icons.js
@@ -6975,7 +7088,7 @@ svg.papiro {
     },
     // tamaño del bloque: símbolo de la facción delante del nombre
     labelBox(ctx2, c) {
-      const fs2 = 12 + c.size * 2;
+      const fs2 = 13 + Math.min(c.size, 3) * 1.5;
       ctx2.font = `bold ${fs2}px Georgia`;
       const em = FACTION_EMBLEM[c.faction], ES = em ? Math.round(fs2 * 1.25) : 0;
       const bw = ctx2.measureText(c.name).width + 18 + (em ? ES + 5 : 0), bh = fs2 * 1.6;
@@ -7565,7 +7678,10 @@ svg.papiro {
         this
       );
       self2.buildTexture();
-      this.cities = map.cities.map((c) => Object.assign({}, c, self2.makeCity(c)));
+      this.cities = map.cities.map((c) => {
+        const o = bindCity({ ...c });
+        return Object.assign(o, self2.makeCity(o));
+      });
       this.ports = this.cities.filter((c) => c.port);
       this.hazards = new Hazards(this);
     }
@@ -7870,7 +7986,8 @@ svg.papiro {
     lana: "Rebaño de ovejas",
     madera: "Aserradero",
     hierro: "Mina de hierro",
-    plata: "Mina de plata",
+    cobre: "Mina de cobre",
+    bronce: "Fundición de bronce",
     carne: "Granja de ganado",
     cuero: "Curtiduría",
     sal: "Salinas",
@@ -7912,6 +8029,7 @@ svg.papiro {
 
   // src/game/missions.js
   var MIN = 6e4;
+  var pickOf = (r, arr) => arr[Math.floor(r() * arr.length)];
   var Missions = {
     MAX_ACTIVE: BALANCE.MAX_ACTIVE,
     LEVELS: BALANCE.LEVELS,
@@ -7934,32 +8052,38 @@ svg.papiro {
       const [a, k, max] = BALANCE.DELIVER_MIN;
       return Math.round(Math.min(max, a + km / k));
     },
-    // genera un encargo de la ciudad c (now: hora en ms; rng: generador con semilla)
+    // genera un encargo de la ciudad c (now: hora en ms; rng: generador con semilla). Un pueblo que
+    // aún no produce nada solo pide que le lleven; sin nada que pedir ni dar, null
     make(c, cities, now, id, r) {
-      const pick = (arr) => arr[Math.floor(r() * arr.length)];
-      const others = cities.filter((o) => o !== c && o.port);
-      if (r() < 0.5 && (c.needs || []).length) {
-        const good2 = pick(c.needs), qty2 = Math.max(5, Math.round((5 + Math.floor(r() * 4) * 5) * (BALANCE.NEEDS_BY_SIZE[c.size] || 1) / 5) * 5);
-        const src = others.filter((o) => (o.produce || []).includes(good2));
-        const far = src.length ? Math.max(...src.map((o) => Missions.km(c, o))) : 40;
-        const mins2 = Missions.deliverMin(far);
-        return {
-          id,
-          type: "deliver",
-          from: c.id,
-          to: c.id,
-          good: good2,
-          qty: qty2,
-          offered: now,
-          mins: mins2,
-          due: 0,
-          reward: Math.round(qty2 * Goods.price(good2) * BALANCE.DELIVER_REWARD[0] + BALANCE.DELIVER_REWARD[1]),
-          infl: 6 + Math.round(qty2 / 5)
-        };
-      }
-      const good = pick(c.produce), qty = 5 + Math.floor(r() * 3) * 5;
-      const dest2 = others.filter((o) => !(o.needs || []).includes(good)), to = pick(dest2.length ? dest2 : others);
-      const km = Missions.km(c, to), mins = Missions.transportMin(km);
+      const others = cities.filter((o) => o !== c && o.port), coin3 = r(), gives = (c.produce || []).length, wants = (c.needs || []).length;
+      if (wants && (coin3 < 0.5 || !gives)) return Missions.deliverOffer(c, others, now, id, r);
+      return gives ? Missions.transportOffer(c, others, now, id, r) : null;
+    },
+    // llevar N de lo que la ciudad necesita
+    deliverOffer(c, others, now, id, r) {
+      const good = pickOf(r, c.needs), qty = Math.max(5, Math.round((5 + Math.floor(r() * 4) * 5) * (BALANCE.NEEDS_BY_SIZE[c.size] || 1) / 5) * 5);
+      const src = others.filter((o) => (o.produce || []).includes(good));
+      const far = src.length ? Math.max(...src.map((o) => Missions.km(c, o))) : 40;
+      return {
+        id,
+        type: "deliver",
+        from: c.id,
+        to: c.id,
+        good,
+        qty,
+        offered: now,
+        mins: Missions.deliverMin(far),
+        due: 0,
+        reward: Math.round(qty * Goods.price(good) * BALANCE.DELIVER_REWARD[0] + BALANCE.DELIVER_REWARD[1]),
+        infl: 6 + Math.round(qty / 5)
+      };
+    },
+    // transporte: a una ciudad que no necesite esa mercancía (así no compensa quedársela y venderla
+    // allí); si todas necesitan algo que produce (el trigo de Aco), se transporta otra cosa
+    transportOffer(c, others, now, id, r) {
+      const spare = c.produce.filter((g) => others.some((o) => !(o.needs || []).includes(g))), good = pickOf(r, spare.length ? spare : c.produce), qty = 5 + Math.floor(r() * 3) * 5;
+      const dest2 = others.filter((o) => !(o.needs || []).includes(good)), to = pickOf(r, dest2.length ? dest2 : others);
+      const km = Missions.km(c, to);
       return {
         id,
         type: "transport",
@@ -7968,7 +8092,7 @@ svg.papiro {
         good,
         qty,
         offered: now,
-        mins,
+        mins: Missions.transportMin(km),
         due: 0,
         reward: Math.round(BALANCE.TRANSPORT_REWARD[0] + BALANCE.TRANSPORT_REWARD[1] * qty + BALANCE.TRANSPORT_REWARD[2] * km / 10),
         infl: 5 + Math.round(qty / 5)
@@ -7981,7 +8105,12 @@ svg.papiro {
       for (const c of cities) {
         const list = (state2.offers[c.id] || []).filter((m) => now - m.offered < BALANCE.OFFER_MIN * MIN);
         const r = Noise.rng(slot * 7919 + [...c.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 17));
-        while (list.length < BALANCE.OFFERS_PER_CITY) list.push(Missions.make(c, cities, now, state2.nextMissionId++, r));
+        for (let i = 0; list.length < BALANCE.OFFERS_PER_CITY && i < 10; i++) {
+          const m = Missions.make(c, cities, now, state2.nextMissionId, r);
+          if (!m) break;
+          list.push(m);
+          state2.nextMissionId++;
+        }
         state2.offers[c.id] = list;
       }
       state2.offerSlot = slot;
@@ -8001,7 +8130,16 @@ svg.papiro {
   };
 
   // src/ui/city_card.js
-  var SIZES = { 3: "Metrópoli", 2: "Ciudad", 1: "Puerto menor" };
+  var later = (all, now) => all.filter((id) => !now.includes(id));
+  function growthBits(c, s, ic) {
+    const g = s ? s.cityInfo(c.id) : { name: "Pueblo", points: 0, next: null, part: 0 };
+    return {
+      g,
+      size: g.next ? `${g.name} · ${g.points}/${g.next.at}` : g.name,
+      soon: (ids, mark) => ids.length ? `<div class="later">${mark} al crecer: ${ids.map(ic).join("")}</div>` : "",
+      none: '<div class="none">Todavía nada</div>'
+    };
+  }
   var CityCard = class {
     constructor(el, state2) {
       this.el = el;
@@ -8045,7 +8183,7 @@ svg.papiro {
       const s = this.state, ic = (id) => `<img src="${Goods.dataURL(id)}" alt="">`;
       const recipe = (id) => Goods.inputs(id).length ? `<small>← ${Goods.inputs(id).map((x) => ic(x)).join(" + ")}</small>` : "";
       const goods = (ids, withRecipe) => ids.map((id) => `<div class="it" data-good="${id}">${ic(id)}<span>${Goods.name(id)}</span>${withRecipe ? recipe(id) : ""}</div>`).join("");
-      const size = SIZES[c.size] || SIZES[1];
+      const { g, size, soon, none } = growthBits(c, s, ic);
       const inf = s ? s.influenceAt(c.id) : 0;
       const { builds, has, cap: cap2, wh, stored } = this.presence(c, ic);
       const em = FACTION_EMBLEM[c.faction];
@@ -8053,12 +8191,13 @@ svg.papiro {
       <div class="t">${em ? `<img class="em" src="${Icons.dataURL(em)}" alt="">` : ""}${c.name}</div>
       <div class="cols">
         <div class="col">
-          <div class="h p">▲ Produce</div>${goods(c.produce || [], true)}
-          <div class="h n">▼ Necesita</div>${goods(c.needs || [], false)}
+          <div class="h p">▲ Produce</div>${goods(c.produce || [], true) || none}${soon(later(c.trade.produce, c.produce), "▲")}
+          <div class="h n">▼ Necesita</div>${goods(c.needs || [], false) || none}${soon(later(c.trade.needs, c.needs), "▼")}
         </div>
         <div class="col city">
           <div class="h">La ciudad</div>
-          <div class="kv"><span>Tamaño</span><strong>${size}</strong></div>
+          <div class="kv"><span>Tamaño</span><strong>${size}</strong><i class="bar grow"><i style="width:${(g.part * 100).toFixed(0)}%"></i></i></div>
+          ${g.next ? `<div class="none">Crece con lo que le vendes de lo que necesita: será una ${g.next.name.toLowerCase()}</div>` : ""}
           <div class="kv"><span>Tu influencia</span><strong>${Math.floor(inf)} · ${Missions.level(inf)}</strong><i class="bar"><i style="width:${inf}%"></i></i></div>
           <div class="kv"><span>Tus edificios</span></div>${builds}
           <div class="kv"><span>Almacén</span></div>${wh}
@@ -8311,22 +8450,38 @@ svg.papiro {
   var Market = class _Market {
     constructor(city, saved = null) {
       this.city = city;
+      this.all = {};
       this.goods = {};
       this.stockUp(city);
       if (saved && typeof saved === "object") this.restore(saved);
+      this.sync();
+    }
+    // lo que la ciudad tendrá como metrópolis (sin tamaño, lo que tenga ahora)
+    static trade(city) {
+      return city.trade || { produce: city.produce || [], needs: city.needs || [] };
+    }
+    // abre las mercancías del tamaño actual de la ciudad; lo que necesita se ajusta a su tamaño
+    sync() {
+      const level = this.city.level || 4, need = Math.round(BALANCE.NEED_TARGET * _Market.sizeK(this.city));
+      this.goods = {};
+      for (const [id, g] of Object.entries(this.all)) {
+        if (!openAt(level, id)) continue;
+        if (g.kind === "need") g.target = need;
+        this.goods[id] = g;
+      }
     }
     // existencias iniciales, con semilla por ciudad: lo que produce, cerca de su objetivo; lo que
     // necesita, escaso
     stockUp(city) {
-      const r = Noise.rng([...city.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7));
-      for (const id of city.produce || [])
-        this.goods[id] = { kind: "produce", target: BALANCE.PRODUCE_TARGET, stock: Math.round(BALANCE.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
+      const r = Noise.rng([...city.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7)), T = _Market.trade(city);
+      for (const id of T.produce)
+        this.all[id] = { kind: "produce", target: BALANCE.PRODUCE_TARGET, stock: Math.round(BALANCE.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
       const need = Math.round(BALANCE.NEED_TARGET * _Market.sizeK(city));
-      for (const id of city.needs || []) this.goods[id] = { kind: "need", target: need, stock: Math.round(need * (0.1 + 0.4 * r())) };
+      for (const id of T.needs) this.all[id] = { kind: "need", target: need, stock: Math.round(need * (0.1 + 0.4 * r())) };
     }
     // las existencias guardadas (ignora datos raros)
     restore(saved) {
-      for (const [id, s] of Object.entries(saved)) if (this.goods[id] && Number.isFinite(s) && s >= 0) this.goods[id].stock = Math.floor(s);
+      for (const [id, s] of Object.entries(saved)) if (this.all[id] && Number.isFinite(s) && s >= 0) this.all[id].stock = Math.floor(s);
     }
     // cuánto más (o menos) necesita la ciudad según su tamaño
     static sizeK(city) {
@@ -8382,7 +8537,7 @@ svg.papiro {
       }
     }
     save() {
-      return Object.fromEntries(Object.entries(this.goods).map(([id, g]) => [id, g.stock]));
+      return Object.fromEntries(Object.entries(this.all).map(([id, g]) => [id, g.stock]));
     }
   };
 
@@ -8854,7 +9009,7 @@ svg.papiro {
       return true;
     }
   };
-  function levelFor(saved, crew, space) {
+  function levelFor2(saved, crew, space) {
     if (Number.isInteger(saved) && saved >= 1 && saved <= S.LEVELS.length) return saved;
     const i = S.LEVELS.findIndex((L) => L.crew >= crew && L.capacity >= space);
     return i < 0 ? S.LEVELS.length : i + 1;
@@ -9294,7 +9449,7 @@ svg.papiro {
     const defenses = {};
     for (const id of Object.keys(S4.DEFENSES)) defenses[id] = isObj(s.defenses) && s.defenses[id] === true;
     return {
-      shipLevel: levelFor(s.shipLevel, crew, space),
+      shipLevel: levelFor2(s.shipLevel, crew, space),
       shipName: name || S4.NAMES[Math.abs(Math.floor(now / 1e3)) % S4.NAMES.length],
       defenses,
       fireArrows: arrows,
@@ -9376,6 +9531,7 @@ svg.papiro {
     const cityIds = new Set(cities.map((c) => c.id)), good = (id) => Goods.has(id);
     const isNew = !isObj(s);
     if (isNew) s = {};
+    else s = renamedGoods(s);
     const missions = (list) => Array.isArray(list) ? list.filter((m) => validMission(m, cityIds)) : [];
     const active = missions(s.active).slice(0, BALANCE.MAX_ACTIVE);
     const oldVersion = !isNew && !Number.isFinite(s.last);
@@ -9402,6 +9558,10 @@ svg.papiro {
       markets: isObj(s.markets) ? s.markets : {}
       // cada Market comprueba las suyas
     };
+  }
+  function renamedGoods(s) {
+    const text = JSON.stringify(s);
+    return text.includes('"plata"') ? JSON.parse(text.replaceAll('"plata"', '"bronce"')) : s;
   }
   function fleetOf(s, { cityIds, active, now }) {
     const raws = (Array.isArray(s.fleet) && s.fleet.some(isObj) ? s.fleet.filter(isObj) : [s]).slice(0, BALANCE.SHIP.FLEET_MAX);
@@ -9504,6 +9664,8 @@ svg.papiro {
         return out;
       }),
       influence: perCity(s.influence, cityIds, (x) => num(x, 0, 0, 100)),
+      growth: isObj(s.growth) ? perCity(s.growth, cityIds, (x) => num(x, 0, 0, 1e6)) : null,
+      // puntos para crecer (state_city.js); null: GameState.startGrowth
       offers: oldVersion ? {} : perCity(s.offers, cityIds, missions),
       nextMissionId: int2(s.nextMissionId, 1, 1),
       offerSlot: int2(s.offerSlot, -1),
@@ -9560,6 +9722,7 @@ svg.papiro {
       buildings: st.buildings,
       prog: st.prog,
       influence: st.influence,
+      growth: st.growth,
       offers: st.offers,
       active: st.active,
       nextMissionId: st.nextMissionId,
@@ -9748,7 +9911,7 @@ svg.papiro {
       this.changed();
       return n;
     },
-    // solo se vende lo que la ciudad necesita
+    // solo se vende lo que la ciudad necesita; cada unidad la ayuda a crecer
     maxSell(cityId, id) {
       const m = this.market(cityId);
       if (this.voyage) return 0;
@@ -9762,6 +9925,7 @@ svg.papiro {
       this.addInfluence(cityId, n * BALANCE.SELL_INFLUENCE);
       this.markets[cityId].goods[id].stock += n;
       this.addCargo(id, -n);
+      this.growCity(cityId, n);
       this.changed();
       return n;
     }
@@ -10250,6 +10414,7 @@ svg.papiro {
       this.money += m.reward;
       this.addInfluence(m.from, m.infl);
       if (m.type === "transport") this.addInfluence(m.to, 2);
+      else this.growCity(m.to, m.qty);
       this.active.splice(this.active.indexOf(m), 1);
       this.note(`Misión cumplida: ${Missions.text(m, (id) => this.cityName(id))}. +${m.reward} monedas.`);
       this.changed();
@@ -10584,11 +10749,11 @@ svg.papiro {
       const slot = Missions.slot(this.t);
       if ((this.smuggleTaken || {})[cityId] === slot) return null;
       const c = this.cityById(cityId), others = this.cities.filter((o) => o !== c && o.port);
-      if (!c || !(c.produce || []).length || !others.length) return null;
+      if (!c || !others.length) return null;
       let h = slot * 977 + 5;
       for (const ch of cityId) h = h * 31 + ch.charCodeAt(0) >>> 0;
       const r = Noise.rng(h), pick = (arr) => arr[Math.floor(r() * arr.length)];
-      const kind = pickKind(r()), K = U.SMUGGLE.KINDS[kind];
+      const kind = c.produce.length ? pickKind(r()) : "paquetes", K = U.SMUGGLE.KINDS[kind];
       const good = kind === "goods" ? pick(c.produce) : kind, to = pick(others), qty = Math.min(pick(K.qty), Math.floor(this.capacity / Goods.size(good)));
       const km = Missions.km(c, to), base = BALANCE.TRANSPORT_REWARD[0] + BALANCE.TRANSPORT_REWARD[1] * qty + BALANCE.TRANSPORT_REWARD[2] * km / 10;
       return {
@@ -10974,6 +11139,48 @@ svg.papiro {
     }
   };
 
+  // src/game/state_city.js
+  var LEVELS = BALANCE.CITY_LEVELS;
+  var GrowthMethods = {
+    cityLevel(cityId) {
+      return levelFor((this.growth || {})[cityId] || 0);
+    },
+    // { level, name, points, next: { name, at } | null, left: puntos que le faltan, part: 0..1 del tramo }
+    cityInfo(cityId) {
+      const points = Math.floor((this.growth || {})[cityId] || 0), level = this.cityLevel(cityId), next = level < CITY_MAX ? LEVELS[level] : null, from = LEVELS[level - 1].at;
+      return {
+        level,
+        name: LEVELS[level - 1].name,
+        points,
+        next,
+        left: next ? next.at - points : 0,
+        part: next ? (points - from) / (next.at - from) : 1
+      };
+    },
+    // pone el crecimiento de golpe, sin avisos (las pruebas): abre los mercados y rehace los encargos
+    setGrowth(growth) {
+      this.growth = { ...growth };
+      for (const m of Object.values(this.markets)) m.sync();
+      this.applyNews();
+      this.offers = {};
+      Missions.refresh(this, this.cities, this.t);
+      this.changed();
+    },
+    // n unidades de lo que necesita la ciudad → n puntos; si cambia de tamaño, abre su mercado y avisa
+    growCity(cityId, n) {
+      if (!(n > 0) || !this.markets[cityId]) return;
+      const before = this.cityLevel(cityId);
+      this.growth[cityId] = (this.growth[cityId] || 0) + n;
+      const after = this.cityLevel(cityId);
+      if (after === before) return;
+      this.markets[cityId].sync();
+      this.applyNews();
+      this.growSeq = (this.growSeq || 0) + 1;
+      this.cityGrew = { city: cityId, level: after, seq: this.growSeq };
+      this.note(`${this.cityName(cityId)} ya es una ${LEVELS[after - 1].name.toLowerCase()}.`);
+    }
+  };
+
   // src/game/state.js
   var WEAPONS = BALANCE.WEAPONS;
   var GameState = class _GameState {
@@ -10988,6 +11195,9 @@ svg.papiro {
     // reloj (las pruebas pueden cambiarlo)
     static rand = () => Math.random();
     // azar de las deserciones (las pruebas pueden cambiarlo)
+    // cómo empiezan las ciudades en una partida sin crecimiento guardado: todas pueblos (las pruebas
+    // pueden empezar con metrópolis)
+    static startGrowth = (_cities = []) => ({});
     constructor(cities, storage = _GameState.storage()) {
       const self2 = (
         /** @type {any} */
@@ -11058,6 +11268,9 @@ svg.papiro {
         rumorHeard: s.rumorHeard
         // turno del último rumor de piratas que oíste en la taberna (state_news.js)
       });
+      this.growth = s.growth || _GameState.startGrowth(cities);
+      this.cityGrew = null;
+      bindCities(cities, (id) => self2.cityLevel(id));
       this.markets = {};
       for (const c of cities) this.markets[c.id] = new Market(c, s.markets[c.id]);
       self2.applyNews();
@@ -11109,7 +11322,8 @@ svg.papiro {
     NewsMethods,
     FleetMethods,
     PortMethods,
-    RouteMethods2
+    RouteMethods2,
+    GrowthMethods
   );
   defineShipKeys(GameState);
 
@@ -12574,12 +12788,22 @@ svg.papiro {
       return to === "warehouse" ? "el almacén está lleno." : s.voyage ? "tu barco está de viaje." : "la bodega está llena.";
     return s.markets[cid].stock(id) <= 0 ? "no quedan existencias." : "no tienes monedas suficientes.";
   }
+  function nothingYet(w) {
+    const first = w.city.trade.produce.map((id) => Goods.tier(id)).sort((a, b) => a - b)[0];
+    const when = first ? ` Empezará a producir cuando sea una ${BALANCE.CITY_LEVELS[first - 1].name.toLowerCase()}.` : "";
+    return `<p class="hint">${w.city.name} todavía es pequeña y no produce nada que vender.${when}</p>`;
+  }
+  function growthText(w) {
+    const g = w.state.cityInfo(w.city.id);
+    return g.next ? `${g.name.toLowerCase()} · ${g.points}/${g.next.at} para ser una ${g.next.name.toLowerCase()}` : "ya es una metrópolis";
+  }
   var MarketTab = {
     render(w) {
       const m = w.state.markets[w.city.id], bonus = Math.round(w.state.bonus(w.city.id) * 100);
       return `${newsLine(w)}${bonus ? `<p class="hint top">Por tu influencia en ${w.city.name}: compras un ${bonus} % más barato y vendes un ${bonus} % más caro.</p>` : ""}<div class="market">
-      <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${destPicker(w)}${m.produce.map((id) => row2(w, id, "buy")).join("")}</section>
-      <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${shipAway(w.state)}${m.needs.map((id) => row2(w, id, "sell")).join("")}</section>
+      <section class="buy"><h3>▲ Comprar: lo que produce ${w.city.name}</h3>${m.produce.length ? destPicker(w) + m.produce.map((id) => row2(w, id, "buy")).join("") : nothingYet(w)}</section>
+      <section class="sell"><h3>▼ Vender: lo que necesita ${w.city.name}</h3>${shipAway(w.state)}${m.needs.map((id) => row2(w, id, "sell")).join("")}
+        <p class="hint">Cada unidad que le vendes ayuda a ${w.city.name} a crecer (${growthText(w)}).</p></section>
     </div>`;
     },
     act(act, d, w) {
@@ -12588,6 +12812,7 @@ svg.papiro {
   };
 
   // src/ui/city_window/build_tab.js
+  var CITY_LEVELS = BALANCE.CITY_LEVELS;
   var BuildTab = {
     render(w) {
       const s = w.state, c = w.city, WH = Buildings.WAREHOUSE, has = s.hasWarehouse(c.id);
@@ -12606,9 +12831,10 @@ svg.papiro {
       };
       const note = has ? "" : '<p class="hint">Primero compra un almacén: los edificios dejan ahí lo que producen.</p>';
       return `<div class="build">
-      <div class="col"><section><h3>Almacén</h3>${wh}</section>
+      <div class="col"><section><h3>Tamaño de la ciudad</h3>${growthRow(s, c)}</section>
+      <section><h3>Almacén</h3>${wh}</section>
       <section><h3>Tu puerto: amarres para tus barcos</h3>${portRow(s, c)}</section></div>
-      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${Buildings.forCity(c).map(row3).join("")}
+      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${cityBuildings(s, c).map(row3).join("")}${laterHint(c)}
         <p class="hint">Los talleres gastan de tu almacén las materias que necesitan; tráelas en el barco y déjalas en el almacén.</p></section>
     </div>`;
     },
@@ -12624,6 +12850,29 @@ svg.papiro {
       return "";
     }
   };
+  function cityBuildings(s, c) {
+    const list = Buildings.forCity(c);
+    for (const id of Object.keys(s.buildings[c.id] || {})) if (!list.some((B) => B.id === id)) list.push(Buildings.forGood(id));
+    return list;
+  }
+  function laterHint(c) {
+    const later2 = c.trade.produce.filter((id) => !c.produce.includes(id));
+    if (!later2.length) return "";
+    const names = later2.map(
+      (id) => `${goodImg(id)} ${Buildings.forGood(id).name.toLowerCase()} (${CITY_LEVELS[Goods.tier(id) - 1].name.toLowerCase()})`
+    );
+    return `<p class="hint later">Cuando ${c.name} crezca podrás construir: ${names.join(", ")}.</p>`;
+  }
+  function growthRow(s, c) {
+    const g = s.cityInfo(c.id);
+    const what = g.next ? `Llévale ${g.left} más de lo que necesita (vendiéndoselo o en encargos de llevar) y será una ${g.next.name.toLowerCase()}` : "Ya es lo más grande que puede llegar a ser: lo produce y lo necesita todo";
+    return `<div class="row grow" data-growth>${growthIcon(g.level)}<span class="nm">${g.name}${g.next ? ` · ${g.points}/${g.next.at}` : ""}
+      <small>${what}.</small><i class="bar"><em style="width:${(g.part * 100).toFixed(0)}%"></em></i></span></div>`;
+  }
+  function growthIcon(level) {
+    const house = (i) => `<path d="M${2 + i * 9} 22v-7l4-4 4 4v7z" fill="${i < level ? "#c98a4a" : "none"}" stroke="#6b4422" stroke-width="1.2"/>`;
+    return `<svg class="ic" viewBox="0 0 38 24" width="38" height="24" aria-hidden="true">${[0, 1, 2, 3].map(house).join("")}</svg>`;
+  }
   function portRow(s, c) {
     const info = s.portInfo(c.id), p = s.portPlan(c.id);
     const now = `${info.name} · ${s.portUsed(c.id)}/${info.berths} amarres ocupados`;
@@ -13276,7 +13525,7 @@ svg.papiro {
       this.showVoyage(v);
       if (s.mode !== "docked" && this.cityWin.isOpen) this.cityWin.close();
       const { full, short } = this.portBlocks(btn2, c);
-      const key = msg + "|" + btn2 + "|" + enter + "|" + (msg && c ? c.id : "") + "|" + short;
+      const key = msg + "|" + btn2 + "|" + enter + "|" + (msg && c ? c.id + c.level : "") + "|" + short;
       if (key === this.portKey) return;
       this.portKey = key;
       this.showPort({ msg, icon, btn: btn2, enter, short, full }, c);
@@ -13333,7 +13582,7 @@ svg.papiro {
     // debajo del aviso: lo que la ciudad produce (▲) y necesita (▼), mientras dura el aviso
     showResources(c) {
       const ic = (ids) => ids.map((id) => `<img src="${Goods.dataURL(id)}" alt="${Goods.name(id)}">`).join("");
-      this.el.res.innerHTML = c ? `<span class="p"><i>▲</i>${ic(c.produce || [])}</span><span class="n"><i>▼</i>${ic(c.needs || [])}</span>` : "";
+      this.el.res.innerHTML = c ? `${c.produce.length ? `<span class="p"><i>▲</i>${ic(c.produce)}</span>` : ""}${c.needs.length ? `<span class="n"><i>▼</i>${ic(c.needs)}</span>` : ""}` : "";
       this.el.res.dataset.city = c ? c.id : "";
       this.el.res.classList.toggle("on", !!c);
     }
@@ -16300,6 +16549,15 @@ svg.papiro {
           () => state2.latestNews,
           (n) => say("Noticias de la costa", `${n.text}. Mira los precios en el Mercado de ${state2.cityName(n.city)}.`),
           state2.latestNews ? state2.latestNews.seq : 0
+        ),
+        // una ciudad crece: se dibuja más grande y se dice qué produce y necesita de nuevo
+        watcher(
+          () => state2.cityGrew,
+          (g) => {
+            const c = placement2.city(g.city);
+            this.app.land.rebuildCity(c);
+            say(`${c.name} ya es una ${state2.cityInfo(c.id).name.toLowerCase()}`, grewText(c, g.level));
+          }
         )
       ];
     }
@@ -16329,6 +16587,12 @@ svg.papiro {
       if (r) setTimeout(() => this.app.ui.notice("Mientras no estabas", r.text), 500);
     }
   };
+  function grewText(c, level) {
+    const fresh = (ids) => ids.filter((id) => Goods.tier(id) === level).map((id) => Goods.name(id).toLowerCase());
+    const made = fresh(c.trade.produce), wants = fresh(c.trade.needs);
+    const parts = [made.length && `ahora produce ${made.join(", ")}`, wants.length && `necesita ${wants.join(", ")}`].filter(Boolean);
+    return parts.length ? `Gracias a lo que le has llevado, ${parts.join(" y ")}.` : "Gracias a lo que le has llevado, su mercado mueve más mercancía.";
+  }
 
   // src/app/sound_director.js
   var BATTLE_MODES = /* @__PURE__ */ new Set(["chase", "close", "board"]);
@@ -16427,6 +16691,7 @@ svg.papiro {
   var convoy = new Convoy({ state, land, fleetView });
   var app = { wind, land, ship, sea: sea2, state, fleetView, convoy };
   var placement = app.placement = new Placement(app);
+  for (const c of land.cities) land.rebuildCity(c);
   placement.syncPorts();
   placement.placeSelected();
   var cam = app.cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));

@@ -5,6 +5,9 @@ import { Buildings } from '../../data/buildings.js';
 import { coin, decimal, goodImg as gi, stopReason } from '../format.js';
 import { BUTTON_ICONS } from '../button_icons.js';
 import { matsText, priceText } from './dock_tab.js';
+import { BALANCE } from '../../game/balance.js';
+
+const CITY_LEVELS = BALANCE.CITY_LEVELS;
 
 export const BuildTab = {
   render(w) {
@@ -30,9 +33,10 @@ export const BuildTab = {
     };
     const note = has ? '' : '<p class="hint">Primero compra un almacén: los edificios dejan ahí lo que producen.</p>';
     return `<div class="build">
-      <div class="col"><section><h3>Almacén</h3>${wh}</section>
+      <div class="col"><section><h3>Tamaño de la ciudad</h3>${growthRow(s, c)}</section>
+      <section><h3>Almacén</h3>${wh}</section>
       <section><h3>Tu puerto: amarres para tus barcos</h3>${portRow(s, c)}</section></div>
-      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${Buildings.forCity(c).map(row).join('')}
+      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${cityBuildings(s, c).map(row).join('')}${laterHint(c)}
         <p class="hint">Los talleres gastan de tu almacén las materias que necesitan; tráelas en el barco y déjalas en el almacén.</p></section>
     </div>`;
   },
@@ -51,6 +55,38 @@ export const BuildTab = {
     return '';
   },
 };
+
+// los edificios que se pueden construir (lo que la ciudad produce ahora) y los tuyos de mercancías
+// que la ciudad aún no produce (de una partida de antes): siguen produciendo
+function cityBuildings(s, c) {
+  const list = Buildings.forCity(c);
+  for (const id of Object.keys(s.buildings[c.id] || {})) if (!list.some(B => B.id === id)) list.push(Buildings.forGood(id));
+  return list;
+}
+// lo que podrás construir cuando la ciudad crezca
+function laterHint(c) {
+  const later = c.trade.produce.filter(id => !c.produce.includes(id));
+  if (!later.length) return '';
+  const names = later.map(
+    id => `${gi(id)} ${Buildings.forGood(id).name.toLowerCase()} (${CITY_LEVELS[Goods.tier(id) - 1].name.toLowerCase()})`,
+  );
+  return `<p class="hint later">Cuando ${c.name} crezca podrás construir: ${names.join(', ')}.</p>`;
+}
+// tamaño de la ciudad y cuánto le falta para crecer (state_city.js)
+export function growthRow(s, c) {
+  const g = s.cityInfo(c.id);
+  const what = g.next
+    ? `Llévale ${g.left} más de lo que necesita (vendiéndoselo o en encargos de llevar) y será una ${g.next.name.toLowerCase()}`
+    : 'Ya es lo más grande que puede llegar a ser: lo produce y lo necesita todo';
+  return `<div class="row grow" data-growth>${growthIcon(g.level)}<span class="nm">${g.name}${g.next ? ` · ${g.points}/${g.next.at}` : ''}
+      <small>${what}.</small><i class="bar"><em style="width:${(g.part * 100).toFixed(0)}%"></em></i></span></div>`;
+}
+// casitas: una por tamaño
+function growthIcon(level) {
+  const house = i =>
+    `<path d="M${2 + i * 9} 22v-7l4-4 4 4v7z" fill="${i < level ? '#c98a4a' : 'none'}" stroke="#6b4422" stroke-width="1.2"/>`;
+  return `<svg class="ic" viewBox="0 0 38 24" width="38" height="24" aria-hidden="true">${[0, 1, 2, 3].map(house).join('')}</svg>`;
+}
 
 // fila del puerto: cuántos amarres tienes y cuántos ocupan tus barcos, y ampliarlo (muelle alargado,
 // dársena propia) con lo que cuesta, de dónde sale la madera y el mantenimiento

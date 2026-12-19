@@ -35,7 +35,7 @@ export const LabelMethods = {
   },
   // tamaño del bloque: símbolo de la facción delante del nombre
   labelBox(ctx, c) {
-    const fs = 12 + c.size * 2;
+    const fs = 13 + Math.min(c.size, 3) * 1.5; // las grandes, con letra más grande
     ctx.font = `bold ${fs}px Georgia`;
     const em = FACTION_EMBLEM[c.faction],
       ES = em ? Math.round(fs * 1.25) : 0;

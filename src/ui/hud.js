@@ -282,7 +282,7 @@ export class UI {
     this.showVoyage(v);
     if (s.mode !== 'docked' && this.cityWin.isOpen) this.cityWin.close();
     const { full, short } = this.portBlocks(btn, c);
-    const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id : '') + '|' + short;
+    const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id + c.level : '') + '|' + short; // al crecer cambian sus recursos
     if (key === this.portKey) return; // solo se toca el DOM cuando cambia
     this.portKey = key;
     this.showPort({ msg, icon, btn, enter, short, full }, c);
@@ -343,7 +343,7 @@ export class UI {
   showResources(c) {
     const ic = ids => ids.map(id => `<img src="${Goods.dataURL(id)}" alt="${Goods.name(id)}">`).join('');
     this.el.res.innerHTML = c
-      ? `<span class="p"><i>▲</i>${ic(c.produce || [])}</span><span class="n"><i>▼</i>${ic(c.needs || [])}</span>`
+      ? `${c.produce.length ? `<span class="p"><i>▲</i>${ic(c.produce)}</span>` : ''}${c.needs.length ? `<span class="n"><i>▼</i>${ic(c.needs)}</span>` : ''}`
       : '';
     this.el.res.dataset.city = c ? c.id : '';
     this.el.res.classList.toggle('on', !!c);

@@ -564,12 +564,12 @@ test('combate (exacto): andanadas según arcos, flechas y marineros; rendirse da
   s.arrows = 50;
   assert.equal(s.volleySize('flechas'), 2, 'no más arqueros que marineros');
   // rendirse: la mitad (hacia abajo) de la carga libre y de las flechas
-  s.cargo = { trigo: 5, plata: 4 };
+  s.cargo = { trigo: 5, bronce: 4 };
   s.arrows = 7;
   s.fireArrows = 5;
   const given = s.surrender();
-  assert.deepEqual(given, { trigo: 2, plata: 2, fuego: 2, flechas: 3 });
-  assert.deepEqual(s.cargo, { trigo: 3, plata: 2 });
+  assert.deepEqual(given, { trigo: 2, bronce: 2, fuego: 2, flechas: 3 });
+  assert.deepEqual(s.cargo, { trigo: 3, bronce: 2 });
   assert.equal(s.arrows, 4);
   assert.equal(s.fireArrows, 3);
 });

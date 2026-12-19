@@ -17,7 +17,7 @@ def test_edificios(b):
     pg.click('#cityWin .tabs [data-tab=ciudad]'); pg.wait_for_timeout(200)
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), s = window.__demo.state, c = window.__demo.land.cities.find(c => c.id === 'sidon');
       return { edificios: [...w.querySelectorAll('[data-building]')].map(e => e.dataset.building), produce: c.produce,
-               bloqueados: [...w.querySelectorAll('[data-act=build]')].every(b => b.disabled), sinAlmacen: s.build(c, 'plata'),
+               bloqueados: [...w.querySelectorAll('[data-act=build]')].every(b => b.disabled), sinAlmacen: s.build(c, 'purpura'),
                tabs: [...w.querySelectorAll('.tabs [data-tab]')].map(b => b.dataset.tab) }; }""")
     check('la pestaña Ciudad ofrece un edificio por cada mercancía que produce Sidón', r['edificios'] == r['produce'], r)
     check('sin almacén no se puede construir', r['bloqueados'] and r['sinAlmacen'] is False, r)
@@ -28,19 +28,19 @@ def test_edificios(b):
     check('comprar el almacén cuesta 400 monedas y lleva a cargar en el Muelle', st['money'] == m0 - 400 and 'sidon' in st['wh'] and bool(pg.evaluate("() => document.querySelector('#cityWin [data-warehouse] [data-tab=muelle]')")), st)
 
     m0 = st['money']
-    pg.click('#cityWin [data-act=build][data-id=plata]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin [data-act=build][data-id=purpura]'); pg.wait_for_timeout(150)
     st = pg.evaluate(ST)
-    check('construir una mina de plata (950 monedas)', st['b'].get('sidon', {}).get('plata') == 1 and st['money'] == m0 - 950, st)
+    check('construir una mina de púrpura: pesquería de múrice (750 monedas)', st['b'].get('sidon', {}).get('purpura') == 1 and st['money'] == m0 - 750, st)
     r = pg.evaluate("""() => { const s = window.__demo.state, c = window.__demo.land.cities.find(c => c.id === 'sidon');
-      for (let i = 0; i < 5; i++) s.build(c, 'plata');
-      return { plata: s.count('sidon', 'plata'), trigo: s.build(c, 'trigo') }; }""")
-    check('como máximo 3 edificios iguales y solo de lo que produce la ciudad', r == {'plata': 3, 'trigo': False}, r)
+      for (let i = 0; i < 5; i++) s.build(c, 'purpura');
+      return { purpura: s.count('sidon', 'purpura'), trigo: s.build(c, 'trigo') }; }""")
+    check('como máximo 3 edificios iguales y solo de lo que produce la ciudad', r == {'purpura': 3, 'trigo': False}, r)
 
     # una hora: las minas producen y se paga el mantenimiento (y los sueldos, jugando)
     r = pg.evaluate("""() => { const s = window.__demo.state, B = window.__demo.Buildings; const m = s.money, up = s.upkeep(), crew = s.crew;
-      s.advance(3600); return { plata: s.stored('sidon', 'plata'), pagado: m - s.money, esperado: up + crew * 12, up, h: B.forGood('plata').perHour, coste: B.forGood('plata').cost }; }""")
-    check('en una hora las 3 minas de plata (5,9/hora cada una, se pagan en ~4 h) dejan ~17 de plata y se paga el mantenimiento y los sueldos',
-          17 <= r['plata'] <= 18 and abs(r['pagado'] - r['esperado']) <= 1 and r['up'] == 5 + 3 * 35 and r['h'] == 5.9 and r['coste'] == 950, r)
+      s.advance(3600); return { purpura: s.stored('sidon', 'purpura'), pagado: m - s.money, esperado: up + crew * 12, up, h: B.forGood('purpura').perHour, coste: B.forGood('purpura').cost }; }""")
+    check('en una hora las 3 pesquerías de múrice (6,3/hora cada una, se pagan en ~4 h) dejan ~19 de púrpura y se paga el mantenimiento y los sueldos',
+          18 <= r['purpura'] <= 19 and abs(r['pagado'] - r['esperado']) <= 1 and r['up'] == 5 + 3 * 28 and r['h'] == 6.3 and r['coste'] == 750, r)
 
     # taller: gasta de tu almacén lo que necesita
     r = pg.evaluate("""() => { const s = window.__demo.state, c = window.__demo.land.cities.find(c => c.id === 'sidon'), W = s.warehouses.sidon;
@@ -53,20 +53,20 @@ def test_edificios(b):
 
     # almacén lleno
     r = pg.evaluate("""() => { const s = window.__demo.state, W = s.warehouses.sidon; for (const k in W) delete W[k];
-      W.sal = 149; s.advance(3600); return { plata: s.stored('sidon', 'plata'), total: s.storedUsed('sidon'), lleno: s.lastReport.sidon.plata.full }; }""")
-    check('el almacén guarda como mucho 150 de espacio: 2 de plata (½ cada una) lo llenan y los edificios se paran', r == {'plata': 2, 'total': 150, 'lleno': True}, r)
+      W.sal = 149; s.advance(3600); return { purpura: s.stored('sidon', 'purpura'), total: s.storedUsed('sidon'), lleno: s.lastReport.sidon.purpura.full }; }""")
+    check('el almacén guarda como mucho 150 de espacio: 2 de púrpura (½ cada una) lo llenan y los edificios se paran', r == {'purpura': 2, 'total': 150, 'lleno': True}, r)
 
     # mover entre barco y almacén con los botones
-    pg.evaluate("() => { const s = window.__demo.state, W = s.warehouses.sidon; for (const k in W) delete W[k]; W.plata = 150; s.cargo = { lana: 7 }; s.changed(); }")
+    pg.evaluate("() => { const s = window.__demo.state, W = s.warehouses.sidon; for (const k in W) delete W[k]; W.purpura = 150; s.cargo = { lana: 7 }; s.changed(); }")
     pg.click('#cityWin .tabs [data-tab=muelle]'); pg.wait_for_timeout(150)
     pg.click('#cityWin [data-act=toWarehouse][data-id=lana][data-n="999"]'); pg.wait_for_timeout(100)
-    pg.click('#cityWin [data-act=toShip][data-id=plata][data-n="999"]'); pg.wait_for_timeout(100)
+    pg.click('#cityWin [data-act=toShip][data-id=purpura][data-n="999"]'); pg.wait_for_timeout(100)
     st = pg.evaluate(ST)
-    check('«Todo» deja la lana en el almacén y carga la plata hasta llenar la bodega (120 de plata = 60 de espacio)',
-          st['cargo'] == {'plata': 120} and st['wh']['sidon'] == {'plata': 30, 'lana': 7}, st)
-    pg.click('#cityWin [data-act=toWarehouse][data-id=plata][data-n="5"]'); pg.wait_for_timeout(100)
+    check('«Todo» deja la lana en el almacén y carga la púrpura hasta llenar la bodega (120 de púrpura = 60 de espacio)',
+          st['cargo'] == {'purpura': 120} and st['wh']['sidon'] == {'purpura': 30, 'lana': 7}, st)
+    pg.click('#cityWin [data-act=toWarehouse][data-id=purpura][data-n="5"]'); pg.wait_for_timeout(100)
     st = pg.evaluate(ST)
-    check('«+5» devuelve 5 de plata al almacén', st['cargo'] == {'plata': 115} and st['wh']['sidon']['plata'] == 35, st)
+    check('«+5» devuelve 5 de púrpura al almacén', st['cargo'] == {'purpura': 115} and st['wh']['sidon']['purpura'] == 35, st)
 
     # partida guardada
     before = pg.evaluate(ST)

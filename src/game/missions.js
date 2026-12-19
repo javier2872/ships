@@ -12,6 +12,9 @@ import { BALANCE as B } from './balance.js';
 
 const MIN = 60000; // un minuto en milisegundos
 
+// uno al azar de la lista
+const pickOf = (r, arr) => arr[Math.floor(r() * arr.length)];
+
 export const Missions = {
   MAX_ACTIVE: B.MAX_ACTIVE,
   LEVELS: B.LEVELS,
@@ -35,37 +38,45 @@ export const Missions = {
     return Math.round(Math.min(max, a + km / k));
   },
 
-  // genera un encargo de la ciudad c (now: hora en ms; rng: generador con semilla)
+  // genera un encargo de la ciudad c (now: hora en ms; rng: generador con semilla). Un pueblo que
+  // aún no produce nada solo pide que le lleven; sin nada que pedir ni dar, null
   make(c, cities, now, id, r) {
-    const pick = arr => arr[Math.floor(r() * arr.length)];
-    const others = cities.filter(o => o !== c && o.port);
-    if (r() < 0.5 && (c.needs || []).length) {
-      const good = pick(c.needs),
-        qty = Math.max(5, Math.round(((5 + Math.floor(r() * 4) * 5) * (B.NEEDS_BY_SIZE[c.size] || 1)) / 5) * 5); // 5-20, más en las ciudades grandes
-      const src = others.filter(o => (o.produce || []).includes(good));
-      const far = src.length ? Math.max(...src.map(o => Missions.km(c, o))) : 40;
-      const mins = Missions.deliverMin(far);
-      return {
-        id,
-        type: 'deliver',
-        from: c.id,
-        to: c.id,
-        good,
-        qty,
-        offered: now,
-        mins,
-        due: 0,
-        reward: Math.round(qty * Goods.price(good) * B.DELIVER_REWARD[0] + B.DELIVER_REWARD[1]),
-        infl: 6 + Math.round(qty / 5),
-      };
-    }
-    // transporte: a una ciudad que no necesite esa mercancía (así no compensa quedársela y venderla allí)
-    const good = pick(c.produce),
+    const others = cities.filter(o => o !== c && o.port),
+      coin = r(),
+      gives = (c.produce || []).length,
+      wants = (c.needs || []).length;
+    if (wants && (coin < 0.5 || !gives)) return Missions.deliverOffer(c, others, now, id, r);
+    return gives ? Missions.transportOffer(c, others, now, id, r) : null;
+  },
+  // llevar N de lo que la ciudad necesita
+  deliverOffer(c, others, now, id, r) {
+    const good = pickOf(r, c.needs),
+      qty = Math.max(5, Math.round(((5 + Math.floor(r() * 4) * 5) * (B.NEEDS_BY_SIZE[c.size] || 1)) / 5) * 5); // 5-20, más en las ciudades grandes
+    const src = others.filter(o => (o.produce || []).includes(good));
+    const far = src.length ? Math.max(...src.map(o => Missions.km(c, o))) : 40;
+    return {
+      id,
+      type: 'deliver',
+      from: c.id,
+      to: c.id,
+      good,
+      qty,
+      offered: now,
+      mins: Missions.deliverMin(far),
+      due: 0,
+      reward: Math.round(qty * Goods.price(good) * B.DELIVER_REWARD[0] + B.DELIVER_REWARD[1]),
+      infl: 6 + Math.round(qty / 5),
+    };
+  },
+  // transporte: a una ciudad que no necesite esa mercancía (así no compensa quedársela y venderla
+  // allí); si todas necesitan algo que produce (el trigo de Aco), se transporta otra cosa
+  transportOffer(c, others, now, id, r) {
+    const spare = c.produce.filter(g => others.some(o => !(o.needs || []).includes(g))),
+      good = pickOf(r, spare.length ? spare : c.produce),
       qty = 5 + Math.floor(r() * 3) * 5;
     const dest = others.filter(o => !(o.needs || []).includes(good)),
-      to = pick(dest.length ? dest : others);
-    const km = Missions.km(c, to),
-      mins = Missions.transportMin(km);
+      to = pickOf(r, dest.length ? dest : others);
+    const km = Missions.km(c, to);
     return {
       id,
       type: 'transport',
@@ -74,7 +85,7 @@ export const Missions = {
       good,
       qty,
       offered: now,
-      mins,
+      mins: Missions.transportMin(km),
       due: 0,
       reward: Math.round(B.TRANSPORT_REWARD[0] + B.TRANSPORT_REWARD[1] * qty + (B.TRANSPORT_REWARD[2] * km) / 10),
       infl: 5 + Math.round(qty / 5),
@@ -88,7 +99,12 @@ export const Missions = {
     for (const c of cities) {
       const list = (state.offers[c.id] || []).filter(m => now - m.offered < B.OFFER_MIN * MIN);
       const r = Noise.rng(slot * 7919 + [...c.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 17));
-      while (list.length < B.OFFERS_PER_CITY) list.push(Missions.make(c, cities, now, state.nextMissionId++, r));
+      for (let i = 0; list.length < B.OFFERS_PER_CITY && i < 10; i++) {
+        const m = Missions.make(c, cities, now, state.nextMissionId, r);
+        if (!m) break;
+        list.push(m);
+        state.nextMissionId++;
+      }
       state.offers[c.id] = list;
     }
     state.offerSlot = slot;

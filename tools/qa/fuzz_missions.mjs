@@ -38,6 +38,20 @@ function check(s) {
     if (f.route && (f.at || f.voyage || f.follow || f === s.ship))
       bad.push(`barco ${f.id} en ruta y además atracado, de viaje, siguiéndote o manejado`);
   for (const [id, l] of Object.entries(s.ports)) if (!B.PORT.LEVELS[l] || !l) bad.push(`puerto ${id} = ${l}`);
+  bad.push(...checkCities(s));
+  return bad;
+}
+// cada ciudad: tamaño 1..4 y su mercado solo con lo de su tamaño (y todo lo de su tamaño)
+function checkCities(s) {
+  const bad = [];
+  for (const c of CITIES) {
+    const lv = s.cityLevel(c.id),
+      m = s.markets[c.id];
+    if (!(lv >= 1 && lv <= B.CITY_LEVELS.length)) bad.push(`${c.id}: tamaño ${lv}`);
+    const want = [...c.trade.produce, ...c.trade.needs].filter(id => Goods.tier(id) <= lv).sort();
+    if (Object.keys(m.goods).sort().join() !== want.join()) bad.push(`${c.id} (${lv}): el mercado tiene ${Object.keys(m.goods)}`);
+    for (const o of s.offers[c.id] || []) if (!Goods.isCargo(o.good)) bad.push(`${c.id}: encargo sin mercancía ${o.good}`);
+  }
   return bad;
 }
 function checkShip(s) {
@@ -128,6 +142,15 @@ function game(seed) {
           n = 1 + Math.floor(r() * 12);
         const k = s.buy(here, id, n);
         return { expect: k ? { [id]: k } : {}, what: `${id} ×${n} → ${k}` };
+      },
+    ],
+    [
+      'crecer',
+      () => {
+        if (r() < 0.7) return; // de vez en cuando una ciudad crece de golpe
+        const before = s.cityLevel(here);
+        s.growCity(here, Math.floor(r() * 300));
+        return { what: `${here}: tamaño ${before} → ${s.cityLevel(here)}` };
       },
     ],
     [

@@ -5,9 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { Goods } from '../../src/data/goods.js';
-import { Market } from '../../src/game/market.js';
 import { serialize, sanitize } from '../../src/game/save.js';
-import { fresh, tick, withRand, city, CITIES } from './helpers.mjs';
+import { fresh, town, tick, withRand, CITIES } from './helpers.mjs';
 
 const E = B.MORALE.ELATED,
   K = B.UNDERWORLD.SMUGGLE.KINDS,
@@ -124,10 +123,13 @@ test('influencia: misiones con más premio, edificios que producen más y precio
 });
 
 test('las ciudades grandes necesitan más', () => {
-  const need = id => Object.values(new Market(city(id)).goods).find(g => g.kind === 'need').target;
-  assert.equal(need('tiro'), Math.round(B.NEED_TARGET * B.NEEDS_BY_SIZE[3]));
-  assert.equal(need('aco'), B.NEED_TARGET);
-  assert.equal(need('sarepta'), Math.round(B.NEED_TARGET * B.NEEDS_BY_SIZE[1]));
+  const s = town();
+  const need = id => Object.values(s.markets[id].goods).find(g => g.kind === 'need').target;
+  assert.equal(need('tiro'), Math.round(B.NEED_TARGET * B.NEEDS_BY_SIZE[1]));
+  s.growCity('tiro', 100);
+  assert.equal(need('tiro'), Math.round(B.NEED_TARGET * B.NEEDS_BY_SIZE[2]));
+  s.growCity('tiro', 750);
+  assert.equal(need('tiro'), Math.round(B.NEED_TARGET * B.NEEDS_BY_SIZE[4]));
 });
 
 test('comprar al almacén: va al almacén, no ocupa bodega y respeta su espacio', () => {

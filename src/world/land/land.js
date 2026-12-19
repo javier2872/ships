@@ -8,6 +8,7 @@ import { MathX } from '../../core/math.js';
 import { ShipModel } from '../../ship/model3d.js';
 import { TerrainMethods } from './terrain.js';
 import { CityMethods } from './cities.js';
+import { bindCity } from '../../game/city_level.js';
 import { LabelMethods } from './labels.js';
 import { CollisionMethods } from './collision.js';
 import { RouteMethods } from './routes.js';
@@ -44,7 +45,11 @@ export class Land {
     // fichero) y TypeScript no los ve: se llaman a través de `self`
     const self = /** @type {any} */ (this);
     self.buildTexture();
-    this.cities = map.cities.map(c => Object.assign({}, c, self.makeCity(c)));
+    // cada ciudad con su tamaño (game/city_level.js; pueblos hasta que la partida diga otra cosa)
+    this.cities = map.cities.map(c => {
+      const o = bindCity({ ...c });
+      return Object.assign(o, self.makeCity(o));
+    });
     this.ports = this.cities.filter(c => c.port);
     this.hazards = new Hazards(this); // rocas, arrecifes, islotes y bajos de arena
   }

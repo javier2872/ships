@@ -73,12 +73,12 @@ export const UnderworldMethods = {
     if ((this.smuggleTaken || {})[cityId] === slot) return null;
     const c = this.cityById(cityId),
       others = this.cities.filter(o => o !== c && o.port);
-    if (!c || !(c.produce || []).length || !others.length) return null;
+    if (!c || !others.length) return null;
     let h = slot * 977 + 5;
     for (const ch of cityId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const r = Noise.rng(h),
       pick = arr => arr[Math.floor(r() * arr.length)];
-    const kind = pickKind(r()),
+    const kind = c.produce.length ? pickKind(r()) : 'paquetes', // un pueblo que no produce nada: fardos sin marcar
       K = U.SMUGGLE.KINDS[kind];
     const good = kind === 'goods' ? pick(c.produce) : kind,
       to = pick(others),

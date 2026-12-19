@@ -637,6 +637,23 @@ body {
   height: 100%;
   background: #c99be0;
 }
+#cityCard .bar.grow i {
+  background: #d9b25a;
+}
+#cityCard .later {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  opacity: 0.6;
+  padding: 2px 8px 4px;
+}
+#cityCard .later img {
+  width: 18px;
+  height: 18px;
+  filter: grayscale(0.6);
+}
 #cityCard .none {
   font-size: 13px;
   opacity: 0.7;
@@ -864,6 +881,28 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+/* tamaño de la ciudad: casitas y barra de lo que le falta para crecer */
+#cityWin .row.grow svg.ic {
+  flex: none;
+}
+#cityWin .row.grow .bar {
+  display: block;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: rgba(90, 53, 24, 0.15);
+  overflow: hidden;
+}
+#cityWin .row.grow .bar em {
+  display: block;
+  height: 100%;
+  background: #c98a4a;
+}
+#cityWin .hint.later img {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
 }
 #cityWin .hint.top {
   margin: 0 4px 8px;

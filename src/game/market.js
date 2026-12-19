@@ -1,30 +1,51 @@
 // Mercado de una ciudad: existencias y precios de lo que produce (se compra) y de lo que
 // necesita (se vende). Cada unidad que compras o vendes cambia las existencias y por tanto el
 // precio; con el tiempo (real) la ciudad produce lo suyo y consume lo que necesita.
+// Lleva las existencias de todo lo que la ciudad tendrá como metrópolis (all), pero solo comercia
+// con lo de su tamaño actual (goods; city_level.js): al crecer, sync() abre lo nuevo.
 import { Goods } from '../data/goods.js';
 import { Noise } from '../core/noise.js';
 import { MathX } from '../core/math.js';
 import { BALANCE as B } from './balance.js';
+import { openAt } from './city_level.js';
 
 export class Market {
   constructor(city, saved = null) {
     this.city = city;
+    this.all = {};
     this.goods = {};
     this.stockUp(city);
     if (saved && typeof saved === 'object') this.restore(saved);
+    this.sync();
+  }
+  // lo que la ciudad tendrá como metrópolis (sin tamaño, lo que tenga ahora)
+  static trade(city) {
+    return city.trade || { produce: city.produce || [], needs: city.needs || [] };
+  }
+  // abre las mercancías del tamaño actual de la ciudad; lo que necesita se ajusta a su tamaño
+  sync() {
+    const level = this.city.level || 4,
+      need = Math.round(B.NEED_TARGET * Market.sizeK(this.city));
+    this.goods = {};
+    for (const [id, g] of Object.entries(this.all)) {
+      if (!openAt(level, id)) continue;
+      if (g.kind === 'need') g.target = need;
+      this.goods[id] = g;
+    }
   }
   // existencias iniciales, con semilla por ciudad: lo que produce, cerca de su objetivo; lo que
   // necesita, escaso
   stockUp(city) {
-    const r = Noise.rng([...city.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7));
-    for (const id of city.produce || [])
-      this.goods[id] = { kind: 'produce', target: B.PRODUCE_TARGET, stock: Math.round(B.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
+    const r = Noise.rng([...city.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7)),
+      T = Market.trade(city);
+    for (const id of T.produce)
+      this.all[id] = { kind: 'produce', target: B.PRODUCE_TARGET, stock: Math.round(B.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
     const need = Math.round(B.NEED_TARGET * Market.sizeK(city));
-    for (const id of city.needs || []) this.goods[id] = { kind: 'need', target: need, stock: Math.round(need * (0.1 + 0.4 * r())) };
+    for (const id of T.needs) this.all[id] = { kind: 'need', target: need, stock: Math.round(need * (0.1 + 0.4 * r())) };
   }
   // las existencias guardadas (ignora datos raros)
   restore(saved) {
-    for (const [id, s] of Object.entries(saved)) if (this.goods[id] && Number.isFinite(s) && s >= 0) this.goods[id].stock = Math.floor(s);
+    for (const [id, s] of Object.entries(saved)) if (this.all[id] && Number.isFinite(s) && s >= 0) this.all[id].stock = Math.floor(s);
   }
 
   // cuánto más (o menos) necesita la ciudad según su tamaño
@@ -87,6 +108,6 @@ export class Market {
   }
 
   save() {
-    return Object.fromEntries(Object.entries(this.goods).map(([id, g]) => [id, g.stock]));
+    return Object.fromEntries(Object.entries(this.all).map(([id, g]) => [id, g.stock]));
   }
 }

@@ -1,7 +1,7 @@
 // Ficha de una ciudad (al tocarla en el mapa de la región, en el perfil o en el panel de recursos
 // bajo el aviso del puerto), en dos columnas:
 //  - Mercancías: «▲ Produce» y debajo cada mercancía (con su receta), y «▼ Necesita» y las suyas.
-//  - La ciudad: tamaño (metrópoli, ciudad o puerto menor), tu influencia, tus edificios
+//  - La ciudad: tamaño (pueblo, villa, ciudad o metrópolis) y cuánto le falta para crecer, tu influencia, tus edificios
 //    y, si tienes almacén allí, un botón que abre una ventana con lo que guardas.
 // Se cierra con su ✕ o tocando fuera (el mar o el mapa de fondo); tocar dentro no la cierra.
 import { Goods } from '../data/goods.js';
@@ -9,9 +9,19 @@ import { Buildings } from '../data/buildings.js';
 import { Missions } from '../game/missions.js';
 import { Icons, FACTION_EMBLEM } from './icons.js';
 
-// tamaño de las ciudades fenicias: metrópolis (ciudades-estado como Tiro y Sidón), ciudades y
-// puertos menores
-const SIZES = { 3: 'Metrópoli', 2: 'Ciudad', 1: 'Puerto menor' };
+// lo que aún no tiene y tendrá al crecer (de c.trade, lo que tendrá como metrópolis)
+const later = (all, now) => all.filter(id => !now.includes(id));
+
+// el tamaño de la ciudad, lo que tendrá al crecer y el texto de una lista vacía
+function growthBits(c, s, ic) {
+  const g = s ? s.cityInfo(c.id) : { name: 'Pueblo', points: 0, next: null, part: 0 };
+  return {
+    g,
+    size: g.next ? `${g.name} · ${g.points}/${g.next.at}` : g.name,
+    soon: (ids, mark) => (ids.length ? `<div class="later">${mark} al crecer: ${ids.map(ic).join('')}</div>` : ''),
+    none: '<div class="none">Todavía nada</div>',
+  };
+}
 
 export class CityCard {
   constructor(el, state) {
@@ -75,7 +85,7 @@ export class CityCard {
       ids
         .map(id => `<div class="it" data-good="${id}">${ic(id)}<span>${Goods.name(id)}</span>${withRecipe ? recipe(id) : ''}</div>`)
         .join('');
-    const size = SIZES[c.size] || SIZES[1];
+    const { g, size, soon, none } = growthBits(c, s, ic);
     const inf = s ? s.influenceAt(c.id) : 0;
     const { builds, has, cap, wh, stored } = this.presence(c, ic);
     const em = FACTION_EMBLEM[c.faction];
@@ -83,12 +93,13 @@ export class CityCard {
       <div class="t">${em ? `<img class="em" src="${Icons.dataURL(em)}" alt="">` : ''}${c.name}</div>
       <div class="cols">
         <div class="col">
-          <div class="h p">▲ Produce</div>${goods(c.produce || [], true)}
-          <div class="h n">▼ Necesita</div>${goods(c.needs || [], false)}
+          <div class="h p">▲ Produce</div>${goods(c.produce || [], true) || none}${soon(later(c.trade.produce, c.produce), '▲')}
+          <div class="h n">▼ Necesita</div>${goods(c.needs || [], false) || none}${soon(later(c.trade.needs, c.needs), '▼')}
         </div>
         <div class="col city">
           <div class="h">La ciudad</div>
-          <div class="kv"><span>Tamaño</span><strong>${size}</strong></div>
+          <div class="kv"><span>Tamaño</span><strong>${size}</strong><i class="bar grow"><i style="width:${(g.part * 100).toFixed(0)}%"></i></i></div>
+          ${g.next ? `<div class="none">Crece con lo que le vendes de lo que necesita: será una ${g.next.name.toLowerCase()}</div>` : ''}
           <div class="kv"><span>Tu influencia</span><strong>${Math.floor(inf)} · ${Missions.level(inf)}</strong><i class="bar"><i style="width:${inf}%"></i></i></div>
           <div class="kv"><span>Tus edificios</span></div>${builds}
           <div class="kv"><span>Almacén</span></div>${wh}

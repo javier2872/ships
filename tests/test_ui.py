@@ -123,12 +123,12 @@ def test_ui(b):
     pg = open_page(b)
     pg.evaluate("""() => { const d = window.__demo, s = d.state, C = id => d.land.cities.find(c => c.id === id); s.money = 6000;
       s.buyWarehouse('tiro'); s.build(C('tiro'), 'purpura'); s.build(C('tiro'), 'purpura'); s.build(C('tiro'), 'pescado');
-      s.buyWarehouse('sidon'); s.build(C('sidon'), 'plata'); s.cargo = { trigo: 6 };
+      s.buyWarehouse('sidon'); s.build(C('sidon'), 'bronce'); s.cargo = { trigo: 6 };
       s.active.push({ id: 991, type: 'deliver', from: 'sidon', to: 'sidon', good: 'trigo', qty: 6, offered: s.t, mins: 30, due: s.t + 13 * 60000 - 30000, reward: 130, infl: 7 });
       s.advance(1); s.changed(); }""")
     pg.click('#minimap'); pg.wait_for_timeout(600)
     r = pg.evaluate("""() => { const e = document.querySelector('#regionMap .profile'), s = window.__demo.state, B = window.__demo.Buildings, G = window.__demo.Goods, P = window.__demo.ui.profile;
-      const prod = Math.round(2 * B.forGood('purpura').perHour * G.price('purpura') + B.forGood('pescado').perHour * G.price('pescado') + B.forGood('plata').perHour * G.price('plata'));
+      const prod = Math.round(2 * B.forGood('purpura').perHour * G.price('purpura') + B.forGood('pescado').perHour * G.price('pescado') + B.forGood('bronce').perHour * G.price('bronce'));
       let txt = ''; // las secciones una a una (la última, Ciudades, se queda abierta)
       for (const sec of ['casa', 'barcos', 'misiones', 'ciudades']) { P.section = sec; P.open = true; P.t = 1; P.update(0); txt += e.innerText + ' | '; }
       return { txt, money: s.money, up: s.upkeep(), prod, ciudades: [...e.querySelectorAll('.city')].map(c => c.textContent),
@@ -138,7 +138,7 @@ def test_ui(b):
           f"Monedas\n{r['money']}" in t.replace('\t', '\n') or f"Monedas {r['money']}" in t.replace('\n', ' ') and f"+{r['prod']} /hora" in t and f"−{r['up']} /hora" in t and '−144 /hora' in t, t)
     check('el perfil muestra el barco (nombre, tipo, dónde está, bodega, marineros y armas)', '«' in t and 'Gaulo · Navegando cerca de Tiro' in t and 'bodega 12/60' in t and '12 marineros' in t, t)
     check('el perfil muestra almacenes y edificios por ciudad y si alguno está parado',
-          r['ciudades'] == ['Tiro', 'Sidón'] and 'Pesquería de múrice ×2' in t and 'Saladero · parado: falta sal' in t and 'Mina de plata' in t, t)
+          r['ciudades'] == ['Tiro', 'Sidón'] and 'Pesquería de múrice ×2' in t and 'Saladero · parado: falta sal' in t and 'Fundición de bronce' in t, t)
     check('el perfil muestra las misiones con el tiempo que queda', 'Misiones (1/3)' in t.replace('MISIONES', 'Misiones') and '6 Trigo → Sidón' in t and '13 min · 130 monedas' in t, t)
     check('en el mapa, las ciudades con almacén (Tiro y Sidón) llevan un ánfora', r['marcas'] == ['sidon', 'tiro'], r['marcas'])
     pg.click('#regionMap .profile .city[data-city=sidon]'); pg.wait_for_timeout(300)
@@ -218,8 +218,8 @@ def test_ui(b):
     # ficha de la ciudad en dos columnas: mercancías (▲ Produce / ▼ Necesita) y la ciudad (tamaño,
     # influencia, edificios, almacén con su ventana)
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, s = d.state, sleep = {SLEEP}, C = id => d.land.cities.find(c => c.id === id);
-      s.money = 9000; s.influence.sidon = 34; s.buyWarehouse('sidon'); s.build(C('sidon'), 'plata'); s.build(C('sidon'), 'plata');
-      Object.assign(s.warehouses.sidon, {{ plata: 12, hierro: 4 }});
+      s.money = 9000; s.influence.sidon = 34; s.buyWarehouse('sidon'); s.build(C('sidon'), 'bronce'); s.build(C('sidon'), 'bronce');
+      Object.assign(s.warehouses.sidon, {{ bronce: 12, hierro: 4 }});
       const leer = () => {{ const k = document.getElementById('cityCard'), cols = k.querySelectorAll('.col'), t = k.querySelector('.t');
         const items = h => {{ const out = []; let e = k.querySelector('.h.' + h).nextElementSibling; while (e && e.classList.contains('it')) {{ out.push(e.dataset.good); e = e.nextElementSibling; }} return out; }};
         return {{ cols: cols.length, alef: !!t.querySelector('img.em'), nombre: t.textContent.trim(), produce: items('p'), necesita: items('n'),
@@ -232,12 +232,12 @@ def test_ui(b):
     S = r['sidon']
     check('ficha: dos columnas, letra alef delante del nombre, «▲ Produce» y «▼ Necesita» con una mercancía por línea',
           S['cols'] == 2 and S['alef'] and S['nombre'] == 'Sidón' and S['produce'] == r['prodS'] and S['necesita'] == r['necS'], S)
-    check('ficha: solo el tamaño (Sidón metrópoli, Sarepta puerto menor, sin descripción), influencia y tus edificios',
-          'Metrópoli' in S['ciudad'] and '34 · Conocido' in S['ciudad'] and 'Mina de plata ×2' in S['ciudad']
-          and 'Puerto menor' in r['sarepta']['ciudad'] and 'depende' not in r['sarepta']['ciudad'] and 'rival' not in S['ciudad']
+    check('ficha: solo el tamaño (metrópolis, sin descripción), influencia y tus edificios',
+          'Metrópolis' in S['ciudad'] and '34 · Conocido' in S['ciudad'] and 'Fundición de bronce ×2' in S['ciudad']
+          and 'Metrópolis' in r['sarepta']['ciudad'] and 'depende' not in r['sarepta']['ciudad'] and 'rival' not in S['ciudad']
           and 'Ninguno' in r['sarepta']['ciudad'], [S['ciudad'], r['sarepta']['ciudad']])
     check('ficha: con almacén, «Ver almacén» abre una ventana con lo que hay dentro; sin almacén no hay botón',
-          S['boton'] and r['popOn'] and 'Plata12' in r['popTxt'].replace(' ', '') and 'Hierro4' in r['popTxt'].replace(' ', '') and not r['sarepta']['boton'], r['popTxt'])
+          S['boton'] and r['popOn'] and 'Bronce12' in r['popTxt'].replace(' ', '') and 'Hierro4' in r['popTxt'].replace(' ', '') and not r['sarepta']['boton'], r['popTxt'])
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 

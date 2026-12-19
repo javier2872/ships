@@ -3,6 +3,7 @@
 // Los textos están aquí, juntos, para cambiarlos sin buscar por todo el código. Usa las piezas de
 // `app` (main.js): state, ui, music, pirates, convoy, sinking y placement.
 import { PIRATE_SHOUTS } from '../game/sayings.js';
+import { Goods } from '../data/goods.js';
 
 const cap = w => w[0].toUpperCase() + w.slice(1);
 
@@ -133,6 +134,15 @@ export class Notices {
         n => say('Noticias de la costa', `${n.text}. Mira los precios en el Mercado de ${state.cityName(n.city)}.`),
         state.latestNews ? state.latestNews.seq : 0,
       ),
+      // una ciudad crece: se dibuja más grande y se dice qué produce y necesita de nuevo
+      watcher(
+        () => state.cityGrew,
+        g => {
+          const c = placement.city(g.city);
+          this.app.land.rebuildCity(c);
+          say(`${c.name} ya es una ${state.cityInfo(c.id).name.toLowerCase()}`, grewText(c, g.level));
+        },
+      ),
     ];
   }
   // cada fotograma: los avisos que hayan salido
@@ -161,4 +171,15 @@ export class Notices {
     const r = this.app.state.voyageResult;
     if (r) setTimeout(() => this.app.ui.notice('Mientras no estabas', r.text), 500);
   }
+}
+
+// lo nuevo que produce y necesita una ciudad al llegar al tamaño level
+function grewText(c, level) {
+  const fresh = ids => ids.filter(id => Goods.tier(id) === level).map(id => Goods.name(id).toLowerCase());
+  const made = fresh(c.trade.produce),
+    wants = fresh(c.trade.needs);
+  const parts = [made.length && `ahora produce ${made.join(', ')}`, wants.length && `necesita ${wants.join(', ')}`].filter(Boolean);
+  return parts.length
+    ? `Gracias a lo que le has llevado, ${parts.join(' y ')}.`
+    : 'Gracias a lo que le has llevado, su mercado mueve más mercancía.';
 }

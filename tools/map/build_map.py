@@ -80,15 +80,20 @@ FACTIONS = {"fenicios": {"nombre": "Fenicios", "color": "#7b2d8e"}}
 # primas que le faltan para sus productos, más la comida
 # (ver docs/bitacora_juego.md, "Las ciudades y sus mercancías"). Catálogo e iconos en src/data/goods.js
 GOODS = {
-    "tiro":    {"produce": ["telas", "purpura", "pescado"],                              "needs": ["lana", "sal", "trigo", "plata", "frutas", "vino", "aceite"]},
+    "tiro":    {"produce": ["telas", "purpura", "pescado"],                              "needs": ["lana", "sal", "trigo", "bronce", "frutas", "vino", "aceite"]},
     "sarepta": {"produce": ["ceramica", "aceite", "telas", "purpura", "frutas"],         "needs": ["lana", "trigo", "carne", "cuero"]},
-    "aczib":   {"produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"],     "needs": ["herramientas", "pescado", "purpura"]},
-    "sidon":   {"produce": ["plata", "telas", "purpura", "herramientas", "pescado"],     "needs": ["lana", "hierro", "madera", "sal", "trigo", "vino", "aceite"]},
-    "aco":     {"produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"],       "needs": ["ceramica", "telas", "herramientas", "purpura"]},
-    "berito":  {"produce": ["madera", "vino", "sal", "frutas"],                          "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"]},
+    "aczib":   {"produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"],     "needs": ["trigo", "herramientas", "pescado", "purpura"]},
+    "sidon":   {"produce": ["bronce", "telas", "purpura", "herramientas", "pescado"],    "needs": ["lana", "hierro", "cobre", "madera", "sal", "trigo", "vino", "aceite"]},
+    "aco":     {"produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"],       "needs": ["madera", "ceramica", "telas", "herramientas", "purpura", "bronce"]},
+    "berito":  {"produce": ["madera", "cobre", "vino", "sal", "frutas"],                 "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"]},
 }
 # vino y aceite: las grandes ciudades los compraban fuera (Ezequiel 27: Tiro recibía aceite de Judá
-# e Israel y vino de Helbón por Damasco); Berito, sin olivares propios en el juego, compra aceite
+# e Israel y vino de Helbón por Damasco); Berito, sin olivares propios en el juego, compra aceite.
+# Cobre en Berito (casi todo llegaba de Chipre, que aún no está en el mapa) para el bronce de los
+# metalistas de Sidón (antes, plata).
+# Aco necesita madera y Aczib trigo para que, siendo pueblos, ya necesiten algo básico y puedan crecer.
+# Lo que produce y necesita cada ciudad es lo que tendrá como metrópolis: de pueblo solo tiene lo
+# básico (src/game/city_level.js, Goods.TIER)
 
 # comprobación: todo lo que se produce lo necesita alguna otra ciudad y todo lo que se necesita lo
 # produce alguna otra (si no, habría mercancías que no se pueden vender o que no se pueden conseguir)
@@ -101,13 +106,15 @@ for g in sorted({x for c in GOODS.values() for x in c["produce"] + c["needs"]}):
         raise SystemExit(f"mercancía {g}: {set(makers) & set(buyers)} la produce y la necesita a la vez")
 
 
+FAME = {cid: size for cid, _n, _f, _c, _p, size, _d in CITIES}  # importancia histórica (solo para docs/mapa_fenicia.svg)
 cities = []
 for cid, name, fac, c, p, size, desc in CITIES:
     cw = to_world(*c)
     if not on_land(cw):
         raise SystemExit(f"{name}: la ciudad cae en el mar {c}")
-    item = {"id": cid, "name": name, "faction": fac, "x": cw[0], "y": cw[1], "size": size, "desc": desc,
-            "produce": GOODS[cid]["produce"], "needs": GOODS[cid]["needs"]}
+    # trade: lo que producirá y necesitará cuando sea metrópolis (las ciudades crecen en la partida)
+    item = {"id": cid, "name": name, "faction": fac, "x": cw[0], "y": cw[1], "desc": desc,
+            "trade": {"produce": GOODS[cid]["produce"], "needs": GOODS[cid]["needs"]}}
     if p:
         pw = to_world(*p)
         if on_land(pw):
@@ -146,13 +153,13 @@ out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {sw+20:.0f} {sh+70
        '</g>']
 for c in cities:
     x, y = c["x"] * S, c["y"] * S
-    r = 3 + c["size"] * 1.5
+    r = 3 + FAME[c["id"]] * 1.5
     if "port" in c:
         px, py = c["port"][0] * S, c["port"][1] * S
         out.append(f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{px:.1f}" y2="{py:.1f}" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>')
         out.append(f'<text x="{px:.1f}" y="{py+4:.1f}" text-anchor="middle" font-size="11" fill="#fff">⚓</text>')
     out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>')
-    fs = 11 + c["size"] * 2
+    fs = 11 + FAME[c["id"]] * 2
     tx, ty, anc = {"tiro": (x - r - 4, y + 4, "end")}.get(c["id"], (x + r + 4, y + 4, "start"))
     out.append(f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anc}" font-size="{fs}" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">{c["name"]}</text>')
 # escala 20 km y norte

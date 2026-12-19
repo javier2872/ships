@@ -3,8 +3,13 @@
 import { GameState } from '../../src/game/state.js';
 import { SAVE_KEY } from '../../src/game/save.js';
 import { MAP } from '../../src/data/maps/fenicia.js';
+import { BALANCE } from '../../src/game/balance.js';
+import { bindCities } from '../../src/game/city_level.js';
 
 export const CITIES = MAP.cities;
+// sin partida, las ciudades son metrópolis (lo producen y necesitan todo); cada partida nueva las
+// vuelve a atar a su propio tamaño (src/game/city_level.js)
+bindCities(CITIES, () => BALANCE.CITY_LEVELS.length);
 export const city = id => CITIES.find(c => c.id === id);
 
 // localStorage en memoria
@@ -35,11 +40,23 @@ export const withRand = (value, fn) => {
   }
 };
 
-// partida nueva (o la guardada saved) con almacenamiento en memoria
+// partida nueva (o la guardada saved) con almacenamiento en memoria. Las ciudades empiezan siendo
+// metrópolis (lo producen y necesitan todo, como se escribieron casi todas las pruebas); town() es
+// la partida de verdad, con pueblos
+const METROPOLIS = BALANCE.CITY_LEVELS[BALANCE.CITY_LEVELS.length - 1].at;
+GameState.startGrowth = cities => Object.fromEntries(cities.map(c => [c.id, METROPOLIS]));
 export const fresh = saved => new GameState(CITIES, memory(saved ? { [SAVE_KEY]: JSON.stringify(saved) } : {}));
+export const town = saved => {
+  const start = GameState.startGrowth;
+  GameState.startGrowth = () => ({});
+  try {
+    return fresh(saved);
+  } finally {
+    GameState.startGrowth = start;
+  }
+};
 
 // los materiales para construir un barco nuevo (gaulo pequeño), en la bodega del que manejas
-import { BALANCE } from '../../src/game/balance.js';
 export const shipKit = (s, n = 1) => {
   for (const [id, k] of Object.entries(BALANCE.SHIP.NEW.goods)) s.addCargo(id, k * n);
 };

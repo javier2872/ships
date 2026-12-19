@@ -57,7 +57,7 @@ def test_ciudad(b):
     pg.click('#cityWin [data-tab=mercado]'); pg.wait_for_timeout(200)
     m = pg.evaluate("""() => { const w = document.getElementById('cityWin');
       return { buy: [...w.querySelectorAll('.buy [data-good]')].map(e => e.dataset.good), sell: [...w.querySelectorAll('.sell [data-good]')].map(e => e.dataset.good),
-               produce: window.__demo.MAP.cities.find(c => c.id === 'tiro').produce, needs: window.__demo.MAP.cities.find(c => c.id === 'tiro').needs }; }""")
+               produce: window.__demo.land.cities.find(c => c.id === 'tiro').produce, needs: window.__demo.land.cities.find(c => c.id === 'tiro').needs }; }""")
     check('el mercado de Tiro compra lo que produce y vende lo que necesita', m['buy'] == m['produce'] and m['sell'] == m['needs'], m)
     pre = pg.evaluate("() => { const s = window.__demo.state, m = s.markets.tiro; return { cost: m.costToBuy('telas', 5), price: m.buyPrice('telas'), stock: m.stock('telas'), money: s.money }; }")
     pg.click('#cityWin [data-act=buy][data-id=telas][data-n="5"]'); pg.wait_for_timeout(200)
@@ -146,7 +146,7 @@ def test_ciudad(b):
           r['b']['money'] == r['a']['money'] - 2 * r['crew'] and r['b']['produce'] == r['a']['produce'] + 40 and r['t'] == 45 and r['b']['need'] == r['a']['need'] - 30, r)
 
     # noticias que mueven los precios: una fiesta en la ciudad de la ventana sube algo que necesita
-    r = pg.evaluate("""() => { const d = window.__demo, s = d.state, cid = d.cityWin.city.id, g = s.markets[cid].needs[0], p0 = s.sellPrice(cid, g);
+    r = pg.evaluate("""() => { const d = window.__demo, s = d.state, cid = d.cityWin.city.id, g = [...s.markets[cid].needs].sort((a, b) => d.Goods.price(b) - d.Goods.price(a))[0], p0 = s.sellPrice(cid, g);
       s.news = [{ kind: 'fiesta', city: cid, good: g, k: 1.8, v: 0, start: s.t, end: s.t + 30 * 60000, seq: 99 }];
       s.applyNews(); s.changed(); document.querySelector('#cityWin [data-tab=mercado]').click();
       const row = document.querySelector(`#cityWin .sell .row[data-good=${g}]`), line = document.querySelector('#cityWin .newsLine');
@@ -312,3 +312,51 @@ def test_ciudad(b):
         check(f'[{tag}] la ventana cabe: ✕, pestañas y botones grandes dentro de la pantalla en las 5 pestañas', not bad, bad)
         check(f'[{tag}] sin errores de JavaScript', not pg.errors, pg.errors)
         pg.close()
+    test_crecer(b)
+
+
+def test_crecer(b):
+    """La partida de verdad: las ciudades empiezan siendo pueblos y crecen con lo que les llevas."""
+    print('\n[ciudad] las ciudades crecen: pueblo, villa, ciudad y metrópolis')
+    pg = open_page(b, towns=True)
+    pg.evaluate(f"({DOCK})('tiro')")
+    pg.click('#enterCity'); pg.wait_for_timeout(250)
+    pg.click('#cityWin .tabs [data-tab=mercado]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), d = window.__demo, c = d.land.cities.find(c => c.id === 'tiro');
+      return { buy: [...w.querySelectorAll('.buy [data-good]')].map(e => e.dataset.good), sell: [...w.querySelectorAll('.sell [data-good]')].map(e => e.dataset.good),
+               hint: w.querySelector('.buy .hint').textContent, crece: w.querySelector('.sell .hint').textContent, casas: c.buildings.length,
+               templo: c.buildings.some(q => q.temple) }; }""")
+    check('Tiro empieza siendo un pueblo: no produce nada y necesita lana, sal, trigo y frutas',
+          r['buy'] == [] and r['sell'] == ['lana', 'sal', 'trigo', 'frutas'] and 'no produce nada' in r['hint'] and 'pueblo · 0/100' in r['crece'], r)
+    check('un pueblo se dibuja pequeño (9 casas) y sin templo', r['casas'] <= 9 and not r['templo'], r)
+    pg.click('#cityWin .tabs [data-tab=ciudad]'); pg.wait_for_timeout(150)
+    t = pg.evaluate("() => document.querySelector('#cityWin [data-growth]').textContent.replace(/\\s+/g, ' ')")
+    check('la pestaña Ciudad dice su tamaño y lo que le falta para crecer', 'Pueblo · 0/100' in t and 'Llévale 100 más' in t, t)
+
+    # venderle 100 de lana: pasa a ser una villa
+    pg.evaluate("() => { const s = window.__demo.state; s.shipLevel = 3; s.cargo = { lana: 40 }; s.changed(); }")
+    pg.click('#cityWin .tabs [data-tab=mercado]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin .sell [data-act=sell][data-id=lana][data-n="999"]'); pg.wait_for_timeout(150)
+    pg.evaluate("() => { const s = window.__demo.state; s.growCity('tiro', 60); s.changed(); }")
+    pg.wait_for_timeout(500)
+    pg.click('#cityWin .tabs [data-tab=mercado]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), d = window.__demo, s = d.state, c = d.land.cities.find(c => c.id === 'tiro');
+      return { nivel: s.cityInfo('tiro').name, puntos: s.growth.tiro, buy: [...w.querySelectorAll('.buy [data-good]')].map(e => e.dataset.good),
+               aviso: document.getElementById('away').textContent, casas: c.buildings.length, templo: c.buildings.some(q => q.temple) }; }""")
+    check('venderle lo que necesita la hace crecer: con 100 Tiro ya es una villa y vende pescado salado',
+          r['nivel'] == 'Villa' and r['puntos'] == 100 and r['buy'] == ['pescado'], r)
+    check('al crecer sale el aviso «Tiro ya es una villa» con lo nuevo y se dibuja más grande, con su templo',
+          'Tiro ya es una villa' in r['aviso'] and 'pescado salado' in r['aviso'] and r['casas'] > 9 and r['templo'], r)
+
+    # la ficha de la ciudad: tamaño y lo que tendrá al crecer
+    r = pg.evaluate("""async () => { const d = window.__demo, c = d.land.cities.find(c => c.id === 'tiro'); d.cityWin.close(); d.ui.openCard(c);
+      await new Promise(r => setTimeout(r, 200)); const k = document.getElementById('cityCard');
+      const out = { txt: k.textContent.replace(/\\s+/g, ' '), later: k.querySelectorAll('.later img').length }; d.ui.closeCard(); return out; }""")
+    check('la ficha dice «Villa · 100/350» y enseña lo que producirá y necesitará al crecer', 'Villa · 100/350' in r['txt'] and 'al crecer' in r['txt'] and r['later'] >= 4, r)
+
+    # se guarda
+    pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(400)
+    r = pg.evaluate("() => { const d = window.__demo; return { nivel: d.state.cityLevel('tiro'), casas: d.land.cities.find(c => c.id === 'tiro').buildings.length }; }")
+    check('al volver a abrir, Tiro sigue siendo una villa (y se dibuja como tal)', r['nivel'] == 2 and r['casas'] > 9, r)
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()

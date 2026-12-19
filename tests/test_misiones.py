@@ -62,11 +62,11 @@ def test_misiones(b):
 
     # plazo vencido
     r = pg.evaluate("""() => { const s = window.__demo.state; s.influence.sidon = 3; s.cargo = {};
-      s.active.push({ id: 950, type: 'transport', from: 'sidon', to: 'berito', good: 'plata', qty: 5, offered: s.t, mins: 10, due: s.t - 1, reward: 200, infl: 6 });
-      s.cargo.plata = 2; const m = s.money; s.expireMissions();
-      return { activas: s.active.map(m => m.id), sidon: s.influenceAt('sidon'), plata: s.have('plata'), multa: m - s.money, log: s.log[0].text }; }""")
+      s.active.push({ id: 950, type: 'transport', from: 'sidon', to: 'berito', good: 'bronce', qty: 5, offered: s.t, mins: 10, due: s.t - 1, reward: 200, infl: 6 });
+      s.cargo.bronce = 2; const m = s.money; s.expireMissions();
+      return { activas: s.active.map(m => m.id), sidon: s.influenceAt('sidon'), plata: s.have('bronce'), multa: m - s.money, log: s.log[0].text }; }""")
     check('si vence un transporte falla: pierdes influencia (sin bajar de 0), la carga queda libre y debes 2 × su precio base',
-          950 not in r['activas'] and r['sidon'] == 0 and r['plata'] == 2 and r['multa'] == 5 * 40 * 2 and 'debes 400 monedas' in r['log'], r)
+          950 not in r['activas'] and r['sidon'] == 0 and r['plata'] == 2 and r['multa'] == 5 * 38 * 2 and 'debes 380 monedas' in r['log'], r)
 
     # carga bloqueada durante un transporte: se ve con candado y no se puede vender ni descargar
     r = pg.evaluate("""() => { const d = window.__demo, s = d.state; s.cargo = {}; s.active = []; s.money = 500;

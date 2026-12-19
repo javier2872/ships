@@ -317,7 +317,7 @@ export const BALANCE = {
       sequia: { side: 'need', goods: ['trigo', 'frutas', 'carne', 'pescado'], k: 1.7, weight: 3 },
       fiesta: { side: 'need', goods: ['vino', 'aceite', 'frutas', 'carne'], k: 1.8, weight: 2 },
       flota: { side: 'need', goods: ['trigo', 'madera', 'hierro', 'herramientas', 'sal', 'cuero', 'pescado'], k: 1.6, weight: 2 },
-      talleres: { side: 'need', goods: ['lana', 'purpura', 'plata', 'ceramica', 'telas', 'herramientas'], k: 1.5, weight: 2 },
+      talleres: { side: 'need', goods: ['lana', 'purpura', 'cobre', 'bronce', 'ceramica', 'telas', 'herramientas'], k: 1.5, weight: 2 },
       cosecha: { side: 'produce', goods: ['trigo', 'aceite', 'vino', 'frutas', 'carne', 'lana'], k: 0.6, weight: 2 },
       rebosan: { side: 'produce', goods: null, k: 0.65, weight: 2 },
     },
@@ -493,9 +493,20 @@ export const BALANCE = {
   // ---------------------------------------------------------------- mercado de cada ciudad
   PRODUCE_TARGET: 60, // existencias normales de lo que la ciudad produce
   NEED_TARGET: 30, // existencias con las que estaría bien servida de lo que necesita…
-  // …multiplicadas por el tamaño de la ciudad (1 pequeña, 2 mediana, 3 grande): las grandes
-  // necesitan y consumen más (se les puede vender más sin hundir el precio) y piden encargos mayores
-  NEEDS_BY_SIZE: { 1: 0.7, 2: 1, 3: 1.5 },
+  // …multiplicadas por el tamaño de la ciudad (1 pueblo, 2 villa, 3 ciudad, 4 metrópolis): las
+  // grandes necesitan y consumen más (se les puede vender más sin hundir el precio) y piden encargos mayores
+  NEEDS_BY_SIZE: { 1: 0.6, 2: 0.8, 3: 1.1, 4: 1.5 },
+  // ---------------------------------------------------------------- las ciudades crecen
+  // empiezan siendo pueblos y crecen con lo que les llevas: cada unidad que les vendes de lo que
+  // necesitan (también tus capitanes en sus rutas) o que les entregas en un encargo de llevar suma
+  // un punto. Nunca bajan. Con cada tamaño producen y necesitan las mercancías de ese nivel
+  // (Goods.TIER: 1 básicas, 2 medias, 3 altas, 4 de lujo; src/game/city_level.js)
+  CITY_LEVELS: [
+    { name: 'Pueblo', at: 0 },
+    { name: 'Villa', at: 100 },
+    { name: 'Ciudad', at: 350 }, // 250 más
+    { name: 'Metrópolis', at: 850 }, // 500 más
+  ],
   PRODUCE_K: 0.7, // lo que produce sale barato: 0,7 × precio base con existencias normales
   NEED_K: 1.4, // lo que necesita se paga caro: 1,4 × precio base
   RECOVER_S: 900, // en 15 min la ciudad produce (o consume) sus existencias normales

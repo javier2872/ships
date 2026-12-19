@@ -10,12 +10,12 @@ const U = B.UNDERWORLD;
 const MIN = 60000;
 
 test('espacio: cada mercancía ocupa según su tamaño', () => {
-  assert.equal(Goods.size('plata'), 0.5);
+  assert.equal(Goods.size('purpura'), 0.5);
   assert.equal(Goods.size('hierro'), 1);
   assert.equal(Goods.size('vino'), 1.5);
   assert.equal(Goods.size('trigo'), 2);
   assert.equal(Goods.size('madera'), 3);
-  assert.equal(Goods.space({ plata: 4, madera: 2, vino: 2 }), 2 + 6 + 3);
+  assert.equal(Goods.space({ purpura: 4, madera: 2, vino: 2 }), 2 + 6 + 3);
   assert.ok(
     Goods.ids.every(id => Goods.size(id) > 0 && Object.hasOwn(Goods.SIZE, id)),
     'todas tienen tamaño',
@@ -25,12 +25,12 @@ test('espacio: cada mercancía ocupa según su tamaño', () => {
   assert.equal(s.capacity, 60);
   assert.equal(B.WAREHOUSE.capacity, 150);
   assert.equal(s.fitsInShip('madera'), 20);
-  assert.equal(s.fitsInShip('plata'), 120);
+  assert.equal(s.fitsInShip('purpura'), 120);
   s.cargo = { madera: 19 }; // ocupa 57: quedan 3
   assert.equal(s.cargoUsed, 57);
   assert.equal(s.fitsInShip('madera'), 1);
   assert.equal(s.fitsInShip('trigo'), 1);
-  assert.equal(s.fitsInShip('plata'), 6);
+  assert.equal(s.fitsInShip('purpura'), 6);
 });
 
 test('prestamista: un préstamo a la vez, se devuelve con intereses', () => {
@@ -73,14 +73,14 @@ test('prestamista: pasado el plazo la deuda sube un 10 % cada 15 min y los maton
 
 test('perista: compra la carga libre al 60 % del precio base', () => {
   const s = fresh();
-  assert.equal(s.fencePrice('plata'), Math.floor(Goods.price('plata') * 0.6));
-  s.cargo = { plata: 5 };
+  assert.equal(s.fencePrice('purpura'), Math.floor(Goods.price('purpura') * 0.6));
+  s.cargo = { purpura: 5 };
   const m0 = s.money;
-  assert.equal(s.fence('plata', 3), 3);
-  assert.equal(s.cargo.plata, 2);
-  assert.equal(s.money, m0 + 3 * s.fencePrice('plata'));
-  assert.equal(s.fence('plata', 99), 2);
-  assert.equal(s.fence('plata', 1), 0);
+  assert.equal(s.fence('purpura', 3), 3);
+  assert.equal(s.cargo.purpura, 2);
+  assert.equal(s.money, m0 + 3 * s.fencePrice('purpura'));
+  assert.equal(s.fence('purpura', 99), 2);
+  assert.equal(s.fence('purpura', 1), 0);
 });
 
 test('contrabando: encargo de los piratas, premio alto y riesgo al entregarlo', () => {

@@ -199,6 +199,7 @@ export function sanitize(s, cities, now) {
     good = id => Goods.has(id);
   const isNew = !isObj(s);
   if (isNew) s = {};
+  else s = renamedGoods(s);
   const missions = list => (Array.isArray(list) ? list.filter(m => validMission(m, cityIds)) : []);
   const active = missions(s.active).slice(0, B.MAX_ACTIVE);
   const oldVersion = !isNew && !Number.isFinite(s.last); // partida de la versión con días
@@ -219,6 +220,13 @@ export function sanitize(s, cities, now) {
     active,
     markets: isObj(s.markets) ? s.markets : {}, // cada Market comprueba las suyas
   };
+}
+// mercancías que han cambiado de nombre: la plata pasó a ser bronce (2026-12-20). Como «plata» es
+// un nombre de mercancía que no se usa para nada más, se cambia en todo el fichero (bodegas,
+// almacenes, edificios, mercados, encargos, noticias y rutas)
+function renamedGoods(s) {
+  const text = JSON.stringify(s);
+  return text.includes('"plata"') ? JSON.parse(text.replaceAll('"plata"', '"bronce"')) : s;
 }
 // ---------------------------------------------------------------- la flota
 // Tus barcos (`fleet`, hasta SHIP.FLEET_MAX), cuál manejas (`sel`) y la semilla de los marineros
@@ -331,6 +339,7 @@ function economyOf(s, { cityIds, good, missions, oldVersion }) {
       return out;
     }),
     influence: perCity(s.influence, cityIds, x => num(x, 0, 0, 100)),
+    growth: isObj(s.growth) ? perCity(s.growth, cityIds, x => num(x, 0, 0, 1e6)) : null, // puntos para crecer (state_city.js); null: GameState.startGrowth
     offers: oldVersion ? {} : perCity(s.offers, cityIds, missions),
     nextMissionId: int(s.nextMissionId, 1, 1),
     offerSlot: int(s.offerSlot, -1),
@@ -394,6 +403,7 @@ export function serialize(st) {
     buildings: st.buildings,
     prog: st.prog,
     influence: st.influence,
+    growth: st.growth,
     offers: st.offers,
     active: st.active,
     nextMissionId: st.nextMissionId,

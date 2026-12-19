@@ -96,7 +96,7 @@ export const TradeMethods = {
     this.changed();
     return n;
   },
-  // solo se vende lo que la ciudad necesita
+  // solo se vende lo que la ciudad necesita; cada unidad la ayuda a crecer
   maxSell(cityId, id) {
     const m = this.market(cityId);
     if (this.voyage) return 0;
@@ -110,6 +110,7 @@ export const TradeMethods = {
     this.addInfluence(cityId, n * B.SELL_INFLUENCE); // venderle lo que necesita sube la influencia
     this.markets[cityId].goods[id].stock += n;
     this.addCargo(id, -n);
+    this.growCity(cityId, n); // llevarle lo que necesita la hace crecer (state_city.js)
     this.changed();
     return n;
   },

@@ -8,7 +8,8 @@ export const Goods = (() => {
   const LIST = {
     telas: 'Telas',
     purpura: 'Púrpura',
-    plata: 'Plata',
+    bronce: 'Bronce',
+    cobre: 'Cobre',
     ceramica: 'Cerámica',
     aceite: 'Aceite de oliva',
     vino: 'Vino',
@@ -31,6 +32,7 @@ export const Goods = (() => {
     telas: ['lana', 'purpura'], // lana teñida con púrpura: los famosos paños púrpura fenicios
     herramientas: ['hierro', 'madera'], // cabeza de hierro y mango de madera
     pescado: ['sal'], // salado con la sal de las salinas
+    bronce: ['cobre'], // cobre fundido (el estaño llegaba de muy lejos: en el juego no se cuenta)
   };
   // precio base de cada mercancía (en monedas). Los elaborados valen más que sus materias primas.
   // El precio real en cada ciudad depende de si la produce o la necesita y de sus existencias
@@ -40,7 +42,8 @@ export const Goods = (() => {
     lana: 10,
     madera: 9,
     hierro: 16,
-    plata: 40,
+    cobre: 14,
+    bronce: 38,
     carne: 10,
     cuero: 12,
     sal: 6,
@@ -57,8 +60,9 @@ export const Goods = (() => {
   // que un saco de trigo): ½ barras y frascos pequeños, 1 lo normal, 1½ ánforas y fardos medianos,
   // 2 sacos y fardos grandes, 3 troncos
   const SIZE = {
-    plata: 0.5,
     purpura: 0.5,
+    cobre: 1,
+    bronce: 1,
     hierro: 1,
     sal: 1,
     cuero: 1,
@@ -73,6 +77,27 @@ export const Goods = (() => {
     lana: 2,
     ceramica: 2,
     madera: 3,
+  };
+  // nivel de cada mercancía: una ciudad la produce o la necesita solo desde su tamaño
+  // (1 pueblo, 2 villa, 3 ciudad, 4 metrópolis; src/game/city_level.js)
+  const TIER = {
+    madera: 1,
+    trigo: 1,
+    frutas: 1,
+    lana: 1,
+    sal: 1,
+    hierro: 2,
+    cobre: 2,
+    ceramica: 2,
+    carne: 2,
+    cuero: 2,
+    pescado: 2,
+    aceite: 3,
+    vino: 3,
+    herramientas: 3,
+    bronce: 3,
+    telas: 4,
+    purpura: 4,
   };
   // cargas que solo dan los piratas de los bajos fondos (contrabando): no se compran ni se venden
   // en ningún mercado ni se guardan en el almacén; ocupan bodega como las mercancías
@@ -223,58 +248,61 @@ export const Goods = (() => {
       g.quadraticCurveTo(2, 3, 3, 6.3);
       g.stroke();
     },
-    plata(g) {
-      // barras de plata apiladas
-      const bar = (x, y) => {
-        P(g, [
-          [x, y],
-          [x + 9, y],
-          [x + 11, y + 4],
-          [x - 2, y + 4],
-        ]);
-        fillStroke(g, '#d7dde2', 1);
-        P(g, [
-          [x + 0.6, y + 0.6],
-          [x + 8.4, y + 0.6],
-          [x + 9, y + 1.8],
-          [x, y + 1.8],
-        ]);
-        g.fillStyle = 'rgba(255,255,255,.75)';
-        g.fill();
+    cobre(g) {
+      // lingote de cobre con forma de piel de buey (así viajaba el cobre de Chipre por el mar)
+      const hide = (dx, dy, c) => {
+        g.beginPath();
+        g.moveTo(3 + dx, 9 + dy);
+        g.quadraticCurveTo(8 + dx, 11 + dy, 12 + dx, 9.5 + dy);
+        g.quadraticCurveTo(16 + dx, 11 + dy, 21 + dx, 9 + dy);
+        g.quadraticCurveTo(18.5 + dx, 13.5 + dy, 21 + dx, 18 + dy);
+        g.quadraticCurveTo(16 + dx, 16 + dy, 12 + dx, 17.5 + dy);
+        g.quadraticCurveTo(8 + dx, 16 + dy, 3 + dx, 18 + dy);
+        g.quadraticCurveTo(5.5 + dx, 13.5 + dy, 3 + dx, 9 + dy);
+        g.closePath();
+        fillStroke(g, c);
       };
-      g.save();
-      g.translate(0, 0);
-      P(g, [
-        [3, 15],
-        [12, 15],
-        [13.5, 19.5],
-        [1.5, 19.5],
-      ]);
-      fillStroke(g, '#bfc7ce');
-      P(g, [
-        [12.5, 15],
-        [21.5, 15],
-        [23, 19.5],
-        [11, 19.5],
-      ]);
-      fillStroke(g, '#bfc7ce');
-      bar(7.5, 10.5);
-      g.restore();
-      g.fillStyle = 'rgba(255,255,255,.7)';
-      P(g, [
-        [4, 15.6],
-        [11.5, 15.6],
-        [12, 16.8],
-        [3.6, 16.8],
-      ]);
+      hide(0, 2.5, '#8e4a26');
+      hide(0, -2.5, '#c8733e');
+      g.fillStyle = 'rgba(255,220,180,.55)';
+      g.beginPath();
+      g.ellipse(9.5, 9.6, 3.2, 0.9, 0, 0, Math.PI * 2);
       g.fill();
-      P(g, [
-        [13.5, 15.6],
-        [21, 15.6],
-        [21.5, 16.8],
-        [13.1, 16.8],
-      ]);
-      g.fill();
+      g.fillStyle = 'rgba(70,150,120,.7)'; // verdín
+      for (const [x, y] of [
+        [15.5, 12],
+        [6.5, 12.6],
+      ])
+        g.fillRect(x, y, 1.3, 1.3);
+    },
+    bronce(g) {
+      // cuenco de bronce fenicio (pátera) con el ombligo en el centro y un friso grabado
+      g.beginPath();
+      g.ellipse(12, 10, 10, 4.2, 0, 0, Math.PI * 2);
+      fillStroke(g, '#c9963e');
+      g.beginPath();
+      g.moveTo(2, 10);
+      g.quadraticCurveTo(3, 19, 12, 19.5);
+      g.quadraticCurveTo(21, 19, 22, 10);
+      g.quadraticCurveTo(12, 15, 2, 10);
+      g.closePath();
+      fillStroke(g, '#9a6a26');
+      g.beginPath();
+      g.ellipse(12, 10, 7, 2.8, 0, 0, Math.PI * 2);
+      g.strokeStyle = 'rgba(90,55,15,.7)';
+      g.lineWidth = 0.8;
+      g.setLineDash([1.1, 1]);
+      g.stroke();
+      g.setLineDash([]);
+      g.beginPath();
+      g.ellipse(12, 10, 2.4, 1.1, 0, 0, Math.PI * 2);
+      fillStroke(g, '#e2b45c', 0.8);
+      g.strokeStyle = 'rgba(255,235,180,.8)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(5, 15);
+      g.quadraticCurveTo(8, 18, 12, 18.2);
+      g.stroke();
     },
     ceramica(g) {
       // ánfora de cerámica (arcilla de la propia ciudad)
@@ -762,6 +790,7 @@ export const Goods = (() => {
   const isRaw = id => !RECIPES[id];
   const price = id => (special(id) ? SPECIAL[id].price : PRICES[id] || 10);
   const size = id => (special(id) ? SPECIAL[id].size : SIZE[id] || 1);
+  const tier = id => TIER[id] || 1;
   // espacio que ocupa un montón { mercancía: unidades }
   const space = pile => Object.entries(pile || {}).reduce((a, [id, n]) => a + n * size(id), 0);
   return {
@@ -769,8 +798,10 @@ export const Goods = (() => {
     RECIPES,
     PRICES,
     SIZE,
+    TIER,
     SPECIAL,
     size,
+    tier,
     space,
     has,
     special,
