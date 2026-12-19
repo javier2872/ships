@@ -180,15 +180,18 @@ export class RouteWindow {
       f = t.dataset.f,
       d = this.draft;
     if (!f) return;
+    const numeric = f === 'n' || f === 'reserve' || f === 'cap'; // los números no repintan (se seguiría escribiendo)
     if (f === 'reserve' || f === 'cap') d[f] = Math.max(0, Math.floor(+t.value || 0));
     else if (f === 'city') this.setCity(d.stops[+t.dataset.i], t.value);
-    else {
-      const o = d.stops[+t.dataset.i].orders[+t.dataset.k];
-      if (f === 'n') o.n = Math.max(0, Math.min(999, Math.floor(+t.value || 0)));
-      else o[f] = t.value;
-      if (f === 'kind') this.fixGood(d.stops[+t.dataset.i].city, o);
-    }
-    if (f !== 'n' && f !== 'reserve' && f !== 'cap') this.render();
+    else this.changeOrder(d.stops[+t.dataset.i], +t.dataset.k, f, t.value);
+    if (!numeric) this.render();
+  }
+  // una orden de una parada: cantidad, acción o mercancía
+  changeOrder(st, k, f, value) {
+    const o = st.orders[k];
+    if (f === 'n') o.n = Math.max(0, Math.min(999, Math.floor(+value || 0)));
+    else o[f] = value;
+    if (f === 'kind') this.fixGood(st.city, o);
   }
   // otra ciudad: las órdenes de comprar y vender se ajustan a lo que allí se produce y necesita
   setCity(st, cityId) {

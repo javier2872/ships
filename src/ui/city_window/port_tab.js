@@ -8,47 +8,56 @@ import { lock, shipAway, decimal, fireArrowIcon, iconImg } from '../format.js';
 import { BALANCE as B } from '../../game/balance.js';
 import { WarehouseView } from './warehouse_tab.js';
 
+// los huecos de la bodega: cada hueco, un espacio (½ ánfora, 3 un tronco…); los de la carga de una
+// misión llevan candado
+function holdSlots(s) {
+  const units = [];
+  let room = 0;
+  const fill = (id, space, locked) => {
+    const to = Math.round(room + space);
+    for (let i = Math.round(room); i < to; i++) units.push([id, locked]);
+    room += space;
+  };
+  for (const [id, n] of Object.entries(s.cargo)) {
+    const k = Math.min(n, s.locked(id));
+    fill(id, (n - k) * Goods.size(id), false);
+    fill(id, k * Goods.size(id), true);
+  }
+  const A = B.SHIP;
+  if (s.fireArrows) fill('fuego', s.arrowBoxes * A.FIRE_ARROWS.space, false); // cajas de flechas de fuego
+  if (s.arrows) fill('flechas', s.arrowBundles * A.ARROWS.space, false); // haces de flechas
+  return Array.from({ length: s.capacity }, (_, i) => slotHTML(units[i])).join('');
+}
+function slotHTML(u) {
+  if (!u) return '<span class="slot"></span>';
+  const [id, locked] = u;
+  if (id === 'fuego') return `<span class="slot full">${fireArrowIcon}</span>`;
+  if (id === 'flechas') return `<span class="slot full">${iconImg('arcos')}</span>`;
+  return `<span class="slot full${locked ? ' locked' : ''}"><img src="${Goods.dataURL(id)}" alt="${Goods.name(id)}">${locked ? lock : ''}</span>`;
+}
+// la lista de lo que lleva la bodega (con lo que ocupa cada carga)
+function holdList(s) {
+  const A = B.SHIP;
+  const goods = Object.entries(s.cargo).map(([id, n]) => {
+    const k = Math.min(n, s.locked(id));
+    return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ''}</span>`;
+  });
+  if (s.arrows)
+    goods.push(
+      `<span class="ld">${iconImg('arcos')}Flechas ${s.arrows} <small>(${s.arrowBundles} ${s.arrowBundles === 1 ? 'haz' : 'haces'}, ocupa ${decimal(s.arrowBundles * A.ARROWS.space)})</small></span>`,
+    );
+  if (s.fireArrows)
+    goods.push(
+      `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} <small>(${s.arrowBoxes} ${s.arrowBoxes === 1 ? 'caja' : 'cajas'}, ocupa ${decimal(s.arrowBoxes * A.FIRE_ARROWS.space)})</small></span>`,
+    );
+  return goods.join('') || '<span class="ld empty">La bodega está vacía</span>';
+}
+
 export const PortTab = {
   render(w) {
-    const s = w.state;
-    // cada hueco, un espacio (½ ánfora, 3 un tronco…); los de la carga de una misión llevan candado
-    const units = [];
-    let room = 0;
-    const fill = (id, space, locked) => {
-      const to = Math.round(room + space);
-      for (let i = Math.round(room); i < to; i++) units.push([id, locked]);
-      room += space;
-    };
-    for (const [id, n] of Object.entries(s.cargo)) {
-      const k = Math.min(n, s.locked(id));
-      fill(id, (n - k) * Goods.size(id), false);
-      fill(id, k * Goods.size(id), true);
-    }
-    const A = B.SHIP;
-    if (s.fireArrows) fill('fuego', s.arrowBoxes * A.FIRE_ARROWS.space, false); // cajas de flechas de fuego
-    if (s.arrows) fill('flechas', s.arrowBundles * A.ARROWS.space, false); // haces de flechas
-    const slots = Array.from({ length: s.capacity }, (_, i) =>
-      units[i] && units[i][0] === 'fuego'
-        ? `<span class="slot full">${fireArrowIcon}</span>`
-        : units[i] && units[i][0] === 'flechas'
-          ? `<span class="slot full">${iconImg('arcos')}</span>`
-          : units[i]
-            ? `<span class="slot full${units[i][1] ? ' locked' : ''}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ''}</span>`
-            : '<span class="slot"></span>',
-    ).join('');
-    const list =
-      Object.entries(s.cargo)
-        .map(([id, n]) => {
-          const k = Math.min(n, s.locked(id));
-          return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ''}</span>`;
-        })
-        .join('') +
-        (s.arrows
-          ? `<span class="ld">${iconImg('arcos')}Flechas ${s.arrows} <small>(${s.arrowBundles} ${s.arrowBundles === 1 ? 'haz' : 'haces'}, ocupa ${decimal(s.arrowBundles * A.ARROWS.space)})</small></span>`
-          : '') +
-        (s.fireArrows
-          ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} <small>(${s.arrowBoxes} ${s.arrowBoxes === 1 ? 'caja' : 'cajas'}, ocupa ${decimal(s.arrowBoxes * A.FIRE_ARROWS.space)})</small></span>`
-          : '') || '<span class="ld empty">La bodega está vacía</span>';
+    const s = w.state,
+      slots = holdSlots(s),
+      list = holdList(s);
     return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>
         ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${s.capacity} <small>de espacio</small></h3><div class="load">${list}</div><div class="hold">${slots}</div>`}</section>

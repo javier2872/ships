@@ -212,16 +212,19 @@ export class Pirates {
   }
   // qué hace: patrullar, perseguirte, lanzarse a por ti o retirarse
   think(p, d, T, { safe, events, dt }) {
-    const hunting = p.mode === 'chase' || p.mode === 'close';
-    if (safe && hunting) {
-      p.mode = 'flee';
-      events.push({ type: 'flee', p });
-    } else if (p.mode === 'patrol' && !safe && d < T.sight) {
-      p.mode = 'chase';
-      events.push({ type: 'seen', p });
-    } else if (hunting && d > T.sight * P.LOSE_K) p.mode = 'patrol';
-    else if (p.mode === 'chase' && (p.chaseT += dt) > P.CLOSE_AFTER[p.type]) p.mode = 'close'; // ¡a por ti!
+    const mode = this.nextMode(p, d, T, { safe, dt });
+    if (mode !== p.mode && (mode === 'flee' || mode === 'chase')) events.push({ type: mode === 'flee' ? 'flee' : 'seen', p });
+    p.mode = mode;
     this.wander(p, d);
+  }
+  // el modo siguiente: se retira junto a un puerto, te ve, te pierde o se lanza a por ti
+  nextMode(p, d, T, { safe, dt }) {
+    if (p.mode === 'patrol') return !safe && d < T.sight ? 'chase' : 'patrol';
+    if (p.mode !== 'chase' && p.mode !== 'close') return p.mode;
+    if (safe) return 'flee';
+    if (d > T.sight * P.LOSE_K) return 'patrol';
+    if (p.mode === 'chase' && (p.chaseT += dt) > P.CLOSE_AFTER[p.type]) return 'close'; // ¡a por ti!
+    return p.mode;
   }
   // patrulla (puntos al azar) y se va si está muy lejos o ya ha huido
   wander(p, d) {
@@ -470,27 +473,32 @@ export class Pirates {
       if (left > 0) continue;
       const tg = this.target(ship);
       if (!tg || !['chase', 'close', 'board'].includes(tg.p.mode) || tg.d > P.ARROW_RANGE) continue;
-      const st = this.stateFor(state, id),
-        kind = ['lanzas', 'fuego', 'flechas'].find(k => st.volleySize(k) && tg.d <= this.range(k));
-      const r = kind && st.shoot(kind);
-      if (!r) continue;
-      cool.set(id, P.RELOAD[kind]);
-      const p = tg.p;
-      p.hull -= r.damage;
-      p.crew = Math.max(0, p.crew - r.kills);
-      if (r.ignite) p.burnT = P.BURN_S;
-      this.shots.push({
-        x0: ship.x,
-        y0: ship.y,
-        x1: p.x,
-        y1: p.y,
-        t: 0,
-        dur: kind === 'lanzas' ? 0.6 : 0.9,
-        fire: kind === 'fuego',
-        spear: kind === 'lanzas',
-        n: Math.min(P.VOLLEY_SHOWN, r.n),
-      });
+      const kind = this.defendVolley(this.stateFor(state, id), ship, tg);
+      if (kind) cool.set(id, P.RELOAD[kind]);
     }
+  }
+  // la andanada de un barco que te sigue al pirata tg: lanzas si está cerca, si no flechas de fuego
+  // o flechas → el arma usada (o undefined si no tenía con qué)
+  defendVolley(st, ship, tg) {
+    const kind = ['lanzas', 'fuego', 'flechas'].find(k => st.volleySize(k) && tg.d <= this.range(k));
+    const r = kind && st.shoot(kind);
+    if (!r) return undefined;
+    const p = tg.p;
+    p.hull -= r.damage;
+    p.crew = Math.max(0, p.crew - r.kills);
+    if (r.ignite) p.burnT = P.BURN_S;
+    this.shots.push({
+      x0: ship.x,
+      y0: ship.y,
+      x1: p.x,
+      y1: p.y,
+      t: 0,
+      dur: kind === 'lanzas' ? 0.6 : 0.9,
+      fire: kind === 'fuego',
+      spear: kind === 'lanzas',
+      n: Math.min(P.VOLLEY_SHOWN, r.n),
+    });
+    return kind;
   }
   // tu barco destruido o atracado en otro sitio: el mar se despeja
   reset() {

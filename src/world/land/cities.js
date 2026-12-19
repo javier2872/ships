@@ -18,9 +18,18 @@ const DOCK_OFFSETS = [150, 180, 210, 130, 240, 270, 300, 330]; // a qué distanc
 
 export const CityMethods = {
   makeCity(c) {
-    const r = Noise.rng(c.id.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7));
     const R = [0, 190, 270, 330][c.size],
-      N = [0, 22, 38, 60][c.size];
+      b = this.cityBuildings(c, R);
+    const pier = c.port ? this.cityPier(c) : null;
+    if (!pier) return { buildings: b, R, pier, piers: [], berths: [], harbor: null };
+    const harbor = this.makePort(pier);
+    return { buildings: b, R, pier, piers: [pier], berths: harbor.levels[0], harbor, portLevel: 0 };
+  },
+  // los edificios de la ciudad, con semilla (siempre los mismos): cajas en tierra que no se tocan
+  // y, en el centro, el templo. Ordenados de atrás adelante para dibujarlos
+  cityBuildings(c, R) {
+    const r = Noise.rng(c.id.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7));
+    const N = [0, 22, 38, 60][c.size];
     const b = [];
     let tries = 0;
     while (b.length < N && tries++ < N * 30) {
@@ -30,15 +39,7 @@ export const CityMethods = {
         y = c.y + Math.sin(a) * d * 0.85;
       const w = 22 + r() * 26,
         dd = 18 + r() * 22;
-      if (
-        ![
-          [-w / 2, -dd / 2],
-          [w / 2, -dd / 2],
-          [-w / 2, dd / 2],
-          [w / 2, dd / 2],
-        ].every(([ox, oy]) => this.inside(x + ox, y + oy))
-      )
-        continue;
+      if (!this.boxOnLand(x, y, w, dd)) continue;
       if (b.some(q => Math.abs(q.x - x) < (q.w + w) / 2 + 4 && Math.abs(q.y - y) < (q.d + dd) / 2 + 4)) continue;
       const near = 1 - d / R;
       b.push({ x, y, w, d: dd, h: 12 + r() * 14 + near * 14, roof: r() < 0.18 ? 1 : 0, win: r() });
@@ -48,22 +49,27 @@ export const CityMethods = {
       const t = b.reduce((m, q) => (Math.hypot(q.x - c.x, q.y - c.y) < Math.hypot(m.x - c.x, m.y - c.y) ? q : m), b[0]);
       Object.assign(t, { w: t.w + 14, d: t.d + 10, h: t.h + 16, temple: true });
     }
-    b.sort((p, q) => p.y - q.y);
-    // muelle: desde el puerto hacia la ciudad hasta tocar tierra
-    let pier = null;
-    if (c.port) {
-      const [px, py] = c.port,
-        dx = c.x - px,
-        dy = c.y - py,
-        L = Math.hypot(dx, dy);
-      let k = 0;
-      while (k < L && !this.inside(px + (dx / L) * k, py + (dy / L) * k)) k += 8;
-      // el muelle sale 200 u desde la costa hacia el mar (aunque el punto del puerto esté más cerca)
-      pier = { x0: px + (dx / L) * (k - 200), y0: py + (dy / L) * (k - 200), x1: px + (dx / L) * (k + 20), y1: py + (dy / L) * (k + 20) };
-    }
-    if (!pier) return { buildings: b, R, pier, piers: [], berths: [], harbor: null };
-    const harbor = this.makePort(pier);
-    return { buildings: b, R, pier, piers: [pier], berths: harbor.levels[0], harbor, portLevel: 0 };
+    return b.sort((p, q) => p.y - q.y);
+  },
+  // ¿las cuatro esquinas de una caja de w × d centrada en (x, y) están en tierra?
+  boxOnLand(x, y, w, d) {
+    return [
+      [-w / 2, -d / 2],
+      [w / 2, -d / 2],
+      [-w / 2, d / 2],
+      [w / 2, d / 2],
+    ].every(([ox, oy]) => this.inside(x + ox, y + oy));
+  },
+  // muelle: desde el puerto hacia la ciudad hasta tocar tierra; sale 200 u desde la costa hacia el
+  // mar (aunque el punto del puerto esté más cerca)
+  cityPier(c) {
+    const [px, py] = c.port,
+      dx = c.x - px,
+      dy = c.y - py,
+      L = Math.hypot(dx, dy);
+    let k = 0;
+    while (k < L && !this.inside(px + (dx / L) * k, py + (dy / L) * k)) k += 8;
+    return { x0: px + (dx / L) * (k - 200), y0: py + (dy / L) * (k - 200), x1: px + (dx / L) * (k + 20), y1: py + (dy / L) * (k + 20) };
   },
 
   // el puerto de una ciudad según cuánto lo hayas ampliado (state_port.js): los muelles y los

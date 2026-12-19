@@ -145,12 +145,16 @@ export class Convoy {
     if (!rec || !this.afloat(id, rec, dt)) return;
     const leaderIn = leader.mode === 'docking' || leader.mode === 'docked';
     if (sh.mode === 'docked' && !f.berth && this.waitToLeave(id, f, leaderIn, dt)) return;
-    if (sh.mode !== 'sail') this.maneuver(id, f, rec, { dt, wind });
+    this.move({ id, f, rec, leader, leaderIn }, { dt, wind });
+    if (this.ships.has(id) && sh.mode !== 'docked')
+      Object.assign(rec, { at: null, pos: { x: Math.round(sh.x), y: Math.round(sh.y), h: sh.h } });
+  }
+  // lo que hace este fotograma: maniobrar (atracar / zarpar), fondear, entrar en el puerto contigo o seguirte
+  move({ id, f, rec, leader, leaderIn }, { dt, wind }) {
+    if (f.sh.mode !== 'sail') this.maneuver(id, f, rec, { dt, wind });
     else if (f.anchor) this.anchoring(id, f, rec, dt);
     else if (leaderIn) this.enterPort(f, leader);
     else this.follow(f, leader, dt);
-    if (this.ships.has(id) && sh.mode !== 'docked')
-      Object.assign(rec, { at: null, pos: { x: Math.round(sh.x), y: Math.round(sh.y), h: sh.h } });
   }
   // ¿sigue a flote? (apaga su fuego; si se hunde, se pierde)
   afloat(id, rec, dt) {
@@ -224,17 +228,21 @@ export class Convoy {
     }
     f.pathT = (f.pathT || 0) - dt;
     if (!f.path || f.pathT <= 0) {
-      const way = this.land.searchSea([sh.x, sh.y], [T.x, T.y]);
-      f.path = way
-        ? this.land
-            .shortcut(way, [sh.x, sh.y])
-            .slice(1)
-            .map(([x, y]) => ({ x, y }))
-        : null;
+      f.path = this.seaPath(sh, T);
       f.pathT = 1.5;
     }
     while (f.path && f.path.length > 1 && Math.hypot(f.path[0].x - sh.x, f.path[0].y - sh.y) < 60) f.path.shift();
     return f.path && f.path.length ? f.path[0] : T;
+  }
+  // camino por el mar de sh a T (sin rodeos; null si no hay)
+  seaPath(sh, T) {
+    const way = this.land.searchSea([sh.x, sh.y], [T.x, T.y]);
+    return way
+      ? this.land
+          .shortcut(way, [sh.x, sh.y])
+          .slice(1)
+          .map(([x, y]) => ({ x, y }))
+      : null;
   }
   wait(sh, dt) {
     sh.v = MathX.approach(sh.v, 0, dt, C.ACC_TAU);

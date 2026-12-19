@@ -44,6 +44,16 @@ const ACTIONS = {
   },
 };
 
+// por qué no se puede entregar aquí una misión aceptada ('' si se puede)
+function whyNotHere(s, m, c) {
+  const carrier = s.carries(m) ? null : s.shipById(m.ship); // la carga va en otro barco de tu flota
+  if (carrier) return `la carga va en el «${escapeHTML(carrier.shipName)}»`;
+  if (m.to !== c.id) return `entrégalo en ${s.cityName(m.to)}`;
+  if (!s.missing(m)) return '';
+  const others = s.locked(m.good) && m.type === 'deliver' ? ' (la de otras misiones no cuenta)' : '';
+  return `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${others}`;
+}
+
 export const MissionsTab = {
   render(w) {
     const s = w.state,
@@ -56,15 +66,8 @@ export const MissionsTab = {
         <span class="pr">${coin()}${s.rewardOf(m)}</span>
         <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? '' : 'disabled'}>Aceptar</button></div>`;
     const active = m => {
-      const here = s.canDeliver(m, c.id);
-      const carrier = s.carries(m) ? null : s.shipById(m.ship); // la carga va en otro barco de tu flota
-      const why = carrier
-        ? `la carga va en el «${escapeHTML(carrier.shipName)}»`
-        : m.to !== c.id
-          ? `entrégalo en ${name(m.to)}`
-          : s.missing(m)
-            ? `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${s.locked(m.good) && m.type === 'deliver' ? ' (la de otras misiones no cuenta)' : ''}`
-            : '';
+      const here = s.canDeliver(m, c.id),
+        why = whyNotHere(s, m, c);
       return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${m.smuggle ? '<b class="smug">Contrabando</b> ' : ''}${Missions.text(m, name)}<small>${left(m)}${why ? ' · ' + why : ''}${m.smuggle ? ` · ${Math.round(B.UNDERWORLD.SMUGGLE.CATCH * 100)} % de que te pillen al entregarlo` : ''}</small></span>
         <span class="pr">${coin()}${m.reward}</span>

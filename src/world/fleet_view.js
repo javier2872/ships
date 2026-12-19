@@ -18,6 +18,26 @@ const ANCHORAGE = [
   [420, 0],
 ];
 
+// reparte los barcos recs en los amarraderos libres (free, de entre berths): primero cada uno en el
+// amarradero donde atracó (berthAt), si sigue libre; luego los demás → [{ rec, berth }]
+function assignBerths(recs, berths, free) {
+  const out = [],
+    used = new Set();
+  const put = (rec, b) => {
+    used.add(b);
+    out.push({ rec, berth: b });
+  };
+  for (const rec of recs) {
+    const b = berths[rec.berthAt];
+    if (b && free.includes(b) && !used.has(b)) put(rec, b);
+  }
+  for (const rec of recs.filter(r => !out.some(d => d.rec === r))) {
+    const b = free.find(x => !used.has(x));
+    if (b) put(rec, b);
+  }
+  return out;
+}
+
 export class FleetView {
   constructor({ state, land }) {
     /** @type {any} GameState con los métodos de sus mixins */
@@ -40,23 +60,11 @@ export class FleetView {
     if (!c) return [];
     const mine = ship && ship.mode !== 'sail' && ship.port === c ? ship.berth : null;
     const free = c.berths.filter(b => !mine || Math.hypot(b.x - mine.x, b.y - mine.y) > 1);
-    const recs = this.others().filter(r => r.at === cityId);
-    // primero cada uno en el amarradero donde atracó (berthAt), si sigue libre; luego los demás
-    const out = [],
-      used = new Set();
-    const put = (rec, b) => {
-      used.add(b);
-      out.push({ rec, berth: b });
-    };
-    for (const rec of recs) {
-      const b = c.berths[rec.berthAt];
-      if (b && free.includes(b) && !used.has(b)) put(rec, b);
-    }
-    for (const rec of recs.filter(r => !out.some(d => d.rec === r))) {
-      const b = free.find(x => !used.has(x));
-      if (b) put(rec, b);
-    }
-    return out;
+    return assignBerths(
+      this.others().filter(r => r.at === cityId),
+      c.berths,
+      free,
+    );
   }
   // los barcos que están en un puerto sin amarradero libre (llegaron de viaje con el puerto lleno, o
   // de una partida de antes) quedan fondeados junto a él. Cada fotograma; casi nunca hace nada
@@ -106,15 +114,20 @@ export class FleetView {
       out = [];
     for (const [i, r] of s.fleet.entries()) {
       if (i === s.sel || r.wreck || (this.convoy && this.convoy.has(r.id))) continue;
-      if (r.voyage) out.push({ rec: r, voyage: true, ...this.voyagePos(r) });
-      else if (r.route)
-        out.push({ rec: r, voyage: true, route: true, ...s.routePos(r, id => this.land.cities.find(c => c.id === id).port) });
-      else if (r.pos) out.push({ rec: r, ...r.pos });
+      const p = this.awayPlace(r);
+      if (p) out.push(p);
     }
     for (const c of this.land.cities)
       for (const d of this.docked(c.id)) out.push({ rec: d.rec, x: d.berth.x, y: d.berth.y, h: d.berth.h, berth: d.berth });
     if (this.convoy) out.push(...this.convoy.places()); // los que te siguen, con su barco en movimiento
     return out;
+  }
+  // un barco que no está atracado: de viaje con el capitán, en su ruta comercial o fondeado (o null)
+  awayPlace(r) {
+    if (r.voyage) return { rec: r, voyage: true, ...this.voyagePos(r) };
+    if (r.route)
+      return { rec: r, voyage: true, route: true, ...this.state.routePos(r, id => this.land.cities.find(c => c.id === id).port) };
+    return r.pos ? { rec: r, ...r.pos } : null;
   }
   // de viaje con el capitán: entre el puerto de salida y el de llegada, según lo que lleva
   voyagePos(r) {

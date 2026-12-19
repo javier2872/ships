@@ -42,18 +42,15 @@ const optionalFields = m => (m.smuggle === undefined || m.smuggle === true) && (
 // una misión guardada es válida si tiene todos sus campos con sentido
 function validMission(m, cityIds) {
   return (
-    isObj(m) &&
-    (m.type === 'deliver' || m.type === 'transport') &&
-    optionalFields(m) &&
-    cityIds.has(m.from) &&
-    cityIds.has(m.to) &&
-    validGood(m) &&
-    Number.isInteger(m.qty) &&
-    m.qty > 0 &&
-    m.mins > 0 &&
-    ['id', 'mins', 'offered', 'due', 'reward', 'infl'].every(k => Number.isFinite(m[k]))
+    isObj(m) && (m.type === 'deliver' || m.type === 'transport') && optionalFields(m) && missionPlaces(m, cityIds) && missionNumbers(m)
   );
 }
+const missionPlaces = (m, cityIds) => cityIds.has(m.from) && cityIds.has(m.to) && validGood(m);
+const missionNumbers = m =>
+  Number.isInteger(m.qty) &&
+  m.qty > 0 &&
+  m.mins > 0 &&
+  ['id', 'mins', 'offered', 'due', 'reward', 'infl'].every(k => Number.isFinite(m[k]));
 
 // marineros guardados (o los de una partida vieja, que solo guardaba cuántos había)
 function validSailor(x) {
@@ -248,21 +245,34 @@ function shipRecordOf(r, { id, sailors, cityIds, active, now }) {
   const crew = sailors.length;
   const ship = shipRecord({ id, sailors });
   return Object.assign(ship, {
-    at: cityIds.has(r.at) ? r.at : null, // atracado en…
-    pos: validPos(r.pos) ? { x: r.pos.x, y: r.pos.y, h: r.pos.h } : null, // o fondeado en el mar
+    ...placeOf(r, cityIds), // atracado, fondeado o hundido
     hull: num(r.hull, B.HULL_MAX, 1, B.HULL_MAX),
     ...shipOf(r, crew, now), // nivel, nombre, defensas y flechas
-    voyage: validVoyage(r.voyage, cityIds, active) ? r.voyage : null, // viaje con el capitán
-    wreck: validWreck(r.wreck, cityIds) ? { city: r.wreck.city, fire: !!r.wreck.fire } : null, // hundido, sin decidir el rescate
-    captain: validCaptain(r.captain) ? r.captain : null,
-    route: validCaptain(r.captain) && !r.voyage ? routeOf(r.route, cityIds, now) : null, // ruta comercial del capitán
-    follow: r.follow === true && validCaptain(r.captain) && !r.voyage && !r.route, // en tu grupo
+    ...captainOf(r, { cityIds, active, now }), // capitán, su viaje, su ruta y si te sigue
     seaS: num(r.seaS, 0, 0, 1e7),
     payS: num(r.payS, 0, 0, B.WAGE_S),
     unpaidCount: int(r.unpaidCount, 0, 0, 1000),
     weapons: Object.fromEntries(Object.keys(B.WEAPONS).map(w => [w, int((r.weapons || {})[w], 0, 0, crew)])),
     cargo: counts(r.cargo, Goods.isCargo), // mercancías y cargas del contrabando
   });
+}
+// dónde está: atracado en una ciudad, fondeado en el mar (pos) o hundido sin decidir el rescate
+function placeOf(r, cityIds) {
+  return {
+    at: cityIds.has(r.at) ? r.at : null,
+    pos: validPos(r.pos) ? { x: r.pos.x, y: r.pos.y, h: r.pos.h } : null,
+    wreck: validWreck(r.wreck, cityIds) ? { city: r.wreck.city, fire: !!r.wreck.fire } : null,
+  };
+}
+// el capitán y lo que hace: viaje (una misión), ruta comercial o seguirte en grupo (solo una cosa)
+function captainOf(r, { cityIds, active, now }) {
+  const cap = validCaptain(r.captain);
+  return {
+    captain: cap ? r.captain : null,
+    voyage: validVoyage(r.voyage, cityIds, active) ? r.voyage : null,
+    route: cap && !r.voyage ? routeOf(r.route, cityIds, now) : null,
+    follow: r.follow === true && cap && !r.voyage && !r.route,
+  };
 }
 // la ruta comercial de un barco, comprobada (o null): paradas y órdenes (cleanRoute), por dónde va y
 // su registro

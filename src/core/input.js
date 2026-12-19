@@ -118,11 +118,15 @@ export class Input {
     }); // al perder el foco se sueltan todas las teclas
   }
 
+  // un eje del teclado: +1 con alguna tecla de `plus`, −1 con alguna de `minus`
+  axis(plus, minus) {
+    const on = list => (list.some(c => this.keys[c]) ? 1 : 0);
+    return on(plus) - on(minus);
+  }
   // cada fotograma: rumbo con el teclado; mientras se usa el joystick el barco no va «sin timón»
   update() {
-    const k = this.keys;
-    const kx = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0);
-    const ky = (k.ArrowUp || k.KeyW ? 1 : 0) - (k.ArrowDown || k.KeyS ? 1 : 0);
+    const kx = this.axis(['ArrowRight', 'KeyD'], ['ArrowLeft', 'KeyA']),
+      ky = this.axis(['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS']);
     if (kx || ky) this.ship.steer(Math.atan2(ky, kx));
     if (this.joy) this.ship.idle = 0;
   }

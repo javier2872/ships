@@ -22,8 +22,8 @@ export default [
   {
     files: ['src/**/*.js'],
     rules: {
-      complexity: ['error', 12],
-      'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
+      complexity: ['error', 10],
+      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
       'max-params': ['error', 5],
       'max-depth': ['error', 4],
       'no-shadow': 'error', // un nombre que tapa a otro de fuera (B, i, c…) confunde al leer

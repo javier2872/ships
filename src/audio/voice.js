@@ -45,9 +45,7 @@ export class Voice {
       .replace(/<[^>]*>/g, '')
       .replace(/[«»]/g, '')
       .trim();
-    const synth = this.synth;
-    if (!clean || !this.music.enabled || this.music.hidden) return false;
-    if (clean === this.last.text && Date.now() - this.last.t < REPEAT_MS) return false;
+    if (!this.shouldSay(clean)) return false;
     this.last = { text: clean, t: Date.now() };
     this.spoken.push({ text: clean, who });
     if (this.spoken.length > 20) this.spoken.shift();
@@ -58,6 +56,16 @@ export class Voice {
       this.native.speak({ text: clean, pitch, rate }); // lo nuevo corta lo anterior (Flush)
       return true;
     }
+    return this.speakWeb(clean, pitch, rate);
+  }
+  // hay algo que decir, el sonido está encendido, el juego se ve y no es la misma frase de hace nada
+  shouldSay(clean) {
+    if (!clean || !this.music.enabled || this.music.hidden) return false;
+    return !(clean === this.last.text && Date.now() - this.last.t < REPEAT_MS);
+  }
+  // con la voz del navegador (Web Speech)
+  speakWeb(clean, pitch, rate) {
+    const synth = this.synth;
     if (!synth) return false;
     const u = new SpeechSynthesisUtterance(clean);
     u.lang = 'es-ES';

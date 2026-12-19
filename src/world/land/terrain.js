@@ -20,10 +20,21 @@ export const TerrainMethods = {
     return e;
   },
 
+  // la textura del terreno (1 px = 40 u): colores y relieve grandes, con sombreado
   buildTexture() {
     const T = (this.TC = 40),
       tw = Math.ceil(this.map.w / T),
       th = Math.ceil(this.map.h / T);
+    const { elev, dist } = this.sampleTerrain(T, tw, th);
+    this.elev = elev;
+    this.ew = tw;
+    this.tex = this.paintTerrain({ T, tw, th, elev, dist });
+    this.buildDetail();
+    this.buildShallows();
+    this.buildPeaks();
+  },
+  // altura y distancia a la costa en el centro de cada cuadro
+  sampleTerrain(T, tw, th) {
     const elev = new Float32Array(tw * th),
       dist = new Float32Array(tw * th);
     for (let j = 0; j < th; j++)
@@ -37,8 +48,10 @@ export const TerrainMethods = {
         dist[k] = d;
         elev[k] = this.elevAt(x, y, d);
       }
-    this.elev = elev;
-    this.ew = tw;
+    return { elev, dist };
+  },
+  // el color de cada cuadro: orilla, campos, colinas, cedros, roca y nieve, con luz del noroeste
+  paintTerrain({ T, tw, th, elev, dist }) {
     const cv = document.createElement('canvas');
     cv.width = tw;
     cv.height = th;
@@ -79,10 +92,7 @@ export const TerrainMethods = {
         px[o + 3] = 255;
       }
     g.putImageData(img, 0, 0);
-    this.tex = cv;
-    this.buildDetail();
-    this.buildShallows();
-    this.buildPeaks();
+    return cv;
   },
 
   // trama de detalle (olivos, matorral, lindes de campos) que se repite y se ve nítida a cualquier zoom
@@ -194,7 +204,7 @@ export const TerrainMethods = {
     ctx.drawImage(this.shallow, o[0], o[1], this.shallow.width * 40 * z, this.shallow.height * 40 * SE * z);
   },
 
-  // eslint-disable-next-line max-params -- ~300 picos por fotograma: se evita crear objetos
+  // eslint-disable-next-line max-params, max-lines-per-function -- ~300 picos por fotograma: se evita crear objetos
   drawPeaks(ctx, toS, cam, VW, VH, z) {
     const CE = ShipModel.CE,
       mx = VW / 2 / z + 400,

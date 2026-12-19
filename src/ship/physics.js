@@ -337,9 +337,10 @@ export class Ship {
   }
 
   maneuver(dt, w) {
-    const { clamp, wrap, approach } = MathX;
-    const berth = this.berth;
-    if (!berth || ((this.mode === 'docking' || this.mode === 'undocking') && !this.path)) {
+    const { approach } = MathX;
+    const berth = this.berth,
+      moving = this.mode === 'docking' || this.mode === 'undocking';
+    if (!berth || (moving && !this.path)) {
       // sin amarradero o sin trayectoria: vuelve a navegar
       Object.assign(this, { mode: 'sail', berth: null, path: null, v: 0, desired: this.h });
       return;
@@ -349,15 +350,7 @@ export class Ship {
     this.yard = approach(this.yard, this.mode === 'docked' ? 1.4 : 0, dt, 1.0); // atracado: verga a lo largo del barco
     this.fill = approach(this.fill, 0, dt, 0.8);
     this.luff = approach(this.luff, 0, dt, 0.8);
-    let row = 0;
-    if (this.mode === 'docking' || this.mode === 'undocking') row = this.followPath(dt, berth);
-    else {
-      // atracado
-      this.x = approach(this.x, berth.x, dt, 0.6);
-      this.y = approach(this.y, berth.y, dt, 0.6);
-      this.h = wrap(this.h + clamp(wrap(berth.h - this.h), -0.5 * dt, 0.5 * dt));
-      this.v = 0;
-    }
+    const row = moving ? this.followPath(dt, berth) : this.holdBerth(dt, berth);
     this.dvx = this.dvy = 0;
     this.groundSpeed = Math.abs(this.v);
     // atracado: los remeros recogen los remos a lo largo de la borda
@@ -374,6 +367,15 @@ export class Ship {
     this.adrift = 0;
   }
 
+  // atracado: se queda en su amarradero, paralelo al muelle (no rema)
+  holdBerth(dt, berth) {
+    const { clamp, wrap, approach } = MathX;
+    this.x = approach(this.x, berth.x, dt, 0.6);
+    this.y = approach(this.y, berth.y, dt, 0.6);
+    this.h = wrap(this.h + clamp(wrap(berth.h - this.h), -0.5 * dt, 0.5 * dt));
+    this.v = 0;
+    return 0;
+  }
   // atracando o zarpando: recorre la trayectoria a remo (frena al llegar). Devuelve 1 si rema
   // hacia delante (atracar) o -1 si cía (zarpar, con la proa hacia tierra)
   followPath(dt, berth) {

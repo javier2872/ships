@@ -269,22 +269,30 @@ export class UI {
   updatePort() {
     const s = this.ship;
     const c = s.mode === 'sail' ? this.land.portNear(s.x, s.y) : s.port;
-    let { msg, icon, btn, enter } = UI.portState(s.mode, c);
     const v = this.state.voyage;
-    if (v) {
-      // el capitán se ha llevado el barco: no se puede zarpar; sí entrar en la ciudad
-      msg = `El «${this.state.shipName}» navega hacia ${this.state.cityName(v.to)}`;
-      icon = 'zarpar';
-      btn = '';
-    }
+    // de viaje con el capitán: no se puede zarpar; sí entrar en la ciudad
+    const { msg, icon, btn, enter } = v
+      ? {
+          ...UI.portState(s.mode, c),
+          msg: `El «${this.state.shipName}» navega hacia ${this.state.cityName(v.to)}`,
+          icon: 'zarpar',
+          btn: '',
+        }
+      : UI.portState(s.mode, c);
     this.showVoyage(v);
     if (s.mode !== 'docked' && this.cityWin.isOpen) this.cityWin.close();
-    const full = btn === 'atracar' && this.portFull(c); // todos tus amarres ocupados: Atracar apagado
-    const short = (btn === 'zarpar' && !this.state.canSail) || full; // faltan marineros: Zarpar apagado
+    const { full, short } = this.portBlocks(btn, c);
     const key = msg + '|' + btn + '|' + enter + '|' + (msg && c ? c.id : '') + '|' + short;
     if (key === this.portKey) return; // solo se toca el DOM cuando cambia
     this.portKey = key;
     this.showPort({ msg, icon, btn, enter, short, full }, c);
+  }
+  // el botón de abajo, apagado: Atracar con todos tus amarres ocupados (full) o Zarpar sin
+  // marineros suficientes (short también vale para full)
+  portBlocks(btn, c) {
+    const full = btn === 'atracar' && this.portFull(c),
+      short = (btn === 'zarpar' && !this.state.canSail) || full;
+    return { full, short };
   }
   // ¿están ocupados todos tus amarres del puerto c (por los demás barcos de tu flota)?
   portFull(c) {

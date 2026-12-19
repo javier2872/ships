@@ -10,13 +10,21 @@ export class Market {
   constructor(city, saved = null) {
     this.city = city;
     this.goods = {};
+    this.stockUp(city);
+    if (saved && typeof saved === 'object') this.restore(saved);
+  }
+  // existencias iniciales, con semilla por ciudad: lo que produce, cerca de su objetivo; lo que
+  // necesita, escaso
+  stockUp(city) {
     const r = Noise.rng([...city.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7));
     for (const id of city.produce || [])
       this.goods[id] = { kind: 'produce', target: B.PRODUCE_TARGET, stock: Math.round(B.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
     const need = Math.round(B.NEED_TARGET * Market.sizeK(city));
     for (const id of city.needs || []) this.goods[id] = { kind: 'need', target: need, stock: Math.round(need * (0.1 + 0.4 * r())) };
-    if (saved && typeof saved === 'object')
-      for (const [id, s] of Object.entries(saved)) if (this.goods[id] && Number.isFinite(s) && s >= 0) this.goods[id].stock = Math.floor(s); // ignora datos guardados raros
+  }
+  // las existencias guardadas (ignora datos raros)
+  restore(saved) {
+    for (const [id, s] of Object.entries(saved)) if (this.goods[id] && Number.isFinite(s) && s >= 0) this.goods[id].stock = Math.floor(s);
   }
 
   // cuánto más (o menos) necesita la ciudad según su tamaño

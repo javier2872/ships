@@ -26,7 +26,7 @@ export const LabelMethods = {
       const [cx, cy] = this.labelCenter(c, L, view);
       const top = cy - L.bh / 2,
         left = cx - L.bw / 2;
-      if (left > VW + 20 || left + L.bw < -20 || top > VH + 20 || top + L.bh < -20) continue;
+      if (offscreen(left, top, L, view)) continue;
       this.drawLabel(ctx, c, L, cx, top);
       this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: left + L.bw + 6, y1: top + L.bh + 6 }); // dónde quedó cada etiqueta (para las pruebas)
       if (c.port && c !== hidePortOf) drawAnchor(ctx, ...toS(c.port[0], c.port[1]));
@@ -98,6 +98,10 @@ export const LabelMethods = {
 // posiciones donde probar la etiqueta (px respecto al extremo del muelle en la costa): primero las 5
 // pegadas al muelle; si ninguna cabe, más lejos y en más direcciones (cada 30°), siempre a la misma
 // distancia fija del muelle
+// ¿la etiqueta (arriba a la izquierda en left, top) queda fuera de la pantalla (con 20 px de margen)?
+function offscreen(left, top, { bw, bh }, { VW, VH }) {
+  return left > VW + 20 || left + bw < -20 || top > VH + 20 || top + bh < -20;
+}
 function labelCandidates(p, { bw, bh }, z) {
   let dx = (p.x1 - p.x0) * z,
     dy = (p.y1 - p.y0) * ShipModel.SE * z;

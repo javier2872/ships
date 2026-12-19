@@ -557,6 +557,7 @@ export const ShipModel = (() => {
   }
 
   // transformaciones del fotograma (escora -> cabeceo -> rumbo, oleaje y proyección) y piezas
+  // eslint-disable-next-line max-lines-per-function -- camino caliente: las funciones del fotograma comparten estas variables
   function scene(ctx, cx, cy, zoom, st) {
     const sink = st.sink || 0; // hundiéndose (0..1): escora, mete la proa y baja
     const heel = st.heel + sink * 0.55,
@@ -604,6 +605,7 @@ export const ShipModel = (() => {
       if (two) d = Math.abs(d);
       return (0.62 + 0.45 * Math.max(0, d)) * dark;
     };
+    // eslint-disable-next-line complexity -- camino caliente (cientos de veces por fotograma): sin objetos de más
     const addPoly = (q, wpts) => {
       let n = q.n ? R(q.n) : norm(cross(sub(wpts[1], wpts[0]), sub(wpts[2], wpts[0])));
       const f = dot(n, CAM);

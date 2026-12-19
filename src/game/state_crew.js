@@ -226,35 +226,18 @@ export const CrewMethods = {
   // partida. Deja mutinyResult { lost, text, seq } para el aviso de main.js
   mutiny() {
     const seq = (this.mutinyResult ? this.mutinyResult.seq : 0) + 1;
-    const goods =
-      Object.keys(this.cargo).length +
-      this.fireArrows +
-      this.arrows +
-      Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
-    const works = Object.values(this.buildings).reduce((a, bs) => a + Object.keys(bs).length, 0);
-    if (!goods && !works && this.fleet.length > 1) {
-      // con más barcos, se quedan con este y te quedan los demás
-      const name = this.shipName;
-      this.removeShip(this.ship.id);
-      this.mutinyResult = {
-        lost: false,
-        shipLost: true,
-        seq,
-        text: `Los marineros del «${name}» se han amotinado y, como no había nada que llevarse, se han quedado con el barco. Ahora manejas el «${this.shipName}».`,
-      };
-      this.note(`Motín: has perdido el «${name}».`);
-      return;
-    }
-    if (!goods && !works) {
-      this.resetAll();
-      this.mutinyResult = {
-        lost: true,
-        seq,
-        text: 'Tus marineros se han amotinado y no tenías nada que darles: te han echado del barco. Empiezas de nuevo en Tiro.',
-      };
-      this.note('Motín: lo has perdido todo. Empiezas de nuevo.');
-      return;
-    }
+    if (this.mutinyLoot() > 0) this.mutinyTakeAll(seq);
+    else if (this.fleet.length > 1) this.mutinyTakeShip(seq);
+    else this.mutinyLoseAll(seq);
+  },
+  // lo que pueden llevarse los amotinados: cargas, flechas, lo de los almacenes y los edificios
+  mutinyLoot() {
+    const stored = Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0),
+      works = Object.values(this.buildings).reduce((a, bs) => a + Object.keys(bs).length, 0);
+    return Object.keys(this.cargo).length + this.fireArrows + this.arrows + stored + works;
+  },
+  // se llevan la carga, lo de tus almacenes y tus edificios (los transportes fallan) y se calman
+  mutinyTakeAll(seq) {
     for (const m of [...this.active])
       if (m.type === 'transport' && this.locked(m.good)) this.failMission(m, ' (se la llevaron los amotinados)');
     this.cargo = {};
@@ -270,6 +253,28 @@ export const CrewMethods = {
       text: 'Tus marineros se han amotinado y se han llevado la carga del barco, lo que tenías en tus almacenes y tus edificios. Con el botín se han calmado.',
     };
     this.note('Motín: se han llevado la carga, los almacenes y los edificios.');
+  },
+  // sin nada que llevarse y con más barcos: se quedan con este y te quedan los demás
+  mutinyTakeShip(seq) {
+    const name = this.shipName;
+    this.removeShip(this.ship.id);
+    this.mutinyResult = {
+      lost: false,
+      shipLost: true,
+      seq,
+      text: `Los marineros del «${name}» se han amotinado y, como no había nada que llevarse, se han quedado con el barco. Ahora manejas el «${this.shipName}».`,
+    };
+    this.note(`Motín: has perdido el «${name}».`);
+  },
+  // sin nada que llevarse y con un solo barco: pierdes la partida
+  mutinyLoseAll(seq) {
+    this.resetAll();
+    this.mutinyResult = {
+      lost: true,
+      seq,
+      text: 'Tus marineros se han amotinado y no tenías nada que darles: te han echado del barco. Empiezas de nuevo en Tiro.',
+    };
+    this.note('Motín: lo has perdido todo. Empiezas de nuevo.');
   },
   // partida nueva: todo como al empezar (lo usa el motín cuando no hay nada que llevarse)
   resetAll() {

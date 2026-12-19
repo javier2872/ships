@@ -54,24 +54,11 @@ export class Minimap {
   }
 
   draw(dt, VW, VH) {
-    const { MW, MH, FW, FH, world: W, wind, land, cam, ship, ctx } = this;
+    const { MW, MH, world: W, cam, ship, ctx } = this;
     this.timer -= dt;
     if (this.timer <= 0) {
-      // el campo de viento se recalcula cada 0,4 s
-      this.timer = 0.4;
-      const fctx = this.field.getContext('2d'),
-        img = fctx.createImageData(FW, FH),
-        d = img.data;
-      for (let j = 0; j < FH; j++)
-        for (let i = 0; i < FW; i++) {
-          const s = wind.sample(((i + 0.5) / FW) * W.w, ((j + 0.5) / FH) * W.h).s,
-            o = (j * FW + i) * 4;
-          d[o] = 60 - 45 * s;
-          d[o + 1] = 150 - 95 * s;
-          d[o + 2] = 190 - 90 * s;
-          d[o + 3] = 255;
-        }
-      fctx.putImageData(img, 0, 0);
+      this.timer = 0.4; // el campo de viento se recalcula cada 0,4 s
+      this.paintWindField();
     }
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.imageSmoothingEnabled = true;
@@ -79,6 +66,46 @@ export class Minimap {
     const kx = MW / W.w,
       ky = MH / W.h;
     ctx.drawImage(this.landMini, 0, 0, MW, MH);
+    this.windArrows(ctx, kx, ky);
+    const SE = ShipModel.SE,
+      vw = VW / cam.z,
+      vh = VH / (cam.z * SE); // lo que se ve
+    ctx.strokeStyle = '#fff';
+    ctx.strokeRect((cam.x - vw / 2) * kx, (cam.y - vh / 2) * ky, vw * kx, vh * ky);
+    this.dots(
+      ctx,
+      (this.pirates || []).filter(q => q.mode !== 'sinking'),
+      '#c0392b',
+      3,
+      { kx, ky },
+    ); // piratas
+    this.dots(ctx, this.fleet ? this.fleet() : [], '#f3e6c4', 2.5, { kx, ky }); // los demás barcos de tu flota
+    ctx.fillStyle = '#ffd34d';
+    ctx.beginPath();
+    const p = ship.mapPos || ship; // de viaje con el capitán, por su ruta
+    ctx.arc(p.x * kx, p.y * ky, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // el fondo: más oscuro donde el viento sopla más fuerte
+  paintWindField() {
+    const { FW, FH, world: W, wind } = this;
+    const fctx = this.field.getContext('2d'),
+      img = fctx.createImageData(FW, FH),
+      d = img.data;
+    for (let j = 0; j < FH; j++)
+      for (let i = 0; i < FW; i++) {
+        const s = wind.sample(((i + 0.5) / FW) * W.w, ((j + 0.5) / FH) * W.h).s,
+          o = (j * FW + i) * 4;
+        d[o] = 60 - 45 * s;
+        d[o + 1] = 150 - 95 * s;
+        d[o + 2] = 190 - 90 * s;
+        d[o + 3] = 255;
+      }
+    fctx.putImageData(img, 0, 0);
+  }
+  // flechas de viento sobre el mar
+  windArrows(ctx, kx, ky) {
+    const { world: W, wind, land } = this;
     ctx.strokeStyle = 'rgba(255,255,255,.55)';
     ctx.lineWidth = 1; // flechas de viento
     for (let j = 1; j < 6; j++)
@@ -98,24 +125,6 @@ export class Minimap {
         ctx.lineTo(X + ux * l - ux * 3 - uy * 2, Y + uy * l - uy * 3 + ux * 2);
         ctx.stroke();
       }
-    const SE = ShipModel.SE,
-      vw = VW / cam.z,
-      vh = VH / (cam.z * SE); // lo que se ve
-    ctx.strokeStyle = '#fff';
-    ctx.strokeRect((cam.x - vw / 2) * kx, (cam.y - vh / 2) * ky, vw * kx, vh * ky);
-    this.dots(
-      ctx,
-      (this.pirates || []).filter(q => q.mode !== 'sinking'),
-      '#c0392b',
-      3,
-      { kx, ky },
-    ); // piratas
-    this.dots(ctx, this.fleet ? this.fleet() : [], '#f3e6c4', 2.5, { kx, ky }); // los demás barcos de tu flota
-    ctx.fillStyle = '#ffd34d';
-    ctx.beginPath();
-    const p = ship.mapPos || ship; // de viaje con el capitán, por su ruta
-    ctx.arc(p.x * kx, p.y * ky, 3, 0, Math.PI * 2);
-    ctx.fill();
   }
   // puntos de una lista de { x, y } del mundo
   dots(ctx, list, color, r, { kx, ky }) {

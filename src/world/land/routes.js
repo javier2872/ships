@@ -98,12 +98,8 @@ export const RouteMethods = {
       H = this.dh;
     const i0 = MathX.clamp(Math.round(p[0] / C), 0, W - 1),
       j0 = MathX.clamp(Math.round(p[1] / C), 0, H - 1);
-    for (let r = 0; r < 6; r++)
-      for (let j = j0 - r; j <= j0 + r; j++)
-        for (let i = i0 - r; i <= i0 + r; i++) {
-          const onRing = Math.max(Math.abs(i - i0), Math.abs(j - j0)) === r;
-          if (onRing && i >= 0 && j >= 0 && i < W && j < H && ok(i, j) && this.segmentFree(p, [i * C, j * C], start)) return [i, j];
-        }
+    const fits = (i, j) => inGrid(i, j, W, H) && ok(i, j) && this.segmentFree(p, [i * C, j * C], start);
+    for (let r = 0; r < 6; r++) for (const [i, j] of ring(i0, j0, r)) if (fits(i, j)) return [i, j];
     return null;
   },
 
@@ -125,32 +121,45 @@ export const RouteMethods = {
 function astar(s, g, W, H, ok) {
   const key = (i, j) => j * W + i,
     gk = key(g[0], g[1]);
-  const cost = new Map([[key(s[0], s[1]), 0]]),
-    from = new Map(),
-    open = [[0, s[0], s[1]]],
+  const S = { key, g, W, H, ok, cost: new Map([[key(s[0], s[1]), 0]]), from: new Map(), open: [[0, s[0], s[1]]] },
     done = new Set();
-  while (open.length) {
-    let bi = 0;
-    for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
-    const [, i, j] = open.splice(bi, 1)[0],
+  while (S.open.length) {
+    const [, i, j] = popBest(S.open),
       k0 = key(i, j);
     if (done.has(k0)) continue;
     done.add(k0);
-    if (k0 === gk) return from;
-    for (const [di, dj] of NEIGHBOURS) {
-      const ni = i + di,
-        nj = j + dj,
-        nk = key(ni, nj);
-      if (!inGrid(ni, nj, W, H) || done.has(nk) || !ok(ni, nj)) continue;
-      const c = cost.get(k0) + Math.hypot(di, dj);
-      if (c < (cost.get(nk) ?? Infinity)) {
-        cost.set(nk, c);
-        from.set(nk, k0);
-        open.push([c + Math.hypot(g[0] - ni, g[1] - nj), ni, nj]);
-      }
-    }
+    if (k0 === gk) return S.from;
+    expand(S, i, j, done);
   }
   return null;
+}
+// saca de la lista abierta la celda con menos coste estimado
+function popBest(open) {
+  let bi = 0;
+  for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
+  return open.splice(bi, 1)[0];
+}
+// mira los 8 vecinos de (i, j): si se llega a uno más barato que antes, lo apunta
+function expand({ key, g, W, H, ok, cost, from, open }, i, j, done) {
+  const k0 = key(i, j);
+  for (const [di, dj] of NEIGHBOURS) {
+    const ni = i + di,
+      nj = j + dj,
+      nk = key(ni, nj);
+    if (!inGrid(ni, nj, W, H) || done.has(nk) || !ok(ni, nj)) continue;
+    const c = cost.get(k0) + Math.hypot(di, dj);
+    if (c >= (cost.get(nk) ?? Infinity)) continue;
+    cost.set(nk, c);
+    from.set(nk, k0);
+    open.push([c + Math.hypot(g[0] - ni, g[1] - nj), ni, nj]);
+  }
+}
+// las celdas del anillo r alrededor de (i0, j0), fila a fila (en el orden de siempre)
+function ring(i0, j0, r) {
+  const out = [];
+  for (let j = j0 - r; j <= j0 + r; j++)
+    for (let i = i0 - r; i <= i0 + r; i++) if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) === r) out.push([i, j]);
+  return out;
 }
 const inGrid = (i, j, W, H) => i >= 0 && j >= 0 && i < W && j < H;
 const NEIGHBOURS = [

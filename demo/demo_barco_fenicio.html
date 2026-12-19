@@ -3281,11 +3281,14 @@ svg.papiro {
         this.keys = {};
       });
     }
+    // un eje del teclado: +1 con alguna tecla de `plus`, −1 con alguna de `minus`
+    axis(plus, minus) {
+      const on = (list) => list.some((c) => this.keys[c]) ? 1 : 0;
+      return on(plus) - on(minus);
+    }
     // cada fotograma: rumbo con el teclado; mientras se usa el joystick el barco no va «sin timón»
     update() {
-      const k = this.keys;
-      const kx = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0);
-      const ky = (k.ArrowUp || k.KeyW ? 1 : 0) - (k.ArrowDown || k.KeyS ? 1 : 0);
+      const kx = this.axis(["ArrowRight", "KeyD"], ["ArrowLeft", "KeyA"]), ky = this.axis(["ArrowUp", "KeyW"], ["ArrowDown", "KeyS"]);
       if (kx || ky) this.ship.steer(Math.atan2(ky, kx));
       if (this.joy) this.ship.idle = 0;
     }
@@ -5131,9 +5134,9 @@ svg.papiro {
       return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
     }
     maneuver(dt, w) {
-      const { clamp: clamp2, wrap, approach } = MathX;
-      const berth = this.berth;
-      if (!berth || (this.mode === "docking" || this.mode === "undocking") && !this.path) {
+      const { approach } = MathX;
+      const berth = this.berth, moving = this.mode === "docking" || this.mode === "undocking";
+      if (!berth || moving && !this.path) {
         Object.assign(this, { mode: "sail", berth: null, path: null, v: 0, desired: this.h });
         return;
       }
@@ -5141,14 +5144,7 @@ svg.papiro {
       this.yard = approach(this.yard, this.mode === "docked" ? 1.4 : 0, dt, 1);
       this.fill = approach(this.fill, 0, dt, 0.8);
       this.luff = approach(this.luff, 0, dt, 0.8);
-      let row3 = 0;
-      if (this.mode === "docking" || this.mode === "undocking") row3 = this.followPath(dt, berth);
-      else {
-        this.x = approach(this.x, berth.x, dt, 0.6);
-        this.y = approach(this.y, berth.y, dt, 0.6);
-        this.h = wrap(this.h + clamp2(wrap(berth.h - this.h), -0.5 * dt, 0.5 * dt));
-        this.v = 0;
-      }
+      const row3 = moving ? this.followPath(dt, berth) : this.holdBerth(dt, berth);
       this.dvx = this.dvy = 0;
       this.groundSpeed = Math.abs(this.v);
       this.stow = approach(this.stow, this.mode === "docked" ? 1 : 0, dt, 0.6);
@@ -5160,6 +5156,15 @@ svg.papiro {
       this.pitchOsc = 6e-3 * Math.sin(this.t * 1.75 + 0.6);
       this.bobZ = (0.4 + 0.6 * w.s) * Math.sin(this.t * 1.9);
       this.adrift = 0;
+    }
+    // atracado: se queda en su amarradero, paralelo al muelle (no rema)
+    holdBerth(dt, berth) {
+      const { clamp: clamp2, wrap, approach } = MathX;
+      this.x = approach(this.x, berth.x, dt, 0.6);
+      this.y = approach(this.y, berth.y, dt, 0.6);
+      this.h = wrap(this.h + clamp2(wrap(berth.h - this.h), -0.5 * dt, 0.5 * dt));
+      this.v = 0;
+      return 0;
     }
     // atracando o zarpando: recorre la trayectoria a remo (frena al llegar). Devuelve 1 si rema
     // hacia delante (atracar) o -1 si cía (zarpar, con la proa hacia tierra)
@@ -5462,8 +5467,8 @@ svg.papiro {
       { bias: -0.2 }
     );
     for (let z = 6; z < 72; z += 11) line([MX, 0, z], [MX, 0, Math.min(72, z + 11)], "#6b4220", 3.2);
-    const ring = (r, z) => Array.from({ length: 8 }, (_, k) => [MX + r * Math.cos(2 * Math.PI * k / 8), r * Math.sin(2 * Math.PI * k / 8), z]);
-    const lo = ring(3.4, 69), hi = ring(4.6, 76);
+    const ring2 = (r, z) => Array.from({ length: 8 }, (_, k) => [MX + r * Math.cos(2 * Math.PI * k / 8), r * Math.sin(2 * Math.PI * k / 8), z]);
+    const lo = ring2(3.4, 69), hi = ring2(4.6, 76);
     for (let k = 0; k < 8; k++) {
       const j = (k + 1) % 8;
       poly([lo[k], lo[j], hi[j], hi[k]], [138, 90, 43], { cull: true, stroke: "#4a2c12", sw: 0.4, bias: -0.1 });
@@ -6227,8 +6232,19 @@ svg.papiro {
       }
       return e;
     },
+    // la textura del terreno (1 px = 40 u): colores y relieve grandes, con sombreado
     buildTexture() {
       const T = this.TC = 40, tw = Math.ceil(this.map.w / T), th = Math.ceil(this.map.h / T);
+      const { elev, dist } = this.sampleTerrain(T, tw, th);
+      this.elev = elev;
+      this.ew = tw;
+      this.tex = this.paintTerrain({ T, tw, th, elev, dist });
+      this.buildDetail();
+      this.buildShallows();
+      this.buildPeaks();
+    },
+    // altura y distancia a la costa en el centro de cada cuadro
+    sampleTerrain(T, tw, th) {
       const elev = new Float32Array(tw * th), dist = new Float32Array(tw * th);
       for (let j = 0; j < th; j++)
         for (let i = 0; i < tw; i++) {
@@ -6237,8 +6253,10 @@ svg.papiro {
           dist[k] = d;
           elev[k] = this.elevAt(x, y, d);
         }
-      this.elev = elev;
-      this.ew = tw;
+      return { elev, dist };
+    },
+    // el color de cada cuadro: orilla, campos, colinas, cedros, roca y nieve, con luz del noroeste
+    paintTerrain({ T, tw, th, elev, dist }) {
       const cv2 = document.createElement("canvas");
       cv2.width = tw;
       cv2.height = th;
@@ -6263,10 +6281,7 @@ svg.papiro {
           px[o + 3] = 255;
         }
       g.putImageData(img, 0, 0);
-      this.tex = cv2;
-      this.buildDetail();
-      this.buildShallows();
-      this.buildPeaks();
+      return cv2;
     },
     // trama de detalle (olivos, matorral, lindes de campos) que se repite y se ve nítida a cualquier zoom
     buildDetail() {
@@ -6354,7 +6369,7 @@ svg.papiro {
       ctx2.imageSmoothingEnabled = true;
       ctx2.drawImage(this.shallow, o[0], o[1], this.shallow.width * 40 * z, this.shallow.height * 40 * SE5 * z);
     },
-    // eslint-disable-next-line max-params -- ~300 picos por fotograma: se evita crear objetos
+    // eslint-disable-next-line max-params, max-lines-per-function -- ~300 picos por fotograma: se evita crear objetos
     drawPeaks(ctx2, toS, cam2, VW2, VH2, z) {
       const CE2 = ShipModel.CE, mx = VW2 / 2 / z + 400, my = VH2 / 2 / (z * ShipModel.SE) + 400;
       for (const p of this.peaks) {
@@ -6445,21 +6460,24 @@ svg.papiro {
   var DOCK_OFFSETS = [150, 180, 210, 130, 240, 270, 300, 330];
   var CityMethods = {
     makeCity(c) {
+      const R4 = [0, 190, 270, 330][c.size], b = this.cityBuildings(c, R4);
+      const pier = c.port ? this.cityPier(c) : null;
+      if (!pier) return { buildings: b, R: R4, pier, piers: [], berths: [], harbor: null };
+      const harbor = this.makePort(pier);
+      return { buildings: b, R: R4, pier, piers: [pier], berths: harbor.levels[0], harbor, portLevel: 0 };
+    },
+    // los edificios de la ciudad, con semilla (siempre los mismos): cajas en tierra que no se tocan
+    // y, en el centro, el templo. Ordenados de atrás adelante para dibujarlos
+    cityBuildings(c, R4) {
       const r = Noise.rng(c.id.split("").reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7));
-      const R4 = [0, 190, 270, 330][c.size], N3 = [0, 22, 38, 60][c.size];
+      const N3 = [0, 22, 38, 60][c.size];
       const b = [];
       let tries = 0;
       while (b.length < N3 && tries++ < N3 * 30) {
         const a = r() * Math.PI * 2, d = Math.sqrt(r()) * R4;
         const x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d * 0.85;
         const w = 22 + r() * 26, dd = 18 + r() * 22;
-        if (![
-          [-w / 2, -dd / 2],
-          [w / 2, -dd / 2],
-          [-w / 2, dd / 2],
-          [w / 2, dd / 2]
-        ].every(([ox, oy]) => this.inside(x + ox, y + oy)))
-          continue;
+        if (!this.boxOnLand(x, y, w, dd)) continue;
         if (b.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 4 && Math.abs(q.y - y) < (q.d + dd) / 2 + 4)) continue;
         const near = 1 - d / R4;
         b.push({ x, y, w, d: dd, h: 12 + r() * 14 + near * 14, roof: r() < 0.18 ? 1 : 0, win: r() });
@@ -6468,17 +6486,24 @@ svg.papiro {
         const t = b.reduce((m, q) => Math.hypot(q.x - c.x, q.y - c.y) < Math.hypot(m.x - c.x, m.y - c.y) ? q : m, b[0]);
         Object.assign(t, { w: t.w + 14, d: t.d + 10, h: t.h + 16, temple: true });
       }
-      b.sort((p, q) => p.y - q.y);
-      let pier = null;
-      if (c.port) {
-        const [px, py] = c.port, dx = c.x - px, dy = c.y - py, L = Math.hypot(dx, dy);
-        let k = 0;
-        while (k < L && !this.inside(px + dx / L * k, py + dy / L * k)) k += 8;
-        pier = { x0: px + dx / L * (k - 200), y0: py + dy / L * (k - 200), x1: px + dx / L * (k + 20), y1: py + dy / L * (k + 20) };
-      }
-      if (!pier) return { buildings: b, R: R4, pier, piers: [], berths: [], harbor: null };
-      const harbor = this.makePort(pier);
-      return { buildings: b, R: R4, pier, piers: [pier], berths: harbor.levels[0], harbor, portLevel: 0 };
+      return b.sort((p, q) => p.y - q.y);
+    },
+    // ¿las cuatro esquinas de una caja de w × d centrada en (x, y) están en tierra?
+    boxOnLand(x, y, w, d) {
+      return [
+        [-w / 2, -d / 2],
+        [w / 2, -d / 2],
+        [-w / 2, d / 2],
+        [w / 2, d / 2]
+      ].every(([ox, oy]) => this.inside(x + ox, y + oy));
+    },
+    // muelle: desde el puerto hacia la ciudad hasta tocar tierra; sale 200 u desde la costa hacia el
+    // mar (aunque el punto del puerto esté más cerca)
+    cityPier(c) {
+      const [px, py] = c.port, dx = c.x - px, dy = c.y - py, L = Math.hypot(dx, dy);
+      let k = 0;
+      while (k < L && !this.inside(px + dx / L * k, py + dy / L * k)) k += 8;
+      return { x0: px + dx / L * (k - 200), y0: py + dy / L * (k - 200), x1: px + dx / L * (k + 20), y1: py + dy / L * (k + 20) };
     },
     // el puerto de una ciudad según cuánto lo hayas ampliado (state_port.js): los muelles y los
     // amarraderos de cada nivel. 0: el muelle con sus 2 amarraderos. 1: el muelle alargado hacia el mar
@@ -6600,7 +6625,7 @@ svg.papiro {
     },
     drawWalls(ctx2, toS, z) {
       const isl = this.map.islands[0], H2 = 16 * ShipModel.CE * z;
-      const ring = (dy) => {
+      const ring2 = (dy) => {
         ctx2.beginPath();
         isl.forEach(([x, y], k) => {
           const s = toS(x, y);
@@ -6611,15 +6636,15 @@ svg.papiro {
       };
       ctx2.save();
       ctx2.lineJoin = "round";
-      ring(0);
+      ring2(0);
       ctx2.strokeStyle = "#8f7d5c";
       ctx2.lineWidth = 9 * z;
       ctx2.stroke();
-      ring(H2 / 2);
+      ring2(H2 / 2);
       ctx2.strokeStyle = "#a8946d";
       ctx2.lineWidth = 9 * z;
       ctx2.stroke();
-      ring(H2);
+      ring2(H2);
       ctx2.strokeStyle = "#d6c49a";
       ctx2.lineWidth = 7 * z;
       ctx2.stroke();
@@ -6941,7 +6966,7 @@ svg.papiro {
         const L = this.labelBox(ctx2, c);
         const [cx, cy] = this.labelCenter(c, L, view);
         const top = cy - L.bh / 2, left = cx - L.bw / 2;
-        if (left > VW2 + 20 || left + L.bw < -20 || top > VH2 + 20 || top + L.bh < -20) continue;
+        if (offscreen(left, top, L, view)) continue;
         this.drawLabel(ctx2, c, L, cx, top);
         this.labelRects.push({ c, x0: left - 6, y0: top - 6, x1: left + L.bw + 6, y1: top + L.bh + 6 });
         if (c.port && c !== hidePortOf) drawAnchor(ctx2, ...toS(c.port[0], c.port[1]));
@@ -7006,6 +7031,9 @@ svg.papiro {
       return off;
     }
   };
+  function offscreen(left, top, { bw, bh }, { VW: VW2, VH: VH2 }) {
+    return left > VW2 + 20 || left + bw < -20 || top > VH2 + 20 || top + bh < -20;
+  }
   function labelCandidates(p, { bw, bh }, z) {
     let dx = (p.x1 - p.x0) * z, dy = (p.y1 - p.y0) * ShipModel.SE * z;
     const L = Math.hypot(dx, dy) || 1;
@@ -7213,12 +7241,8 @@ svg.papiro {
     nearestFree(p, start, ok) {
       const C3 = this.DC, W = this.dw, H2 = this.dh;
       const i0 = MathX.clamp(Math.round(p[0] / C3), 0, W - 1), j0 = MathX.clamp(Math.round(p[1] / C3), 0, H2 - 1);
-      for (let r = 0; r < 6; r++)
-        for (let j = j0 - r; j <= j0 + r; j++)
-          for (let i = i0 - r; i <= i0 + r; i++) {
-            const onRing = Math.max(Math.abs(i - i0), Math.abs(j - j0)) === r;
-            if (onRing && i >= 0 && j >= 0 && i < W && j < H2 && ok(i, j) && this.segmentFree(p, [i * C3, j * C3], start)) return [i, j];
-          }
+      const fits = (i, j) => inGrid(i, j, W, H2) && ok(i, j) && this.segmentFree(p, [i * C3, j * C3], start);
+      for (let r = 0; r < 6; r++) for (const [i, j] of ring(i0, j0, r)) if (fits(i, j)) return [i, j];
       return null;
     },
     // quita los rodeos: desde cada punto salta al más lejano que se ve en línea recta
@@ -7235,26 +7259,38 @@ svg.papiro {
   };
   function astar(s, g, W, H2, ok) {
     const key = (i, j) => j * W + i, gk = key(g[0], g[1]);
-    const cost = /* @__PURE__ */ new Map([[key(s[0], s[1]), 0]]), from = /* @__PURE__ */ new Map(), open = [[0, s[0], s[1]]], done = /* @__PURE__ */ new Set();
-    while (open.length) {
-      let bi = 0;
-      for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
-      const [, i, j] = open.splice(bi, 1)[0], k0 = key(i, j);
+    const S4 = { key, g, W, H: H2, ok, cost: /* @__PURE__ */ new Map([[key(s[0], s[1]), 0]]), from: /* @__PURE__ */ new Map(), open: [[0, s[0], s[1]]] }, done = /* @__PURE__ */ new Set();
+    while (S4.open.length) {
+      const [, i, j] = popBest(S4.open), k0 = key(i, j);
       if (done.has(k0)) continue;
       done.add(k0);
-      if (k0 === gk) return from;
-      for (const [di, dj] of NEIGHBOURS) {
-        const ni = i + di, nj = j + dj, nk = key(ni, nj);
-        if (!inGrid(ni, nj, W, H2) || done.has(nk) || !ok(ni, nj)) continue;
-        const c = cost.get(k0) + Math.hypot(di, dj);
-        if (c < (cost.get(nk) ?? Infinity)) {
-          cost.set(nk, c);
-          from.set(nk, k0);
-          open.push([c + Math.hypot(g[0] - ni, g[1] - nj), ni, nj]);
-        }
-      }
+      if (k0 === gk) return S4.from;
+      expand(S4, i, j, done);
     }
     return null;
+  }
+  function popBest(open) {
+    let bi = 0;
+    for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
+    return open.splice(bi, 1)[0];
+  }
+  function expand({ key, g, W, H: H2, ok, cost, from, open }, i, j, done) {
+    const k0 = key(i, j);
+    for (const [di, dj] of NEIGHBOURS) {
+      const ni = i + di, nj = j + dj, nk = key(ni, nj);
+      if (!inGrid(ni, nj, W, H2) || done.has(nk) || !ok(ni, nj)) continue;
+      const c = cost.get(k0) + Math.hypot(di, dj);
+      if (c >= (cost.get(nk) ?? Infinity)) continue;
+      cost.set(nk, c);
+      from.set(nk, k0);
+      open.push([c + Math.hypot(g[0] - ni, g[1] - nj), ni, nj]);
+    }
+  }
+  function ring(i0, j0, r) {
+    const out = [];
+    for (let j = j0 - r; j <= j0 + r; j++)
+      for (let i = i0 - r; i <= i0 + r; i++) if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) === r) out.push([i, j]);
+    return out;
   }
   var inGrid = (i, j, W, H2) => i >= 0 && j >= 0 && i < W && j < H2;
   var NEIGHBOURS = [
@@ -7428,7 +7464,7 @@ svg.papiro {
       const { z, SE: SE5, toS, seen } = this.view(cam2, VW2, VH2);
       for (const o of this.islets) {
         if (!seen(o)) continue;
-        const ring = (k, col) => {
+        const ring2 = (k, col) => {
           _Hazards.path(
             ctx2,
             o.pts.map(([x, y]) => [o.x + (x - o.x) * k, o.y + (y - o.y) * k]),
@@ -7437,9 +7473,9 @@ svg.papiro {
           ctx2.fillStyle = col;
           ctx2.fill();
         };
-        ring(1.25, "rgba(150, 225, 225, 0.5)");
-        ring(1, "#e3cf98");
-        ring(0.76, "#93ad62");
+        ring2(1.25, "rgba(150, 225, 225, 0.5)");
+        ring2(1, "#e3cf98");
+        ring2(0.76, "#93ad62");
         ctx2.fillStyle = "#6f8a4a";
         for (let i = 0; i < 6; i++) {
           const a = i * 1.7 + o.s * 5, rr = o.r * 0.45 * ((i * 0.29 + o.s) % 1);
@@ -7667,6 +7703,7 @@ svg.papiro {
   Object.assign(Land.prototype, TerrainMethods, CityMethods, LabelMethods, CollisionMethods, RouteMethods);
 
   // src/ship/hull.js
+  var HAZARD_ZONES = { reef: { dps: "REEF_DPS", slow: "REEF_SLOW" }, bank: { dps: "BANK_DPS", slow: "BANK_SLOW" } };
   var Hull = {
     // dt: s; hit: si chocó en este fotograma; v0: velocidad antes del choque (u/s)
     step(dt, ship2, land2, hit, v0) {
@@ -7677,23 +7714,25 @@ svg.papiro {
         out.damage += BALANCE.HIT_DAMAGE[0] + BALANCE.HIT_DAMAGE[1] * Math.min(1.5, v0 / Ship.BASE);
         ship2.hitCool = BALANCE.HIT_COOLDOWN;
       }
+      Hull.ground(out, dt, ship2, land2);
+      return out;
+    },
+    // arrecifes, bajos de arena y rozar la orilla (proa, centro o popa). El daño va con la
+    // velocidad: parado (aunque lleve la vela izada) no se daña
+    ground(out, dt, ship2, land2) {
       const k = Math.min(1.5, Math.abs(ship2.v) / Ship.BASE), [fx, fy] = ship2.fwd;
       const half = 50 * (ship2.len || 1);
       const pts = [0, half, -half].map((d) => [ship2.x + fx * d, ship2.y + fy * d]);
-      const hz2 = land2.hazards;
-      const zone = pts.map(([x, y]) => hz2.zoneAt(x, y)).find(Boolean) || null;
+      const zone = pts.map(([x, y]) => land2.hazards.zoneAt(x, y)).find(Boolean) || null;
       out.zone = zone;
-      if (zone === "reef") {
-        out.damage += BALANCE.REEF_DPS * k * dt;
-        out.slow = BALANCE.REEF_SLOW;
-      } else if (zone === "bank") {
-        out.damage += BALANCE.BANK_DPS * k * dt;
-        out.slow = BALANCE.BANK_SLOW;
+      const Z = HAZARD_ZONES[zone];
+      if (Z) {
+        out.damage += BALANCE[Z.dps] * k * dt;
+        out.slow = BALANCE[Z.slow];
       } else if (pts.some(([x, y]) => land2.seaDist(x, y) < BALANCE.SCRAPE_DIST)) {
         out.scraping = true;
         out.damage += BALANCE.SCRAPE_DPS * k * dt;
       }
-      return out;
     },
     // un casco dañado hace ir más lento (vía de agua)
     speedFactor(hull) {
@@ -8077,39 +8116,18 @@ svg.papiro {
       document.documentElement.style.setProperty("--mmh", MH + "px");
     }
     draw(dt, VW2, VH2) {
-      const { MW, MH, FW, FH, world: W, wind: wind2, land: land2, cam: cam2, ship: ship2, ctx: ctx2 } = this;
+      const { MW, MH, world: W, cam: cam2, ship: ship2, ctx: ctx2 } = this;
       this.timer -= dt;
       if (this.timer <= 0) {
         this.timer = 0.4;
-        const fctx = this.field.getContext("2d"), img = fctx.createImageData(FW, FH), d = img.data;
-        for (let j = 0; j < FH; j++)
-          for (let i = 0; i < FW; i++) {
-            const s = wind2.sample((i + 0.5) / FW * W.w, (j + 0.5) / FH * W.h).s, o = (j * FW + i) * 4;
-            d[o] = 60 - 45 * s;
-            d[o + 1] = 150 - 95 * s;
-            d[o + 2] = 190 - 90 * s;
-            d[o + 3] = 255;
-          }
-        fctx.putImageData(img, 0, 0);
+        this.paintWindField();
       }
       ctx2.setTransform(2, 0, 0, 2, 0, 0);
       ctx2.imageSmoothingEnabled = true;
       ctx2.drawImage(this.field, 0, 0, MW, MH);
       const kx = MW / W.w, ky = MH / W.h;
       ctx2.drawImage(this.landMini, 0, 0, MW, MH);
-      ctx2.strokeStyle = "rgba(255,255,255,.55)";
-      ctx2.lineWidth = 1;
-      for (let j = 1; j < 6; j++)
-        for (let i = 1; i < 4; i++) {
-          const x = i / 4 * W.w * 0.75, y = j / 6 * W.h, w = wind2.sample(x, y), l = 4 + 9 * w.s;
-          if (land2.onLand(x, y)) continue;
-          const ux = Math.cos(w.dir), uy = -Math.sin(w.dir), X = x * kx, Y = y * ky;
-          ctx2.beginPath();
-          ctx2.moveTo(X - ux * l, Y - uy * l);
-          ctx2.lineTo(X + ux * l, Y + uy * l);
-          ctx2.lineTo(X + ux * l - ux * 3 - uy * 2, Y + uy * l - uy * 3 + ux * 2);
-          ctx2.stroke();
-        }
+      this.windArrows(ctx2, kx, ky);
       const SE5 = ShipModel.SE, vw = VW2 / cam2.z, vh = VH2 / (cam2.z * SE5);
       ctx2.strokeStyle = "#fff";
       ctx2.strokeRect((cam2.x - vw / 2) * kx, (cam2.y - vh / 2) * ky, vw * kx, vh * ky);
@@ -8126,6 +8144,37 @@ svg.papiro {
       const p = ship2.mapPos || ship2;
       ctx2.arc(p.x * kx, p.y * ky, 3, 0, Math.PI * 2);
       ctx2.fill();
+    }
+    // el fondo: más oscuro donde el viento sopla más fuerte
+    paintWindField() {
+      const { FW, FH, world: W, wind: wind2 } = this;
+      const fctx = this.field.getContext("2d"), img = fctx.createImageData(FW, FH), d = img.data;
+      for (let j = 0; j < FH; j++)
+        for (let i = 0; i < FW; i++) {
+          const s = wind2.sample((i + 0.5) / FW * W.w, (j + 0.5) / FH * W.h).s, o = (j * FW + i) * 4;
+          d[o] = 60 - 45 * s;
+          d[o + 1] = 150 - 95 * s;
+          d[o + 2] = 190 - 90 * s;
+          d[o + 3] = 255;
+        }
+      fctx.putImageData(img, 0, 0);
+    }
+    // flechas de viento sobre el mar
+    windArrows(ctx2, kx, ky) {
+      const { world: W, wind: wind2, land: land2 } = this;
+      ctx2.strokeStyle = "rgba(255,255,255,.55)";
+      ctx2.lineWidth = 1;
+      for (let j = 1; j < 6; j++)
+        for (let i = 1; i < 4; i++) {
+          const x = i / 4 * W.w * 0.75, y = j / 6 * W.h, w = wind2.sample(x, y), l = 4 + 9 * w.s;
+          if (land2.onLand(x, y)) continue;
+          const ux = Math.cos(w.dir), uy = -Math.sin(w.dir), X = x * kx, Y = y * ky;
+          ctx2.beginPath();
+          ctx2.moveTo(X - ux * l, Y - uy * l);
+          ctx2.lineTo(X + ux * l, Y + uy * l);
+          ctx2.lineTo(X + ux * l - ux * 3 - uy * 2, Y + uy * l - uy * 3 + ux * 2);
+          ctx2.stroke();
+        }
     }
     // puntos de una lista de { x, y } del mundo
     dots(ctx2, list, color, r, { kx, ky }) {
@@ -8263,14 +8312,21 @@ svg.papiro {
     constructor(city, saved = null) {
       this.city = city;
       this.goods = {};
+      this.stockUp(city);
+      if (saved && typeof saved === "object") this.restore(saved);
+    }
+    // existencias iniciales, con semilla por ciudad: lo que produce, cerca de su objetivo; lo que
+    // necesita, escaso
+    stockUp(city) {
       const r = Noise.rng([...city.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7));
       for (const id of city.produce || [])
         this.goods[id] = { kind: "produce", target: BALANCE.PRODUCE_TARGET, stock: Math.round(BALANCE.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
       const need = Math.round(BALANCE.NEED_TARGET * _Market.sizeK(city));
       for (const id of city.needs || []) this.goods[id] = { kind: "need", target: need, stock: Math.round(need * (0.1 + 0.4 * r())) };
-      if (saved && typeof saved === "object") {
-        for (const [id, s] of Object.entries(saved)) if (this.goods[id] && Number.isFinite(s) && s >= 0) this.goods[id].stock = Math.floor(s);
-      }
+    }
+    // las existencias guardadas (ignora datos raros)
+    restore(saved) {
+      for (const [id, s] of Object.entries(saved)) if (this.goods[id] && Number.isFinite(s) && s >= 0) this.goods[id].stock = Math.floor(s);
     }
     // cuánto más (o menos) necesita la ciudad según su tamaño
     static sizeK(city) {
@@ -9222,8 +9278,10 @@ svg.papiro {
   var validGood = (m) => (Goods.has(m.good) || m.smuggle === true && Goods.special(m.good)) && (m.kind === void 0 || Object.hasOwn(BALANCE.UNDERWORLD.SMUGGLE.KINDS, m.kind));
   var optionalFields = (m) => (m.smuggle === void 0 || m.smuggle === true) && (m.ship === void 0 || Number.isInteger(m.ship));
   function validMission(m, cityIds) {
-    return isObj(m) && (m.type === "deliver" || m.type === "transport") && optionalFields(m) && cityIds.has(m.from) && cityIds.has(m.to) && validGood(m) && Number.isInteger(m.qty) && m.qty > 0 && m.mins > 0 && ["id", "mins", "offered", "due", "reward", "infl"].every((k) => Number.isFinite(m[k]));
+    return isObj(m) && (m.type === "deliver" || m.type === "transport") && optionalFields(m) && missionPlaces(m, cityIds) && missionNumbers(m);
   }
+  var missionPlaces = (m, cityIds) => cityIds.has(m.from) && cityIds.has(m.to) && validGood(m);
+  var missionNumbers = (m) => Number.isInteger(m.qty) && m.qty > 0 && m.mins > 0 && ["id", "mins", "offered", "due", "reward", "infl"].every((k) => Number.isFinite(m[k]));
   function validSailor(x) {
     return isObj(x) && typeof x.name === "string" && x.name.length < 40 && Number.isFinite(x.look) && Number.isFinite(x.morale) && isObj(x.sens) && ["cap", "sea", "pay"].every((k) => Number.isFinite(x.sens[k]));
   }
@@ -9365,22 +9423,13 @@ svg.papiro {
     const crew = sailors.length;
     const ship2 = shipRecord({ id, sailors });
     return Object.assign(ship2, {
-      at: cityIds.has(r.at) ? r.at : null,
-      // atracado en…
-      pos: validPos(r.pos) ? { x: r.pos.x, y: r.pos.y, h: r.pos.h } : null,
-      // o fondeado en el mar
+      ...placeOf(r, cityIds),
+      // atracado, fondeado o hundido
       hull: num(r.hull, BALANCE.HULL_MAX, 1, BALANCE.HULL_MAX),
       ...shipOf(r, crew, now),
       // nivel, nombre, defensas y flechas
-      voyage: validVoyage(r.voyage, cityIds, active) ? r.voyage : null,
-      // viaje con el capitán
-      wreck: validWreck(r.wreck, cityIds) ? { city: r.wreck.city, fire: !!r.wreck.fire } : null,
-      // hundido, sin decidir el rescate
-      captain: validCaptain(r.captain) ? r.captain : null,
-      route: validCaptain(r.captain) && !r.voyage ? routeOf(r.route, cityIds, now) : null,
-      // ruta comercial del capitán
-      follow: r.follow === true && validCaptain(r.captain) && !r.voyage && !r.route,
-      // en tu grupo
+      ...captainOf(r, { cityIds, active, now }),
+      // capitán, su viaje, su ruta y si te sigue
       seaS: num(r.seaS, 0, 0, 1e7),
       payS: num(r.payS, 0, 0, BALANCE.WAGE_S),
       unpaidCount: int2(r.unpaidCount, 0, 0, 1e3),
@@ -9388,6 +9437,22 @@ svg.papiro {
       cargo: counts(r.cargo, Goods.isCargo)
       // mercancías y cargas del contrabando
     });
+  }
+  function placeOf(r, cityIds) {
+    return {
+      at: cityIds.has(r.at) ? r.at : null,
+      pos: validPos(r.pos) ? { x: r.pos.x, y: r.pos.y, h: r.pos.h } : null,
+      wreck: validWreck(r.wreck, cityIds) ? { city: r.wreck.city, fire: !!r.wreck.fire } : null
+    };
+  }
+  function captainOf(r, { cityIds, active, now }) {
+    const cap2 = validCaptain(r.captain);
+    return {
+      captain: cap2 ? r.captain : null,
+      voyage: validVoyage(r.voyage, cityIds, active) ? r.voyage : null,
+      route: cap2 && !r.voyage ? routeOf(r.route, cityIds, now) : null,
+      follow: r.follow === true && cap2 && !r.voyage && !r.route
+    };
   }
   function routeOf(r, cityIds, now) {
     const clean = isObj(r) ? cleanRoute(r, cityIds) : null;
@@ -10029,30 +10094,17 @@ svg.papiro {
     // partida. Deja mutinyResult { lost, text, seq } para el aviso de main.js
     mutiny() {
       const seq = (this.mutinyResult ? this.mutinyResult.seq : 0) + 1;
-      const goods = Object.keys(this.cargo).length + this.fireArrows + this.arrows + Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0);
-      const works = Object.values(this.buildings).reduce((a, bs) => a + Object.keys(bs).length, 0);
-      if (!goods && !works && this.fleet.length > 1) {
-        const name = this.shipName;
-        this.removeShip(this.ship.id);
-        this.mutinyResult = {
-          lost: false,
-          shipLost: true,
-          seq,
-          text: `Los marineros del «${name}» se han amotinado y, como no había nada que llevarse, se han quedado con el barco. Ahora manejas el «${this.shipName}».`
-        };
-        this.note(`Motín: has perdido el «${name}».`);
-        return;
-      }
-      if (!goods && !works) {
-        this.resetAll();
-        this.mutinyResult = {
-          lost: true,
-          seq,
-          text: "Tus marineros se han amotinado y no tenías nada que darles: te han echado del barco. Empiezas de nuevo en Tiro."
-        };
-        this.note("Motín: lo has perdido todo. Empiezas de nuevo.");
-        return;
-      }
+      if (this.mutinyLoot() > 0) this.mutinyTakeAll(seq);
+      else if (this.fleet.length > 1) this.mutinyTakeShip(seq);
+      else this.mutinyLoseAll(seq);
+    },
+    // lo que pueden llevarse los amotinados: cargas, flechas, lo de los almacenes y los edificios
+    mutinyLoot() {
+      const stored = Object.values(this.warehouses).reduce((a, W) => a + Object.keys(W).length, 0), works = Object.values(this.buildings).reduce((a, bs) => a + Object.keys(bs).length, 0);
+      return Object.keys(this.cargo).length + this.fireArrows + this.arrows + stored + works;
+    },
+    // se llevan la carga, lo de tus almacenes y tus edificios (los transportes fallan) y se calman
+    mutinyTakeAll(seq) {
       for (const m of [...this.active])
         if (m.type === "transport" && this.locked(m.good)) this.failMission(m, " (se la llevaron los amotinados)");
       this.cargo = {};
@@ -10068,6 +10120,28 @@ svg.papiro {
         text: "Tus marineros se han amotinado y se han llevado la carga del barco, lo que tenías en tus almacenes y tus edificios. Con el botín se han calmado."
       };
       this.note("Motín: se han llevado la carga, los almacenes y los edificios.");
+    },
+    // sin nada que llevarse y con más barcos: se quedan con este y te quedan los demás
+    mutinyTakeShip(seq) {
+      const name = this.shipName;
+      this.removeShip(this.ship.id);
+      this.mutinyResult = {
+        lost: false,
+        shipLost: true,
+        seq,
+        text: `Los marineros del «${name}» se han amotinado y, como no había nada que llevarse, se han quedado con el barco. Ahora manejas el «${this.shipName}».`
+      };
+      this.note(`Motín: has perdido el «${name}».`);
+    },
+    // sin nada que llevarse y con un solo barco: pierdes la partida
+    mutinyLoseAll(seq) {
+      this.resetAll();
+      this.mutinyResult = {
+        lost: true,
+        seq,
+        text: "Tus marineros se han amotinado y no tenías nada que darles: te han echado del barco. Empiezas de nuevo en Tiro."
+      };
+      this.note("Motín: lo has perdido todo. Empiezas de nuevo.");
     },
     // partida nueva: todo como al empezar (lo usa el motín cuando no hay nada que llevarse)
     resetAll() {
@@ -12210,32 +12284,50 @@ svg.papiro {
   };
 
   // src/ui/city_window/port_tab.js
+  function holdSlots(s) {
+    const units = [];
+    let room = 0;
+    const fill = (id, space, locked) => {
+      const to = Math.round(room + space);
+      for (let i = Math.round(room); i < to; i++) units.push([id, locked]);
+      room += space;
+    };
+    for (const [id, n] of Object.entries(s.cargo)) {
+      const k = Math.min(n, s.locked(id));
+      fill(id, (n - k) * Goods.size(id), false);
+      fill(id, k * Goods.size(id), true);
+    }
+    const A = BALANCE.SHIP;
+    if (s.fireArrows) fill("fuego", s.arrowBoxes * A.FIRE_ARROWS.space, false);
+    if (s.arrows) fill("flechas", s.arrowBundles * A.ARROWS.space, false);
+    return Array.from({ length: s.capacity }, (_, i) => slotHTML(units[i])).join("");
+  }
+  function slotHTML(u) {
+    if (!u) return '<span class="slot"></span>';
+    const [id, locked] = u;
+    if (id === "fuego") return `<span class="slot full">${fireArrowIcon}</span>`;
+    if (id === "flechas") return `<span class="slot full">${iconImg("arcos")}</span>`;
+    return `<span class="slot full${locked ? " locked" : ""}"><img src="${Goods.dataURL(id)}" alt="${Goods.name(id)}">${locked ? lock : ""}</span>`;
+  }
+  function holdList(s) {
+    const A = BALANCE.SHIP;
+    const goods = Object.entries(s.cargo).map(([id, n]) => {
+      const k = Math.min(n, s.locked(id));
+      return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ""}</span>`;
+    });
+    if (s.arrows)
+      goods.push(
+        `<span class="ld">${iconImg("arcos")}Flechas ${s.arrows} <small>(${s.arrowBundles} ${s.arrowBundles === 1 ? "haz" : "haces"}, ocupa ${decimal(s.arrowBundles * A.ARROWS.space)})</small></span>`
+      );
+    if (s.fireArrows)
+      goods.push(
+        `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} <small>(${s.arrowBoxes} ${s.arrowBoxes === 1 ? "caja" : "cajas"}, ocupa ${decimal(s.arrowBoxes * A.FIRE_ARROWS.space)})</small></span>`
+      );
+    return goods.join("") || '<span class="ld empty">La bodega está vacía</span>';
+  }
   var PortTab = {
     render(w) {
-      const s = w.state;
-      const units = [];
-      let room = 0;
-      const fill = (id, space, locked) => {
-        const to = Math.round(room + space);
-        for (let i = Math.round(room); i < to; i++) units.push([id, locked]);
-        room += space;
-      };
-      for (const [id, n] of Object.entries(s.cargo)) {
-        const k = Math.min(n, s.locked(id));
-        fill(id, (n - k) * Goods.size(id), false);
-        fill(id, k * Goods.size(id), true);
-      }
-      const A = BALANCE.SHIP;
-      if (s.fireArrows) fill("fuego", s.arrowBoxes * A.FIRE_ARROWS.space, false);
-      if (s.arrows) fill("flechas", s.arrowBundles * A.ARROWS.space, false);
-      const slots = Array.from(
-        { length: s.capacity },
-        (_, i) => units[i] && units[i][0] === "fuego" ? `<span class="slot full">${fireArrowIcon}</span>` : units[i] && units[i][0] === "flechas" ? `<span class="slot full">${iconImg("arcos")}</span>` : units[i] ? `<span class="slot full${units[i][1] ? " locked" : ""}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ""}</span>` : '<span class="slot"></span>'
-      ).join("");
-      const list = Object.entries(s.cargo).map(([id, n]) => {
-        const k = Math.min(n, s.locked(id));
-        return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ""}</span>`;
-      }).join("") + (s.arrows ? `<span class="ld">${iconImg("arcos")}Flechas ${s.arrows} <small>(${s.arrowBundles} ${s.arrowBundles === 1 ? "haz" : "haces"}, ocupa ${decimal(s.arrowBundles * A.ARROWS.space)})</small></span>` : "") + (s.fireArrows ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} <small>(${s.arrowBoxes} ${s.arrowBoxes === 1 ? "caja" : "cajas"}, ocupa ${decimal(s.arrowBoxes * A.FIRE_ARROWS.space)})</small></span>` : "") || '<span class="ld empty">La bodega está vacía</span>';
+      const s = w.state, slots = holdSlots(s), list = holdList(s);
       return `<div class="port">
       <section class="ship"><canvas class="shipPic"></canvas>
         ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${s.capacity} <small>de espacio</small></h3><div class="load">${list}</div><div class="hold">${slots}</div>`}</section>
@@ -12808,6 +12900,14 @@ svg.papiro {
       return ok ? `¡Misión cumplida! +${r} monedas e influencia.` : "Todavía no puedes entregarla.";
     }
   };
+  function whyNotHere(s, m, c) {
+    const carrier = s.carries(m) ? null : s.shipById(m.ship);
+    if (carrier) return `la carga va en el «${escapeHTML(carrier.shipName)}»`;
+    if (m.to !== c.id) return `entrégalo en ${s.cityName(m.to)}`;
+    if (!s.missing(m)) return "";
+    const others = s.locked(m.good) && m.type === "deliver" ? " (la de otras misiones no cuenta)" : "";
+    return `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${others}`;
+  }
   var MissionsTab = {
     render(w) {
       const s = w.state, c = w.city, inf = s.influenceAt(c.id), name = (id) => s.cityName(id);
@@ -12817,9 +12917,7 @@ svg.papiro {
         <span class="pr">${coin()}${s.rewardOf(m)}</span>
         <button data-act="accept" data-id="${m.id}" ${s.canAccept(m) ? "" : "disabled"}>Aceptar</button></div>`;
       const active = (m) => {
-        const here = s.canDeliver(m, c.id);
-        const carrier = s.carries(m) ? null : s.shipById(m.ship);
-        const why = carrier ? `la carga va en el «${escapeHTML(carrier.shipName)}»` : m.to !== c.id ? `entrégalo en ${name(m.to)}` : s.missing(m) ? `te faltan ${s.missing(m)} de ${Goods.name(m.good).toLowerCase()}${s.locked(m.good) && m.type === "deliver" ? " (la de otras misiones no cuenta)" : ""}` : "";
+        const here = s.canDeliver(m, c.id), why = whyNotHere(s, m, c);
         return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
         <span class="nm">${m.smuggle ? '<b class="smug">Contrabando</b> ' : ""}${Missions.text(m, name)}<small>${left(m)}${why ? " · " + why : ""}${m.smuggle ? ` · ${Math.round(BALANCE.UNDERWORLD.SMUGGLE.CATCH * 100)} % de que te pillen al entregarlo` : ""}</small></span>
         <span class="pr">${coin()}${m.reward}</span>
@@ -13168,21 +13266,26 @@ svg.papiro {
     updatePort() {
       const s = this.ship;
       const c = s.mode === "sail" ? this.land.portNear(s.x, s.y) : s.port;
-      let { msg, icon, btn: btn2, enter } = _UI.portState(s.mode, c);
       const v = this.state.voyage;
-      if (v) {
-        msg = `El «${this.state.shipName}» navega hacia ${this.state.cityName(v.to)}`;
-        icon = "zarpar";
-        btn2 = "";
-      }
+      const { msg, icon, btn: btn2, enter } = v ? {
+        ..._UI.portState(s.mode, c),
+        msg: `El «${this.state.shipName}» navega hacia ${this.state.cityName(v.to)}`,
+        icon: "zarpar",
+        btn: ""
+      } : _UI.portState(s.mode, c);
       this.showVoyage(v);
       if (s.mode !== "docked" && this.cityWin.isOpen) this.cityWin.close();
-      const full = btn2 === "atracar" && this.portFull(c);
-      const short = btn2 === "zarpar" && !this.state.canSail || full;
+      const { full, short } = this.portBlocks(btn2, c);
       const key = msg + "|" + btn2 + "|" + enter + "|" + (msg && c ? c.id : "") + "|" + short;
       if (key === this.portKey) return;
       this.portKey = key;
       this.showPort({ msg, icon, btn: btn2, enter, short, full }, c);
+    }
+    // el botón de abajo, apagado: Atracar con todos tus amarres ocupados (full) o Zarpar sin
+    // marineros suficientes (short también vale para full)
+    portBlocks(btn2, c) {
+      const full = btn2 === "atracar" && this.portFull(c), short = btn2 === "zarpar" && !this.state.canSail || full;
+      return { full, short };
     }
     // ¿están ocupados todos tus amarres del puerto c (por los demás barcos de tu flota)?
     portFull(c) {
@@ -13504,6 +13607,22 @@ svg.papiro {
     [300, -160],
     [420, 0]
   ];
+  function assignBerths(recs, berths, free) {
+    const out = [], used = /* @__PURE__ */ new Set();
+    const put = (rec, b) => {
+      used.add(b);
+      out.push({ rec, berth: b });
+    };
+    for (const rec of recs) {
+      const b = berths[rec.berthAt];
+      if (b && free.includes(b) && !used.has(b)) put(rec, b);
+    }
+    for (const rec of recs.filter((r) => !out.some((d) => d.rec === r))) {
+      const b = free.find((x) => !used.has(x));
+      if (b) put(rec, b);
+    }
+    return out;
+  }
   var FleetView = class {
     constructor({ state: state2, land: land2 }) {
       this.state = state2;
@@ -13523,21 +13642,11 @@ svg.papiro {
       if (!c) return [];
       const mine = ship2 && ship2.mode !== "sail" && ship2.port === c ? ship2.berth : null;
       const free = c.berths.filter((b) => !mine || Math.hypot(b.x - mine.x, b.y - mine.y) > 1);
-      const recs = this.others().filter((r) => r.at === cityId);
-      const out = [], used = /* @__PURE__ */ new Set();
-      const put = (rec, b) => {
-        used.add(b);
-        out.push({ rec, berth: b });
-      };
-      for (const rec of recs) {
-        const b = c.berths[rec.berthAt];
-        if (b && free.includes(b) && !used.has(b)) put(rec, b);
-      }
-      for (const rec of recs.filter((r) => !out.some((d) => d.rec === r))) {
-        const b = free.find((x) => !used.has(x));
-        if (b) put(rec, b);
-      }
-      return out;
+      return assignBerths(
+        this.others().filter((r) => r.at === cityId),
+        c.berths,
+        free
+      );
     }
     // los barcos que están en un puerto sin amarradero libre (llegaron de viaje con el puerto lleno, o
     // de una partida de antes) quedan fondeados junto a él. Cada fotograma; casi nunca hace nada
@@ -13580,15 +13689,20 @@ svg.papiro {
       const s = this.state, out = [];
       for (const [i, r] of s.fleet.entries()) {
         if (i === s.sel || r.wreck || this.convoy && this.convoy.has(r.id)) continue;
-        if (r.voyage) out.push({ rec: r, voyage: true, ...this.voyagePos(r) });
-        else if (r.route)
-          out.push({ rec: r, voyage: true, route: true, ...s.routePos(r, (id) => this.land.cities.find((c) => c.id === id).port) });
-        else if (r.pos) out.push({ rec: r, ...r.pos });
+        const p = this.awayPlace(r);
+        if (p) out.push(p);
       }
       for (const c of this.land.cities)
         for (const d of this.docked(c.id)) out.push({ rec: d.rec, x: d.berth.x, y: d.berth.y, h: d.berth.h, berth: d.berth });
       if (this.convoy) out.push(...this.convoy.places());
       return out;
+    }
+    // un barco que no está atracado: de viaje con el capitán, en su ruta comercial o fondeado (o null)
+    awayPlace(r) {
+      if (r.voyage) return { rec: r, voyage: true, ...this.voyagePos(r) };
+      if (r.route)
+        return { rec: r, voyage: true, route: true, ...this.state.routePos(r, (id) => this.land.cities.find((c) => c.id === id).port) };
+      return r.pos ? { rec: r, ...r.pos } : null;
     }
     // de viaje con el capitán: entre el puerto de salida y el de llegada, según lo que lleva
     voyagePos(r) {
@@ -13768,12 +13882,16 @@ svg.papiro {
       if (!rec || !this.afloat(id, rec, dt)) return;
       const leaderIn = leader.mode === "docking" || leader.mode === "docked";
       if (sh.mode === "docked" && !f.berth && this.waitToLeave(id, f, leaderIn, dt)) return;
-      if (sh.mode !== "sail") this.maneuver(id, f, rec, { dt, wind: wind2 });
+      this.move({ id, f, rec, leader, leaderIn }, { dt, wind: wind2 });
+      if (this.ships.has(id) && sh.mode !== "docked")
+        Object.assign(rec, { at: null, pos: { x: Math.round(sh.x), y: Math.round(sh.y), h: sh.h } });
+    }
+    // lo que hace este fotograma: maniobrar (atracar / zarpar), fondear, entrar en el puerto contigo o seguirte
+    move({ id, f, rec, leader, leaderIn }, { dt, wind: wind2 }) {
+      if (f.sh.mode !== "sail") this.maneuver(id, f, rec, { dt, wind: wind2 });
       else if (f.anchor) this.anchoring(id, f, rec, dt);
       else if (leaderIn) this.enterPort(f, leader);
       else this.follow(f, leader, dt);
-      if (this.ships.has(id) && sh.mode !== "docked")
-        Object.assign(rec, { at: null, pos: { x: Math.round(sh.x), y: Math.round(sh.y), h: sh.h } });
     }
     // ¿sigue a flote? (apaga su fuego; si se hunde, se pierde)
     afloat(id, rec, dt) {
@@ -13845,12 +13963,16 @@ svg.papiro {
       }
       f.pathT = (f.pathT || 0) - dt;
       if (!f.path || f.pathT <= 0) {
-        const way = this.land.searchSea([sh.x, sh.y], [T.x, T.y]);
-        f.path = way ? this.land.shortcut(way, [sh.x, sh.y]).slice(1).map(([x, y]) => ({ x, y })) : null;
+        f.path = this.seaPath(sh, T);
         f.pathT = 1.5;
       }
       while (f.path && f.path.length > 1 && Math.hypot(f.path[0].x - sh.x, f.path[0].y - sh.y) < 60) f.path.shift();
       return f.path && f.path.length ? f.path[0] : T;
+    }
+    // camino por el mar de sh a T (sin rodeos; null si no hay)
+    seaPath(sh, T) {
+      const way = this.land.searchSea([sh.x, sh.y], [T.x, T.y]);
+      return way ? this.land.shortcut(way, [sh.x, sh.y]).slice(1).map(([x, y]) => ({ x, y })) : null;
     }
     wait(sh, dt) {
       sh.v = MathX.approach(sh.v, 0, dt, C2.ACC_TAU);
@@ -14131,15 +14253,18 @@ svg.papiro {
         e.target
       ), f = t.dataset.f, d = this.draft;
       if (!f) return;
+      const numeric = f === "n" || f === "reserve" || f === "cap";
       if (f === "reserve" || f === "cap") d[f] = Math.max(0, Math.floor(+t.value || 0));
       else if (f === "city") this.setCity(d.stops[+t.dataset.i], t.value);
-      else {
-        const o = d.stops[+t.dataset.i].orders[+t.dataset.k];
-        if (f === "n") o.n = Math.max(0, Math.min(999, Math.floor(+t.value || 0)));
-        else o[f] = t.value;
-        if (f === "kind") this.fixGood(d.stops[+t.dataset.i].city, o);
-      }
-      if (f !== "n" && f !== "reserve" && f !== "cap") this.render();
+      else this.changeOrder(d.stops[+t.dataset.i], +t.dataset.k, f, t.value);
+      if (!numeric) this.render();
+    }
+    // una orden de una parada: cantidad, acción o mercancía
+    changeOrder(st, k, f, value) {
+      const o = st.orders[k];
+      if (f === "n") o.n = Math.max(0, Math.min(999, Math.floor(+value || 0)));
+      else o[f] = value;
+      if (f === "kind") this.fixGood(st.city, o);
     }
     // otra ciudad: las órdenes de comprar y vender se ajustan a lo que allí se produce y necesita
     setCity(st, cityId) {
@@ -14376,16 +14501,19 @@ svg.papiro {
     }
     // qué hace: patrullar, perseguirte, lanzarse a por ti o retirarse
     think(p, d, T, { safe, events, dt }) {
-      const hunting = p.mode === "chase" || p.mode === "close";
-      if (safe && hunting) {
-        p.mode = "flee";
-        events.push({ type: "flee", p });
-      } else if (p.mode === "patrol" && !safe && d < T.sight) {
-        p.mode = "chase";
-        events.push({ type: "seen", p });
-      } else if (hunting && d > T.sight * P4.LOSE_K) p.mode = "patrol";
-      else if (p.mode === "chase" && (p.chaseT += dt) > P4.CLOSE_AFTER[p.type]) p.mode = "close";
+      const mode = this.nextMode(p, d, T, { safe, dt });
+      if (mode !== p.mode && (mode === "flee" || mode === "chase")) events.push({ type: mode === "flee" ? "flee" : "seen", p });
+      p.mode = mode;
       this.wander(p, d);
+    }
+    // el modo siguiente: se retira junto a un puerto, te ve, te pierde o se lanza a por ti
+    nextMode(p, d, T, { safe, dt }) {
+      if (p.mode === "patrol") return !safe && d < T.sight ? "chase" : "patrol";
+      if (p.mode !== "chase" && p.mode !== "close") return p.mode;
+      if (safe) return "flee";
+      if (d > T.sight * P4.LOSE_K) return "patrol";
+      if (p.mode === "chase" && (p.chaseT += dt) > P4.CLOSE_AFTER[p.type]) return "close";
+      return p.mode;
     }
     // patrulla (puntos al azar) y se va si está muy lejos o ya ha huido
     wander(p, d) {
@@ -14622,26 +14750,32 @@ svg.papiro {
         if (left > 0) continue;
         const tg = this.target(ship2);
         if (!tg || !["chase", "close", "board"].includes(tg.p.mode) || tg.d > P4.ARROW_RANGE) continue;
-        const st = this.stateFor(state2, id), kind = ["lanzas", "fuego", "flechas"].find((k) => st.volleySize(k) && tg.d <= this.range(k));
-        const r = kind && st.shoot(kind);
-        if (!r) continue;
-        cool.set(id, P4.RELOAD[kind]);
-        const p = tg.p;
-        p.hull -= r.damage;
-        p.crew = Math.max(0, p.crew - r.kills);
-        if (r.ignite) p.burnT = P4.BURN_S;
-        this.shots.push({
-          x0: ship2.x,
-          y0: ship2.y,
-          x1: p.x,
-          y1: p.y,
-          t: 0,
-          dur: kind === "lanzas" ? 0.6 : 0.9,
-          fire: kind === "fuego",
-          spear: kind === "lanzas",
-          n: Math.min(P4.VOLLEY_SHOWN, r.n)
-        });
+        const kind = this.defendVolley(this.stateFor(state2, id), ship2, tg);
+        if (kind) cool.set(id, P4.RELOAD[kind]);
       }
+    }
+    // la andanada de un barco que te sigue al pirata tg: lanzas si está cerca, si no flechas de fuego
+    // o flechas → el arma usada (o undefined si no tenía con qué)
+    defendVolley(st, ship2, tg) {
+      const kind = ["lanzas", "fuego", "flechas"].find((k) => st.volleySize(k) && tg.d <= this.range(k));
+      const r = kind && st.shoot(kind);
+      if (!r) return void 0;
+      const p = tg.p;
+      p.hull -= r.damage;
+      p.crew = Math.max(0, p.crew - r.kills);
+      if (r.ignite) p.burnT = P4.BURN_S;
+      this.shots.push({
+        x0: ship2.x,
+        y0: ship2.y,
+        x1: p.x,
+        y1: p.y,
+        t: 0,
+        dur: kind === "lanzas" ? 0.6 : 0.9,
+        fire: kind === "fuego",
+        spear: kind === "lanzas",
+        n: Math.min(P4.VOLLEY_SHOWN, r.n)
+      });
+      return kind;
     }
     // tu barco destruido o atracado en otro sitio: el mar se despeja
     reset() {
@@ -15566,9 +15700,7 @@ svg.papiro {
     // dice un texto con la voz del personaje `who` (su nombre: cada uno con su tono)
     say(text, who = "") {
       const clean = String(text).replace(/<[^>]*>/g, "").replace(/[«»]/g, "").trim();
-      const synth = this.synth;
-      if (!clean || !this.music.enabled || this.music.hidden) return false;
-      if (clean === this.last.text && Date.now() - this.last.t < REPEAT_MS) return false;
+      if (!this.shouldSay(clean)) return false;
       this.last = { text: clean, t: Date.now() };
       this.spoken.push({ text: clean, who });
       if (this.spoken.length > 20) this.spoken.shift();
@@ -15577,6 +15709,16 @@ svg.papiro {
         this.native.speak({ text: clean, pitch, rate });
         return true;
       }
+      return this.speakWeb(clean, pitch, rate);
+    }
+    // hay algo que decir, el sonido está encendido, el juego se ve y no es la misma frase de hace nada
+    shouldSay(clean) {
+      if (!clean || !this.music.enabled || this.music.hidden) return false;
+      return !(clean === this.last.text && Date.now() - this.last.t < REPEAT_MS);
+    }
+    // con la voz del navegador (Web Speech)
+    speakWeb(clean, pitch, rate) {
+      const synth = this.synth;
       if (!synth) return false;
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = "es-ES";
