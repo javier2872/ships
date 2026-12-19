@@ -76,10 +76,10 @@ def test_ui(b):
                      .filter(d => { const x = (d.x0 + d.x1) / 2, y = (d.y0 + d.y1) / 2; return x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1; })
                      .map(d => h.c.id + '>' + d.c.id)),
                    llena: { izq: Math.round(m.ox - 12 - m.insets.left - m.panelW - 8), der: Math.round(innerWidth - 12 - m.insets.right - (m.ox + m.mapW)),
-                            abajo: Math.round(innerHeight - 8 - (m.oy + m.mapH)) } }; }""")
+                            abajo: Math.round(innerHeight - 8 - (m.oy + m.mapH + m.constructor.HINT_H)) } }; }""")
         check(f'[{tag}] el mapa está limpio (sin leyenda ni título) y empieza arriba del todo', G['titulo'] and G['sinLeyenda'] and G['aspa'], G)
         check(f'[{tag}] ninguna etiqueta tapa el punto de otra ciudad', not G['tapaPunto'], G['tapaPunto'])
-        check(f'[{tag}] el mapa ocupa toda la pantalla menos el perfil', all(abs(v) <= 2 for v in G['llena'].values()), G['llena'])
+        check(f'[{tag}] el mapa (con la franja de «Toca una ciudad…» debajo) ocupa toda la pantalla menos el perfil', all(abs(v) <= 2 for v in G['llena'].values()), G['llena'])
         P = pg.evaluate("""() => { const m = window.__demo.regionMap, e = document.querySelector('#regionMap .profile'), r = e.getBoundingClientRect(),
             rail = document.querySelector('#regionMap .rail').getBoundingClientRect(), b = [...document.querySelectorAll('#regionMap .rail button')].map(x => x.getBoundingClientRect());
           return { visible: r.width > 150 && r.height > 100, izquierda: rail.left >= 0 && rail.left <= 20 + m.insets.left && rail.right < r.left, noPisa: r.right <= m.ox,

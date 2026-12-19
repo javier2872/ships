@@ -12,6 +12,8 @@ import { Icons, FACTION_EMBLEM } from './icons.js';
 const overlap = (a, b, m) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h + m && b.y < a.y + a.h + m;
 
 export class RegionMap {
+  // alto de la franja de «Toca una ciudad para ver su ficha», bajo el mapa
+  static HINT_H = 30;
   constructor(el, land, getShip, onCity) {
     this.el = el;
     this.land = land;
@@ -114,7 +116,7 @@ export class RegionMap {
     this.panelW = this.hasPanel ? (this.panelWidth ? this.panelWidth(VW) : Math.round(MathX.clamp(VW * 0.28, 200, 300))) : 0;
     const I = this.insets,
       top = 8 + I.top,
-      bottom = 8 + I.bottom,
+      bottom = 8 + I.bottom + RegionMap.HINT_H, // abajo, la franja de «Toca una ciudad…»
       left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0),
       right = VW - 12 - I.right;
     if (this.onLayout) this.onLayout(this.panelW, I);
@@ -221,7 +223,7 @@ export class RegionMap {
   drawMap(g) {
     g.save();
     g.beginPath();
-    g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10);
+    g.roundRect(this.ox, this.oy, this.mapW, this.mapH, [10, 10, 0, 0]);
     g.clip();
     g.fillStyle = '#2f86ad';
     g.fillRect(this.ox, this.oy, this.mapW, this.mapH);
@@ -266,33 +268,34 @@ export class RegionMap {
     this.drawRumor(g);
     this.drawShip(g);
     g.restore();
+    this.drawHint(g);
     g.strokeStyle = '#5a3518';
     g.lineWidth = 2;
     g.beginPath();
-    g.roundRect(this.ox, this.oy, this.mapW, this.mapH, 10);
+    g.roundRect(this.ox, this.oy, this.mapW, this.mapH + RegionMap.HINT_H, 10);
     g.stroke();
-    this.drawHint(g);
   }
-  // «Toca una ciudad para ver su ficha»: dentro del mapa, abajo a la izquierda (sobre el mar), en
-  // negrita sobre una franja de pergamino
+  // «Toca una ciudad para ver su ficha»: en una franja de pergamino pegada bajo el mapa, dentro de su
+  // marco (antes iba encima del mapa y tapaba etiquetas y ciudades del sur)
   drawHint(g) {
-    const text = 'Toca una ciudad para ver su ficha';
+    const H = RegionMap.HINT_H,
+      y = this.oy + this.mapH;
     g.save();
-    g.font = 'bold 13px Georgia';
-    const w = g.measureText(text).width + 20,
-      h = 24,
-      x = this.ox + 10,
-      y = this.oy + this.mapH - h - 10;
-    g.fillStyle = 'rgba(243, 230, 196, 0.92)';
-    g.strokeStyle = '#8a6a2f';
-    g.lineWidth = 1.5;
     g.beginPath();
-    g.roundRect(x, y, w, h, 8);
+    g.roundRect(this.ox, y, this.mapW, H, [0, 0, 10, 10]);
+    g.fillStyle = '#f3e6c4';
     g.fill();
+    g.strokeStyle = '#8a6a2f';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(this.ox, y + 0.5);
+    g.lineTo(this.ox + this.mapW, y + 0.5);
     g.stroke();
+    g.font = 'bold 14px Georgia';
     g.fillStyle = '#3a2414';
+    g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(text, x + 10, y + h / 2 + 1);
+    g.fillText('Toca una ciudad para ver su ficha', this.ox + this.mapW / 2, y + H / 2 + 1, this.mapW - 16);
     g.restore();
   }
   // la zona del rumor de piratas: círculo rojo discontinuo con «Piratas (rumor)»
