@@ -5080,12 +5080,12 @@ svg.papiro {
     // route(x, y, h, B): puntos del camino hasta el amarradero B que bordea la tierra
     // (Land.dockRoute, world/land/routes.js); sin él, curva directa. free: los amarraderos que no
     // ocupan otros barcos de tu flota (si están todos ocupados, el más cercano: ellos pasan a la rada).
-    dock(city2, route = null, free = city2.berths) {
-      if (this.mode !== "sail" || !city2.berths || !city2.berths.length) return false;
-      this.berth = (free && free.length ? free : city2.berths).reduce(
+    dock(city, route = null, free = city.berths) {
+      if (this.mode !== "sail" || !city.berths || !city.berths.length) return false;
+      this.berth = (free && free.length ? free : city.berths).reduce(
         (a, b) => Math.hypot(b.ax - this.x, b.ay - this.y) < Math.hypot(a.ax - this.x, a.ay - this.y) ? b : a
       );
-      this.port = city2;
+      this.port = city;
       this.mode = "docking";
       this.sailUp = false;
       this.strokeT = Infinity;
@@ -5141,8 +5141,8 @@ svg.papiro {
       this.yard = approach(this.yard, this.mode === "docked" ? 1.4 : 0, dt, 1);
       this.fill = approach(this.fill, 0, dt, 0.8);
       this.luff = approach(this.luff, 0, dt, 0.8);
-      let row4 = 0;
-      if (this.mode === "docking" || this.mode === "undocking") row4 = this.followPath(dt, berth);
+      let row3 = 0;
+      if (this.mode === "docking" || this.mode === "undocking") row3 = this.followPath(dt, berth);
       else {
         this.x = approach(this.x, berth.x, dt, 0.6);
         this.y = approach(this.y, berth.y, dt, 0.6);
@@ -5152,8 +5152,8 @@ svg.papiro {
       this.dvx = this.dvy = 0;
       this.groundSpeed = Math.abs(this.v);
       this.stow = approach(this.stow, this.mode === "docked" ? 1 : 0, dt, 0.6);
-      this.rowK = approach(this.rowK, row4 ? 1 : 0, dt, 0.35);
-      if (row4) this.rowMode = row4;
+      this.rowK = approach(this.rowK, row3 ? 1 : 0, dt, 0.35);
+      if (row3) this.rowMode = row3;
       this.rowPhase = (this.rowPhase + dt * 0.85) % 1;
       this.heel = approach(this.heel, 0, dt, 1.5);
       this.rollOsc = 0.01 * Math.sin(this.t * 1.3);
@@ -7866,8 +7866,8 @@ svg.papiro {
         upkeep: Math.max(1, Math.round(BALANCE.UPKEEP_K * perHour * base))
       });
     },
-    forCity(city2) {
-      return (city2.produce || []).map((id) => Buildings.forGood(id));
+    forCity(city) {
+      return (city.produce || []).map((id) => Buildings.forGood(id));
     }
   };
 
@@ -8163,9 +8163,9 @@ svg.papiro {
     const good = Goods.name(n.good).toLowerCase();
     return n.k > 1 ? `${why} · se paga bien: ${good}` : `${why} · barato: ${good}`;
   }
-  function candidates(kind, city2, current) {
-    const K = N.KINDS[kind], own = K.side === "need" ? city2.needs || [] : city2.produce || [];
-    return own.filter((g) => (!K.goods || K.goods.includes(g)) && !current.some((n) => n.city === city2.id && n.good === g));
+  function candidates(kind, city, current) {
+    const K = N.KINDS[kind], own = K.side === "need" ? city.needs || [] : city.produce || [];
+    return own.filter((g) => (!K.goods || K.goods.includes(g)) && !current.some((n) => n.city === city.id && n.good === g));
   }
   function makeNews(cities, current, t, rand) {
     const options = [];
@@ -8260,21 +8260,21 @@ svg.papiro {
 
   // src/game/market.js
   var Market = class _Market {
-    constructor(city2, saved = null) {
-      this.city = city2;
+    constructor(city, saved = null) {
+      this.city = city;
       this.goods = {};
-      const r = Noise.rng([...city2.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7));
-      for (const id of city2.produce || [])
+      const r = Noise.rng([...city.id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7));
+      for (const id of city.produce || [])
         this.goods[id] = { kind: "produce", target: BALANCE.PRODUCE_TARGET, stock: Math.round(BALANCE.PRODUCE_TARGET * (0.8 + 0.4 * r())) };
-      const need = Math.round(BALANCE.NEED_TARGET * _Market.sizeK(city2));
-      for (const id of city2.needs || []) this.goods[id] = { kind: "need", target: need, stock: Math.round(need * (0.1 + 0.4 * r())) };
+      const need = Math.round(BALANCE.NEED_TARGET * _Market.sizeK(city));
+      for (const id of city.needs || []) this.goods[id] = { kind: "need", target: need, stock: Math.round(need * (0.1 + 0.4 * r())) };
       if (saved && typeof saved === "object") {
         for (const [id, s] of Object.entries(saved)) if (this.goods[id] && Number.isFinite(s) && s >= 0) this.goods[id].stock = Math.floor(s);
       }
     }
     // cuánto más (o menos) necesita la ciudad según su tamaño
-    static sizeK(city2) {
-      return BALANCE.NEEDS_BY_SIZE[city2.size] || 1;
+    static sizeK(city) {
+      return BALANCE.NEEDS_BY_SIZE[city.size] || 1;
     }
     get produce() {
       return Object.keys(this.goods).filter((id) => this.goods[id].kind === "produce");
@@ -9128,28 +9128,28 @@ svg.papiro {
     },
     // llega a la parada i: daños (y piratas, si salió mal) y empieza a comerciar
     routeArrive(r, rt) {
-      const city2 = rt.stops[rt.i].city;
+      const city = rt.stops[rt.i].city;
       this.damageHull(rt.dmg);
       this.hull = Math.max(1, this.hull);
       if (!rt.ok) {
         const stolen = this.takeFromHold((id) => Math.floor(this.have(id) * R.STEAL_K), R.STEAL_K);
         const what = Object.keys(stolen).length ? " y se han llevado la mitad de la carga" : "";
-        this.routeNote(r, `Piratas en la ruta del «${r.shipName}» hacia ${this.cityName(city2)}: daños en el casco${what}.`);
+        this.routeNote(r, `Piratas en la ruta del «${r.shipName}» hacia ${this.cityName(city)}: daños en el casco${what}.`);
       }
-      if (rt.stopAfter) return this.endRoute(r, city2, "Ruta detenida.");
+      if (rt.stopAfter) return this.endRoute(r, city, "Ruta detenida.");
       Object.assign(rt, { phase: "port", start: rt.end, end: rt.end + R.PORT_MIN * 6e4 });
       return null;
     },
     // ha comerciado en la parada i: cumple las órdenes y zarpa hacia la siguiente
     routeLeave(r, rt) {
-      const city2 = rt.stops[rt.i].city;
+      const city = rt.stops[rt.i].city;
       const text = this.tradeAt(rt, rt.stops[rt.i]);
-      rt.log.unshift({ t: rt.end, city: city2, text });
+      rt.log.unshift({ t: rt.end, city, text });
       rt.log.length = Math.min(rt.log.length, R.LOG);
-      if (this.hull < R.MIN_HULL) return this.endRoute(r, city2, `El capitán no zarpa con el casco tan dañado (${Math.ceil(this.hull)}).`);
+      if (this.hull < R.MIN_HULL) return this.endRoute(r, city, `El capitán no zarpa con el casco tan dañado (${Math.ceil(this.hull)}).`);
       const next = (rt.i + 1) % rt.stops.length;
       rt.i = next;
-      this.routeSail(rt, city2, rt.stops[next].city, rt.end);
+      this.routeSail(rt, city, rt.stops[next].city, rt.end);
       return null;
     },
     // zarpa de from a to a la hora t: cuánto tarda y si sale bien, ya decidido (como un viaje)
@@ -9194,8 +9194,8 @@ svg.papiro {
     },
     // «Hacia Sidón (3 min)» o «Comerciando en Sidón»
     routeWhere(r) {
-      const rt = r.route, city2 = this.cityName(rt.stops[rt.i].city), left = Math.max(0, Math.ceil((rt.end - this.t) / 6e4));
-      return rt.phase === "port" ? `comerciando en ${city2}` : `hacia ${city2} (${left} min)${rt.stopAfter ? ", se detendrá allí" : ""}`;
+      const rt = r.route, city = this.cityName(rt.stops[rt.i].city), left = Math.max(0, Math.ceil((rt.end - this.t) / 6e4));
+      return rt.phase === "port" ? `comerciando en ${city}` : `hacia ${city} (${left} min)${rt.stopAfter ? ", se detendrá allí" : ""}`;
     }
   };
 
@@ -9735,13 +9735,13 @@ svg.papiro {
       return true;
     },
     // se puede si tienes almacén en la ciudad, la ciudad produce esa mercancía, no llegas al máximo y tienes monedas
-    canBuild(city2, id) {
-      return !!city2 && this.hasWarehouse(city2.id) && (city2.produce || []).includes(id) && this.count(city2.id, id) < Buildings.MAX_PER_TYPE && this.money >= Buildings.forGood(id).cost;
+    canBuild(city, id) {
+      return !!city && this.hasWarehouse(city.id) && (city.produce || []).includes(id) && this.count(city.id, id) < Buildings.MAX_PER_TYPE && this.money >= Buildings.forGood(id).cost;
     },
-    build(city2, id) {
-      if (!this.canBuild(city2, id)) return false;
+    build(city, id) {
+      if (!this.canBuild(city, id)) return false;
       this.money -= Buildings.forGood(id).cost;
-      const bs = this.buildings[city2.id] || (this.buildings[city2.id] = {});
+      const bs = this.buildings[city.id] || (this.buildings[city.id] = {});
       bs[id] = (bs[id] || 0) + 1;
       this.changed();
       return true;
@@ -10771,9 +10771,9 @@ svg.papiro {
   };
   function rumorOf(slot, cities) {
     const r = Noise.rng(slot * 104729 + 31);
-    const city2 = cities[Math.floor(r() * cities.length) % cities.length];
+    const city = cities[Math.floor(r() * cities.length) % cities.length];
     const arms = R2.ARMS[Math.floor(r() * R2.ARMS.length) % R2.ARMS.length];
-    return { slot, city: city2.id, arms, real: r() < R2.TRUE, v: Math.floor(r() * 3) };
+    return { slot, city: city.id, arms, real: r() < R2.TRUE, v: Math.floor(r() * 3) };
   }
   var rumorNow = (t, cities) => rumorOf(Missions.slot(t), cities);
   function rumorText(rumor2, cityName) {
@@ -11358,7 +11358,7 @@ svg.papiro {
     return `<div class="kv loan${left > 0 ? "" : " late"}">Préstamo <b>−${L.owe}</b></div><small class="loanAt">se devuelve en ${s.cityName(L.city)} · ${when}</small>`;
   }
   var ProfilePanel = class {
-    constructor(el, { state: state2, land: land2, getShip, onCity, onBlank, onShip, onResize, sound, onManage = null, onFollow = null, onRoute = null }) {
+    constructor(el, { state: state2, land: land2, getShip, onCity, onBlank, onShip, onResize, sound: sound2, onManage = null, onFollow = null, onRoute = null }) {
       this.el = el;
       this.rail = /** @type {HTMLElement} */
       el.parentElement.querySelector(".rail");
@@ -11373,7 +11373,7 @@ svg.papiro {
       this.onFollow = onFollow;
       this.sel0 = 0;
       this.onResize = onResize;
-      this.sound = sound;
+      this.sound = sound2;
       const saved = this.load();
       this.section = saved.section;
       this.open = saved.open;
@@ -11647,13 +11647,13 @@ svg.papiro {
     }
     click(t) {
       if (t.closest(".head")) return this.setOpen(!this.isOpen);
-      const row4 = (
+      const row3 = (
         /** @type {HTMLElement} */
         t.closest(".list .m")
       );
-      if (row4) {
+      if (row3) {
         this.setOpen(false, false);
-        this.openMap(row4.dataset.sec);
+        this.openMap(row3.dataset.sec);
       }
       return void 0;
     }
@@ -12328,9 +12328,9 @@ svg.papiro {
   function buyShipView(w) {
     const s = w.state, full = s.fleet.length >= SH.FLEET_MAX, p = s.buyShipPlan(w.city.id), P5 = p.price, L = p.info;
     const how = p.ok ? `${P5.coins} monedas + ${matsText(p)} + ${P5.hire} por sus ${BALANCE.CREW_MIN} marineros` : `${priceText(P5.coins + P5.hire, P5.goods)} · ${p.why}`;
-    const row4 = `<div class="row" data-buyship="1">${ICON.barco}<span class="nm">${L.name}<small>hasta ${L.crew} marineros · bodega ${L.capacity} · luego se amplía como el tuyo<br>${how}</small></span>
+    const row3 = `<div class="row" data-buyship="1">${ICON.barco}<span class="nm">${L.name}<small>hasta ${L.crew} marineros · bodega ${L.capacity} · luego se amplía como el tuyo<br>${how}</small></span>
       ${coinBtn("buyShip", "Construir", p)}</div>`;
-    return `<h3>Construir un barco</h3><p class="hint">Tu flota: ${s.fleet.length} de ${SH.FLEET_MAX} barcos${full ? " (no caben más)" : ""}. Se construye un gaulo pequeño, que queda atracado aquí con ${BALANCE.CREW_MIN} marineros y sin capitán; lo manejas tocándolo en la fila de barcos, bajo la barra del casco.</p>${full ? "" : row4}`;
+    return `<h3>Construir un barco</h3><p class="hint">Tu flota: ${s.fleet.length} de ${SH.FLEET_MAX} barcos${full ? " (no caben más)" : ""}. Se construye un gaulo pequeño, que queda atracado aquí con ${BALANCE.CREW_MIN} marineros y sin capitán; lo manejas tocándolo en la fila de barcos, bajo la barra del casco.</p>${full ? "" : row3}`;
   }
   function defensesView(w) {
     const s = w.state;
@@ -12365,14 +12365,14 @@ svg.papiro {
       const wood = p.wood.cargo + p.wood.warehouse + p.wood.buy;
       return `${wood} madera${p.wood.buy ? ` (${p.wood.buy} comprada, ${p.buyCost} monedas)` : ""} + ${p.labor} monedas de mano de obra`;
     };
-    const row4 = (p, label, n) => `<div class="row" data-repair="${n}">${goodImg("madera")}<span class="nm">${label}<small>${p.points ? costText(p) : p.why}</small></span>
+    const row3 = (p, label, n) => `<div class="row" data-repair="${n}">${goodImg("madera")}<span class="nm">${label}<small>${p.points ? costText(p) : p.why}</small></span>
       <button data-act="repair" data-pts="${p.points}" ${p.ok ? "" : "disabled"}>Reparar ${p.ok ? `${iconImg("moneda")}${p.cost}` : ""}</button></div>`;
     const h = Math.ceil(s.hull);
     return `<h3>Casco y reparación</h3>
     <div class="hullBar"><div class="track"><div class="fill" style="width:${h}%;background:${strengthColor(h / 100)}"></div></div><b>${h}/100</b></div>
     <p class="hint">${damageText(h)}</p>
-    ${row4(plan10, `Reparar ${Math.min(BALANCE.REPAIR_PER_WOOD, s.hullMissing)} puntos`, 10)}
-    ${row4(planAll, `Reparar todo (${s.hullMissing} puntos)`, "all")}
+    ${row3(plan10, `Reparar ${Math.min(BALANCE.REPAIR_PER_WOOD, s.hullMissing)} puntos`, 10)}
+    ${row3(planAll, `Reparar todo (${s.hullMissing} puntos)`, "all")}
     <p class="hint">Madera: ${src.cargo} en tu bodega (se usa primero), ${src.warehouse} en tu almacén de ${w.city.name}${src.sells ? ` y ${src.market} en el mercado (si falta, se compra)` : "; el mercado no vende madera (se compra en Berito)"}. Cada madera repara ${BALANCE.REPAIR_PER_WOOD} puntos; la mano de obra cuesta ${BALANCE.REPAIR_COINS * 10} monedas por cada ${BALANCE.REPAIR_PER_WOOD}.</p>`;
   }
   var ACTIONS = {
@@ -12503,7 +12503,7 @@ svg.papiro {
            <button data-tab="muelle">Cargar en el Muelle</button></div>` : `<div class="row" data-warehouse>${goodImg("ceramica")}<span class="nm">Almacén<small>Guarda hasta ${WH.capacity} de espacio en ${c.name}. Hace falta para tener edificios: lo que producen va aquí. Mantenimiento ${WH.upkeep} monedas/hora.</small></span>
            <button data-act="warehouse" ${s.money >= WH.cost ? "" : "disabled"}>Comprar ${coin()}${WH.cost}</button></div>`;
       const rep = s.lastReport[c.id] || {};
-      const row4 = (B) => {
+      const row3 = (B) => {
         const n = s.count(c.id, B.id), r = rep[B.id];
         const recipe = B.inputs.length ? ` · gasta lo mismo de ${B.inputs.map((i) => Goods.name(i).toLowerCase()).join(" + ")}` : "";
         let status = "";
@@ -12516,7 +12516,7 @@ svg.papiro {
       return `<div class="build">
       <div class="col"><section><h3>Almacén</h3>${wh}</section>
       <section><h3>Tu puerto: amarres para tus barcos</h3>${portRow(s, c)}</section></div>
-      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${Buildings.forCity(c).map(row4).join("")}
+      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${Buildings.forCity(c).map(row3).join("")}
         <p class="hint">Los talleres gastan de tu almacén las materias que necesitan; tráelas en el barco y déjalas en el almacén.</p></section>
     </div>`;
     },
@@ -12898,8 +12898,8 @@ svg.papiro {
     get tab() {
       return this.tabInfo.tab;
     }
-    open(city2, tabId = this.tabId) {
-      this.city = city2;
+    open(city, tabId = this.tabId) {
+      this.city = city;
       this.note = "";
       this.el.classList.add("on");
       this.show(tabId);
@@ -13433,13 +13433,13 @@ svg.papiro {
       return this.el.classList.contains("on");
     }
     // name: el barco hundido; city: el nombre del puerto más cercano
-    open({ name, city: city2 }) {
+    open({ name, city }) {
       const s = this.state, w = s.wreck || {}, cost = s.rescueCost, saved = Math.min(s.crew, BALANCE.SHIP.LEVELS[0].crew);
       const how = w.fire ? "se ha hundido entre las llamas" : "se ha hundido";
       const who = `${s.captain ? "tu capitán y " : ""}${saved} marineros`;
       this.el.innerHTML = `<div class="box"><h2>El «${escapeHTML(name)}» ${how}</h2>
       <p>Se pierden el barco y todo lo que llevaba: la carga, las armas, las flechas y las defensas.</p>
-      <p>Unos pescadores de ${escapeHTML(city2)} pueden rescatar a ${who} por ${cost} monedas.</p>
+      <p>Unos pescadores de ${escapeHTML(city)} pueden rescatar a ${who} por ${cost} monedas.</p>
       <div class="acts"><button data-act="rescue" ${s.canRescue ? "" : "disabled"}>Pagar el rescate · ${coin()}${cost}
         <small>${s.canRescue ? `sigues con tu tripulación en un gaulo pequeño` : "no tienes bastantes monedas"}</small></button>
       <button data-act="none">No pagar<small>${s.fleet.length > 1 ? "se pierden el barco y su tripulación" : "8 marineros nuevos y un gaulo pequeño"}</small></button></div></div>`;
@@ -13861,10 +13861,10 @@ svg.papiro {
     // si no, por tu estela
     slot(f, leader) {
       f.trailT = Math.max(0, f.trailT - 1 / 60);
-      const row4 = Math.ceil(f.k / 2), side = f.k % 2 ? 1 : -1, [fx, fy] = leader.fwd;
+      const row3 = Math.ceil(f.k / 2), side = f.k % 2 ? 1 : -1, [fx, fy] = leader.fwd;
       const P5 = {
-        x: leader.x - fx * C2.BACK * row4 - fy * C2.SIDE * row4 * side,
-        y: leader.y - fy * C2.BACK * row4 + fx * C2.SIDE * row4 * side
+        x: leader.x - fx * C2.BACK * row3 - fy * C2.SIDE * row3 * side,
+        y: leader.y - fy * C2.BACK * row3 + fx * C2.SIDE * row3 * side
       };
       if (f.trailT <= 0 && this.open(P5.x, P5.y) && this.lineOpen(f.sh, P5)) return P5;
       return this.trailAt(C2.TRAIL_GAP * f.k, leader);
@@ -15857,6 +15857,398 @@ svg.papiro {
     };
   }
 
+  // src/app/placement.js
+  var Placement = class {
+    /** @param {any} app las piezas del juego que crea main.js */
+    constructor(app2) {
+      this.app = app2;
+    }
+    city(id) {
+      return this.app.land.cities.find((c) => c.id === id);
+    }
+    // los muelles y amarraderos de cada puerto según lo que lo hayas ampliado (state_port.js); si
+    // cambia el puerto donde está atracado tu barco, sigue en el mismo amarradero (el de las mismas
+    // coordenadas en el muelle nuevo)
+    syncPorts() {
+      const { land: land2, state: state2, ship: ship2 } = this.app;
+      for (const c of land2.ports) {
+        if (!land2.setPortLevel(c, state2.portLevel(c.id))) continue;
+        if (ship2.port === c && ship2.berth) {
+          const b = ship2.berth;
+          ship2.berth = c.berths.find((B) => Math.hypot(B.x - b.x, B.y - b.y) < 1) || b;
+        }
+      }
+    }
+    // deja el barco atracado (amarrado al muelle) en la ciudad c, en un amarradero libre de la flota;
+    // si todos tus amarres están ocupados, fondeado junto al puerto
+    dockAt(c) {
+      const { ship: ship2, fleetView: fleetView2 } = this.app;
+      ship2.mode = "sail";
+      const B = c && c.berths && fleetView2.freeBerths(c)[0];
+      if (!B) {
+        if (c && c.port) this.anchorAt(fleetView2.anchorage(c, 0));
+        return false;
+      }
+      Object.assign(ship2, { mode: "docked", port: c, berth: B, x: B.x, y: B.y, h: B.h, desired: B.h });
+      Object.assign(ship2, { v: 0, dvx: 0, dvy: 0, sailUp: false, reef: 0, stow: 1, yard: 1.4, strokeT: Infinity });
+      return true;
+    }
+    // fondea el barco en el mar en pos { x, y, h } (vela arriada, quieto)
+    anchorAt(pos) {
+      const ship2 = this.app.ship;
+      Object.assign(ship2, { mode: "sail", port: null, berth: null, path: null, x: pos.x, y: pos.y, h: pos.h, desired: pos.h });
+      Object.assign(ship2, { v: 0, dvx: 0, dvy: 0, sailUp: false, reef: 0, stow: 1, strokeT: Infinity });
+    }
+    // el barco que manejas, donde lo dejaste: atracado en su ciudad o fondeado en el mar; si su
+    // capitán está de viaje, en el puerto de salida; en una partida de antes de la flota, en Tiro
+    placeSelected() {
+      const s = this.app.state, r = s.ship;
+      if (s.voyage) this.dockAt(this.city(s.voyage.from));
+      else if (r.at) this.dockAt(this.city(r.at));
+      else if (r.pos) this.anchorAt(r.pos);
+      else this.dockAt(this.city("tiro"));
+    }
+    // llevar el barco a un puerto (naufragio, motín, fin del viaje): cierra la ventana de la ciudad,
+    // lo deja atracado y centra la cámara
+    relocate(c) {
+      this.closeCity();
+      this.app.convoy.releaseAll();
+      this.dockAt(c);
+      this.centerCamera();
+    }
+    // pasa a manejar el barco seleccionado de la partida (allí donde lo dejaste) y centra la cámara
+    relocateSelected() {
+      this.closeCity();
+      this.placeSelected();
+      this.centerCamera();
+    }
+    closeCity() {
+      const w = this.app.ui.cityWin;
+      if (w.isOpen) w.close();
+    }
+    centerCamera() {
+      const { cam: cam2, ship: ship2 } = this.app;
+      cam2.x = ship2.x;
+      cam2.y = ship2.y;
+    }
+    // ---------------------------------------------------------------- cambiar de barco
+    // (fila de barcos, mapa de la región): no en plena batalla, hundiéndose ni maniobrando
+    switchBlock() {
+      const { sinking: sinking2, ship: ship2, pirates: pirates3 } = this.app;
+      if (sinking2.on) return "Tu barco se está hundiendo.";
+      if (ship2.mode === "docking" || ship2.mode === "undocking") return "Espera a que termine de atracar o de zarpar.";
+      if (pirates3.list.some((p) => ["chase", "close", "board"].includes(p.mode))) return "Hay piratas cerca: no puedes dejar el timón ahora.";
+      return "";
+    }
+    switchShip(id) {
+      const { state: state2, ui: ui2, convoy: convoy2, fleetView: fleetView2, pirates: pirates3, ship: ship2 } = this.app;
+      if (id === state2.ship.id) return;
+      const why = this.switchBlock() || state2.selectBlock(id);
+      if (why) {
+        ui2.notice("No puedes cambiar de barco", why);
+        return;
+      }
+      const prev = state2.ship, wasGroup = state2.followers.length > 0;
+      convoy2.releaseAll();
+      fleetView2.sync(ship2);
+      state2.selectShip(id);
+      pirates3.reset();
+      this.relocateSelected();
+      convoy2.regroup(prev, wasGroup, ship2);
+      ui2.notice(`Manejas el «${state2.shipName}»`, `El ${state2.shipInfo.name.toLowerCase()} ${this.whereText()}.`);
+    }
+    // dónde está el barco que manejas, para el aviso al cambiar
+    whereText() {
+      const s = this.app.state;
+      if (s.voyage) return `va de viaje con su capitán hacia ${s.cityName(s.voyage.to)}`;
+      return s.ship.at ? `está atracado en ${s.cityName(s.ship.at)}` : "está fondeado en el mar";
+    }
+    // durante un viaje con el capitán, dónde va el barco (para el minimapa y el mapa de la región):
+    // en línea entre el puerto de salida y el de llegada, según lo que lleva de viaje
+    voyageMapPos() {
+      const s = this.app.state, v = s.voyage;
+      if (!v) return null;
+      const a = this.city(v.from).port, b = this.city(v.to).port, k = s.voyageProgress;
+      return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
+    }
+  };
+
+  // src/app/sinking.js
+  var Sinking = class {
+    /** @param {any} app las piezas del juego que crea main.js */
+    constructor(app2) {
+      this.app = app2;
+      this.on = false;
+      this.t = 0;
+      this.fire = false;
+      this.name = "";
+    }
+    begin(fire = this.app.ship.burning) {
+      if (this.on) return;
+      const { ship: ship2, state: state2, land: land2, ui: ui2, convoy: convoy2, pirates: pirates3, music: music2 } = this.app;
+      convoy2.releaseAll();
+      const c = land2.berthNear(ship2.x, ship2.y);
+      Object.assign(this, { on: true, t: 0, fire: !!fire, name: state2.shipName });
+      state2.startWreck(c.id, fire);
+      pirates3.reset();
+      if (ui2.cityWin.isOpen) ui2.cityWin.close();
+      ship2.mode = "wreck";
+      ship2.v = 0;
+      if (music2.fx) music2.fx.event({ type: "sunk" });
+    }
+    // el casco ha llegado a 0 navegando y aún no se está hundiendo
+    get due() {
+      const { state: state2, ship: ship2 } = this.app;
+      return state2.hull <= 0 && !this.on && !state2.voyage && ship2.mode === "sail";
+    }
+    // el hundimiento avanza; al acabar, la pregunta del rescate
+    step(dt) {
+      const { state: state2, wreckDialog, placement: placement2 } = this.app;
+      this.t += dt;
+      if (this.t >= BALANCE.RESCUE.SINK_S && !wreckDialog.isOpen && state2.wreck)
+        wreckDialog.open({ name: this.name, city: placement2.city(state2.wreck.city).name });
+    }
+    // has decidido si pagas el rescate
+    end(rescue) {
+      const { state: state2, ship: ship2, ui: ui2, placement: placement2 } = this.app;
+      const r = state2.resolveWreck(rescue);
+      this.on = false;
+      ship2.mode = "sail";
+      if (r.removed) {
+        placement2.relocateSelected();
+        ui2.notice("Barco perdido", `El «${this.name}» se ha hundido con sus ${r.lost} marineros. Ahora manejas el «${state2.shipName}».`);
+        return;
+      }
+      const c = placement2.city(r.city);
+      placement2.relocate(c);
+      ui2.notice(
+        r.rescued ? "Tripulación a salvo" : "Sin rescate",
+        r.rescued ? `Has pagado ${r.cost} monedas: tu tripulación sigue contigo en un gaulo pequeño, en ${c.name}.${r.lost ? ` ${r.lost} marineros no caben y se quedan en tierra.` : ""}` : `Empiezas de nuevo en ${c.name} con un gaulo pequeño y 8 marineros nuevos.`
+      );
+    }
+    // se cerró el juego con el barco hundido y sin decidir el rescate: la pregunta sale al volver
+    resume() {
+      const { state: state2, ship: ship2, placement: placement2 } = this.app;
+      if (!state2.wreck) return;
+      placement2.relocate(placement2.city(state2.wreck.city));
+      Object.assign(this, { on: true, t: BALANCE.RESCUE.SINK_S, fire: state2.wreck.fire, name: state2.shipName });
+      ship2.mode = "wreck";
+    }
+    // cómo se dibuja hundiéndose: baja, escora y se desvanece; si fue por el fuego, arde y se ennegrece
+    renderState(st) {
+      if (!this.on) return st;
+      const k = Math.min(1, this.t / BALANCE.RESCUE.SINK_S);
+      return Object.assign(st, {
+        sink: Math.max(1e-3, k),
+        char: this.fire ? Math.min(1, this.t / 2) : 0,
+        fire: this.fire && k < 0.8 ? 3 : 0
+      });
+    }
+  };
+
+  // src/app/notices.js
+  var cap = (w) => w[0].toUpperCase() + w.slice(1);
+  function boardText(e) {
+    const fuerzas = `Tu tripulación (${Math.round(e.mine)}) contra los piratas (${Math.round(e.theirs)}).`, bajas = e.lost.length ? ` Han caído ${e.lost.length} de los tuyos.` : "";
+    if (e.win) return `${fuerzas}${bajas} Huyen y dejan ${e.loot} monedas.`;
+    const n = Object.keys(e.stolen).length;
+    const what = e.order === "defend" ? "la mitad de la carga (la habéis defendido)" : "toda la carga";
+    return `${fuerzas}${bajas} ${n ? `Se han llevado ${what}.` : "No llevabas carga que robar."}`;
+  }
+  function watcher(get, show, seq = 0) {
+    return () => {
+      const r = get();
+      if (!r || r.seq === seq) return;
+      seq = r.seq;
+      show(r);
+    };
+  }
+  var Notices = class {
+    /** @param {any} app las piezas del juego que crea main.js */
+    constructor(app2) {
+      this.app = app2;
+      const say = (t, b) => app2.ui.notice(t, b);
+      this.PIRATE = {
+        seen: (e, T) => say("¡Piratas!", `${cap(T.un)} ${T.name.toLowerCase()} te ha visto. ${this.lookoutShout(e.p.arms)}`),
+        flee: (e, T) => say("Los piratas se retiran", `${cap(T.el)} ${T.name.toLowerCase()} no se atreve a seguirte hasta el puerto.`),
+        sunk: (e, T) => {
+          const loot = app2.state.pirateSunk(e.p.type, e.city && e.city.id);
+          say("¡Pirata hundido!", `Has hundido ${T.un} ${T.name.toLowerCase()}: +${loot} monedas de botín y tus marineros lo celebran.`);
+        },
+        hit: (e) => e.killed.length && say("¡Bajas!", `Las flechas piratas han matado a ${e.killed.join(", ")}.`),
+        noArrows: (e, T) => say("¡Se han quedado sin flechas!", `${cap(T.el)} ${T.name.toLowerCase()} ya no dispara: viene a abordarte.`),
+        ramWarn: (e, T) => say("¡Van a embestir!", `${cap(T.el)} ${T.name.toLowerCase()} carga con el espolón: gira para recibirlo de proa o de popa.`),
+        ram: (e, T) => say(
+          e.glance ? "¡Solo te ha rozado!" : "¡Embestida!",
+          `${cap(T.el)} ${T.name.toLowerCase()} te ${e.glance ? "ha rozado" : "ha embestido de costado"} con el espolón: −${e.dmg} de casco.`
+        ),
+        oars: (e, T) => say(
+          "¡Remos partidos!",
+          `Has pasado pegado a ${T.el} ${T.name.toLowerCase()} y le has partido los remos: irá muy despacio un rato.`
+        ),
+        board: () => say("¡Abordaje!", "Los piratas te han enganchado con garfios. ¡Cortad los cabos antes de que salten!"),
+        cut: () => say("¡Cabos cortados!", "Os habéis soltado. Volverán a intentarlo en unos segundos: aléjate o dispara."),
+        surrendered: () => say("Te has rendido", "Les das la mitad de tu carga libre y se van sin luchar. Nadie ha muerto."),
+        boarded: (e) => say(e.win ? "¡Abordaje rechazado!" : "Te han abordado", boardText(e)),
+        destroyed: (e) => app2.sinking.begin(!e.p || app2.ship.burning)
+        // sin pirata: lo ha hundido el fuego
+      };
+      this.FOLLOWER = {
+        hit: (e, T, n) => e.killed.length && say(`¡Bajas en el «${n}»!`, `Las flechas piratas han matado a ${e.killed.join(", ")}.`),
+        ram: (e, T, n) => say(`¡Embisten al «${n}»!`, `${cap(T.el)} ${T.name.toLowerCase()} lo ha embestido con el espolón: −${e.dmg} de casco.`),
+        board: (e, T, n) => say(`¡Abordan al «${n}»!`, "Los piratas lo han enganchado con garfios. Su capitán defiende la carga."),
+        boarded: (e, T, n) => say(e.win ? `El «${n}» rechaza el abordaje` : `Han abordado al «${n}»`, boardText(e))
+      };
+      this.watchers = this.makeWatchers(say);
+    }
+    // un suceso del combate: suena (espolón, garfios, cabos, hundirse…) y sale su aviso
+    pirateEvent(e) {
+      const { music: music2, pirates: pirates3 } = this.app;
+      if (music2.fx) music2.fx.event(e);
+      const T = e.p && pirates3.T[e.p.type];
+      if (e.p && e.p.preyId != null) this.followerEvent(e, T);
+      else this.PIRATE[e.type](e, T);
+    }
+    followerEvent(e, T) {
+      const r = this.app.state.shipById(e.p.preyId), show = this.FOLLOWER[e.type];
+      if (r && show) show(e, T, r.shipName);
+      else if (["seen", "sunk", "flee", "noArrows"].includes(e.type)) this.PIRATE[e.type](e, T);
+    }
+    // el vigía grita cómo vienen armados: «Abdmelqart grita: “¡Por Baal! ¡Vienen armados hasta los dientes!”»
+    lookoutShout(arms) {
+      const { state: state2, music: music2 } = this.app;
+      const lines = PIRATE_SHOUTS[arms] || PIRATE_SHOUTS.armados, s = state2.sailors[Math.floor(Math.random() * state2.sailors.length)];
+      const line = lines[Math.floor(Math.random() * lines.length)];
+      music2.voice.say(line, s ? s.name : "vigía");
+      return s ? `${s.name} grita: «${line}»` : `«${line}»`;
+    }
+    // ---- avisos de la partida que se miran cada fotograma
+    makeWatchers(say) {
+      const { state: state2, placement: placement2 } = this.app;
+      return [
+        // viaje con el capitán: al acabar, el barco aparece atracado en el destino (si es el que
+        // manejas, la cámara va con él; si es otro de la flota, solo el aviso)
+        watcher(
+          () => state2.voyageResult,
+          (r) => {
+            if (r.ship === void 0 || r.ship === state2.ship.id) placement2.relocate(placement2.city(r.to));
+            say(r.ok ? "Misión cumplida por el capitán" : "El capitán ha vuelto sin cumplir", r.text);
+          },
+          state2.voyageResult ? state2.voyageResult.seq : 0
+        ),
+        // alguien se va (al llegar a puerto o con la moral a 0 en puerto)
+        watcher(
+          () => state2.crewGone,
+          (g) => say(
+            g.names.length === 1 ? "Un marinero se ha ido" : `${g.names.length} marineros se han ido`,
+            `${g.names.join(", ")} ${g.names.length === 1 ? "se ha ido" : "se han ido"} con sus armas. Mira la moral de la tripulación en la pestaña Tripulación.`
+          )
+        ),
+        // motín: aviso y, si se ha perdido la partida, el barco vuelve a Tiro como al empezar
+        watcher(
+          () => state2.mutinyResult,
+          (r) => {
+            if (r.lost) placement2.relocate(placement2.city("tiro"));
+            if (r.shipLost) placement2.relocateSelected();
+            say(r.lost ? "¡Motín! Lo has perdido todo" : "¡Motín a bordo!", r.text);
+          }
+        ),
+        // una noticia que mueve los precios llega mientras juegas
+        watcher(
+          () => state2.latestNews,
+          (n) => say("Noticias de la costa", `${n.text}. Mira los precios en el Mercado de ${state2.cityName(n.city)}.`),
+          state2.latestNews ? state2.latestNews.seq : 0
+        )
+      ];
+    }
+    // cada fotograma: los avisos que hayan salido
+    step() {
+      for (const w of this.watchers) w();
+      this.routeNotice();
+      this.convoyLost();
+    }
+    // rutas comerciales: piratas en la ruta o una ruta que se para (state_route.js, routeNews)
+    routeNotice() {
+      const s = this.app.state, n = s.routeNews && s.routeNews.shift();
+      if (n) this.app.ui.notice(`Ruta del «${n.ship}»`, n.text);
+    }
+    // un barco que te seguía se ha hundido (world/convoy.js)
+    convoyLost() {
+      const l = this.app.convoy.lost.shift();
+      if (l)
+        this.app.ui.notice(
+          `El «${l.name}» se ha hundido`,
+          `${l.fire ? "El fuego" : "Los piratas"} lo han hundido: se pierden el barco, su tripulación y su carga.`
+        );
+    }
+    // al abrir: el viaje con el capitán acabó con el juego cerrado
+    onStart() {
+      const r = this.app.state.voyageResult;
+      if (r) setTimeout(() => this.app.ui.notice("Mientras no estabas", r.text), 500);
+    }
+  };
+
+  // src/app/sound_director.js
+  var BATTLE_MODES = /* @__PURE__ */ new Set(["chase", "close", "board"]);
+  var SoundDirector = class {
+    /** @param {any} app las piezas del juego que crea main.js */
+    constructor(app2) {
+      this.app = app2;
+      this.row = { strokeT: 0, phase: 0 };
+    }
+    // ambiente de la música: batalla si un pirata va a por ti; dentro de la ciudad, la del mercado
+    // (o la de la taberna en los Bajos fondos); atracado, la del puerto; navegando, la del mar
+    mood() {
+      const { pirates: pirates3, ui: ui2, ship: ship2, state: state2 } = this.app;
+      if (pirates3.list.some((p) => BATTLE_MODES.has(p.mode))) return "battle";
+      if (ui2.cityWin.isOpen) return ui2.cityWin.tabId === "bajos" ? "tavern" : "city";
+      return ship2.mode === "sail" && !state2.voyage ? "sea" : "port";
+    }
+    step(dt) {
+      const fx = this.app.music.fx;
+      if (!fx) return;
+      fx.scene(dt, this.scene());
+      this.rowSound(fx);
+      for (const s of this.app.pirates.shots)
+        if (!s.heard) {
+          s.heard = true;
+          fx.volley(s);
+        }
+    }
+    // dónde estás y qué pasa, para el ambiente: cuánto se oye el puerto, el viento, la velocidad, el
+    // fuego y la pelea del abordaje
+    scene() {
+      const { pirates: pirates3, wind: wind2, ship: ship2, state: state2, ui: ui2 } = this.app;
+      const board = pirates3.boardState;
+      return {
+        port: this.portNearness(),
+        wind: wind2.sample(ship2.x, ship2.y).s,
+        speed: Math.abs(ship2.v || 0) / Ship.BASE,
+        burning: state2.burnT > 0 || pirates3.list.some((p) => p.burnT > 0),
+        fight: !!board && board.phase === "fight",
+        city: ui2.cityWin.isOpen,
+        // dentro de la ciudad: el bullicio del mercado
+        tavern: ui2.cityWin.isOpen && ui2.cityWin.tabId === "bajos"
+        // en los Bajos fondos: la taberna
+      };
+    }
+    // atracado o en la ciudad, 1; al acercarte navegando (a menos de ~900 u), poco a poco
+    portNearness() {
+      const { ship: ship2, state: state2, ui: ui2, land: land2 } = this.app;
+      if (ship2.mode !== "sail" || state2.voyage || ui2.cityWin.isOpen) return 1;
+      const c = land2.portNear(ship2.x, ship2.y, 900);
+      return c ? MathX.clamp(1 - (Math.hypot(c.port[0] - ship2.x, c.port[1] - ship2.y) - 150) / 700, 0, 1) : 0;
+    }
+    // paladas: las tuyas (el botón Remar) y las de las maniobras y los giros a remo
+    rowSound(fx) {
+      const ship2 = this.app.ship, row3 = this.row;
+      if (ship2.stroking && ship2.strokeT < row3.strokeT) fx.stroke(true, ship2.oars);
+      else if (!ship2.stroking && ship2.rowK > 0.4 && ship2.rowPhase < row3.phase - 0.5) fx.stroke(false, ship2.oars);
+      row3.strokeT = ship2.strokeT;
+      row3.phase = ship2.rowPhase;
+    }
+  };
+
   // src/main.js
   var SE4 = ShipModel.SE;
   var WORLD = { w: MAP.w, h: MAP.h };
@@ -15891,82 +16283,29 @@ svg.papiro {
   var state = new GameState(land.cities);
   var fleetView = new FleetView({ state, land });
   var convoy = new Convoy({ state, land, fleetView });
-  function syncPorts() {
-    for (const c of land.ports) {
-      if (!land.setPortLevel(c, state.portLevel(c.id))) continue;
-      if (ship.port === c && ship.berth) {
-        const b = ship.berth;
-        ship.berth = c.berths.find((B) => Math.hypot(B.x - b.x, B.y - b.y) < 1) || b;
-      }
-    }
-  }
-  syncPorts();
-  function dockAt(c) {
-    ship.mode = "sail";
-    const B = c && c.berths && fleetView.freeBerths(c)[0];
-    if (!B) {
-      if (c && c.port) anchorAt(fleetView.anchorage(c, 0));
-      return false;
-    }
-    Object.assign(ship, {
-      mode: "docked",
-      port: c,
-      berth: B,
-      x: B.x,
-      y: B.y,
-      h: B.h,
-      desired: B.h,
-      v: 0,
-      dvx: 0,
-      dvy: 0,
-      sailUp: false,
-      reef: 0,
-      stow: 1,
-      yard: 1.4,
-      strokeT: Infinity
-    });
-    return true;
-  }
-  function anchorAt(pos) {
-    Object.assign(ship, { mode: "sail", port: null, berth: null, path: null, x: pos.x, y: pos.y, h: pos.h, desired: pos.h });
-    Object.assign(ship, { v: 0, dvx: 0, dvy: 0, sailUp: false, reef: 0, stow: 1, strokeT: Infinity });
-  }
-  var city = (id) => land.cities.find((c) => c.id === id);
-  function placeSelected() {
-    const r = state.ship;
-    if (state.voyage) dockAt(city(state.voyage.from));
-    else if (r.at) dockAt(city(r.at));
-    else if (r.pos) anchorAt(r.pos);
-    else dockAt(city("tiro"));
-  }
-  placeSelected();
-  var cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
-  var music = new Music(GameState.storage());
+  var app = { wind, land, ship, sea: sea2, state, fleetView, convoy };
+  var placement = app.placement = new Placement(app);
+  placement.syncPorts();
+  placement.placeSelected();
+  var cam = app.cam = new Camera(WORLD, ship.x, ship.y, MathX.clamp(Math.min(VW, VH * 1.6) / 650, 0.7, 1.6));
+  var music = app.music = new Music(GameState.storage());
   music.voice.native = nativeSpeaker();
   window.addEventListener("pointerdown", () => music.unlock(), true);
   window.addEventListener("keydown", () => music.unlock(), true);
   document.addEventListener("visibilitychange", () => music.pause(document.hidden));
-  var ui = new UI({ ship, land, wind, cam, world: WORLD, state, music });
+  var ui = app.ui = new UI({ ship, land, wind, cam, world: WORLD, state, music });
   perf.attach(document.getElementById("compass"));
-  var pirates2 = new Pirates(land);
+  var pirates2 = app.pirates = new Pirates(land);
+  var sinking = app.sinking = new Sinking(app);
+  var notices = app.notices = new Notices(app);
+  var sound = new SoundDirector(app);
+  var switchShip = (id) => placement.switchShip(id);
   var combat = new CombatBar(document.getElementById("combat"), { state, ship, pirates: pirates2, press });
-  var boardBar = new BoardBar({ state, pirates: pirates2, press, onEvent: (e) => pirateEvent(e) });
-  var wreckDialog = new WreckDialog({ state, press, onChoose: (rescue) => endSink(rescue) });
-  var fleetBar = new FleetBar(document.getElementById("fleet"), { state, press, onSelect: (id) => switchShip(id) });
-  ui.freeBerths = (c) => fleetView.freeBerths(c);
-  var fleetMarks = () => fleetView.places().map((p) => ({ ...p, n: state.fleet.indexOf(p.rec) + 1 }));
-  ui.minimap.fleet = fleetMarks;
-  ui.regionMap.fleetMarks = fleetMarks;
-  ui.regionMap.onFleetTap = (id) => switchShip(id);
-  ui.onManage = (id) => switchShip(id);
+  var boardBar = new BoardBar({ state, pirates: pirates2, press, onEvent: (e) => notices.pirateEvent(e) });
+  app.wreckDialog = new WreckDialog({ state, press, onChoose: (rescue) => sinking.end(rescue) });
+  var fleetBar = new FleetBar(document.getElementById("fleet"), { state, press, onSelect: switchShip });
   var routeWin = new RouteWindow({ state, press });
-  ui.onRoute = (id) => routeWin.open(id);
-  ui.onFollow = (id, on) => {
-    const why = on ? convoy.joinBlock(id, ship) : "";
-    if (why) ui.notice("No puede seguirte", why);
-    else state.setFollow(id, on);
-  };
-  ui.minimap.pirates = pirates2.list;
+  wireUI();
   var input = new Input({
     canvas: cv,
     stick: document.getElementById("stick"),
@@ -15974,190 +16313,24 @@ svg.papiro {
     cam,
     ship,
     onTap: () => ui.tapAt(),
-    // tocar el mar cierra la ficha y el resumen del barco
+    // tocar el mar cierra la ficha
     onToggleSail: () => ui.toggleSail(),
     onStroke: () => ui.stroke()
   });
-  function relocate(c) {
-    if (ui.cityWin.isOpen) ui.cityWin.close();
-    convoy.releaseAll();
-    dockAt(c);
-    cam.x = ship.x;
-    cam.y = ship.y;
-  }
-  function relocateSelected() {
-    if (ui.cityWin.isOpen) ui.cityWin.close();
-    placeSelected();
-    cam.x = ship.x;
-    cam.y = ship.y;
-  }
-  function switchBlock() {
-    if (sinking.on) return "Tu barco se está hundiendo.";
-    if (ship.mode === "docking" || ship.mode === "undocking") return "Espera a que termine de atracar o de zarpar.";
-    if (pirates2.list.some((p) => ["chase", "close", "board"].includes(p.mode))) return "Hay piratas cerca: no puedes dejar el timón ahora.";
-    return "";
-  }
-  function switchShip(id) {
-    if (id === state.ship.id) return;
-    const why = switchBlock() || state.selectBlock(id);
-    if (why) {
-      ui.notice("No puedes cambiar de barco", why);
-      return;
-    }
-    const prev = state.ship, wasGroup = state.followers.length > 0;
-    convoy.releaseAll();
-    fleetView.sync(ship);
-    state.selectShip(id);
-    pirates2.reset();
-    relocateSelected();
-    convoy.regroup(prev, wasGroup, ship);
-    const r = state.ship, where = state.voyage ? `va de viaje con su capitán hacia ${state.cityName(state.voyage.to)}` : r.at ? `está atracado en ${state.cityName(r.at)}` : "está fondeado en el mar";
-    ui.notice(`Manejas el «${state.shipName}»`, `El ${state.shipInfo.name.toLowerCase()} ${where}.`);
-  }
-  function watcher(get, show, seq = 0) {
-    return () => {
-      const r = get();
-      if (!r || r.seq === seq) return;
-      seq = r.seq;
-      show(r);
+  function wireUI() {
+    ui.freeBerths = (c) => fleetView.freeBerths(c);
+    const fleetMarks = () => fleetView.places().map((p) => ({ ...p, n: state.fleet.indexOf(p.rec) + 1 }));
+    ui.minimap.fleet = fleetMarks;
+    ui.regionMap.fleetMarks = fleetMarks;
+    ui.regionMap.onFleetTap = switchShip;
+    ui.onManage = switchShip;
+    ui.onRoute = (id) => routeWin.open(id);
+    ui.onFollow = (id, on) => {
+      const why = on ? convoy.joinBlock(id, ship) : "";
+      if (why) ui.notice("No puede seguirte", why);
+      else state.setFollow(id, on);
     };
-  }
-  var sinking = { on: false, t: 0, fire: false, name: "" };
-  function beginSink(fire = ship.burning) {
-    if (sinking.on) return;
-    convoy.releaseAll();
-    const c = land.berthNear(ship.x, ship.y);
-    Object.assign(sinking, { on: true, t: 0, fire: !!fire, name: state.shipName });
-    state.startWreck(c.id, fire);
-    pirates2.reset();
-    if (ui.cityWin.isOpen) ui.cityWin.close();
-    ship.mode = "wreck";
-    ship.v = 0;
-    if (music.fx) music.fx.event({ type: "sunk" });
-  }
-  var sinkNow = () => state.hull <= 0 && !sinking.on && !state.voyage && ship.mode === "sail";
-  function stepSink(dt) {
-    sinking.t += dt;
-    if (sinking.t >= BALANCE.RESCUE.SINK_S && !wreckDialog.isOpen && state.wreck)
-      wreckDialog.open({ name: sinking.name, city: city(state.wreck.city).name });
-  }
-  function endSink(rescue) {
-    const r = state.resolveWreck(rescue);
-    sinking.on = false;
-    ship.mode = "sail";
-    if (r.removed) {
-      relocateSelected();
-      ui.notice("Barco perdido", `El «${sinking.name}» se ha hundido con sus ${r.lost} marineros. Ahora manejas el «${state.shipName}».`);
-      return;
-    }
-    relocate(city(r.city));
-    ui.notice(
-      r.rescued ? "Tripulación a salvo" : "Sin rescate",
-      r.rescued ? `Has pagado ${r.cost} monedas: tu tripulación sigue contigo en un gaulo pequeño, en ${city(r.city).name}.${r.lost ? ` ${r.lost} marineros no caben y se quedan en tierra.` : ""}` : `Empiezas de nuevo en ${city(r.city).name} con un gaulo pequeño y 8 marineros nuevos.`
-    );
-  }
-  var cap = (w) => w[0].toUpperCase() + w.slice(1);
-  var PIRATE_EVENTS = {
-    seen: (e, T) => ui.notice("¡Piratas!", `${cap(T.un)} ${T.name.toLowerCase()} te ha visto. ${lookoutShout(e.p.arms)}`),
-    flee: (e, T) => ui.notice("Los piratas se retiran", `${cap(T.el)} ${T.name.toLowerCase()} no se atreve a seguirte hasta el puerto.`),
-    sunk: (e, T) => {
-      const loot = state.pirateSunk(e.p.type, e.city && e.city.id);
-      ui.notice("¡Pirata hundido!", `Has hundido ${T.un} ${T.name.toLowerCase()}: +${loot} monedas de botín y tus marineros lo celebran.`);
-    },
-    hit: (e) => e.killed.length && ui.notice("¡Bajas!", `Las flechas piratas han matado a ${e.killed.join(", ")}.`),
-    noArrows: (e, T) => ui.notice("¡Se han quedado sin flechas!", `${cap(T.el)} ${T.name.toLowerCase()} ya no dispara: viene a abordarte.`),
-    ramWarn: (e, T) => ui.notice("¡Van a embestir!", `${cap(T.el)} ${T.name.toLowerCase()} carga con el espolón: gira para recibirlo de proa o de popa.`),
-    ram: (e, T) => ui.notice(
-      e.glance ? "¡Solo te ha rozado!" : "¡Embestida!",
-      `${cap(T.el)} ${T.name.toLowerCase()} te ${e.glance ? "ha rozado" : "ha embestido de costado"} con el espolón: −${e.dmg} de casco.`
-    ),
-    oars: (e, T) => ui.notice(
-      "¡Remos partidos!",
-      `Has pasado pegado a ${T.el} ${T.name.toLowerCase()} y le has partido los remos: irá muy despacio un rato.`
-    ),
-    board: () => ui.notice("¡Abordaje!", "Los piratas te han enganchado con garfios. ¡Cortad los cabos antes de que salten!"),
-    cut: () => ui.notice("¡Cabos cortados!", "Os habéis soltado. Volverán a intentarlo en unos segundos: aléjate o dispara."),
-    surrendered: () => ui.notice("Te has rendido", "Les das la mitad de tu carga libre y se van sin luchar. Nadie ha muerto."),
-    boarded: (e) => ui.notice(e.win ? "¡Abordaje rechazado!" : "Te han abordado", boardText(e)),
-    destroyed: (e) => beginSink(!e.p || ship.burning)
-    // sin pirata: lo ha hundido el fuego
-  };
-  function lookoutShout(arms) {
-    const lines = PIRATE_SHOUTS[arms] || PIRATE_SHOUTS.armados, s = state.sailors[Math.floor(Math.random() * state.sailors.length)];
-    const line = lines[Math.floor(Math.random() * lines.length)];
-    music.voice.say(line, s ? s.name : "vigía");
-    return s ? `${s.name} grita: «${line}»` : `«${line}»`;
-  }
-  function pirateEvent(e) {
-    if (music.fx) music.fx.event(e);
-    const T = e.p && pirates2.T[e.p.type];
-    if (e.p && e.p.preyId != null) followerEvent(e, T);
-    else PIRATE_EVENTS[e.type](e, T);
-  }
-  var FOLLOWER_EVENTS = {
-    hit: (e, T, n) => e.killed.length && ui.notice(`¡Bajas en el «${n}»!`, `Las flechas piratas han matado a ${e.killed.join(", ")}.`),
-    ram: (e, T, n) => ui.notice(`¡Embisten al «${n}»!`, `${cap(T.el)} ${T.name.toLowerCase()} lo ha embestido con el espolón: −${e.dmg} de casco.`),
-    board: (e, T, n) => ui.notice(`¡Abordan al «${n}»!`, "Los piratas lo han enganchado con garfios. Su capitán defiende la carga."),
-    boarded: (e, T, n) => ui.notice(e.win ? `El «${n}» rechaza el abordaje` : `Han abordado al «${n}»`, boardText(e))
-  };
-  function followerEvent(e, T) {
-    const r = state.shipById(e.p.preyId), show = FOLLOWER_EVENTS[e.type];
-    if (r && show) show(e, T, r.shipName);
-    else if (e.type === "seen" || e.type === "sunk" || e.type === "flee" || e.type === "noArrows") PIRATE_EVENTS[e.type](e, T);
-  }
-  function convoyLostNotice() {
-    const l = convoy.lost.shift();
-    if (l)
-      ui.notice(
-        `El «${l.name}» se ha hundido`,
-        `${l.fire ? "El fuego" : "Los piratas"} lo han hundido: se pierden el barco, su tripulación y su carga.`
-      );
-  }
-  function boardText(e) {
-    const fuerzas = `Tu tripulación (${Math.round(e.mine)}) contra los piratas (${Math.round(e.theirs)}).`, bajas = e.lost.length ? ` Han caído ${e.lost.length} de los tuyos.` : "";
-    if (e.win) return `${fuerzas}${bajas} Huyen y dejan ${e.loot} monedas.`;
-    const n = Object.keys(e.stolen).length;
-    const what = e.order === "defend" ? "la mitad de la carga (la habéis defendido)" : "toda la carga";
-    return `${fuerzas}${bajas} ${n ? `Se han llevado ${what}.` : "No llevabas carga que robar."}`;
-  }
-  var crewGoneNotice = watcher(
-    () => state.crewGone,
-    (g) => ui.notice(
-      g.names.length === 1 ? "Un marinero se ha ido" : `${g.names.length} marineros se han ido`,
-      `${g.names.join(", ")} ${g.names.length === 1 ? "se ha ido" : "se han ido"} con sus armas. Mira la moral de la tripulación en la pestaña Tripulación.`
-    )
-  );
-  var mutinyNotice = watcher(
-    () => state.mutinyResult,
-    (r) => {
-      if (r.lost) relocate(city("tiro"));
-      if (r.shipLost) relocateSelected();
-      ui.notice(r.lost ? "¡Motín! Lo has perdido todo" : "¡Motín a bordo!", r.text);
-    }
-  );
-  function routeNotice() {
-    const n = state.routeNews && state.routeNews.shift();
-    if (n) ui.notice(`Ruta del «${n.ship}»`, n.text);
-  }
-  var newsNotice = watcher(
-    () => state.latestNews,
-    (n) => ui.notice("Noticias de la costa", `${n.text}. Mira los precios en el Mercado de ${state.cityName(n.city)}.`),
-    state.latestNews ? state.latestNews.seq : 0
-  );
-  var voyageEnd = watcher(
-    () => state.voyageResult,
-    (r) => {
-      if (r.ship === void 0 || r.ship === state.ship.id) relocate(city(r.to));
-      ui.notice(r.ok ? "Misión cumplida por el capitán" : "El capitán ha vuelto sin cumplir", r.text);
-    },
-    state.voyageResult ? state.voyageResult.seq : 0
-  );
-  if (state.voyageResult) setTimeout(() => ui.notice("Mientras no estabas", state.voyageResult.text), 500);
-  function voyageMapPos() {
-    const v = state.voyage;
-    if (!v) return null;
-    const a = city(v.from).port, b = city(v.to).port, k = state.voyageProgress;
-    return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
+    ui.minimap.pirates = pirates2.list;
   }
   var last = performance.now();
   function frame(t) {
@@ -16170,28 +16343,18 @@ svg.papiro {
     perf.mark("partida");
     wind.update(dt);
     stepShip(dt);
-    syncPorts();
-    fleetView.sync(ship);
-    convoy.held = pirates2.grappledIds;
-    if (!sinking.on) convoy.update(dt, ship, wind);
-    convoyLostNotice();
-    fleetView.settle();
+    stepFleet(dt);
     perf.mark("barco");
-    for (const e of pirates2.update(dt, ship, state, convoy.targets())) pirateEvent(e);
+    for (const e of pirates2.update(dt, ship, state, convoy.targets())) notices.pirateEvent(e);
     if (pirates2.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED;
-    stepSound(dt);
+    sound.step(dt);
     perf.mark("piratas");
     sea2.update(dt, cam, VW, VH, ship);
     cam.follow(ship, dt);
     perf.mark("mar");
     draw(t);
     perf.mark("dibujo: nombres");
-    ui.update(dt, VW, VH);
-    ui.minimap.pirates = pirates2.list;
-    combat.update();
-    boardBar.update();
-    fleetBar.update();
-    routeWin.update(dt);
+    stepUI(dt);
     perf.mark("interfaz");
     perf.end();
     requestAnimationFrame(frame);
@@ -16199,62 +16362,15 @@ svg.papiro {
   function stepGame() {
     state.setAtSea(ship.mode !== "docked" || !!state.voyage);
     state.update();
-    voyageEnd();
-    crewGoneNotice();
-    mutinyNotice();
-    newsNotice();
-    routeNotice();
-    ship.mapPos = voyageMapPos();
-    music.setMood(musicMood());
-  }
-  var BATTLE_MODES = /* @__PURE__ */ new Set(["chase", "close", "board"]);
-  function musicMood() {
-    if (pirates2.list.some((p) => BATTLE_MODES.has(p.mode))) return "battle";
-    if (ui.cityWin.isOpen) return ui.cityWin.tabId === "bajos" ? "tavern" : "city";
-    return ship.mode === "sail" && !state.voyage ? "sea" : "port";
-  }
-  var row3 = { strokeT: 0, phase: 0 };
-  function stepSound(dt) {
-    const fx = music.fx;
-    if (!fx) return;
-    fx.scene(dt, soundScene());
-    rowSound(fx);
-    for (const s of pirates2.shots)
-      if (!s.heard) {
-        s.heard = true;
-        fx.volley(s);
-      }
-  }
-  function soundScene() {
-    const board = pirates2.boardState;
-    return {
-      port: portNearness(),
-      wind: wind.sample(ship.x, ship.y).s,
-      speed: Math.abs(ship.v || 0) / Ship.BASE,
-      burning: state.burnT > 0 || pirates2.list.some((p) => p.burnT > 0),
-      fight: !!board && board.phase === "fight",
-      city: ui.cityWin.isOpen,
-      // dentro de la ciudad: el bullicio del mercado
-      tavern: ui.cityWin.isOpen && ui.cityWin.tabId === "bajos"
-      // en los Bajos fondos: la taberna
-    };
-  }
-  function portNearness() {
-    if (ship.mode !== "sail" || state.voyage || ui.cityWin.isOpen) return 1;
-    const c = land.portNear(ship.x, ship.y, 900);
-    return c ? MathX.clamp(1 - (Math.hypot(c.port[0] - ship.x, c.port[1] - ship.y) - 150) / 700, 0, 1) : 0;
-  }
-  function rowSound(fx) {
-    if (ship.stroking && ship.strokeT < row3.strokeT) fx.stroke(true, ship.oars);
-    else if (!ship.stroking && ship.rowK > 0.4 && ship.rowPhase < row3.phase - 0.5) fx.stroke(false, ship.oars);
-    row3.strokeT = ship.strokeT;
-    row3.phase = ship.rowPhase;
+    notices.step();
+    ship.mapPos = placement.voyageMapPos();
+    music.setMood(sound.mood());
   }
   function stepShip(dt) {
     ship.hullPct = state.hull;
-    if (sinkNow()) beginSink();
+    if (sinking.due) sinking.begin();
     if (sinking.on) {
-      stepSink(dt);
+      sinking.step(dt);
       return;
     }
     const px = ship.x, py = ship.y;
@@ -16270,18 +16386,16 @@ svg.papiro {
     const v0 = Math.abs(ship.v), hit = ship.mode === "sail" && land.collide(ship, px, py);
     const hz2 = Hull.step(dt, ship, land, hit, v0);
     ship.hazard = hz2;
-    if (state.damageHull(hz2.damage)) beginSink();
+    if (state.damageHull(hz2.damage)) sinking.begin();
     ship.burning = state.burnT > 0;
     ship.speedMul = hz2.slow * Hull.speedFactor(state.hull) * state.shipSpeedK;
   }
-  function sinkState(st) {
-    if (!sinking.on) return st;
-    const k = Math.min(1, sinking.t / BALANCE.RESCUE.SINK_S);
-    return Object.assign(st, {
-      sink: Math.max(1e-3, k),
-      char: sinking.fire ? Math.min(1, sinking.t / 2) : 0,
-      fire: sinking.fire && k < 0.8 ? 3 : 0
-    });
+  function stepFleet(dt) {
+    placement.syncPorts();
+    fleetView.sync(ship);
+    convoy.held = pirates2.grappledIds;
+    if (!sinking.on) convoy.update(dt, ship, wind);
+    fleetView.settle();
   }
   function draw(t) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -16291,16 +16405,21 @@ svg.papiro {
     perf.mark("dibujo: tierra");
     const z = cam.z, sx = (ship.x - cam.x) * z + VW / 2, sy = (ship.y - cam.y) * SE4 * z + VH / 2;
     fleetView.draw(ctx, { cam, VW, VH });
-    if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinkState(ship.renderState()));
+    if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinking.renderState(ship.renderState()));
     drawPirates(ctx, { cam, VW, VH, t, ship }, pirates2);
     perf.mark("dibujo: barcos");
     land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === "sail" ? null : ship.port, safe: ui.safeRect(VW, VH) });
   }
-  if (state.wreck) {
-    relocate(city(state.wreck.city));
-    Object.assign(sinking, { on: true, t: BALANCE.RESCUE.SINK_S, fire: state.wreck.fire, name: state.shipName });
-    ship.mode = "wreck";
+  function stepUI(dt) {
+    ui.update(dt, VW, VH);
+    ui.minimap.pirates = pirates2.list;
+    combat.update();
+    boardBar.update();
+    fleetBar.update();
+    routeWin.update(dt);
   }
+  notices.onStart();
+  sinking.resume();
   requestAnimationFrame(frame);
   if (true)
     window.__demo = {

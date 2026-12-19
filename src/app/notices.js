@@ -1,0 +1,164 @@
+// Avisos de lo que pasa en la partida: combate con piratas (tuyo y de los barcos que te siguen),
+// marineros que se van, motín, noticias de la costa, rutas comerciales y viajes con el capitán.
+// Los textos están aquí, juntos, para cambiarlos sin buscar por todo el código. Usa las piezas de
+// `app` (main.js): state, ui, music, pirates, convoy, sinking y placement.
+import { PIRATE_SHOUTS } from '../game/sayings.js';
+
+const cap = w => w[0].toUpperCase() + w.slice(1);
+
+// resultado del abordaje: fuerzas, bajas y lo que se han llevado (o el botín)
+export function boardText(e) {
+  const fuerzas = `Tu tripulación (${Math.round(e.mine)}) contra los piratas (${Math.round(e.theirs)}).`,
+    bajas = e.lost.length ? ` Han caído ${e.lost.length} de los tuyos.` : '';
+  if (e.win) return `${fuerzas}${bajas} Huyen y dejan ${e.loot} monedas.`;
+  const n = Object.keys(e.stolen).length;
+  const what = e.order === 'defend' ? 'la mitad de la carga (la habéis defendido)' : 'toda la carga';
+  return `${fuerzas}${bajas} ${n ? `Se han llevado ${what}.` : 'No llevabas carga que robar.'}`;
+}
+
+// avisos de cosas que pasan en la partida (GameState deja un resultado con un número `seq` que
+// cambia cada vez): `get()` lee el resultado y `show(r)` lo enseña una sola vez
+export function watcher(get, show, seq = 0) {
+  return () => {
+    const r = get();
+    if (!r || r.seq === seq) return;
+    seq = r.seq;
+    show(r);
+  };
+}
+
+export class Notices {
+  /** @param {any} app las piezas del juego que crea main.js */
+  constructor(app) {
+    this.app = app;
+    const say = (t, b) => app.ui.notice(t, b);
+    // ---- tu barco contra los piratas (eventos de pirates.update)
+    this.PIRATE = {
+      seen: (e, T) => say('¡Piratas!', `${cap(T.un)} ${T.name.toLowerCase()} te ha visto. ${this.lookoutShout(e.p.arms)}`),
+      flee: (e, T) => say('Los piratas se retiran', `${cap(T.el)} ${T.name.toLowerCase()} no se atreve a seguirte hasta el puerto.`),
+      sunk: (e, T) => {
+        const loot = app.state.pirateSunk(e.p.type, e.city && e.city.id);
+        say('¡Pirata hundido!', `Has hundido ${T.un} ${T.name.toLowerCase()}: +${loot} monedas de botín y tus marineros lo celebran.`);
+      },
+      hit: e => e.killed.length && say('¡Bajas!', `Las flechas piratas han matado a ${e.killed.join(', ')}.`),
+      noArrows: (e, T) => say('¡Se han quedado sin flechas!', `${cap(T.el)} ${T.name.toLowerCase()} ya no dispara: viene a abordarte.`),
+      ramWarn: (e, T) =>
+        say('¡Van a embestir!', `${cap(T.el)} ${T.name.toLowerCase()} carga con el espolón: gira para recibirlo de proa o de popa.`),
+      ram: (e, T) =>
+        say(
+          e.glance ? '¡Solo te ha rozado!' : '¡Embestida!',
+          `${cap(T.el)} ${T.name.toLowerCase()} te ${e.glance ? 'ha rozado' : 'ha embestido de costado'} con el espolón: −${e.dmg} de casco.`,
+        ),
+      oars: (e, T) =>
+        say(
+          '¡Remos partidos!',
+          `Has pasado pegado a ${T.el} ${T.name.toLowerCase()} y le has partido los remos: irá muy despacio un rato.`,
+        ),
+      board: () => say('¡Abordaje!', 'Los piratas te han enganchado con garfios. ¡Cortad los cabos antes de que salten!'),
+      cut: () => say('¡Cabos cortados!', 'Os habéis soltado. Volverán a intentarlo en unos segundos: aléjate o dispara.'),
+      surrendered: () => say('Te has rendido', 'Les das la mitad de tu carga libre y se van sin luchar. Nadie ha muerto.'),
+      boarded: e => say(e.win ? '¡Abordaje rechazado!' : 'Te han abordado', boardText(e)),
+      destroyed: e => app.sinking.begin(!e.p || app.ship.burning), // sin pirata: lo ha hundido el fuego
+    };
+    // ---- lo que les pasa a los barcos que te siguen (se defienden solos; si se hunden, convoyLost)
+    this.FOLLOWER = {
+      hit: (e, T, n) => e.killed.length && say(`¡Bajas en el «${n}»!`, `Las flechas piratas han matado a ${e.killed.join(', ')}.`),
+      ram: (e, T, n) =>
+        say(`¡Embisten al «${n}»!`, `${cap(T.el)} ${T.name.toLowerCase()} lo ha embestido con el espolón: −${e.dmg} de casco.`),
+      board: (e, T, n) => say(`¡Abordan al «${n}»!`, 'Los piratas lo han enganchado con garfios. Su capitán defiende la carga.'),
+      boarded: (e, T, n) => say(e.win ? `El «${n}» rechaza el abordaje` : `Han abordado al «${n}»`, boardText(e)),
+    };
+    this.watchers = this.makeWatchers(say);
+  }
+
+  // un suceso del combate: suena (espolón, garfios, cabos, hundirse…) y sale su aviso
+  pirateEvent(e) {
+    const { music, pirates } = this.app;
+    if (music.fx) music.fx.event(e);
+    const T = e.p && pirates.T[e.p.type];
+    if (e.p && e.p.preyId != null) this.followerEvent(e, T);
+    else this.PIRATE[e.type](e, T);
+  }
+  followerEvent(e, T) {
+    const r = this.app.state.shipById(e.p.preyId),
+      show = this.FOLLOWER[e.type];
+    if (r && show) show(e, T, r.shipName);
+    else if (['seen', 'sunk', 'flee', 'noArrows'].includes(e.type)) this.PIRATE[e.type](e, T);
+  }
+  // el vigía grita cómo vienen armados: «Abdmelqart grita: “¡Por Baal! ¡Vienen armados hasta los dientes!”»
+  lookoutShout(arms) {
+    const { state, music } = this.app;
+    const lines = PIRATE_SHOUTS[arms] || PIRATE_SHOUTS.armados,
+      s = state.sailors[Math.floor(Math.random() * state.sailors.length)];
+    const line = lines[Math.floor(Math.random() * lines.length)];
+    music.voice.say(line, s ? s.name : 'vigía'); // lo dice en voz alta
+    return s ? `${s.name} grita: «${line}»` : `«${line}»`;
+  }
+
+  // ---- avisos de la partida que se miran cada fotograma
+  makeWatchers(say) {
+    const { state, placement } = this.app;
+    return [
+      // viaje con el capitán: al acabar, el barco aparece atracado en el destino (si es el que
+      // manejas, la cámara va con él; si es otro de la flota, solo el aviso)
+      watcher(
+        () => state.voyageResult,
+        r => {
+          if (r.ship === undefined || r.ship === state.ship.id) placement.relocate(placement.city(r.to));
+          say(r.ok ? 'Misión cumplida por el capitán' : 'El capitán ha vuelto sin cumplir', r.text);
+        },
+        state.voyageResult ? state.voyageResult.seq : 0,
+      ),
+      // alguien se va (al llegar a puerto o con la moral a 0 en puerto)
+      watcher(
+        () => state.crewGone,
+        g =>
+          say(
+            g.names.length === 1 ? 'Un marinero se ha ido' : `${g.names.length} marineros se han ido`,
+            `${g.names.join(', ')} ${g.names.length === 1 ? 'se ha ido' : 'se han ido'} con sus armas. Mira la moral de la tripulación en la pestaña Tripulación.`,
+          ),
+      ),
+      // motín: aviso y, si se ha perdido la partida, el barco vuelve a Tiro como al empezar
+      watcher(
+        () => state.mutinyResult,
+        r => {
+          if (r.lost) placement.relocate(placement.city('tiro'));
+          if (r.shipLost) placement.relocateSelected(); // se han quedado con el barco: manejas otro de la flota
+          say(r.lost ? '¡Motín! Lo has perdido todo' : '¡Motín a bordo!', r.text);
+        },
+      ),
+      // una noticia que mueve los precios llega mientras juegas
+      watcher(
+        () => state.latestNews,
+        n => say('Noticias de la costa', `${n.text}. Mira los precios en el Mercado de ${state.cityName(n.city)}.`),
+        state.latestNews ? state.latestNews.seq : 0,
+      ),
+    ];
+  }
+  // cada fotograma: los avisos que hayan salido
+  step() {
+    for (const w of this.watchers) w();
+    this.routeNotice();
+    this.convoyLost();
+  }
+  // rutas comerciales: piratas en la ruta o una ruta que se para (state_route.js, routeNews)
+  routeNotice() {
+    const s = this.app.state,
+      n = s.routeNews && s.routeNews.shift();
+    if (n) this.app.ui.notice(`Ruta del «${n.ship}»`, n.text);
+  }
+  // un barco que te seguía se ha hundido (world/convoy.js)
+  convoyLost() {
+    const l = this.app.convoy.lost.shift();
+    if (l)
+      this.app.ui.notice(
+        `El «${l.name}» se ha hundido`,
+        `${l.fire ? 'El fuego' : 'Los piratas'} lo han hundido: se pierden el barco, su tripulación y su carga.`,
+      );
+  }
+  // al abrir: el viaje con el capitán acabó con el juego cerrado
+  onStart() {
+    const r = this.app.state.voyageResult;
+    if (r) setTimeout(() => this.app.ui.notice('Mientras no estabas', r.text), 500);
+  }
+}
