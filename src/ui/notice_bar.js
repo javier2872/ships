@@ -1,0 +1,147 @@
+// Avisos en la pantalla del mar, a la izquierda bajo la barra del casco (o a su derecha si no cabe
+// encima del joystick): un desplegable con tus misiones y las noticias de la costa. Cerrado, una
+// cabecera con cuántas hay de cada (la de misiones en naranja si a alguna le quedan menos de 3 min);
+// abierto, una línea por misión y por noticia. Se abre y se cierra tocando la cabecera, se cierra
+// al tocar fuera o a los AUTO_CLOSE s, y se recuerda si lo dejaste abierto. Tocar una línea abre
+// el mapa de la región en su sección. Sin misiones ni noticias no sale.
+import { Goods } from '../data/goods.js';
+import { timeLeft, newsTag } from './format.js';
+import { SECTION_ICONS } from './profile_panel.js';
+
+const KEY = 'ships.avisos.abierto';
+
+export class NoticeBar {
+  static AUTO_CLOSE = 8; // segundos abierto antes de cerrarse solo
+  static GAP = 6; // px de separación con la barra del casco, las fichas de la flota y el joystick
+  static LIST_MIN = 140; // alto mínimo para la lista abierta: si debajo del casco no cabe, va a su derecha
+
+  /**
+   * @param {HTMLElement} el
+   * @param {{ state: any, openMap: (section: string) => void }} opts
+   */
+  constructor(el, { state, openMap }) {
+    this.el = el;
+    /** @type {any} GameState con los métodos de sus mixins */
+    this.state = state;
+    this.openMap = openMap;
+    this.openT = 0;
+    this.key = '';
+    this.placeKey = '';
+    el.innerHTML = '<button class="head" aria-label="Misiones y noticias"></button><div class="list"></div>';
+    /** @type {HTMLElement} */
+    this.head = el.querySelector('.head');
+    /** @type {HTMLElement} */
+    this.list = el.querySelector('.list');
+    this.setOpen(NoticeBar.remembered(), false);
+    el.addEventListener('pointerdown', e => e.stopPropagation()); // no mueve el timón ni cierra la ficha
+    el.addEventListener('click', e => this.click(/** @type {HTMLElement} */ (e.target)));
+    document.addEventListener(
+      'pointerdown',
+      e => {
+        if (this.isOpen && !el.contains(/** @type {Node} */ (e.target))) this.setOpen(false, false);
+      },
+      true,
+    );
+  }
+
+  static remembered() {
+    try {
+      return localStorage.getItem(KEY) === '1';
+    } catch {
+      return false; // sin almacenamiento
+    }
+  }
+
+  get isOpen() {
+    return this.el.classList.contains('open');
+  }
+  setOpen(open, remember = true) {
+    this.el.classList.toggle('open', open);
+    this.openT = 0;
+    this.key = ''; // se vuelve a pintar
+    if (remember)
+      try {
+        localStorage.setItem(KEY, open ? '1' : '0');
+      } catch {
+        // sin almacenamiento: no se recuerda
+      }
+  }
+
+  click(t) {
+    if (t.closest('.head')) return this.setOpen(!this.isOpen);
+    const row = /** @type {HTMLElement} */ (t.closest('.list .m'));
+    if (row) {
+      this.setOpen(false, false);
+      this.openMap(row.dataset.sec);
+    }
+    return undefined;
+  }
+
+  // ---------------------------------------------------------------- lo que se enseña
+  missionRows() {
+    const s = this.state;
+    return s.active.map(m => {
+      const T = timeLeft(s.left(m));
+      return (
+        `<div class="m" data-sec="misiones">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b>` +
+        `<small class="${T.late ? 'late' : ''}">${T.text} · ${m.reward} monedas</small></div>`
+      );
+    });
+  }
+  newsRows() {
+    const s = this.state;
+    return s.newsList().map(n => `<div class="m" data-sec="noticias">${n.text}<small>${newsTag(n, s.t)}</small></div>`);
+  }
+  headHTML(nm, nn, late) {
+    const count = (icon, n, cls) => (n ? `<span class="c ${cls}">${icon}<b>${n}</b></span>` : '');
+    return (
+      count(SECTION_ICONS.misiones, nm, late ? 'late' : '') + count(SECTION_ICONS.noticias, nn, '') + `<i>${this.isOpen ? '▲' : '▼'}</i>`
+    );
+  }
+  listHTML() {
+    const ms = this.missionRows(),
+      ns = this.newsRows();
+    return (ms.length ? `<h4>Misiones</h4>${ms.join('')}` : '') + (ns.length ? `<h4>Noticias de la costa</h4>${ns.join('')}` : '');
+  }
+
+  update(dt) {
+    const s = this.state,
+      nm = s.active.length,
+      nn = s.news.length;
+    if (this.isOpen && (this.openT += dt) > NoticeBar.AUTO_CLOSE) this.setOpen(false, false);
+    this.place();
+    const late = s.active.some(m => timeLeft(s.left(m)).late);
+    const list = this.isOpen ? this.listHTML() : '';
+    const key = [nm, nn, late, this.isOpen, list].join('|');
+    if (key === this.key) return; // solo se toca el DOM cuando cambia
+    this.key = key;
+    this.el.classList.toggle('on', nm + nn > 0);
+    this.head.innerHTML = this.headHTML(nm, nn, late);
+    this.list.innerHTML = list;
+  }
+
+  // ---------------------------------------------------------------- dónde va
+  // bajo la barra del casco (o bajo las fichas de la flota si van ahí); si encima del joystick no
+  // cabe con su lista abierta, a la derecha de la barra (y de las fichas). Solo se recalcula si cambia la pantalla o la flota
+  place() {
+    const fleet = document.getElementById('fleet'),
+      sig = `${innerWidth}x${innerHeight}|${fleet.className}|${fleet.style.left}|${fleet.style.top}|${fleet.childElementCount}`;
+    if (sig === this.placeKey) return;
+    this.placeKey = sig;
+    const G = NoticeBar.GAP,
+      R = id => document.getElementById(id).getBoundingClientRect(),
+      hull = R('hull'),
+      stick = R('stick'),
+      fl = fleet.classList.contains('on') ? fleet.getBoundingClientRect() : null,
+      flBelow = !!fl && fl.top >= hull.bottom - 1;
+    const below = (flBelow ? fl.bottom : hull.bottom) + G,
+      fits = below + 44 + NoticeBar.LIST_MIN + G <= stick.top,
+      top = fits ? below : hull.top,
+      left = fits ? hull.left : Math.max(hull.right, fl && !flBelow ? fl.right : 0) + G;
+    this.el.style.left = `${left}px`;
+    this.el.style.top = `${top}px`;
+    // la lista no baja más que la pantalla (y, debajo del casco, no tapa el joystick)
+    const bottom = fits ? stick.top - G : innerHeight - 90;
+    this.list.style.maxHeight = `${Math.max(80, bottom - top - 44 - G)}px`;
+  }
+}

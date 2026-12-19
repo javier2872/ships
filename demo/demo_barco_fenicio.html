@@ -202,6 +202,95 @@ body {
   border-radius: 8px;
   touch-action: none;
 }
+/* avisos a la izquierda, bajo la barra del casco: desplegable con las misiones y las noticias de la costa
+   (NoticeBar coloca left / top y el alto máximo de la lista) */
+#notes {
+  position: absolute;
+  display: none;
+  width: 220px;
+  z-index: 7;
+  font-family: Georgia, serif;
+}
+#notes.on {
+  display: block;
+}
+#notes .head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #b08f3c;
+  background: rgba(30, 22, 14, 0.78);
+  color: #f3e6c4;
+  cursor: pointer;
+}
+#notes.open .head {
+  border-radius: 10px 10px 0 0;
+}
+#notes .head .c {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font:
+    bold 16px Georgia,
+    serif;
+}
+#notes .head .c svg {
+  width: 24px;
+  height: 24px;
+}
+#notes .head .c.late b {
+  color: #f08a4b;
+}
+#notes .head i {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 12px;
+}
+#notes .list {
+  display: none;
+  overflow-y: auto;
+  padding: 2px 10px 6px;
+  border: 1.5px solid #b08f3c;
+  border-top: none;
+  border-radius: 0 0 10px 10px;
+  background: rgba(246, 236, 212, 0.96);
+  color: #3a2414;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+#notes.open .list {
+  display: block;
+}
+#notes .list h4 {
+  margin: 8px 0 2px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7b2d8e;
+}
+#notes .list .m {
+  padding: 6px 0;
+  font-size: 14px;
+  line-height: 1.25;
+  border-bottom: 1px solid rgba(138, 106, 47, 0.35);
+  cursor: pointer;
+}
+#notes .list .m:last-child {
+  border-bottom: none;
+}
+#notes .list small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #6b5235;
+}
+#notes .list small.late {
+  color: #c8551e;
+  font-weight: bold;
+}
 #portBar {
   position: absolute;
   left: 50%;
@@ -2382,6 +2471,7 @@ svg.papiro {
 <div id="combat"></div>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="minimap"></canvas>
+<div id="notes" aria-label="Misiones y noticias"></div>
 <div id="away"></div>
 <div id="toast"><b></b><div class="res"></div></div>
 <div id="portBar"><button id="enterCity"></button><button id="dock"></button></div>
@@ -8048,472 +8138,6 @@ svg.papiro {
     }
   };
 
-  // src/ui/region_map.js
-  var overlap = (a, b, m) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h + m && b.y < a.y + a.h + m;
-  var RegionMap = class _RegionMap {
-    // alto de la franja de «Toca una ciudad para ver su ficha», bajo el mapa
-    static HINT_H = 30;
-    constructor(el, land2, getShip, onCity) {
-      this.el = el;
-      this.land = land2;
-      this.getShip = getShip;
-      this.onCity = onCity;
-      this.isBlocked = null;
-      this.onBlockedTap = null;
-      this.onClose = null;
-      this.hasPanel = false;
-      this.onLayout = null;
-      this.owned = null;
-      this.panelWidth = null;
-      this.onShipTap = null;
-      this.fleetMarks = null;
-      this.onFleetTap = null;
-      this.fleetAt = [];
-      this.shipAt = null;
-      this.rumorZone = null;
-      this.cv = el.querySelector("canvas");
-      this.ctx = this.cv.getContext("2d");
-      this.hits = [];
-      this.cv.addEventListener("pointerdown", (e) => {
-        this.down = { x: e.clientX, y: e.clientY };
-      });
-      this.cv.addEventListener("pointerup", (e) => {
-        if (!this.down || Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 12) return;
-        if (this.isBlocked && this.isBlocked()) {
-          if (this.onBlockedTap) this.onBlockedTap();
-          return;
-        }
-        this.tap(e.clientX, e.clientY);
-      });
-      el.querySelector(".close").addEventListener("click", () => this.close());
-      addEventListener("resize", () => {
-        if (this.isOpen) {
-          this.layout();
-          this.draw(0, true);
-        }
-      });
-    }
-    get isOpen() {
-      return this.el.classList.contains("on");
-    }
-    open() {
-      this.el.classList.add("on");
-      this.layout();
-      this.draw(0, true);
-    }
-    close() {
-      this.el.classList.remove("on");
-      if (this.onClose) this.onClose();
-    }
-    // márgenes de seguridad de la pantalla (zona de la cámara frontal, barras) en px, leídos de
-    // env(safe-area-inset-*) con un elemento invisible (#safeProbe)
-    static safeInsets() {
-      const el = document.getElementById("safeProbe");
-      if (!el) return { top: 0, right: 0, bottom: 0, left: 0 };
-      const cs = getComputedStyle(el), n = (v) => parseFloat(v) || 0;
-      return { top: n(cs.paddingTop), right: n(cs.paddingRight), bottom: n(cs.paddingBottom), left: n(cs.paddingLeft) };
-    }
-    layout() {
-      const DPR2 = Math.min(2, window.devicePixelRatio || 1), VW2 = innerWidth, VH2 = innerHeight;
-      this.VW = VW2;
-      this.VH = VH2;
-      this.DPR = DPR2;
-      this.cv.width = VW2 * DPR2;
-      this.cv.height = VH2 * DPR2;
-      const cs = this.land.cities, M3 = this.land.map;
-      const ys = cs.map((c) => c.y), xs = cs.map((c) => c.x);
-      this.y0 = Math.max(0, Math.min(...ys) - 800);
-      this.y1 = Math.min(M3.h, Math.max(...ys) + 700);
-      this.x0 = 0;
-      this.x1 = Math.min(M3.w, Math.max(...xs) + 1600);
-      this.insets = _RegionMap.safeInsets();
-      this.panelW = this.hasPanel ? this.panelWidth ? this.panelWidth(VW2) : Math.round(MathX.clamp(VW2 * 0.28, 200, 300)) : 0;
-      const I = this.insets, top = 8 + I.top, bottom = 8 + I.bottom + _RegionMap.HINT_H, left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0), right = VW2 - 12 - I.right;
-      if (this.onLayout) this.onLayout(this.panelW, I);
-      const sH = (VH2 - top - bottom) / (this.y1 - this.y0), availW = right - left;
-      this.x1 = Math.min(13900, Math.max(...xs) + Math.max(1600, 175 / sH));
-      let s;
-      if ((this.x1 - this.x0) * sH <= availW) {
-        s = sH;
-        const need = availW / s, extra = need - (this.x1 - this.x0);
-        this.x1 = Math.min(13900, this.x1 + extra / 2);
-        this.x0 = this.x1 - need;
-      } else {
-        s = availW / (this.x1 - this.x0);
-        const want = (VH2 - top - bottom) / s;
-        this.y1 = Math.min(M3.h, this.y0 + want);
-        this.y0 = Math.max(0, this.y1 - want);
-      }
-      this.s = s;
-      this.mapW = (this.x1 - this.x0) * s;
-      this.mapH = (this.y1 - this.y0) * s;
-      this.ox = left + (right - left - this.mapW) / 2;
-      this.oy = top;
-    }
-    toM(x, y) {
-      return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s];
-    }
-    // ¿has tocado tu barco? (con margen para el dedo)
-    shipHit(x, y) {
-      return !!this.shipAt && Math.hypot(x - this.shipAt.x, y - this.shipAt.y) < 22;
-    }
-    // lo que hay en (x, y): primero las etiquetas, luego tu barco y por último el punto de la ciudad
-    // (atracado, el barco está encima del punto: el punto lleva a la ciudad y la etiqueta, a su ficha)
-    tap(x, y) {
-      const label = this.hitAt(x, y, true);
-      if (label) {
-        this.onCity(label);
-        return;
-      }
-      const other = this.fleetAt.find((f) => Math.hypot(x - f.x, y - f.y) < 18);
-      if (other && this.onFleetTap) {
-        this.onFleetTap(other.id);
-        return;
-      }
-      if (this.shipHit(x, y)) {
-        if (this.onShipTap) this.onShipTap();
-        return;
-      }
-      const c = this.hitAt(x, y);
-      if (c) this.onCity(c);
-    }
-    hitAt(x, y, labelsOnly = false) {
-      for (const h of this.hits) if ((!labelsOnly || h.label) && x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return h.c;
-      return null;
-    }
-    // tamaño de la etiqueta de una ciudad (nombre arriba, filas ▲ y ▼ debajo), ya multiplicado por
-    // la escala k de las etiquetas
-    labelSize(g, c, IS, k) {
-      g.font = "bold 13px Georgia";
-      const rowW = (n) => n ? 14 + n * (IS + 2) + 2 : 0;
-      const w = Math.max(
-        g.measureText(c.name).width + 16 + (FACTION_EMBLEM[c.faction] ? 19 : 0),
-        rowW((c.produce || []).length),
-        rowW((c.needs || []).length)
-      ) + 10;
-      return { w: w * k, h: (18 + 2 * (IS + 6) + 4) * k, k };
-    }
-    // el mapa casi no cambia (solo se mueve el barco): se repinta como mucho 5 veces por segundo
-    // (o al momento con force: al abrir o cambiar de tamaño) para ahorrar batería
-    draw(dt = 0, force = false) {
-      if (!this.isOpen) return;
-      if (!force && (this.drawT = (this.drawT || 0) + dt) < 0.2) return;
-      this.drawT = 0;
-      const g = this.ctx, { VW: VW2, VH: VH2, DPR: DPR2 } = this;
-      g.setTransform(DPR2, 0, 0, DPR2, 0, 0);
-      g.fillStyle = "#efe2c2";
-      g.fillRect(0, 0, VW2, VH2);
-      g.textAlign = "left";
-      g.textBaseline = "middle";
-      this.drawMap(g);
-      const IS = 16, K = MathX.clamp(this.mapH / 430, 0.75, 1.8);
-      const all = this.layoutLabels(g, IS, K);
-      this.drawCities(g, all, IS);
-    }
-    // ---------------------------------------------------------------- mar, tierra, montañas y barco
-    drawMap(g) {
-      g.save();
-      g.beginPath();
-      g.roundRect(this.ox, this.oy, this.mapW, this.mapH, [10, 10, 0, 0]);
-      g.clip();
-      g.fillStyle = "#2f86ad";
-      g.fillRect(this.ox, this.oy, this.mapW, this.mapH);
-      g.lineJoin = "round";
-      for (const p of this.land.polys) {
-        g.beginPath();
-        p.pts.forEach(([x, y], k) => {
-          const q = this.toM(x, y);
-          if (k) g.lineTo(q[0], q[1]);
-          else g.moveTo(q[0], q[1]);
-        });
-        g.closePath();
-        g.strokeStyle = "rgba(160,225,225,.6)";
-        g.lineWidth = 6;
-        g.stroke();
-        g.fillStyle = "#93ad62";
-        g.fill();
-        g.strokeStyle = "#e3cf98";
-        g.lineWidth = 1.5;
-        g.stroke();
-      }
-      g.fillStyle = "rgba(90,80,50,.35)";
-      for (const pk of this.land.peaks) {
-        if (pk.y < this.y0 || pk.y > this.y1) continue;
-        const [x, y] = this.toM(pk.x, pk.y), w = 2 + pk.e * 3;
-        g.beginPath();
-        g.moveTo(x - w, y + w * 0.6);
-        g.lineTo(x, y - w);
-        g.lineTo(x + w, y + w * 0.6);
-        g.closePath();
-        g.fill();
-      }
-      g.font = "italic 11px Georgia";
-      g.textAlign = "center";
-      g.fillStyle = "rgba(60,45,20,.7)";
-      for (const L of this.land.map.labels || []) {
-        const [x, y] = this.toM(L.x, L.y);
-        g.fillText(L.text, x, y);
-      }
-      this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.mapW / (this.x1 - this.x0 || 1));
-      this.drawRumor(g);
-      this.drawShip(g);
-      g.restore();
-      this.drawHint(g);
-      g.strokeStyle = "#5a3518";
-      g.lineWidth = 2;
-      g.beginPath();
-      g.roundRect(this.ox, this.oy, this.mapW, this.mapH + _RegionMap.HINT_H, 10);
-      g.stroke();
-    }
-    // «Toca una ciudad para ver su ficha»: en una franja de pergamino pegada bajo el mapa, dentro de su
-    // marco (antes iba encima del mapa y tapaba etiquetas y ciudades del sur)
-    drawHint(g) {
-      const H2 = _RegionMap.HINT_H, y = this.oy + this.mapH;
-      g.save();
-      g.beginPath();
-      g.roundRect(this.ox, y, this.mapW, H2, [0, 0, 10, 10]);
-      g.fillStyle = "#f3e6c4";
-      g.fill();
-      g.strokeStyle = "#8a6a2f";
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(this.ox, y + 0.5);
-      g.lineTo(this.ox + this.mapW, y + 0.5);
-      g.stroke();
-      g.font = "bold 14px Georgia";
-      g.fillStyle = "#3a2414";
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.fillText("Toca una ciudad para ver su ficha", this.ox + this.mapW / 2, y + H2 / 2 + 1, this.mapW - 16);
-      g.restore();
-    }
-    // la zona del rumor de piratas: círculo rojo discontinuo con «Piratas (rumor)»
-    drawRumor(g) {
-      const z = this.rumorZone ? this.rumorZone() : null;
-      if (!z) return;
-      const [x, y] = this.toM(z.x, z.y), r = z.r * this.mapW / (this.x1 - this.x0 || 1);
-      g.save();
-      g.fillStyle = "rgba(176, 40, 30, 0.14)";
-      g.strokeStyle = "rgba(176, 40, 30, 0.85)";
-      g.lineWidth = 2;
-      g.setLineDash([6, 5]);
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-      g.setLineDash([]);
-      g.font = "italic bold 12px Georgia";
-      g.textAlign = "right";
-      g.lineWidth = 3;
-      g.strokeStyle = "rgba(246, 236, 212, 0.85)";
-      g.strokeText("Piratas (rumor)", x - r * 0.2, y + r * 0.72);
-      g.fillStyle = "#8a1e14";
-      g.fillText("Piratas (rumor)", x - r * 0.2, y + r * 0.72);
-      g.restore();
-    }
-    // los demás barcos de tu flota: su número en un círculo de pergamino (de viaje, con borde discontinuo)
-    drawFleet(g) {
-      this.fleetAt = [];
-      const list = this.fleetMarks ? this.fleetMarks() : [];
-      g.save();
-      g.font = "bold 11px Georgia";
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      for (const p of list) if (p.rec.route) this.drawRoute(g, p.rec.route);
-      for (const p of list) {
-        const [x, y] = this.toM(p.x, p.y), n = p.n;
-        this.fleetAt.push({ id: p.rec.id, x, y });
-        g.fillStyle = "#f3e6c4";
-        g.strokeStyle = "#5a3518";
-        g.lineWidth = 1.5;
-        g.setLineDash(p.voyage ? [3, 2] : []);
-        g.beginPath();
-        g.arc(x, y, 8, 0, Math.PI * 2);
-        g.fill();
-        g.stroke();
-        g.fillStyle = "#5a3518";
-        g.fillText(String(n), x, y + 0.5);
-      }
-      g.restore();
-    }
-    // la ruta comercial de un barco: línea discontinua verde por sus ciudades, en bucle
-    drawRoute(g, rt) {
-      const pts = rt.stops.map((st) => {
-        const c = this.land.cities.find((x) => x.id === st.city);
-        return this.toM(c.port[0], c.port[1]);
-      });
-      g.save();
-      g.strokeStyle = "rgba(74, 122, 40, 0.85)";
-      g.lineWidth = 2;
-      g.setLineDash([6, 4]);
-      g.beginPath();
-      pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
-      g.closePath();
-      g.stroke();
-      g.restore();
-    }
-    drawShip(g) {
-      this.drawFleet(g);
-      const sh = this.getShip();
-      if (!sh) return;
-      const p = sh.mapPos || sh;
-      const [x, y] = this.toM(p.x, p.y);
-      this.shipAt = { x, y };
-      g.save();
-      g.fillStyle = "rgba(255, 211, 77, 0.28)";
-      g.beginPath();
-      g.arc(x, y, 14, 0, Math.PI * 2);
-      g.fill();
-      g.restore();
-      g.save();
-      g.translate(x, y);
-      g.rotate(-p.h);
-      g.fillStyle = "#ffd34d";
-      g.strokeStyle = "#3e2410";
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.moveTo(10, 0);
-      g.lineTo(-7, -5.5);
-      g.lineTo(-4, 0);
-      g.lineTo(-7, 5.5);
-      g.closePath();
-      g.fill();
-      g.stroke();
-      g.restore();
-    }
-    // ---------------------------------------------------------------- dónde va cada etiqueta
-    // ciudades: punto en su sitio y etiqueta al lado. De norte a sur se alternan a la izquierda
-    // (en el mar) y a la derecha (sobre tierra) para que quepan; si dos de un mismo lado están
-    // muy cerca, la etiqueta se desplaza y una línea la une a su ciudad
-    layoutLabels(g, IS, K) {
-      const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
-        const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS, K);
-        const side = i % 2 === 0 ? -1 : 1;
-        const x = side < 0 ? Math.max(this.ox + 4, cx - 16 - sz.w) : Math.min(this.ox + this.mapW - 6 - sz.w, cx + 16);
-        return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
-      });
-      for (const side of [-1, 1])
-        this.stackLabels(
-          all.filter((it) => it.side === side),
-          side
-        );
-      for (const a of all.filter((it) => it.side < 0))
-        for (const b of all.filter((it) => it.side > 0)) if (overlap(a, b, 0)) a.x = Math.max(this.ox + 4, b.x - a.w - 4);
-      for (let pass = 0; pass < 2; pass++) for (const a of all) for (const o of all) if (o !== a) this.uncoverDot(a, o, all);
-      return all;
-    }
-    // las etiquetas de un lado, una debajo de otra sin solaparse y dentro del mapa
-    stackLabels(items, side) {
-      const GAP2 = 4, maxY = this.oy + this.mapH - 4;
-      const minY = side > 0 ? this.oy + 58 : this.oy + 6;
-      const down = () => {
-        for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP2);
-      };
-      down();
-      const last2 = items[items.length - 1];
-      if (last2 && last2.y + last2.h > maxY) {
-        last2.y = maxY - last2.h;
-        for (let i = items.length - 2; i >= 0; i--) items[i].y = Math.min(items[i].y, items[i + 1].y - items[i].h - GAP2);
-      }
-      if (items.length && items[0].y < minY) {
-        items[0].y = minY;
-        down();
-      }
-    }
-    // si la etiqueta a tapa el punto de la ciudad o: la de la izquierda se aparta hacia el mar y la de
-    // la derecha hacia tierra (sin salirse del mapa); si pegada al borde todavía lo tapa, se sube (o
-    // se baja) a un hueco libre para dejar el punto a la vista
-    uncoverDot(a, o, all) {
-      if (o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) return;
-      a.x = a.side < 0 ? Math.max(this.ox + 4, o.cx - 10 - a.w) : Math.min(this.ox + this.mapW - 6 - a.w, o.cx + 10);
-      if (o.cx <= a.x - 6 || o.cx >= a.x + a.w + 6) return;
-      const free = (y) => y >= this.oy + 4 && y + a.h <= this.oy + this.mapH - 4 && !all.some((q) => q !== a && overlap({ x: a.x, y, w: a.w, h: a.h }, q, 4));
-      const up = o.cy - 12 - a.h, below = o.cy + 12;
-      if (free(up)) a.y = up;
-      else if (free(below)) a.y = below;
-    }
-    // ---------------------------------------------------------------- ciudades y etiquetas
-    drawCities(g, all, IS) {
-      this.hits = [];
-      this.ownedMarks = [];
-      const faction = (c) => this.land.map.factions[c.faction] || { color: "#555" };
-      for (const it of all) {
-        g.strokeStyle = "rgba(62,36,16,.8)";
-        g.lineWidth = 1.4;
-        g.beginPath();
-        g.moveTo(it.side < 0 ? it.x + it.w : it.x, it.y + it.h / 2);
-        g.lineTo(it.cx, it.cy);
-        g.stroke();
-        g.fillStyle = faction(it.c).color;
-        g.strokeStyle = "#fff";
-        g.lineWidth = 1.5;
-        g.beginPath();
-        g.arc(it.cx, it.cy, 3.5 + it.c.size * 1.3, 0, Math.PI * 2);
-        g.fill();
-        g.stroke();
-      }
-      const owned = this.owned ? this.owned() : [];
-      for (const { c, cx, cy, w, h, x, y, k } of all) {
-        this.hits.push({ c, x0: x, y0: y, x1: x + w, y1: y + h, label: true });
-        this.hits.push({ c, x0: cx - 14, y0: cy - 14, x1: cx + 14, y1: cy + 14 });
-        g.save();
-        g.translate(x, y);
-        g.scale(k, k);
-        this.drawCityLabel(g, c, { fac: faction(c), w: w / k, h: h / k, IS });
-        g.restore();
-        if (owned.includes(c.id)) this.drawOwned(g, c, x + w - 3, y + 3, 9 * Math.min(k, 1.3));
-      }
-    }
-    // tienes almacén aquí: ánfora en la esquina de la etiqueta
-    drawOwned(g, c, ax, ay, R4) {
-      g.fillStyle = "#f6ecd4";
-      g.strokeStyle = "#5a3518";
-      g.lineWidth = 1.2;
-      g.beginPath();
-      g.arc(ax, ay, R4, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-      g.drawImage(Goods.icon("ceramica"), ax - R4 * 0.8, ay - R4 * 0.8, R4 * 1.6, R4 * 1.6);
-      this.ownedMarks.push({ id: c.id, x: ax, y: ay });
-    }
-    // etiqueta de una ciudad a tamaño base (quien la llama aplica la escala)
-    drawCityLabel(g, c, { fac, w, h, IS }) {
-      const x = 0, y = 0;
-      {
-        g.fillStyle = "rgba(40,28,16,.9)";
-        g.beginPath();
-        g.roundRect(x, y, w, h, 8);
-        g.fill();
-        g.strokeStyle = fac.color;
-        g.lineWidth = 2;
-        g.stroke();
-        g.fillStyle = "#f6ecd4";
-        g.font = "bold 13px Georgia";
-        g.textAlign = "left";
-        const em = FACTION_EMBLEM[c.faction];
-        if (em) g.drawImage(Icons.icon(em), x + 6, y + 3, 16, 16);
-        g.fillText(c.name, x + (em ? 25 : 8), y + 11);
-        let ry = y + 20;
-        for (const [mark, ids, bg] of [
-          ["▲", c.produce || [], "rgba(52,110,58,.95)"],
-          ["▼", c.needs || [], "rgba(160,100,32,.95)"]
-        ]) {
-          if (!ids.length) continue;
-          const cw = 14 + ids.length * (IS + 2) + 2;
-          g.fillStyle = bg;
-          g.beginPath();
-          g.roundRect(x + 5, ry, cw, IS + 4, 5);
-          g.fill();
-          g.fillStyle = "#f6ecd4";
-          g.font = "bold 9px Georgia";
-          g.fillText(mark, x + 9, ry + (IS + 4) / 2);
-          for (const [k, id] of ids.entries()) g.drawImage(Goods.icon(id), x + 18 + k * (IS + 2), ry + 2, IS, IS);
-          ry += IS + 6;
-        }
-      }
-    }
-  };
-
   // src/game/news.js
   var N = BALANCE.NEWS;
   var CITY_GOD = { tiro: "Melqart", sidon: "Eshmún", sarepta: "Astarté", aczib: "Baal", aco: "Astarté", berito: "Baal" };
@@ -8627,116 +8251,6 @@ svg.papiro {
     return `<b class="nw ${up ? "up" : "down"}" title="${NEWS_LABEL[n.kind]}">${up ? "▲" : "▼"} ×${decimal(n.k)} · ${Missions.timeText(n.end - now)}</b>`;
   }
   var NEWS_ICON = '<svg class="papiro" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="#efe0b8" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="5" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="19" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><path d="M9 9 H16 M9 12 H16 M9 15 H14" stroke="#7a5a2e" stroke-width="1"/></svg>';
-
-  // src/ui/city_window/warehouse_tab.js
-  function row(w, id, mode) {
-    const s = w.state, cid = w.city.id;
-    const can = mode === "toShip" ? s.maxToShip(cid, id) : s.maxToWarehouse(cid, id);
-    const btn2 = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
-    return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)}${s.voyage ? "" : " · " + held(s, id, "Barco")}</small></span>${btn2(1, "+1")}${btn2(5, "+5")}${btn2(999, "Todo")}</div>`;
-  }
-  var WarehouseView = {
-    capacity: Buildings.WAREHOUSE.capacity,
-    render(w) {
-      const s = w.state, cid = w.city.id, cap2 = Buildings.WAREHOUSE.capacity;
-      const inWh = Object.keys(s.warehouses[cid] || {}), inShip = Object.keys(s.cargo);
-      const prod = Object.entries(s.buildings[cid] || {}).map(([id, n]) => {
-        const B = Buildings.forGood(id);
-        const k = decimal(Math.round(n * s.perHourAt(cid, id) * 10) / 10);
-        return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map((i) => k + " " + Goods.name(i).toLowerCase()).join(" + ")})` : ""}`;
-      }).join(" · ");
-      return `<h3>Tu almacén en ${w.city.name} <small>${decimal(s.storedUsed(cid))}/${cap2} de espacio</small></h3>
-      ${prod ? `<p class="hint">Cada hora: ${prod}</p>` : ""}
-      <h4>Cargar en el barco</h4>${inWh.map((id) => row(w, id, "toShip")).join("") || '<p class="hint">El almacén está vacío.</p>'}
-      <h4>Dejar en el almacén</h4>${shipAway(s) || inShip.map((id) => row(w, id, "toWarehouse")).join("") || '<p class="hint">La bodega del barco está vacía.</p>'}`;
-    },
-    act(act, d, w) {
-      const s = w.state, cid = w.city.id, n = +d.n;
-      if (act === "toShip") {
-        const k = s.toShip(cid, d.id, n);
-        return k ? `Has cargado ${k} de ${Goods.name(d.id)} en el barco.` : "No cabe más en la bodega.";
-      }
-      if (act === "toWarehouse") {
-        const k = s.toWarehouse(cid, d.id, n);
-        return k ? `Has dejado ${k} de ${Goods.name(d.id)} en el almacén.` : "No cabe más en el almacén.";
-      }
-      return "";
-    }
-  };
-
-  // src/ui/city_window/port_tab.js
-  var PortTab = {
-    render(w) {
-      const s = w.state;
-      const units = [];
-      let room = 0;
-      const fill = (id, space, locked) => {
-        const to = Math.round(room + space);
-        for (let i = Math.round(room); i < to; i++) units.push([id, locked]);
-        room += space;
-      };
-      for (const [id, n] of Object.entries(s.cargo)) {
-        const k = Math.min(n, s.locked(id));
-        fill(id, (n - k) * Goods.size(id), false);
-        fill(id, k * Goods.size(id), true);
-      }
-      const A = BALANCE.SHIP;
-      if (s.fireArrows) fill("fuego", s.arrowBoxes * A.FIRE_ARROWS.space, false);
-      if (s.arrows) fill("flechas", s.arrowBundles * A.ARROWS.space, false);
-      const slots = Array.from(
-        { length: s.capacity },
-        (_, i) => units[i] && units[i][0] === "fuego" ? `<span class="slot full">${fireArrowIcon}</span>` : units[i] && units[i][0] === "flechas" ? `<span class="slot full">${iconImg("arcos")}</span>` : units[i] ? `<span class="slot full${units[i][1] ? " locked" : ""}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ""}</span>` : '<span class="slot"></span>'
-      ).join("");
-      const list = Object.entries(s.cargo).map(([id, n]) => {
-        const k = Math.min(n, s.locked(id));
-        return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ""}</span>`;
-      }).join("") + (s.arrows ? `<span class="ld">${iconImg("arcos")}Flechas ${s.arrows} <small>(${s.arrowBundles} ${s.arrowBundles === 1 ? "haz" : "haces"}, ocupa ${decimal(s.arrowBundles * A.ARROWS.space)})</small></span>` : "") + (s.fireArrows ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} <small>(${s.arrowBoxes} ${s.arrowBoxes === 1 ? "caja" : "cajas"}, ocupa ${decimal(s.arrowBoxes * A.FIRE_ARROWS.space)})</small></span>` : "") || '<span class="ld empty">La bodega está vacía</span>';
-      return `<div class="port">
-      <section class="ship"><canvas class="shipPic"></canvas>
-        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${s.capacity} <small>de espacio</small></h3><div class="load">${list}</div><div class="hold">${slots}</div>`}</section>
-      <section class="crewArms wh">${s.hasWarehouse(w.city.id) ? WarehouseView.render(w) : `<h3>Tu almacén en ${w.city.name}</h3><p class="hint">No tienes almacén en ${w.city.name}. Se compra en la pestaña Ciudad (guarda hasta ${WarehouseView.capacity} de espacio) para dejar mercancía y construir edificios.</p>`}</section></div>`;
-    },
-    // dibujo del barco atracado, visto de lado y un poco desde arriba
-    after(body, w) {
-      const cv2 = body.querySelector(".shipPic");
-      if (!cv2) return;
-      const DPR2 = Math.min(2, window.devicePixelRatio || 1), W = cv2.clientWidth, H2 = cv2.clientHeight;
-      cv2.width = W * DPR2;
-      cv2.height = H2 * DPR2;
-      const g = cv2.getContext("2d");
-      g.scale(DPR2, DPR2);
-      const sea3 = g.createLinearGradient(0, H2 * 0.45, 0, H2);
-      sea3.addColorStop(0, "#5fa9c9");
-      sea3.addColorStop(1, "#2f7fa6");
-      g.fillStyle = "#efe2c2";
-      g.fillRect(0, 0, W, H2);
-      g.fillStyle = sea3;
-      g.fillRect(0, H2 * 0.62, W, H2 * 0.38);
-      const ship2 = w.getShip(), z = Math.min(W / (150 * Math.max(1, w.state.shipLen)), H2 / 85);
-      const st = Object.assign(ship2.renderState(), {
-        h: Math.PI + 0.25,
-        heel: 0,
-        pitch: 0,
-        bob: 0,
-        moor: null,
-        rowMode: 0,
-        rowK: 0,
-        stow: 1,
-        yard: 1.4,
-        fill: 0,
-        reef: 0.12,
-        len: w.state.shipLen,
-        shields: w.state.defenses.escudos,
-        hides: w.state.defenses.pieles,
-        lead: w.state.defenses.plomo
-      });
-      ShipModel.render(g, W / 2, H2 * 0.7, z, st);
-    },
-    act(act, d, w) {
-      return WarehouseView.act(act, d, w);
-    }
-  };
 
   // src/core/mixin.js
   function mixin(cls, ...parts) {
@@ -11520,6 +11034,1221 @@ svg.papiro {
   );
   defineShipKeys(GameState);
 
+  // src/ui/ship_card.js
+  var KNOT = 11;
+  var VIEW_H = 2.4;
+  function shipWhere(state2, land2, ship2) {
+    const v = state2.voyage;
+    if (v) return `De viaje con el capitán hacia ${state2.cityName(v.to)}`;
+    if (ship2.mode === "docked") return `Atracado en ${ship2.port.name}`;
+    if (ship2.mode === "docking") return `Atracando en ${ship2.port.name}`;
+    if (ship2.mode === "undocking") return `Zarpando de ${ship2.port.name}`;
+    let best = null, bd = Infinity;
+    for (const c of land2.cities) {
+      const d = Math.hypot(c.port[0] - ship2.x, c.port[1] - ship2.y);
+      if (d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
+    return best ? `Navegando cerca de ${best.name}` : "Navegando";
+  }
+  var ShipCard = class {
+    constructor(el, { state: state2, land: land2, getShip, onEnter }) {
+      this.el = el;
+      this.state = state2;
+      this.land = land2;
+      this.getShip = getShip;
+      this.onEnter = onEnter;
+      this.isOpen = false;
+      this.key = "";
+      this.t = 0;
+      this.cv = null;
+      el.addEventListener("pointerdown", (e) => e.stopPropagation());
+      el.addEventListener("click", (e) => {
+        if (e.target.closest(".x")) this.close();
+        else if (e.target.closest('[data-act="enter"]') && this.canEnter) this.onEnter();
+      });
+    }
+    // atracado de verdad (no de viaje con el capitán): se puede entrar en su ciudad
+    get canEnter() {
+      return this.getShip().mode === "docked" && !this.state.voyage;
+    }
+    // la escena: barco en el mar (navegando o de viaje) o atracado (atracado, atracando o zarpando)
+    get atSea() {
+      return !!this.state.voyage || this.getShip().mode === "sail";
+    }
+    open() {
+      this.isOpen = true;
+      this.key = "";
+      this.el.classList.add("on");
+      this.update(0);
+    }
+    close() {
+      this.isOpen = false;
+      this.el.classList.remove("on");
+    }
+    // tamaño y posición: encima del mapa, a la derecha del perfil (lo pone el mapa de la región)
+    place(panelW, I) {
+      Object.assign(this.el.style, {
+        left: 8 + I.left + (panelW ? panelW + 8 : 0) + "px",
+        right: 8 + I.right + "px",
+        top: 8 + I.top + "px",
+        bottom: 8 + I.bottom + "px"
+      });
+    }
+    // cada fotograma con el mapa abierto: repinta el texto si cambió y mueve la escena
+    update(dt) {
+      if (!this.isOpen) return;
+      this.t += dt;
+      const key = this.keyNow();
+      if (key !== this.key) {
+        this.key = key;
+        this.el.innerHTML = this.render();
+        this.cv = this.el.querySelector("canvas");
+      }
+      this.drawScene();
+    }
+    keyNow() {
+      const s = this.state, ship2 = this.getShip();
+      return JSON.stringify([
+        s.cargo,
+        s.weapons,
+        s.defenses,
+        s.fireArrows,
+        s.arrows,
+        Math.ceil(s.hull),
+        s.crew,
+        Math.round(s.moraleAvg),
+        s.shipName,
+        s.shipLevel,
+        s.active.length,
+        shipWhere(s, this.land, ship2),
+        this.atSea ? Math.round(ship2.groundSpeed / KNOT * 2) : 0,
+        s.voyage ? Math.round(s.voyageProgress * 20) : 0
+      ]);
+    }
+    // ---------------------------------------------------------------- texto
+    render() {
+      const s = this.state, ship2 = this.getShip();
+      const kn = !s.voyage && ship2.mode === "sail" ? ` · ${decimal(Math.round(ship2.groundSpeed / KNOT * 10) / 10)} nudos` : "";
+      const where = escapeHTML(shipWhere(s, this.land, ship2));
+      const h = Math.ceil(s.hull);
+      return `<div class="hd"><div><b>«${escapeHTML(s.shipName)}»</b><small>${s.shipInfo.name} · ${where}${kn}</small></div>
+        <button class="x" aria-label="Cerrar">✕</button></div>
+      <div class="bd"><div class="scene"><canvas></canvas><span class="tag">${this.atSea ? "Navegando" : where}</span></div>
+      <div class="info">${this.voyageLine()}
+        <h4>Casco ${h}/100 · ${s.crew} marineros · moral ${Math.round(s.moraleAvg)}</h4>
+        <div class="bar"><i style="width:${h}%;background:${strengthColor(h / 100)}"></i></div>
+        <h4>Bodega ${decimal(s.cargoUsed)}/${s.capacity}</h4>${this.hold()}
+        <h4>Armamento</h4>${this.arms()}
+        <h4>Defensas</h4>${this.defenses()}
+        ${this.canEnter ? `<button class="go" data-act="enter">Entrar en ${escapeHTML(ship2.port.name)}</button>` : ""}</div></div>`;
+    }
+    voyageLine() {
+      const v = this.state.voyage;
+      if (!v) return "";
+      const left = Math.max(0, Math.ceil((v.end - this.state.t) / 6e4));
+      return `<p class="away">Tu capitán lo lleva a ${escapeHTML(this.state.cityName(v.to))}: llega en ${left} min.</p>`;
+    }
+    // lo que llevas en la bodega: cantidad de cada cosa y, con candado, la de las misiones (las flechas
+    // de fuego, que también ocupan bodega, van con el armamento)
+    hold() {
+      const s = this.state;
+      const items = Object.entries(s.cargo).map(([id, n]) => {
+        const k = Math.min(n, s.locked(id));
+        return `<span class="it">${goodImg(id)}${Goods.name(id)} <b>${n}</b>${k ? ` <small class="lk">${lock}${k}</small>` : ""}</span>`;
+      });
+      return items.length ? `<div class="g">${items.join("")}</div>` : '<p class="empty">La bodega está vacía.</p>';
+    }
+    // armas: cuántas de cuántos marineros, y las flechas de fuego (se disparan con las Flechas)
+    arms() {
+      const s = this.state;
+      const items = Object.entries(BALANCE.WEAPONS).map(
+        ([k, W]) => `<span class="it">${iconImg(k)}${W.name} <b>${s.weapons[k]}</b><small>/${s.crew}</small></span>`
+      );
+      items.push(`<span class="it">${iconImg("arcos")}Flechas <b>${s.arrows}</b></span>`);
+      items.push(`<span class="it">${fireArrowIcon}Flechas de fuego <b>${s.fireArrows}</b></span>`);
+      return `<div class="g">${items.join("")}</div>`;
+    }
+    defenses() {
+      const s = this.state;
+      return `<div class="g">${Object.entries(BALANCE.SHIP.DEFENSES).map(([id, D2]) => `<span class="it ${s.defenses[id] ? "have" : "no"}">${s.defenses[id] ? "✓" : "·"} ${D2.name}</span>`).join("")}</div>`;
+    }
+    // ---------------------------------------------------------------- escena
+    drawScene() {
+      const cv2 = this.cv;
+      if (!cv2) return;
+      const r = cv2.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1);
+      if (!r.width || !r.height) return;
+      if (cv2.width !== Math.round(r.width * k)) cv2.width = Math.round(r.width * k);
+      if (cv2.height !== Math.round(r.height * k)) cv2.height = Math.round(r.height * k);
+      const ctx2 = cv2.getContext("2d");
+      ctx2.setTransform(k, 0, 0, k, 0, 0);
+      const W = r.width, H2 = r.height, z = Math.min(0.9, Math.min(W, H2) / 200);
+      if (this.atSea) this.drawSailing(ctx2, { W, H: H2, z });
+      else this.drawDocked(ctx2, { W, H: H2, z });
+    }
+    // barco navegando: el mar pasa por debajo (olas y estela hacia atrás) y el barco cabecea un poco
+    drawSailing(ctx2, { W, H: H2, z }) {
+      const t = this.t, ship2 = this.getShip();
+      const v = this.state.voyage ? 45 : Math.max(8, ship2.groundSpeed);
+      const st = this.shipState({ sailing: true });
+      sea(ctx2, W, H2);
+      const back = { x: -Math.cos(VIEW_H), y: Math.sin(VIEW_H) * ShipModel.SE };
+      waves(ctx2, { W, H: H2, ox: back.x * v * t * z, oy: back.y * v * t * z });
+      const cx = W / 2, cy = H2 * 0.48;
+      wake(ctx2, { cx, cy, back, z: z * (ship2.len || 1), t });
+      ShipModel.render(ctx2, cx, cy, z, st);
+    }
+    // barco atracado junto al muelle, con la tierra a la derecha y el mar que apenas se mueve
+    drawDocked(ctx2, { W, H: H2, z }) {
+      sea(ctx2, W, H2);
+      waves(ctx2, { W, H: H2, ox: Math.sin(this.t * 0.6) * 6, oy: 0 });
+      ctx2.fillStyle = "#d9c79c";
+      ctx2.fillRect(W * 0.78, 0, W, H2);
+      ctx2.fillStyle = "#c9b27e";
+      ctx2.fillRect(W * 0.78, 0, 4, H2);
+      const py = H2 * 0.62;
+      ctx2.fillStyle = "#7a5a2a";
+      ctx2.fillRect(W * 0.2, py, W * 0.6, 9 * z + 4);
+      ctx2.fillStyle = "#5a3d1a";
+      for (let x = W * 0.24; x < W * 0.78; x += 22 * z + 6) ctx2.fillRect(x, py + 9 * z + 4, 3, 6);
+      ShipModel.render(ctx2, W * 0.47, py - 34 * z, z, this.shipState({ sailing: false }));
+    }
+    // el estado del barco para dibujarlo: el de verdad (vela, remos, escudos…) con el rumbo de la escena
+    shipState({ sailing }) {
+      const ship2 = this.getShip(), st = ship2.renderState();
+      const bob = Math.sin(this.t * 1.7);
+      Object.assign(st, { h: sailing ? VIEW_H : 0, moor: null, rowK: 0, rowMode: 0, bob: bob * 0.8, pitch: sailing ? bob * 0.03 : 0 });
+      if (this.state.voyage) Object.assign(st, { reef: 0, fill: 0.7, stow: 1, luff: 0.1 });
+      if (!sailing) Object.assign(st, { stow: 1, reef: 1, heel: 0 });
+      return st;
+    }
+  };
+  function sea(ctx2, W, H2) {
+    const g = ctx2.createLinearGradient(0, 0, 0, H2);
+    g.addColorStop(0, "#2f7fae");
+    g.addColorStop(1, "#1d5f8a");
+    ctx2.fillStyle = g;
+    ctx2.fillRect(0, 0, W, H2);
+  }
+  function waves(ctx2, { W, H: H2, ox, oy }) {
+    const S4 = 46;
+    ctx2.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx2.lineWidth = 1.4;
+    ctx2.beginPath();
+    for (let j = -1; j < H2 / S4 + 1; j++)
+      for (let i = -1; i < W / S4 + 1; i++) {
+        const x = i * S4 + ((ox + j % 2 * S4 * 0.5) % S4 + S4) % S4, y = j * S4 + (oy % S4 + S4) % S4;
+        ctx2.moveTo(x + 6, y);
+        ctx2.arc(x, y, 6, 0, Math.PI, true);
+      }
+    ctx2.stroke();
+  }
+  function wake(ctx2, { cx, cy, back, z, t }) {
+    const L = 140 * z, sx = cx + back.x * 48 * z, sy = cy + back.y * 48 * z;
+    const nx = -back.y, ny = back.x;
+    for (const side of [-1, 1]) {
+      ctx2.strokeStyle = `rgba(255,255,255,${0.55 + 0.15 * Math.sin(t * 4 + side)})`;
+      ctx2.lineWidth = 2.5;
+      ctx2.beginPath();
+      ctx2.moveTo(sx, sy);
+      ctx2.lineTo(sx + back.x * L + nx * side * L * 0.35, sy + back.y * L + ny * side * L * 0.35);
+      ctx2.stroke();
+    }
+  }
+
+  // src/ui/profile_panel.js
+  var RAIL = 62;
+  var GAP = 6;
+  var KEY = "ships.mapa.panel";
+  var svg2 = (body) => `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
+  var S3 = 'stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  var ICONS = {
+    casa: svg2(`<path d="M5 15 L16 6 L27 15" ${S3}/><path d="M8 14 V26 H24 V14" ${S3}/><circle cx="16" cy="19" r="3" ${S3}/>`),
+    barcos: svg2(`<path d="M4 20 H28 L24 26 H8 Z" ${S3}/><path d="M16 4 V20 M16 6 L25 17 H16" ${S3}/>`),
+    ciudades: svg2(`<path d="M5 26 V13 L11 9 L17 13 V26 M17 26 V8 H27 V26 M3 26 H29" ${S3}/><path d="M20 12 H24 M20 17 H24" ${S3}/>`),
+    misiones: svg2(`<path d="M8 5 H22 L25 8 V27 H8 Z" ${S3}/><path d="M12 12 H21 M12 17 H21 M12 22 H18" ${S3}/>`),
+    noticias: svg2(
+      `<rect x="7" y="7" width="18" height="18" ${S3}/><path d="M7 7 C3 7 3 25 7 25 M25 7 C29 7 29 25 25 25" ${S3}/><path d="M11 12 H21 M11 16 H21 M11 20 H17" ${S3}/>`
+    ),
+    ajustes: svg2(
+      `<circle cx="16" cy="16" r="4" ${S3}/><path d="M16 4 V8 M16 24 V28 M4 16 H8 M24 16 H28 M7.5 7.5 L10.3 10.3 M21.7 21.7 L24.5 24.5 M7.5 24.5 L10.3 21.7 M21.7 10.3 L24.5 7.5" ${S3}/>`
+    )
+  };
+  var SECTION_ICONS = ICONS;
+  var SECTIONS = [
+    { id: "casa", name: "Casa" },
+    { id: "barcos", name: "Barcos" },
+    { id: "ciudades", name: "Ciudades" },
+    { id: "misiones", name: "Misiones" },
+    { id: "noticias", name: "Noticias" }
+  ];
+  function newsView(s) {
+    const list = s.newsList();
+    return list.map((n) => `<div class="m news" data-city="${n.city}">${NEWS_ICON} ${n.text}<small>${newsTag(n, s.t)}</small></div>`).join("") || '<p class="none">Ninguna por ahora: llegan cada cuarto de hora más o menos.</p>';
+  }
+  function rumorView(s) {
+    const r = s.heardRumor;
+    return r ? `<div class="m rumor" data-city="${r.city}"><b>Rumor:</b> ${r.text}<small>Lo oíste en una taberna. Quizá no sea verdad.</small></div>` : "";
+  }
+  function production(s) {
+    let prod = 0;
+    for (const [cid, bs] of Object.entries(s.buildings))
+      for (const [id, n] of Object.entries(bs)) prod += n * s.perHourAt(cid, id) * Goods.price(id);
+    return Math.round(prod);
+  }
+  function loanLine(s) {
+    const L = s.loan;
+    if (!L) return "";
+    const left = L.due - s.t, when = left > 0 ? `quedan ${timeLeft(left).text}` : `¡vencido! sube cada ${BALANCE.UNDERWORLD.LATE_MIN} min`;
+    return `<div class="kv loan${left > 0 ? "" : " late"}">Préstamo <b>−${L.owe}</b></div><small class="loanAt">se devuelve en ${s.cityName(L.city)} · ${when}</small>`;
+  }
+  var ProfilePanel = class {
+    constructor(el, { state: state2, land: land2, getShip, onCity, onBlank, onShip, onResize, sound, onManage = null, onFollow = null, onRoute = null }) {
+      this.el = el;
+      this.rail = /** @type {HTMLElement} */
+      el.parentElement.querySelector(".rail");
+      this.state = state2;
+      this.land = land2;
+      this.getShip = getShip;
+      this.onCity = onCity;
+      this.onBlank = onBlank;
+      this.onShip = onShip;
+      this.onManage = onManage;
+      this.onRoute = onRoute;
+      this.onFollow = onFollow;
+      this.sel0 = 0;
+      this.onResize = onResize;
+      this.sound = sound;
+      const saved = this.load();
+      this.section = saved.section;
+      this.open = saved.open;
+      this.html = "";
+      this.railHtml = "";
+      this.t = 1;
+      for (const e of [el, this.rail]) e.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+      el.addEventListener("click", (e) => this.click(e));
+      this.rail.addEventListener("click", (e) => {
+        const b = (
+          /** @type {HTMLElement} */
+          e.target.closest("[data-sec]")
+        );
+        if (b) this.select(
+          /** @type {HTMLElement} */
+          b.dataset.sec
+        );
+      });
+    }
+    load() {
+      try {
+        const v = JSON.parse(localStorage.getItem(KEY) || "{}");
+        const ok = SECTIONS.some((x) => x.id === v.section) || v.section === "ajustes";
+        return { section: ok ? v.section : "barcos", open: v.open !== false };
+      } catch {
+        return { section: "barcos", open: true };
+      }
+    }
+    remember() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({ section: this.section, open: this.open }));
+      } catch {
+      }
+    }
+    // tocar un icono: abre esa sección; si ya estaba abierta, pliega el panel
+    select(sec) {
+      if (sec === this.section && this.open) this.open = false;
+      else {
+        this.section = sec;
+        this.open = true;
+      }
+      this.remember();
+      this.t = 1;
+      this.update(0);
+      if (this.onResize) this.onResize();
+    }
+    // botones de los barcos: «Ver barco», «Ruta», «Seguirme» y «Manejar» → true si era uno
+    shipAct(t) {
+      const b = (
+        /** @type {HTMLElement} */
+        t.closest("[data-act]")
+      );
+      const ACTS = {
+        ship: () => this.onShip && this.onShip(),
+        route: () => this.onRoute && this.onRoute(+b.dataset.id),
+        follow: () => {
+          if (this.onFollow) this.onFollow(+b.dataset.id, b.dataset.on === "1");
+          this.t = 1;
+          this.update(0);
+        },
+        manage: () => this.onManage && this.onManage(+b.dataset.id)
+      };
+      if (!b || !ACTS[b.dataset.act]) return false;
+      ACTS[b.dataset.act]();
+      return true;
+    }
+    click(e) {
+      const t = (
+        /** @type {HTMLElement} */
+        e.target
+      );
+      if (this.shipAct(t)) return;
+      if (t.closest('[data-act="sound"]')) {
+        if (this.sound) this.sound.toggle();
+        this.t = 1;
+        this.update(0);
+        return;
+      }
+      const b = (
+        /** @type {HTMLElement} */
+        t.closest("[data-city]")
+      );
+      if (!b) {
+        if (this.onBlank) this.onBlank();
+        return;
+      }
+      const c = this.land.cities.find((x) => x.id === b.dataset.city);
+      if (c) this.onCity(c);
+    }
+    // ancho que ocupan la columna y el panel (lo pide el mapa de la región para colocarse)
+    width(VW2) {
+      return RAIL + (this.open ? GAP + this.drawerW(VW2) : 0);
+    }
+    drawerW(VW2) {
+      return Math.round(MathX.clamp(VW2 * 0.27, 190, 270));
+    }
+    // tamaño y posición (los pone el mapa de la región al colocarse)
+    place(w, I) {
+      const top = 8 + I.top + "px", bottom = 8 + I.bottom + "px", left = 8 + I.left;
+      Object.assign(this.rail.style, { width: RAIL + "px", left: left + "px", top, bottom });
+      Object.assign(this.el.style, {
+        width: w - RAIL - GAP + "px",
+        left: left + RAIL + GAP + "px",
+        top,
+        bottom,
+        display: this.open ? "" : "none"
+      });
+    }
+    // dónde está el barco: «Atracado en Tiro», «Navegando cerca de Sidón»…
+    where() {
+      return shipWhere(this.state, this.land, this.getShip());
+    }
+    // ---------------------------------------------------------------- lo que se pinta
+    // cuántos hay de cada sección (la pastilla de su icono; Barcos no lleva, que parecía un aviso)
+    counts() {
+      const s = this.state;
+      return {
+        ciudades: Object.keys(s.warehouses).length,
+        misiones: s.active.length,
+        noticias: s.news.length + (s.heardRumor ? 1 : 0)
+      };
+    }
+    renderRail() {
+      const n = this.counts(), coins = Math.round(this.state.money), label = (id, name) => id === "casa" ? `<span class="coins${coins < 0 ? " neg" : ""}">${coins}</span>` : `<span>${name}</span>`, btn2 = (id, name) => `<button data-sec="${id}" class="${id === this.section && this.open ? "on" : ""}" aria-label="${name}">${ICONS[id]}${label(id, name)}${n[id] ? `<b class="n">${n[id]}</b>` : ""}</button>`;
+      return SECTIONS.map((x) => btn2(x.id, x.name)).join("") + `<i class="sp"></i>${btn2("ajustes", "Ajustes")}`;
+    }
+    // arriba siempre: monedas y lo que ganas y gastas por hora
+    head() {
+      const s = this.state, out = s.upkeep() + s.fleetWagePerHour;
+      return `<div class="head"><div class="kv">Monedas <b>${money(s.money)}</b></div>
+      <div class="kv bal"><span class="up">+${production(s)}</span><span class="down">−${out}</span><small>por hora</small></div>${loanLine(s)}</div>`;
+    }
+    render() {
+      this.sel0 = this.state.sel;
+      const view = {
+        casa: this.casa,
+        barcos: this.barcos,
+        ciudades: this.ciudades,
+        misiones: this.misiones,
+        noticias: this.noticias,
+        ajustes: this.ajustes
+      }[this.section];
+      return this.head() + view.call(this, this.state);
+    }
+    casa(s) {
+      return `<h3>Tu casa comercial</h3>
+      <div class="kv">Producción <span>+${production(s)} /hora</span></div>
+      <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
+      <div class="kv">Sueldos <span>−${s.fleetWagePerHour} /hora</span></div>
+      <div class="kv">Barcos <span>${s.fleet.length}</span></div>
+      <div class="kv">Almacenes <span>${Object.keys(s.warehouses).length}</span></div>
+      <div class="kv">Misiones <span>${s.active.length}/${Missions.MAX_ACTIVE}</span></div>
+      <div class="kv">Préstamo <span>${s.loan ? `${s.loan.owe} monedas` : "ninguno"}</span></div>`;
+    }
+    // tu flota: el que manejas (con «Ver barco») y los demás (con «Manejar»)
+    barcos(s) {
+      const rows = s.fleet.map((r, i) => s.withShip(i, () => this.shipRow(s, i))).join("");
+      return `<h3>Tus barcos (${s.fleet.length})</h3>${rows}
+      <p class="none">Toca un barco en el mapa para ir a él${s.fleet.length > 1 ? " o para manejarlo" : ""}. Se compran en el astillero.</p>`;
+    }
+    // un barco de la flota (con él seleccionado un momento: state.cargo… son los suyos)
+    shipRow(s, i) {
+      const mine = i === this.sel0, arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
+      const btn2 = mine ? '<button class="shipBtn" data-act="ship">Ver barco</button>' : `<span class="shipBtns">${shipButtons(s.ship)}</span>`;
+      return `<div class="m ship${mine ? " sel" : ""}"><div class="shipRow"><b>${i + 1}. «${escapeHTML(s.shipName)}»</b>${btn2}</div><small>${s.shipInfo.name} · ${mine ? this.where() : this.whereOther(s.ship)} · casco ${Math.ceil(s.hull)} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? " y capitán" : " sin capitán"} · ${arms}</small></div>`;
+    }
+    // dónde está un barco que no manejas
+    whereOther(r) {
+      const s = this.state;
+      if (r.voyage) return `de viaje hacia ${s.cityName(r.voyage.to)}`;
+      if (r.route) return `en ruta: ${s.routeWhere(r)} · ganado ${Math.round(r.route.earned)}`;
+      if (r.follow) return r.at ? `te sigue · atracado en ${s.cityName(r.at)}` : "te sigue";
+      if (r.at) return `atracado en ${s.cityName(r.at)}`;
+      const c = r.pos ? this.land.berthNear(r.pos.x, r.pos.y) : null;
+      return c ? `fondeado cerca de ${c.name}` : "fondeado";
+    }
+    ciudades(s) {
+      const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
+      const rows = this.land.cities.filter((c) => s.hasWarehouse(c.id)).map((c) => {
+        const bs = Object.entries(s.buildings[c.id] || {});
+        return `<div class="city" data-city="${c.id}">${c.name}</div><div class="sub">Almacén ${s.storedUsed(c.id)}/${Buildings.WAREHOUSE.capacity}` + bs.map(([id, n]) => {
+          const w = why(c.id, id);
+          return `<br>${goodImg(id)} ${Buildings.forGood(id).name}${n > 1 ? " ×" + n : ""}${w ? ` <i>· ${w}</i>` : ""}`;
+        }).join("") + "</div>";
+      }).join("");
+      return `<h3>Almacenes y edificios</h3>${rows || '<p class="none">Aún no tienes almacenes: cómpralos en la pestaña Ciudad de cada puerto.</p>'}`;
+    }
+    misiones(s) {
+      const rows = s.active.map((m) => {
+        const T = timeLeft(s.left(m));
+        return `<div class="m">${goodImg(m.good)} ${m.qty} ${Goods.name(m.good)} → <b data-city="${m.to}">${s.cityName(m.to)}</b><small class="${T.late ? "late" : ""}">${T.text} · ${m.reward} monedas</small></div>`;
+      }).join("");
+      return `<h3>Misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${rows || '<p class="none">Ninguna: acéptalas en la pestaña Misiones de cada puerto.</p>'}`;
+    }
+    noticias(s) {
+      return `<h3>Noticias de la costa</h3>${newsView(s)}${rumorView(s)}`;
+    }
+    ajustes() {
+      const on = this.sound ? this.sound.on() : false;
+      return `<h3>Ajustes</h3>
+      <div class="kv">Sonido, música y voces <button class="setBtn" data-act="sound">${on ? "Apagar" : "Encender"}</button></div>
+      <div class="kv">Idioma <span>Español</span></div>
+      <p class="none">Más idiomas, próximamente.</p>`;
+    }
+    // cada fotograma con el mapa abierto: se repinta (como mucho 4 veces por segundo) si algo cambió
+    update(dt) {
+      if ((this.t += dt) < 0.25) return;
+      this.t = 0;
+      const r = this.renderRail();
+      if (r !== this.railHtml) {
+        this.railHtml = r;
+        this.rail.innerHTML = r;
+      }
+      if (!this.open) return;
+      const h = this.render();
+      if (h !== this.html) {
+        this.html = h;
+        this.el.innerHTML = h;
+      }
+    }
+  };
+  function shipButtons(r) {
+    const free = r.captain && !r.voyage && !r.route, btn2 = (act, label, extra = "") => `<button class="shipBtn" data-act="${act}" data-id="${r.id}"${extra}>${label}</button>`;
+    return [
+      free ? btn2("follow", r.follow ? "Dejar de seguir" : "Seguirme", ` data-on="${r.follow ? 0 : 1}"`) : "",
+      r.captain && !r.voyage ? btn2("route", "Ruta") : "",
+      r.route ? "" : btn2("manage", "Manejar")
+    ].join("");
+  }
+
+  // src/ui/notice_bar.js
+  var KEY2 = "ships.avisos.abierto";
+  var NoticeBar = class _NoticeBar {
+    static AUTO_CLOSE = 8;
+    // segundos abierto antes de cerrarse solo
+    static GAP = 6;
+    // px de separación con la barra del casco, las fichas de la flota y el joystick
+    static LIST_MIN = 140;
+    // alto mínimo para la lista abierta: si debajo del casco no cabe, va a su derecha
+    /**
+     * @param {HTMLElement} el
+     * @param {{ state: any, openMap: (section: string) => void }} opts
+     */
+    constructor(el, { state: state2, openMap }) {
+      this.el = el;
+      this.state = state2;
+      this.openMap = openMap;
+      this.openT = 0;
+      this.key = "";
+      this.placeKey = "";
+      el.innerHTML = '<button class="head" aria-label="Misiones y noticias"></button><div class="list"></div>';
+      this.head = el.querySelector(".head");
+      this.list = el.querySelector(".list");
+      this.setOpen(_NoticeBar.remembered(), false);
+      el.addEventListener("pointerdown", (e) => e.stopPropagation());
+      el.addEventListener("click", (e) => this.click(
+        /** @type {HTMLElement} */
+        e.target
+      ));
+      document.addEventListener(
+        "pointerdown",
+        (e) => {
+          if (this.isOpen && !el.contains(
+            /** @type {Node} */
+            e.target
+          )) this.setOpen(false, false);
+        },
+        true
+      );
+    }
+    static remembered() {
+      try {
+        return localStorage.getItem(KEY2) === "1";
+      } catch {
+        return false;
+      }
+    }
+    get isOpen() {
+      return this.el.classList.contains("open");
+    }
+    setOpen(open, remember = true) {
+      this.el.classList.toggle("open", open);
+      this.openT = 0;
+      this.key = "";
+      if (remember)
+        try {
+          localStorage.setItem(KEY2, open ? "1" : "0");
+        } catch {
+        }
+    }
+    click(t) {
+      if (t.closest(".head")) return this.setOpen(!this.isOpen);
+      const row4 = (
+        /** @type {HTMLElement} */
+        t.closest(".list .m")
+      );
+      if (row4) {
+        this.setOpen(false, false);
+        this.openMap(row4.dataset.sec);
+      }
+      return void 0;
+    }
+    // ---------------------------------------------------------------- lo que se enseña
+    missionRows() {
+      const s = this.state;
+      return s.active.map((m) => {
+        const T = timeLeft(s.left(m));
+        return `<div class="m" data-sec="misiones">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b><small class="${T.late ? "late" : ""}">${T.text} · ${m.reward} monedas</small></div>`;
+      });
+    }
+    newsRows() {
+      const s = this.state;
+      return s.newsList().map((n) => `<div class="m" data-sec="noticias">${n.text}<small>${newsTag(n, s.t)}</small></div>`);
+    }
+    headHTML(nm, nn, late) {
+      const count = (icon, n, cls) => n ? `<span class="c ${cls}">${icon}<b>${n}</b></span>` : "";
+      return count(SECTION_ICONS.misiones, nm, late ? "late" : "") + count(SECTION_ICONS.noticias, nn, "") + `<i>${this.isOpen ? "▲" : "▼"}</i>`;
+    }
+    listHTML() {
+      const ms = this.missionRows(), ns = this.newsRows();
+      return (ms.length ? `<h4>Misiones</h4>${ms.join("")}` : "") + (ns.length ? `<h4>Noticias de la costa</h4>${ns.join("")}` : "");
+    }
+    update(dt) {
+      const s = this.state, nm = s.active.length, nn = s.news.length;
+      if (this.isOpen && (this.openT += dt) > _NoticeBar.AUTO_CLOSE) this.setOpen(false, false);
+      this.place();
+      const late = s.active.some((m) => timeLeft(s.left(m)).late);
+      const list = this.isOpen ? this.listHTML() : "";
+      const key = [nm, nn, late, this.isOpen, list].join("|");
+      if (key === this.key) return;
+      this.key = key;
+      this.el.classList.toggle("on", nm + nn > 0);
+      this.head.innerHTML = this.headHTML(nm, nn, late);
+      this.list.innerHTML = list;
+    }
+    // ---------------------------------------------------------------- dónde va
+    // bajo la barra del casco (o bajo las fichas de la flota si van ahí); si encima del joystick no
+    // cabe con su lista abierta, a la derecha de la barra (y de las fichas). Solo se recalcula si cambia la pantalla o la flota
+    place() {
+      const fleet = document.getElementById("fleet"), sig = `${innerWidth}x${innerHeight}|${fleet.className}|${fleet.style.left}|${fleet.style.top}|${fleet.childElementCount}`;
+      if (sig === this.placeKey) return;
+      this.placeKey = sig;
+      const G = _NoticeBar.GAP, R4 = (id) => document.getElementById(id).getBoundingClientRect(), hull = R4("hull"), stick = R4("stick"), fl = fleet.classList.contains("on") ? fleet.getBoundingClientRect() : null, flBelow = !!fl && fl.top >= hull.bottom - 1;
+      const below = (flBelow ? fl.bottom : hull.bottom) + G, fits = below + 44 + _NoticeBar.LIST_MIN + G <= stick.top, top = fits ? below : hull.top, left = fits ? hull.left : Math.max(hull.right, fl && !flBelow ? fl.right : 0) + G;
+      this.el.style.left = `${left}px`;
+      this.el.style.top = `${top}px`;
+      const bottom = fits ? stick.top - G : innerHeight - 90;
+      this.list.style.maxHeight = `${Math.max(80, bottom - top - 44 - G)}px`;
+    }
+  };
+
+  // src/ui/region_map.js
+  var overlap = (a, b, m) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h + m && b.y < a.y + a.h + m;
+  var RegionMap = class _RegionMap {
+    // alto de la franja de «Toca una ciudad para ver su ficha», bajo el mapa
+    static HINT_H = 30;
+    constructor(el, land2, getShip, onCity) {
+      this.el = el;
+      this.land = land2;
+      this.getShip = getShip;
+      this.onCity = onCity;
+      this.isBlocked = null;
+      this.onBlockedTap = null;
+      this.onClose = null;
+      this.hasPanel = false;
+      this.onLayout = null;
+      this.owned = null;
+      this.panelWidth = null;
+      this.onShipTap = null;
+      this.fleetMarks = null;
+      this.onFleetTap = null;
+      this.fleetAt = [];
+      this.shipAt = null;
+      this.rumorZone = null;
+      this.cv = el.querySelector("canvas");
+      this.ctx = this.cv.getContext("2d");
+      this.hits = [];
+      this.cv.addEventListener("pointerdown", (e) => {
+        this.down = { x: e.clientX, y: e.clientY };
+      });
+      this.cv.addEventListener("pointerup", (e) => {
+        if (!this.down || Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 12) return;
+        if (this.isBlocked && this.isBlocked()) {
+          if (this.onBlockedTap) this.onBlockedTap();
+          return;
+        }
+        this.tap(e.clientX, e.clientY);
+      });
+      el.querySelector(".close").addEventListener("click", () => this.close());
+      addEventListener("resize", () => {
+        if (this.isOpen) {
+          this.layout();
+          this.draw(0, true);
+        }
+      });
+    }
+    get isOpen() {
+      return this.el.classList.contains("on");
+    }
+    open() {
+      this.el.classList.add("on");
+      this.layout();
+      this.draw(0, true);
+    }
+    close() {
+      this.el.classList.remove("on");
+      if (this.onClose) this.onClose();
+    }
+    // márgenes de seguridad de la pantalla (zona de la cámara frontal, barras) en px, leídos de
+    // env(safe-area-inset-*) con un elemento invisible (#safeProbe)
+    static safeInsets() {
+      const el = document.getElementById("safeProbe");
+      if (!el) return { top: 0, right: 0, bottom: 0, left: 0 };
+      const cs = getComputedStyle(el), n = (v) => parseFloat(v) || 0;
+      return { top: n(cs.paddingTop), right: n(cs.paddingRight), bottom: n(cs.paddingBottom), left: n(cs.paddingLeft) };
+    }
+    layout() {
+      const DPR2 = Math.min(2, window.devicePixelRatio || 1), VW2 = innerWidth, VH2 = innerHeight;
+      this.VW = VW2;
+      this.VH = VH2;
+      this.DPR = DPR2;
+      this.cv.width = VW2 * DPR2;
+      this.cv.height = VH2 * DPR2;
+      const cs = this.land.cities, M3 = this.land.map;
+      const ys = cs.map((c) => c.y), xs = cs.map((c) => c.x);
+      this.y0 = Math.max(0, Math.min(...ys) - 800);
+      this.y1 = Math.min(M3.h, Math.max(...ys) + 700);
+      this.x0 = 0;
+      this.x1 = Math.min(M3.w, Math.max(...xs) + 1600);
+      this.insets = _RegionMap.safeInsets();
+      this.panelW = this.hasPanel ? this.panelWidth ? this.panelWidth(VW2) : Math.round(MathX.clamp(VW2 * 0.28, 200, 300)) : 0;
+      const I = this.insets, top = 8 + I.top, bottom = 8 + I.bottom + _RegionMap.HINT_H, left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0), right = VW2 - 12 - I.right;
+      if (this.onLayout) this.onLayout(this.panelW, I);
+      const sH = (VH2 - top - bottom) / (this.y1 - this.y0), availW = right - left;
+      this.x1 = Math.min(13900, Math.max(...xs) + Math.max(1600, 175 / sH));
+      let s;
+      if ((this.x1 - this.x0) * sH <= availW) {
+        s = sH;
+        const need = availW / s, extra = need - (this.x1 - this.x0);
+        this.x1 = Math.min(13900, this.x1 + extra / 2);
+        this.x0 = this.x1 - need;
+      } else {
+        s = availW / (this.x1 - this.x0);
+        const want = (VH2 - top - bottom) / s;
+        this.y1 = Math.min(M3.h, this.y0 + want);
+        this.y0 = Math.max(0, this.y1 - want);
+      }
+      this.s = s;
+      this.mapW = (this.x1 - this.x0) * s;
+      this.mapH = (this.y1 - this.y0) * s;
+      this.ox = left + (right - left - this.mapW) / 2;
+      this.oy = top;
+    }
+    toM(x, y) {
+      return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s];
+    }
+    // ¿has tocado tu barco? (con margen para el dedo)
+    shipHit(x, y) {
+      return !!this.shipAt && Math.hypot(x - this.shipAt.x, y - this.shipAt.y) < 22;
+    }
+    // lo que hay en (x, y): primero las etiquetas, luego tu barco y por último el punto de la ciudad
+    // (atracado, el barco está encima del punto: el punto lleva a la ciudad y la etiqueta, a su ficha)
+    tap(x, y) {
+      const label = this.hitAt(x, y, true);
+      if (label) {
+        this.onCity(label);
+        return;
+      }
+      const other = this.fleetAt.find((f) => Math.hypot(x - f.x, y - f.y) < 18);
+      if (other && this.onFleetTap) {
+        this.onFleetTap(other.id);
+        return;
+      }
+      if (this.shipHit(x, y)) {
+        if (this.onShipTap) this.onShipTap();
+        return;
+      }
+      const c = this.hitAt(x, y);
+      if (c) this.onCity(c);
+    }
+    hitAt(x, y, labelsOnly = false) {
+      for (const h of this.hits) if ((!labelsOnly || h.label) && x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return h.c;
+      return null;
+    }
+    // tamaño de la etiqueta de una ciudad (nombre arriba, filas ▲ y ▼ debajo), ya multiplicado por
+    // la escala k de las etiquetas
+    labelSize(g, c, IS, k) {
+      g.font = "bold 13px Georgia";
+      const rowW = (n) => n ? 14 + n * (IS + 2) + 2 : 0;
+      const w = Math.max(
+        g.measureText(c.name).width + 16 + (FACTION_EMBLEM[c.faction] ? 19 : 0),
+        rowW((c.produce || []).length),
+        rowW((c.needs || []).length)
+      ) + 10;
+      return { w: w * k, h: (18 + 2 * (IS + 6) + 4) * k, k };
+    }
+    // el mapa casi no cambia (solo se mueve el barco): se repinta como mucho 5 veces por segundo
+    // (o al momento con force: al abrir o cambiar de tamaño) para ahorrar batería
+    draw(dt = 0, force = false) {
+      if (!this.isOpen) return;
+      if (!force && (this.drawT = (this.drawT || 0) + dt) < 0.2) return;
+      this.drawT = 0;
+      const g = this.ctx, { VW: VW2, VH: VH2, DPR: DPR2 } = this;
+      g.setTransform(DPR2, 0, 0, DPR2, 0, 0);
+      g.fillStyle = "#efe2c2";
+      g.fillRect(0, 0, VW2, VH2);
+      g.textAlign = "left";
+      g.textBaseline = "middle";
+      this.drawMap(g);
+      const IS = 16, K = MathX.clamp(this.mapH / 430, 0.75, 1.8);
+      const all = this.layoutLabels(g, IS, K);
+      this.drawCities(g, all, IS);
+    }
+    // ---------------------------------------------------------------- mar, tierra, montañas y barco
+    drawMap(g) {
+      g.save();
+      g.beginPath();
+      g.roundRect(this.ox, this.oy, this.mapW, this.mapH, [10, 10, 0, 0]);
+      g.clip();
+      g.fillStyle = "#2f86ad";
+      g.fillRect(this.ox, this.oy, this.mapW, this.mapH);
+      g.lineJoin = "round";
+      for (const p of this.land.polys) {
+        g.beginPath();
+        p.pts.forEach(([x, y], k) => {
+          const q = this.toM(x, y);
+          if (k) g.lineTo(q[0], q[1]);
+          else g.moveTo(q[0], q[1]);
+        });
+        g.closePath();
+        g.strokeStyle = "rgba(160,225,225,.6)";
+        g.lineWidth = 6;
+        g.stroke();
+        g.fillStyle = "#93ad62";
+        g.fill();
+        g.strokeStyle = "#e3cf98";
+        g.lineWidth = 1.5;
+        g.stroke();
+      }
+      g.fillStyle = "rgba(90,80,50,.35)";
+      for (const pk of this.land.peaks) {
+        if (pk.y < this.y0 || pk.y > this.y1) continue;
+        const [x, y] = this.toM(pk.x, pk.y), w = 2 + pk.e * 3;
+        g.beginPath();
+        g.moveTo(x - w, y + w * 0.6);
+        g.lineTo(x, y - w);
+        g.lineTo(x + w, y + w * 0.6);
+        g.closePath();
+        g.fill();
+      }
+      g.font = "italic 11px Georgia";
+      g.textAlign = "center";
+      g.fillStyle = "rgba(60,45,20,.7)";
+      for (const L of this.land.map.labels || []) {
+        const [x, y] = this.toM(L.x, L.y);
+        g.fillText(L.text, x, y);
+      }
+      this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.mapW / (this.x1 - this.x0 || 1));
+      this.drawRumor(g);
+      this.drawShip(g);
+      g.restore();
+      this.drawHint(g);
+      g.strokeStyle = "#5a3518";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(this.ox, this.oy, this.mapW, this.mapH + _RegionMap.HINT_H, 10);
+      g.stroke();
+    }
+    // «Toca una ciudad para ver su ficha»: en una franja de pergamino pegada bajo el mapa, dentro de su
+    // marco (antes iba encima del mapa y tapaba etiquetas y ciudades del sur)
+    drawHint(g) {
+      const H2 = _RegionMap.HINT_H, y = this.oy + this.mapH;
+      g.save();
+      g.beginPath();
+      g.roundRect(this.ox, y, this.mapW, H2, [0, 0, 10, 10]);
+      g.fillStyle = "#f3e6c4";
+      g.fill();
+      g.strokeStyle = "#8a6a2f";
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(this.ox, y + 0.5);
+      g.lineTo(this.ox + this.mapW, y + 0.5);
+      g.stroke();
+      g.font = "bold 14px Georgia";
+      g.fillStyle = "#3a2414";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText("Toca una ciudad para ver su ficha", this.ox + this.mapW / 2, y + H2 / 2 + 1, this.mapW - 16);
+      g.restore();
+    }
+    // la zona del rumor de piratas: círculo rojo discontinuo con «Piratas (rumor)»
+    drawRumor(g) {
+      const z = this.rumorZone ? this.rumorZone() : null;
+      if (!z) return;
+      const [x, y] = this.toM(z.x, z.y), r = z.r * this.mapW / (this.x1 - this.x0 || 1);
+      g.save();
+      g.fillStyle = "rgba(176, 40, 30, 0.14)";
+      g.strokeStyle = "rgba(176, 40, 30, 0.85)";
+      g.lineWidth = 2;
+      g.setLineDash([6, 5]);
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.setLineDash([]);
+      g.font = "italic bold 12px Georgia";
+      g.textAlign = "right";
+      g.lineWidth = 3;
+      g.strokeStyle = "rgba(246, 236, 212, 0.85)";
+      g.strokeText("Piratas (rumor)", x - r * 0.2, y + r * 0.72);
+      g.fillStyle = "#8a1e14";
+      g.fillText("Piratas (rumor)", x - r * 0.2, y + r * 0.72);
+      g.restore();
+    }
+    // los demás barcos de tu flota: su número en un círculo de pergamino (de viaje, con borde discontinuo)
+    drawFleet(g) {
+      this.fleetAt = [];
+      const list = this.fleetMarks ? this.fleetMarks() : [];
+      g.save();
+      g.font = "bold 11px Georgia";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      for (const p of list) if (p.rec.route) this.drawRoute(g, p.rec.route);
+      for (const p of list) {
+        const [x, y] = this.toM(p.x, p.y), n = p.n;
+        this.fleetAt.push({ id: p.rec.id, x, y });
+        g.fillStyle = "#f3e6c4";
+        g.strokeStyle = "#5a3518";
+        g.lineWidth = 1.5;
+        g.setLineDash(p.voyage ? [3, 2] : []);
+        g.beginPath();
+        g.arc(x, y, 8, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.fillStyle = "#5a3518";
+        g.fillText(String(n), x, y + 0.5);
+      }
+      g.restore();
+    }
+    // la ruta comercial de un barco: línea discontinua verde por sus ciudades, en bucle
+    drawRoute(g, rt) {
+      const pts = rt.stops.map((st) => {
+        const c = this.land.cities.find((x) => x.id === st.city);
+        return this.toM(c.port[0], c.port[1]);
+      });
+      g.save();
+      g.strokeStyle = "rgba(74, 122, 40, 0.85)";
+      g.lineWidth = 2;
+      g.setLineDash([6, 4]);
+      g.beginPath();
+      pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+      g.closePath();
+      g.stroke();
+      g.restore();
+    }
+    drawShip(g) {
+      this.drawFleet(g);
+      const sh = this.getShip();
+      if (!sh) return;
+      const p = sh.mapPos || sh;
+      const [x, y] = this.toM(p.x, p.y);
+      this.shipAt = { x, y };
+      g.save();
+      g.fillStyle = "rgba(255, 211, 77, 0.28)";
+      g.beginPath();
+      g.arc(x, y, 14, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+      g.save();
+      g.translate(x, y);
+      g.rotate(-p.h);
+      g.fillStyle = "#ffd34d";
+      g.strokeStyle = "#3e2410";
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(10, 0);
+      g.lineTo(-7, -5.5);
+      g.lineTo(-4, 0);
+      g.lineTo(-7, 5.5);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+    // ---------------------------------------------------------------- dónde va cada etiqueta
+    // ciudades: punto en su sitio y etiqueta al lado. De norte a sur se alternan a la izquierda
+    // (en el mar) y a la derecha (sobre tierra) para que quepan; si dos de un mismo lado están
+    // muy cerca, la etiqueta se desplaza y una línea la une a su ciudad
+    layoutLabels(g, IS, K) {
+      const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
+        const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS, K);
+        const side = i % 2 === 0 ? -1 : 1;
+        const x = side < 0 ? Math.max(this.ox + 4, cx - 16 - sz.w) : Math.min(this.ox + this.mapW - 6 - sz.w, cx + 16);
+        return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
+      });
+      for (const side of [-1, 1])
+        this.stackLabels(
+          all.filter((it) => it.side === side),
+          side
+        );
+      for (const a of all.filter((it) => it.side < 0))
+        for (const b of all.filter((it) => it.side > 0)) if (overlap(a, b, 0)) a.x = Math.max(this.ox + 4, b.x - a.w - 4);
+      for (let pass = 0; pass < 2; pass++) for (const a of all) for (const o of all) if (o !== a) this.uncoverDot(a, o, all);
+      return all;
+    }
+    // las etiquetas de un lado, una debajo de otra sin solaparse y dentro del mapa
+    stackLabels(items, side) {
+      const GAP2 = 4, maxY = this.oy + this.mapH - 4;
+      const minY = side > 0 ? this.oy + 58 : this.oy + 6;
+      const down = () => {
+        for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + items[i - 1].h + GAP2);
+      };
+      down();
+      const last2 = items[items.length - 1];
+      if (last2 && last2.y + last2.h > maxY) {
+        last2.y = maxY - last2.h;
+        for (let i = items.length - 2; i >= 0; i--) items[i].y = Math.min(items[i].y, items[i + 1].y - items[i].h - GAP2);
+      }
+      if (items.length && items[0].y < minY) {
+        items[0].y = minY;
+        down();
+      }
+    }
+    // si la etiqueta a tapa el punto de la ciudad o: la de la izquierda se aparta hacia el mar y la de
+    // la derecha hacia tierra (sin salirse del mapa); si pegada al borde todavía lo tapa, se sube (o
+    // se baja) a un hueco libre para dejar el punto a la vista
+    uncoverDot(a, o, all) {
+      if (o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) return;
+      a.x = a.side < 0 ? Math.max(this.ox + 4, o.cx - 10 - a.w) : Math.min(this.ox + this.mapW - 6 - a.w, o.cx + 10);
+      if (o.cx <= a.x - 6 || o.cx >= a.x + a.w + 6) return;
+      const free = (y) => y >= this.oy + 4 && y + a.h <= this.oy + this.mapH - 4 && !all.some((q) => q !== a && overlap({ x: a.x, y, w: a.w, h: a.h }, q, 4));
+      const up = o.cy - 12 - a.h, below = o.cy + 12;
+      if (free(up)) a.y = up;
+      else if (free(below)) a.y = below;
+    }
+    // ---------------------------------------------------------------- ciudades y etiquetas
+    drawCities(g, all, IS) {
+      this.hits = [];
+      this.ownedMarks = [];
+      const faction = (c) => this.land.map.factions[c.faction] || { color: "#555" };
+      for (const it of all) {
+        g.strokeStyle = "rgba(62,36,16,.8)";
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.moveTo(it.side < 0 ? it.x + it.w : it.x, it.y + it.h / 2);
+        g.lineTo(it.cx, it.cy);
+        g.stroke();
+        g.fillStyle = faction(it.c).color;
+        g.strokeStyle = "#fff";
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.arc(it.cx, it.cy, 3.5 + it.c.size * 1.3, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      }
+      const owned = this.owned ? this.owned() : [];
+      for (const { c, cx, cy, w, h, x, y, k } of all) {
+        this.hits.push({ c, x0: x, y0: y, x1: x + w, y1: y + h, label: true });
+        this.hits.push({ c, x0: cx - 14, y0: cy - 14, x1: cx + 14, y1: cy + 14 });
+        g.save();
+        g.translate(x, y);
+        g.scale(k, k);
+        this.drawCityLabel(g, c, { fac: faction(c), w: w / k, h: h / k, IS });
+        g.restore();
+        if (owned.includes(c.id)) this.drawOwned(g, c, x + w - 3, y + 3, 9 * Math.min(k, 1.3));
+      }
+    }
+    // tienes almacén aquí: ánfora en la esquina de la etiqueta
+    drawOwned(g, c, ax, ay, R4) {
+      g.fillStyle = "#f6ecd4";
+      g.strokeStyle = "#5a3518";
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(ax, ay, R4, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.drawImage(Goods.icon("ceramica"), ax - R4 * 0.8, ay - R4 * 0.8, R4 * 1.6, R4 * 1.6);
+      this.ownedMarks.push({ id: c.id, x: ax, y: ay });
+    }
+    // etiqueta de una ciudad a tamaño base (quien la llama aplica la escala)
+    drawCityLabel(g, c, { fac, w, h, IS }) {
+      const x = 0, y = 0;
+      {
+        g.fillStyle = "rgba(40,28,16,.9)";
+        g.beginPath();
+        g.roundRect(x, y, w, h, 8);
+        g.fill();
+        g.strokeStyle = fac.color;
+        g.lineWidth = 2;
+        g.stroke();
+        g.fillStyle = "#f6ecd4";
+        g.font = "bold 13px Georgia";
+        g.textAlign = "left";
+        const em = FACTION_EMBLEM[c.faction];
+        if (em) g.drawImage(Icons.icon(em), x + 6, y + 3, 16, 16);
+        g.fillText(c.name, x + (em ? 25 : 8), y + 11);
+        let ry = y + 20;
+        for (const [mark, ids, bg] of [
+          ["▲", c.produce || [], "rgba(52,110,58,.95)"],
+          ["▼", c.needs || [], "rgba(160,100,32,.95)"]
+        ]) {
+          if (!ids.length) continue;
+          const cw = 14 + ids.length * (IS + 2) + 2;
+          g.fillStyle = bg;
+          g.beginPath();
+          g.roundRect(x + 5, ry, cw, IS + 4, 5);
+          g.fill();
+          g.fillStyle = "#f6ecd4";
+          g.font = "bold 9px Georgia";
+          g.fillText(mark, x + 9, ry + (IS + 4) / 2);
+          for (const [k, id] of ids.entries()) g.drawImage(Goods.icon(id), x + 18 + k * (IS + 2), ry + 2, IS, IS);
+          ry += IS + 6;
+        }
+      }
+    }
+  };
+
+  // src/ui/city_window/warehouse_tab.js
+  function row(w, id, mode) {
+    const s = w.state, cid = w.city.id;
+    const can = mode === "toShip" ? s.maxToShip(cid, id) : s.maxToWarehouse(cid, id);
+    const btn2 = (n, label) => `<button data-act="${mode}" data-id="${id}" data-n="${n}" ${can > 0 ? "" : "disabled"}>${label}</button>`;
+    return `<div class="row" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
+    <span class="nm">${Goods.name(id)}<small>Almacén ${s.stored(cid, id)}${s.voyage ? "" : " · " + held(s, id, "Barco")}</small></span>${btn2(1, "+1")}${btn2(5, "+5")}${btn2(999, "Todo")}</div>`;
+  }
+  var WarehouseView = {
+    capacity: Buildings.WAREHOUSE.capacity,
+    render(w) {
+      const s = w.state, cid = w.city.id, cap2 = Buildings.WAREHOUSE.capacity;
+      const inWh = Object.keys(s.warehouses[cid] || {}), inShip = Object.keys(s.cargo);
+      const prod = Object.entries(s.buildings[cid] || {}).map(([id, n]) => {
+        const B = Buildings.forGood(id);
+        const k = decimal(Math.round(n * s.perHourAt(cid, id) * 10) / 10);
+        return `+${k} ${Goods.name(id).toLowerCase()}${B.inputs.length ? ` (gasta ${B.inputs.map((i) => k + " " + Goods.name(i).toLowerCase()).join(" + ")})` : ""}`;
+      }).join(" · ");
+      return `<h3>Tu almacén en ${w.city.name} <small>${decimal(s.storedUsed(cid))}/${cap2} de espacio</small></h3>
+      ${prod ? `<p class="hint">Cada hora: ${prod}</p>` : ""}
+      <h4>Cargar en el barco</h4>${inWh.map((id) => row(w, id, "toShip")).join("") || '<p class="hint">El almacén está vacío.</p>'}
+      <h4>Dejar en el almacén</h4>${shipAway(s) || inShip.map((id) => row(w, id, "toWarehouse")).join("") || '<p class="hint">La bodega del barco está vacía.</p>'}`;
+    },
+    act(act, d, w) {
+      const s = w.state, cid = w.city.id, n = +d.n;
+      if (act === "toShip") {
+        const k = s.toShip(cid, d.id, n);
+        return k ? `Has cargado ${k} de ${Goods.name(d.id)} en el barco.` : "No cabe más en la bodega.";
+      }
+      if (act === "toWarehouse") {
+        const k = s.toWarehouse(cid, d.id, n);
+        return k ? `Has dejado ${k} de ${Goods.name(d.id)} en el almacén.` : "No cabe más en el almacén.";
+      }
+      return "";
+    }
+  };
+
+  // src/ui/city_window/port_tab.js
+  var PortTab = {
+    render(w) {
+      const s = w.state;
+      const units = [];
+      let room = 0;
+      const fill = (id, space, locked) => {
+        const to = Math.round(room + space);
+        for (let i = Math.round(room); i < to; i++) units.push([id, locked]);
+        room += space;
+      };
+      for (const [id, n] of Object.entries(s.cargo)) {
+        const k = Math.min(n, s.locked(id));
+        fill(id, (n - k) * Goods.size(id), false);
+        fill(id, k * Goods.size(id), true);
+      }
+      const A = BALANCE.SHIP;
+      if (s.fireArrows) fill("fuego", s.arrowBoxes * A.FIRE_ARROWS.space, false);
+      if (s.arrows) fill("flechas", s.arrowBundles * A.ARROWS.space, false);
+      const slots = Array.from(
+        { length: s.capacity },
+        (_, i) => units[i] && units[i][0] === "fuego" ? `<span class="slot full">${fireArrowIcon}</span>` : units[i] && units[i][0] === "flechas" ? `<span class="slot full">${iconImg("arcos")}</span>` : units[i] ? `<span class="slot full${units[i][1] ? " locked" : ""}"><img src="${Goods.dataURL(units[i][0])}" alt="${Goods.name(units[i][0])}">${units[i][1] ? lock : ""}</span>` : '<span class="slot"></span>'
+      ).join("");
+      const list = Object.entries(s.cargo).map(([id, n]) => {
+        const k = Math.min(n, s.locked(id));
+        return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ""}</span>`;
+      }).join("") + (s.arrows ? `<span class="ld">${iconImg("arcos")}Flechas ${s.arrows} <small>(${s.arrowBundles} ${s.arrowBundles === 1 ? "haz" : "haces"}, ocupa ${decimal(s.arrowBundles * A.ARROWS.space)})</small></span>` : "") + (s.fireArrows ? `<span class="ld">${fireArrowIcon}Flechas de fuego ${s.fireArrows} <small>(${s.arrowBoxes} ${s.arrowBoxes === 1 ? "caja" : "cajas"}, ocupa ${decimal(s.arrowBoxes * A.FIRE_ARROWS.space)})</small></span>` : "") || '<span class="ld empty">La bodega está vacía</span>';
+      return `<div class="port">
+      <section class="ship"><canvas class="shipPic"></canvas>
+        ${s.voyage ? `<h3>Bodega</h3>${shipAway(s)}` : `<h3>Bodega ${decimal(s.cargoUsed)}/${s.capacity} <small>de espacio</small></h3><div class="load">${list}</div><div class="hold">${slots}</div>`}</section>
+      <section class="crewArms wh">${s.hasWarehouse(w.city.id) ? WarehouseView.render(w) : `<h3>Tu almacén en ${w.city.name}</h3><p class="hint">No tienes almacén en ${w.city.name}. Se compra en la pestaña Ciudad (guarda hasta ${WarehouseView.capacity} de espacio) para dejar mercancía y construir edificios.</p>`}</section></div>`;
+    },
+    // dibujo del barco atracado, visto de lado y un poco desde arriba
+    after(body, w) {
+      const cv2 = body.querySelector(".shipPic");
+      if (!cv2) return;
+      const DPR2 = Math.min(2, window.devicePixelRatio || 1), W = cv2.clientWidth, H2 = cv2.clientHeight;
+      cv2.width = W * DPR2;
+      cv2.height = H2 * DPR2;
+      const g = cv2.getContext("2d");
+      g.scale(DPR2, DPR2);
+      const sea3 = g.createLinearGradient(0, H2 * 0.45, 0, H2);
+      sea3.addColorStop(0, "#5fa9c9");
+      sea3.addColorStop(1, "#2f7fa6");
+      g.fillStyle = "#efe2c2";
+      g.fillRect(0, 0, W, H2);
+      g.fillStyle = sea3;
+      g.fillRect(0, H2 * 0.62, W, H2 * 0.38);
+      const ship2 = w.getShip(), z = Math.min(W / (150 * Math.max(1, w.state.shipLen)), H2 / 85);
+      const st = Object.assign(ship2.renderState(), {
+        h: Math.PI + 0.25,
+        heel: 0,
+        pitch: 0,
+        bob: 0,
+        moor: null,
+        rowMode: 0,
+        rowK: 0,
+        stow: 1,
+        yard: 1.4,
+        fill: 0,
+        reef: 0.12,
+        len: w.state.shipLen,
+        shields: w.state.defenses.escudos,
+        hides: w.state.defenses.pieles,
+        lead: w.state.defenses.plomo
+      });
+      ShipModel.render(g, W / 2, H2 * 0.7, z, st);
+    },
+    act(act, d, w) {
+      return WarehouseView.act(act, d, w);
+    }
+  };
+
   // src/ui/city_window/dock_tab.js
   var SH = BALANCE.SHIP;
   var PIR = BALANCE.PIRATES;
@@ -11536,19 +12265,19 @@ svg.papiro {
     `${coins} monedas`,
     ...Object.entries(goods || {}).filter(([, n]) => n).map(([g, n]) => `${n} ${lower(g)}`)
   ].join(" + ");
-  var svg2 = (body) => `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
+  var svg3 = (body) => `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
   var ICON = {
-    escudos: svg2(
+    escudos: svg3(
       '<circle cx="10" cy="16" r="7" fill="#d9b44a" stroke="#3a2410" stroke-width="1.3"/><circle cx="10" cy="16" r="2" fill="#3a2410"/><circle cx="22" cy="16" r="7" fill="#2f5f8a" stroke="#3a2410" stroke-width="1.3"/><circle cx="22" cy="16" r="2" fill="#3a2410"/><path d="M2 25 H30" stroke="#7a4a22" stroke-width="3"/>'
     ),
-    pieles: svg2(
+    pieles: svg3(
       '<path d="M6 6 Q16 3 26 6 L28 14 Q30 20 25 27 Q16 30 7 27 Q2 20 4 14 Z" fill="#70482a" stroke="#3a2410" stroke-width="1.3"/><path d="M11 12 Q16 16 21 12 M11 19 Q16 23 21 19" stroke="#9bc4d6" stroke-width="1.6" fill="none"/>'
     ),
-    plomo: svg2(
+    plomo: svg3(
       '<path d="M3 10 H29 L25 24 H7 Z" fill="#8a5a2c" stroke="#3a2410" stroke-width="1.3"/><path d="M5 17 H27 L25 24 H7 Z" fill="#7d8790" stroke="#3a3f44" stroke-width="1.2"/><g fill="#3a3f44"><circle cx="10" cy="20" r="0.9"/><circle cx="16" cy="20" r="0.9"/><circle cx="22" cy="20" r="0.9"/></g><path d="M1 17 H31" stroke="#2f7fa6" stroke-width="1.2"/>'
     ),
     fuego: fireArrowIcon,
-    barco: svg2(
+    barco: svg3(
       '<path d="M3 19 H29 L24 27 H8 Z" fill="#8a5a2c" stroke="#3a2410" stroke-width="1.3"/><path d="M16 4 V19" stroke="#3a2410" stroke-width="1.6"/><path d="M16 5 L25 16 H16 Z" fill="#e9dcc0" stroke="#3a2410" stroke-width="1.1"/><path d="M1 23 H31" stroke="#2f7fa6" stroke-width="1.2"/>'
     )
   };
@@ -11908,25 +12637,25 @@ svg.papiro {
 
   // src/ui/city_window/underworld_tab.js
   var U2 = BALANCE.UNDERWORLD;
-  var svg3 = (body) => `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
+  var svg4 = (body) => `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
   var ICON2 = {
-    bolsa: svg3(
+    bolsa: svg4(
       '<path d="M11 9 Q16 5 21 9 L19 11 Q26 15 25 23 Q24 29 16 29 Q8 29 7 23 Q6 15 13 11 Z" fill="#a0782c" stroke="#3a2410" stroke-width="1.3"/><path d="M12 10 H20" stroke="#3a2410" stroke-width="1.6"/><circle cx="14" cy="22" r="3.2" fill="#e8c766" stroke="#3a2410" stroke-width="0.9"/><circle cx="18.5" cy="20" r="3.2" fill="#e8c766" stroke="#3a2410" stroke-width="0.9"/>'
     ),
-    caja: svg3(
+    caja: svg4(
       '<rect x="5" y="10" width="22" height="17" rx="1.5" fill="#9b6b3a" stroke="#3a2410" stroke-width="1.3"/><path d="M5 15 H27 M12 10 V27 M20 10 V27" stroke="#3a2410" stroke-width="1"/><path d="M3 10 L16 4 L29 10 Z" fill="#7d5229" stroke="#3a2410" stroke-width="1.2"/>'
     ),
-    bandera: svg3(
+    bandera: svg4(
       '<line x1="7" y1="3" x2="7" y2="29" stroke="#3a2410" stroke-width="2"/><path d="M8 5 H27 L24 11 L27 17 H8 Z" fill="#2a2a2a" stroke="#111" stroke-width="1"/><circle cx="16" cy="10" r="3" fill="#f6ecd4"/><path d="M12 14 L20 9 M12 9 L20 14" stroke="#f6ecd4" stroke-width="1.3"/>'
     ),
-    copa: svg3(
+    copa: svg4(
       '<path d="M8 5 H24 Q24 15 16 17 Q8 15 8 5 Z" fill="#7b2d8e" stroke="#3a2410" stroke-width="1.3"/><path d="M9 8 H23" stroke="#c9a3d6" stroke-width="1"/><line x1="16" y1="17" x2="16" y2="25" stroke="#3a2410" stroke-width="2"/><path d="M10 27 Q16 24 22 27 Z" fill="#b08f3c" stroke="#3a2410" stroke-width="1.2"/>'
     ),
     // el viejo marinero: cabeza de perfil con barba blanca y gorro
-    viejo: svg3(
+    viejo: svg4(
       '<path d="M9 12 Q9 5 17 5 Q24 5 24 12 L24 15 Q24 22 17 23 Q12 23 10 19 Z" fill="#c98f5e" stroke="#3a2410" stroke-width="1.2"/><path d="M8 11 Q16 2 25 11 Z" fill="#5a3d6e" stroke="#3a2410" stroke-width="1.1"/><path d="M11 18 Q14 29 20 27 Q24 25 24 17 Q19 21 11 18 Z" fill="#e8e0d0" stroke="#3a2410" stroke-width="1"/><circle cx="20" cy="13" r="1.1" fill="#3a2410"/><path d="M5 12 Q3 15 5 18 M3 10 Q0 15 3 20" stroke="#7b2d8e" stroke-width="1.2" fill="none"/>'
     ),
-    dados: svg3(
+    dados: svg4(
       '<rect x="4" y="11" width="13" height="13" rx="2.5" fill="#f6ecd4" stroke="#3a2410" stroke-width="1.3" transform="rotate(-12 10 17)"/><rect x="15" y="6" width="13" height="13" rx="2.5" fill="#f6ecd4" stroke="#3a2410" stroke-width="1.3" transform="rotate(10 21 12)"/><g fill="#3a2410"><circle cx="8" cy="15" r="1.3"/><circle cx="12" cy="20" r="1.3"/><circle cx="19" cy="9" r="1.3"/><circle cx="21.5" cy="12.5" r="1.3"/><circle cx="24" cy="16" r="1.3"/></g>'
     )
   };
@@ -12171,523 +12900,6 @@ svg.papiro {
     }
   };
 
-  // src/ui/ship_card.js
-  var KNOT = 11;
-  var VIEW_H = 2.4;
-  function shipWhere(state2, land2, ship2) {
-    const v = state2.voyage;
-    if (v) return `De viaje con el capitán hacia ${state2.cityName(v.to)}`;
-    if (ship2.mode === "docked") return `Atracado en ${ship2.port.name}`;
-    if (ship2.mode === "docking") return `Atracando en ${ship2.port.name}`;
-    if (ship2.mode === "undocking") return `Zarpando de ${ship2.port.name}`;
-    let best = null, bd = Infinity;
-    for (const c of land2.cities) {
-      const d = Math.hypot(c.port[0] - ship2.x, c.port[1] - ship2.y);
-      if (d < bd) {
-        bd = d;
-        best = c;
-      }
-    }
-    return best ? `Navegando cerca de ${best.name}` : "Navegando";
-  }
-  var ShipCard = class {
-    constructor(el, { state: state2, land: land2, getShip, onEnter }) {
-      this.el = el;
-      this.state = state2;
-      this.land = land2;
-      this.getShip = getShip;
-      this.onEnter = onEnter;
-      this.isOpen = false;
-      this.key = "";
-      this.t = 0;
-      this.cv = null;
-      el.addEventListener("pointerdown", (e) => e.stopPropagation());
-      el.addEventListener("click", (e) => {
-        if (e.target.closest(".x")) this.close();
-        else if (e.target.closest('[data-act="enter"]') && this.canEnter) this.onEnter();
-      });
-    }
-    // atracado de verdad (no de viaje con el capitán): se puede entrar en su ciudad
-    get canEnter() {
-      return this.getShip().mode === "docked" && !this.state.voyage;
-    }
-    // la escena: barco en el mar (navegando o de viaje) o atracado (atracado, atracando o zarpando)
-    get atSea() {
-      return !!this.state.voyage || this.getShip().mode === "sail";
-    }
-    open() {
-      this.isOpen = true;
-      this.key = "";
-      this.el.classList.add("on");
-      this.update(0);
-    }
-    close() {
-      this.isOpen = false;
-      this.el.classList.remove("on");
-    }
-    // tamaño y posición: encima del mapa, a la derecha del perfil (lo pone el mapa de la región)
-    place(panelW, I) {
-      Object.assign(this.el.style, {
-        left: 8 + I.left + (panelW ? panelW + 8 : 0) + "px",
-        right: 8 + I.right + "px",
-        top: 8 + I.top + "px",
-        bottom: 8 + I.bottom + "px"
-      });
-    }
-    // cada fotograma con el mapa abierto: repinta el texto si cambió y mueve la escena
-    update(dt) {
-      if (!this.isOpen) return;
-      this.t += dt;
-      const key = this.keyNow();
-      if (key !== this.key) {
-        this.key = key;
-        this.el.innerHTML = this.render();
-        this.cv = this.el.querySelector("canvas");
-      }
-      this.drawScene();
-    }
-    keyNow() {
-      const s = this.state, ship2 = this.getShip();
-      return JSON.stringify([
-        s.cargo,
-        s.weapons,
-        s.defenses,
-        s.fireArrows,
-        s.arrows,
-        Math.ceil(s.hull),
-        s.crew,
-        Math.round(s.moraleAvg),
-        s.shipName,
-        s.shipLevel,
-        s.active.length,
-        shipWhere(s, this.land, ship2),
-        this.atSea ? Math.round(ship2.groundSpeed / KNOT * 2) : 0,
-        s.voyage ? Math.round(s.voyageProgress * 20) : 0
-      ]);
-    }
-    // ---------------------------------------------------------------- texto
-    render() {
-      const s = this.state, ship2 = this.getShip();
-      const kn = !s.voyage && ship2.mode === "sail" ? ` · ${decimal(Math.round(ship2.groundSpeed / KNOT * 10) / 10)} nudos` : "";
-      const where = escapeHTML(shipWhere(s, this.land, ship2));
-      const h = Math.ceil(s.hull);
-      return `<div class="hd"><div><b>«${escapeHTML(s.shipName)}»</b><small>${s.shipInfo.name} · ${where}${kn}</small></div>
-        <button class="x" aria-label="Cerrar">✕</button></div>
-      <div class="bd"><div class="scene"><canvas></canvas><span class="tag">${this.atSea ? "Navegando" : where}</span></div>
-      <div class="info">${this.voyageLine()}
-        <h4>Casco ${h}/100 · ${s.crew} marineros · moral ${Math.round(s.moraleAvg)}</h4>
-        <div class="bar"><i style="width:${h}%;background:${strengthColor(h / 100)}"></i></div>
-        <h4>Bodega ${decimal(s.cargoUsed)}/${s.capacity}</h4>${this.hold()}
-        <h4>Armamento</h4>${this.arms()}
-        <h4>Defensas</h4>${this.defenses()}
-        ${this.canEnter ? `<button class="go" data-act="enter">Entrar en ${escapeHTML(ship2.port.name)}</button>` : ""}</div></div>`;
-    }
-    voyageLine() {
-      const v = this.state.voyage;
-      if (!v) return "";
-      const left = Math.max(0, Math.ceil((v.end - this.state.t) / 6e4));
-      return `<p class="away">Tu capitán lo lleva a ${escapeHTML(this.state.cityName(v.to))}: llega en ${left} min.</p>`;
-    }
-    // lo que llevas en la bodega: cantidad de cada cosa y, con candado, la de las misiones (las flechas
-    // de fuego, que también ocupan bodega, van con el armamento)
-    hold() {
-      const s = this.state;
-      const items = Object.entries(s.cargo).map(([id, n]) => {
-        const k = Math.min(n, s.locked(id));
-        return `<span class="it">${goodImg(id)}${Goods.name(id)} <b>${n}</b>${k ? ` <small class="lk">${lock}${k}</small>` : ""}</span>`;
-      });
-      return items.length ? `<div class="g">${items.join("")}</div>` : '<p class="empty">La bodega está vacía.</p>';
-    }
-    // armas: cuántas de cuántos marineros, y las flechas de fuego (se disparan con las Flechas)
-    arms() {
-      const s = this.state;
-      const items = Object.entries(BALANCE.WEAPONS).map(
-        ([k, W]) => `<span class="it">${iconImg(k)}${W.name} <b>${s.weapons[k]}</b><small>/${s.crew}</small></span>`
-      );
-      items.push(`<span class="it">${iconImg("arcos")}Flechas <b>${s.arrows}</b></span>`);
-      items.push(`<span class="it">${fireArrowIcon}Flechas de fuego <b>${s.fireArrows}</b></span>`);
-      return `<div class="g">${items.join("")}</div>`;
-    }
-    defenses() {
-      const s = this.state;
-      return `<div class="g">${Object.entries(BALANCE.SHIP.DEFENSES).map(([id, D2]) => `<span class="it ${s.defenses[id] ? "have" : "no"}">${s.defenses[id] ? "✓" : "·"} ${D2.name}</span>`).join("")}</div>`;
-    }
-    // ---------------------------------------------------------------- escena
-    drawScene() {
-      const cv2 = this.cv;
-      if (!cv2) return;
-      const r = cv2.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1);
-      if (!r.width || !r.height) return;
-      if (cv2.width !== Math.round(r.width * k)) cv2.width = Math.round(r.width * k);
-      if (cv2.height !== Math.round(r.height * k)) cv2.height = Math.round(r.height * k);
-      const ctx2 = cv2.getContext("2d");
-      ctx2.setTransform(k, 0, 0, k, 0, 0);
-      const W = r.width, H2 = r.height, z = Math.min(0.9, Math.min(W, H2) / 200);
-      if (this.atSea) this.drawSailing(ctx2, { W, H: H2, z });
-      else this.drawDocked(ctx2, { W, H: H2, z });
-    }
-    // barco navegando: el mar pasa por debajo (olas y estela hacia atrás) y el barco cabecea un poco
-    drawSailing(ctx2, { W, H: H2, z }) {
-      const t = this.t, ship2 = this.getShip();
-      const v = this.state.voyage ? 45 : Math.max(8, ship2.groundSpeed);
-      const st = this.shipState({ sailing: true });
-      sea(ctx2, W, H2);
-      const back = { x: -Math.cos(VIEW_H), y: Math.sin(VIEW_H) * ShipModel.SE };
-      waves(ctx2, { W, H: H2, ox: back.x * v * t * z, oy: back.y * v * t * z });
-      const cx = W / 2, cy = H2 * 0.48;
-      wake(ctx2, { cx, cy, back, z: z * (ship2.len || 1), t });
-      ShipModel.render(ctx2, cx, cy, z, st);
-    }
-    // barco atracado junto al muelle, con la tierra a la derecha y el mar que apenas se mueve
-    drawDocked(ctx2, { W, H: H2, z }) {
-      sea(ctx2, W, H2);
-      waves(ctx2, { W, H: H2, ox: Math.sin(this.t * 0.6) * 6, oy: 0 });
-      ctx2.fillStyle = "#d9c79c";
-      ctx2.fillRect(W * 0.78, 0, W, H2);
-      ctx2.fillStyle = "#c9b27e";
-      ctx2.fillRect(W * 0.78, 0, 4, H2);
-      const py = H2 * 0.62;
-      ctx2.fillStyle = "#7a5a2a";
-      ctx2.fillRect(W * 0.2, py, W * 0.6, 9 * z + 4);
-      ctx2.fillStyle = "#5a3d1a";
-      for (let x = W * 0.24; x < W * 0.78; x += 22 * z + 6) ctx2.fillRect(x, py + 9 * z + 4, 3, 6);
-      ShipModel.render(ctx2, W * 0.47, py - 34 * z, z, this.shipState({ sailing: false }));
-    }
-    // el estado del barco para dibujarlo: el de verdad (vela, remos, escudos…) con el rumbo de la escena
-    shipState({ sailing }) {
-      const ship2 = this.getShip(), st = ship2.renderState();
-      const bob = Math.sin(this.t * 1.7);
-      Object.assign(st, { h: sailing ? VIEW_H : 0, moor: null, rowK: 0, rowMode: 0, bob: bob * 0.8, pitch: sailing ? bob * 0.03 : 0 });
-      if (this.state.voyage) Object.assign(st, { reef: 0, fill: 0.7, stow: 1, luff: 0.1 });
-      if (!sailing) Object.assign(st, { stow: 1, reef: 1, heel: 0 });
-      return st;
-    }
-  };
-  function sea(ctx2, W, H2) {
-    const g = ctx2.createLinearGradient(0, 0, 0, H2);
-    g.addColorStop(0, "#2f7fae");
-    g.addColorStop(1, "#1d5f8a");
-    ctx2.fillStyle = g;
-    ctx2.fillRect(0, 0, W, H2);
-  }
-  function waves(ctx2, { W, H: H2, ox, oy }) {
-    const S4 = 46;
-    ctx2.strokeStyle = "rgba(255,255,255,0.5)";
-    ctx2.lineWidth = 1.4;
-    ctx2.beginPath();
-    for (let j = -1; j < H2 / S4 + 1; j++)
-      for (let i = -1; i < W / S4 + 1; i++) {
-        const x = i * S4 + ((ox + j % 2 * S4 * 0.5) % S4 + S4) % S4, y = j * S4 + (oy % S4 + S4) % S4;
-        ctx2.moveTo(x + 6, y);
-        ctx2.arc(x, y, 6, 0, Math.PI, true);
-      }
-    ctx2.stroke();
-  }
-  function wake(ctx2, { cx, cy, back, z, t }) {
-    const L = 140 * z, sx = cx + back.x * 48 * z, sy = cy + back.y * 48 * z;
-    const nx = -back.y, ny = back.x;
-    for (const side of [-1, 1]) {
-      ctx2.strokeStyle = `rgba(255,255,255,${0.55 + 0.15 * Math.sin(t * 4 + side)})`;
-      ctx2.lineWidth = 2.5;
-      ctx2.beginPath();
-      ctx2.moveTo(sx, sy);
-      ctx2.lineTo(sx + back.x * L + nx * side * L * 0.35, sy + back.y * L + ny * side * L * 0.35);
-      ctx2.stroke();
-    }
-  }
-
-  // src/ui/profile_panel.js
-  var RAIL = 62;
-  var GAP = 6;
-  var KEY = "ships.mapa.panel";
-  var svg4 = (body) => `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
-  var S3 = 'stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
-  var ICONS = {
-    casa: svg4(`<path d="M5 15 L16 6 L27 15" ${S3}/><path d="M8 14 V26 H24 V14" ${S3}/><circle cx="16" cy="19" r="3" ${S3}/>`),
-    barcos: svg4(`<path d="M4 20 H28 L24 26 H8 Z" ${S3}/><path d="M16 4 V20 M16 6 L25 17 H16" ${S3}/>`),
-    ciudades: svg4(`<path d="M5 26 V13 L11 9 L17 13 V26 M17 26 V8 H27 V26 M3 26 H29" ${S3}/><path d="M20 12 H24 M20 17 H24" ${S3}/>`),
-    misiones: svg4(`<path d="M8 5 H22 L25 8 V27 H8 Z" ${S3}/><path d="M12 12 H21 M12 17 H21 M12 22 H18" ${S3}/>`),
-    noticias: svg4(
-      `<rect x="7" y="7" width="18" height="18" ${S3}/><path d="M7 7 C3 7 3 25 7 25 M25 7 C29 7 29 25 25 25" ${S3}/><path d="M11 12 H21 M11 16 H21 M11 20 H17" ${S3}/>`
-    ),
-    ajustes: svg4(
-      `<circle cx="16" cy="16" r="4" ${S3}/><path d="M16 4 V8 M16 24 V28 M4 16 H8 M24 16 H28 M7.5 7.5 L10.3 10.3 M21.7 21.7 L24.5 24.5 M7.5 24.5 L10.3 21.7 M21.7 10.3 L24.5 7.5" ${S3}/>`
-    )
-  };
-  var SECTIONS = [
-    { id: "casa", name: "Casa" },
-    { id: "barcos", name: "Barcos" },
-    { id: "ciudades", name: "Ciudades" },
-    { id: "misiones", name: "Misiones" },
-    { id: "noticias", name: "Noticias" }
-  ];
-  function newsView(s) {
-    const list = s.newsList();
-    return list.map((n) => `<div class="m news" data-city="${n.city}">${NEWS_ICON} ${n.text}<small>${newsTag(n, s.t)}</small></div>`).join("") || '<p class="none">Ninguna por ahora: llegan cada cuarto de hora más o menos.</p>';
-  }
-  function rumorView(s) {
-    const r = s.heardRumor;
-    return r ? `<div class="m rumor" data-city="${r.city}"><b>Rumor:</b> ${r.text}<small>Lo oíste en una taberna. Quizá no sea verdad.</small></div>` : "";
-  }
-  function production(s) {
-    let prod = 0;
-    for (const [cid, bs] of Object.entries(s.buildings))
-      for (const [id, n] of Object.entries(bs)) prod += n * s.perHourAt(cid, id) * Goods.price(id);
-    return Math.round(prod);
-  }
-  function loanLine(s) {
-    const L = s.loan;
-    if (!L) return "";
-    const left = L.due - s.t, when = left > 0 ? `quedan ${timeLeft(left).text}` : `¡vencido! sube cada ${BALANCE.UNDERWORLD.LATE_MIN} min`;
-    return `<div class="kv loan${left > 0 ? "" : " late"}">Préstamo <b>−${L.owe}</b></div><small class="loanAt">se devuelve en ${s.cityName(L.city)} · ${when}</small>`;
-  }
-  var ProfilePanel = class {
-    constructor(el, { state: state2, land: land2, getShip, onCity, onBlank, onShip, onResize, sound, onManage = null, onFollow = null, onRoute = null }) {
-      this.el = el;
-      this.rail = /** @type {HTMLElement} */
-      el.parentElement.querySelector(".rail");
-      this.state = state2;
-      this.land = land2;
-      this.getShip = getShip;
-      this.onCity = onCity;
-      this.onBlank = onBlank;
-      this.onShip = onShip;
-      this.onManage = onManage;
-      this.onRoute = onRoute;
-      this.onFollow = onFollow;
-      this.sel0 = 0;
-      this.onResize = onResize;
-      this.sound = sound;
-      const saved = this.load();
-      this.section = saved.section;
-      this.open = saved.open;
-      this.html = "";
-      this.railHtml = "";
-      this.t = 1;
-      for (const e of [el, this.rail]) e.addEventListener("pointerdown", (ev) => ev.stopPropagation());
-      el.addEventListener("click", (e) => this.click(e));
-      this.rail.addEventListener("click", (e) => {
-        const b = (
-          /** @type {HTMLElement} */
-          e.target.closest("[data-sec]")
-        );
-        if (b) this.select(
-          /** @type {HTMLElement} */
-          b.dataset.sec
-        );
-      });
-    }
-    load() {
-      try {
-        const v = JSON.parse(localStorage.getItem(KEY) || "{}");
-        const ok = SECTIONS.some((x) => x.id === v.section) || v.section === "ajustes";
-        return { section: ok ? v.section : "barcos", open: v.open !== false };
-      } catch {
-        return { section: "barcos", open: true };
-      }
-    }
-    remember() {
-      try {
-        localStorage.setItem(KEY, JSON.stringify({ section: this.section, open: this.open }));
-      } catch {
-      }
-    }
-    // tocar un icono: abre esa sección; si ya estaba abierta, pliega el panel
-    select(sec) {
-      if (sec === this.section && this.open) this.open = false;
-      else {
-        this.section = sec;
-        this.open = true;
-      }
-      this.remember();
-      this.t = 1;
-      this.update(0);
-      if (this.onResize) this.onResize();
-    }
-    // botones de los barcos: «Ver barco», «Ruta», «Seguirme» y «Manejar» → true si era uno
-    shipAct(t) {
-      const b = (
-        /** @type {HTMLElement} */
-        t.closest("[data-act]")
-      );
-      const ACTS = {
-        ship: () => this.onShip && this.onShip(),
-        route: () => this.onRoute && this.onRoute(+b.dataset.id),
-        follow: () => {
-          if (this.onFollow) this.onFollow(+b.dataset.id, b.dataset.on === "1");
-          this.t = 1;
-          this.update(0);
-        },
-        manage: () => this.onManage && this.onManage(+b.dataset.id)
-      };
-      if (!b || !ACTS[b.dataset.act]) return false;
-      ACTS[b.dataset.act]();
-      return true;
-    }
-    click(e) {
-      const t = (
-        /** @type {HTMLElement} */
-        e.target
-      );
-      if (this.shipAct(t)) return;
-      if (t.closest('[data-act="sound"]')) {
-        if (this.sound) this.sound.toggle();
-        this.t = 1;
-        this.update(0);
-        return;
-      }
-      const b = (
-        /** @type {HTMLElement} */
-        t.closest("[data-city]")
-      );
-      if (!b) {
-        if (this.onBlank) this.onBlank();
-        return;
-      }
-      const c = this.land.cities.find((x) => x.id === b.dataset.city);
-      if (c) this.onCity(c);
-    }
-    // ancho que ocupan la columna y el panel (lo pide el mapa de la región para colocarse)
-    width(VW2) {
-      return RAIL + (this.open ? GAP + this.drawerW(VW2) : 0);
-    }
-    drawerW(VW2) {
-      return Math.round(MathX.clamp(VW2 * 0.27, 190, 270));
-    }
-    // tamaño y posición (los pone el mapa de la región al colocarse)
-    place(w, I) {
-      const top = 8 + I.top + "px", bottom = 8 + I.bottom + "px", left = 8 + I.left;
-      Object.assign(this.rail.style, { width: RAIL + "px", left: left + "px", top, bottom });
-      Object.assign(this.el.style, {
-        width: w - RAIL - GAP + "px",
-        left: left + RAIL + GAP + "px",
-        top,
-        bottom,
-        display: this.open ? "" : "none"
-      });
-    }
-    // dónde está el barco: «Atracado en Tiro», «Navegando cerca de Sidón»…
-    where() {
-      return shipWhere(this.state, this.land, this.getShip());
-    }
-    // ---------------------------------------------------------------- lo que se pinta
-    // cuántos hay de cada sección (la pastilla de su icono; Barcos no lleva, que parecía un aviso)
-    counts() {
-      const s = this.state;
-      return {
-        ciudades: Object.keys(s.warehouses).length,
-        misiones: s.active.length,
-        noticias: s.news.length + (s.heardRumor ? 1 : 0)
-      };
-    }
-    renderRail() {
-      const n = this.counts(), coins = Math.round(this.state.money), label = (id, name) => id === "casa" ? `<span class="coins${coins < 0 ? " neg" : ""}">${coins}</span>` : `<span>${name}</span>`, btn2 = (id, name) => `<button data-sec="${id}" class="${id === this.section && this.open ? "on" : ""}" aria-label="${name}">${ICONS[id]}${label(id, name)}${n[id] ? `<b class="n">${n[id]}</b>` : ""}</button>`;
-      return SECTIONS.map((x) => btn2(x.id, x.name)).join("") + `<i class="sp"></i>${btn2("ajustes", "Ajustes")}`;
-    }
-    // arriba siempre: monedas y lo que ganas y gastas por hora
-    head() {
-      const s = this.state, out = s.upkeep() + s.fleetWagePerHour;
-      return `<div class="head"><div class="kv">Monedas <b>${money(s.money)}</b></div>
-      <div class="kv bal"><span class="up">+${production(s)}</span><span class="down">−${out}</span><small>por hora</small></div>${loanLine(s)}</div>`;
-    }
-    render() {
-      this.sel0 = this.state.sel;
-      const view = {
-        casa: this.casa,
-        barcos: this.barcos,
-        ciudades: this.ciudades,
-        misiones: this.misiones,
-        noticias: this.noticias,
-        ajustes: this.ajustes
-      }[this.section];
-      return this.head() + view.call(this, this.state);
-    }
-    casa(s) {
-      return `<h3>Tu casa comercial</h3>
-      <div class="kv">Producción <span>+${production(s)} /hora</span></div>
-      <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
-      <div class="kv">Sueldos <span>−${s.fleetWagePerHour} /hora</span></div>
-      <div class="kv">Barcos <span>${s.fleet.length}</span></div>
-      <div class="kv">Almacenes <span>${Object.keys(s.warehouses).length}</span></div>
-      <div class="kv">Misiones <span>${s.active.length}/${Missions.MAX_ACTIVE}</span></div>
-      <div class="kv">Préstamo <span>${s.loan ? `${s.loan.owe} monedas` : "ninguno"}</span></div>`;
-    }
-    // tu flota: el que manejas (con «Ver barco») y los demás (con «Manejar»)
-    barcos(s) {
-      const rows = s.fleet.map((r, i) => s.withShip(i, () => this.shipRow(s, i))).join("");
-      return `<h3>Tus barcos (${s.fleet.length})</h3>${rows}
-      <p class="none">Toca un barco en el mapa para ir a él${s.fleet.length > 1 ? " o para manejarlo" : ""}. Se compran en el astillero.</p>`;
-    }
-    // un barco de la flota (con él seleccionado un momento: state.cargo… son los suyos)
-    shipRow(s, i) {
-      const mine = i === this.sel0, arms = Object.entries(WEAPONS).map(([k, W]) => `${s.weapons[k]} ${W.name.toLowerCase()}`).join(", ");
-      const btn2 = mine ? '<button class="shipBtn" data-act="ship">Ver barco</button>' : `<span class="shipBtns">${shipButtons(s.ship)}</span>`;
-      return `<div class="m ship${mine ? " sel" : ""}"><div class="shipRow"><b>${i + 1}. «${escapeHTML(s.shipName)}»</b>${btn2}</div><small>${s.shipInfo.name} · ${mine ? this.where() : this.whereOther(s.ship)} · casco ${Math.ceil(s.hull)} · bodega ${decimal(s.cargoUsed)}/${s.capacity}<br>${s.crew} marineros${s.captain ? " y capitán" : " sin capitán"} · ${arms}</small></div>`;
-    }
-    // dónde está un barco que no manejas
-    whereOther(r) {
-      const s = this.state;
-      if (r.voyage) return `de viaje hacia ${s.cityName(r.voyage.to)}`;
-      if (r.route) return `en ruta: ${s.routeWhere(r)} · ganado ${Math.round(r.route.earned)}`;
-      if (r.follow) return r.at ? `te sigue · atracado en ${s.cityName(r.at)}` : "te sigue";
-      if (r.at) return `atracado en ${s.cityName(r.at)}`;
-      const c = r.pos ? this.land.berthNear(r.pos.x, r.pos.y) : null;
-      return c ? `fondeado cerca de ${c.name}` : "fondeado";
-    }
-    ciudades(s) {
-      const why = (cid, id) => stopReason((s.lastReport[cid] || {})[id]);
-      const rows = this.land.cities.filter((c) => s.hasWarehouse(c.id)).map((c) => {
-        const bs = Object.entries(s.buildings[c.id] || {});
-        return `<div class="city" data-city="${c.id}">${c.name}</div><div class="sub">Almacén ${s.storedUsed(c.id)}/${Buildings.WAREHOUSE.capacity}` + bs.map(([id, n]) => {
-          const w = why(c.id, id);
-          return `<br>${goodImg(id)} ${Buildings.forGood(id).name}${n > 1 ? " ×" + n : ""}${w ? ` <i>· ${w}</i>` : ""}`;
-        }).join("") + "</div>";
-      }).join("");
-      return `<h3>Almacenes y edificios</h3>${rows || '<p class="none">Aún no tienes almacenes: cómpralos en la pestaña Ciudad de cada puerto.</p>'}`;
-    }
-    misiones(s) {
-      const rows = s.active.map((m) => {
-        const T = timeLeft(s.left(m));
-        return `<div class="m">${goodImg(m.good)} ${m.qty} ${Goods.name(m.good)} → <b data-city="${m.to}">${s.cityName(m.to)}</b><small class="${T.late ? "late" : ""}">${T.text} · ${m.reward} monedas</small></div>`;
-      }).join("");
-      return `<h3>Misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${rows || '<p class="none">Ninguna: acéptalas en la pestaña Misiones de cada puerto.</p>'}`;
-    }
-    noticias(s) {
-      return `<h3>Noticias de la costa</h3>${newsView(s)}${rumorView(s)}`;
-    }
-    ajustes() {
-      const on = this.sound ? this.sound.on() : false;
-      return `<h3>Ajustes</h3>
-      <div class="kv">Sonido, música y voces <button class="setBtn" data-act="sound">${on ? "Apagar" : "Encender"}</button></div>
-      <div class="kv">Idioma <span>Español</span></div>
-      <p class="none">Más idiomas, próximamente.</p>`;
-    }
-    // cada fotograma con el mapa abierto: se repinta (como mucho 4 veces por segundo) si algo cambió
-    update(dt) {
-      if ((this.t += dt) < 0.25) return;
-      this.t = 0;
-      const r = this.renderRail();
-      if (r !== this.railHtml) {
-        this.railHtml = r;
-        this.rail.innerHTML = r;
-      }
-      if (!this.open) return;
-      const h = this.render();
-      if (h !== this.html) {
-        this.html = h;
-        this.el.innerHTML = h;
-      }
-    }
-  };
-  function shipButtons(r) {
-    const free = r.captain && !r.voyage && !r.route, btn2 = (act, label, extra = "") => `<button class="shipBtn" data-act="${act}" data-id="${r.id}"${extra}>${label}</button>`;
-    return [
-      free ? btn2("follow", r.follow ? "Dejar de seguir" : "Seguirme", ` data-on="${r.follow ? 0 : 1}"`) : "",
-      r.captain && !r.voyage ? btn2("route", "Ruta") : "",
-      r.route ? "" : btn2("manage", "Manejar")
-    ].join("");
-  }
-
   // src/ui/hud.js
   function press(el, fn) {
     let downT = -1e9;
@@ -12734,6 +12946,7 @@ svg.papiro {
       this.cityWin = new CityWindow($("cityWin"), { state: state2, getShip: () => ship2 });
       this.cityWin.say = (text, who) => this.music && this.music.voice.sayQuotes(text, who);
       this.minimap = new Minimap($("minimap"), { world, wind: wind2, land: land2, cam: cam2, ship: ship2, onTap: () => this.openMap() });
+      this.notes = new NoticeBar($("notes"), { state: state2, openMap: (sec) => this.openMap(sec) });
       this.awayEl = $("away");
       this.awaySeq = 0;
       this.showAway();
@@ -12854,8 +13067,13 @@ svg.papiro {
     toggleSound() {
       if (this.music) this.music.toggle();
     }
-    openMap() {
+    // abre el mapa de la región (con la sección del perfil que se pida: 'misiones', 'noticias'…)
+    openMap(section = null) {
       this.closeCard();
+      if (section) {
+        this.profile.section = section;
+        this.profile.open = true;
+      }
       this.profile.t = 1;
       this.regionMap.open();
       this.profile.update(0);
@@ -13048,6 +13266,7 @@ svg.papiro {
       this.updatePort();
       this.compass.draw(this.ship);
       this.minimap.draw(dt, VW2, VH2);
+      this.notes.update(dt);
       this.regionMap.draw(dt);
       if (this.regionMap.isOpen) {
         this.profile.update(dt);
@@ -14749,17 +14968,17 @@ svg.papiro {
       this.el.classList.toggle("slow", s.fps > 0 && s.fps < 40);
     }
   };
-  var KEY2 = "ships.fps";
+  var KEY3 = "ships.fps";
   function readFlag() {
     try {
-      return localStorage.getItem(KEY2) === "1";
+      return localStorage.getItem(KEY3) === "1";
     } catch {
       return false;
     }
   }
   function saveFlag(on) {
     try {
-      localStorage.setItem(KEY2, on ? "1" : "0");
+      localStorage.setItem(KEY3, on ? "1" : "0");
     } catch {
     }
   }
@@ -15360,7 +15579,7 @@ svg.papiro {
   };
 
   // src/audio/music.js
-  var KEY3 = "ships.musica";
+  var KEY4 = "ships.musica";
   var VOLUME = 1;
   var MUSIC_VOL = 0.75;
   var FX_VOL = 1;
@@ -15372,7 +15591,7 @@ svg.papiro {
       this.storage = storage;
       let off = false;
       try {
-        off = !!storage && storage.getItem(KEY3) === "0";
+        off = !!storage && storage.getItem(KEY4) === "0";
       } catch {
         off = false;
       }
@@ -15428,7 +15647,7 @@ svg.papiro {
     toggle() {
       this.enabled = !this.enabled;
       try {
-        if (this.storage) this.storage.setItem(KEY3, this.enabled ? "1" : "0");
+        if (this.storage) this.storage.setItem(KEY4, this.enabled ? "1" : "0");
       } catch {
       }
       if (!this.enabled) {

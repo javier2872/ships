@@ -5,6 +5,7 @@
 import { Compass } from './compass.js';
 import { CityCard } from './city_card.js';
 import { Minimap } from './minimap.js';
+import { NoticeBar } from './notice_bar.js';
 import { RegionMap } from './region_map.js';
 import { CityWindow } from './city_window/city_window.js';
 import { Goods } from '../data/goods.js';
@@ -64,6 +65,7 @@ export class UI {
     this.cityWin = new CityWindow($('cityWin'), { state, getShip: () => ship });
     this.cityWin.say = (text, who) => this.music && this.music.voice.sayQuotes(text, who);
     this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
+    this.notes = new NoticeBar($('notes'), { state, openMap: sec => this.openMap(sec) }); // misiones y noticias, bajo el minimapa
     this.awayEl = $('away');
     this.awaySeq = 0;
     this.showAway();
@@ -195,8 +197,13 @@ export class UI {
   toggleSound() {
     if (this.music) this.music.toggle();
   }
-  openMap() {
+  // abre el mapa de la región (con la sección del perfil que se pida: 'misiones', 'noticias'…)
+  openMap(section = null) {
     this.closeCard();
+    if (section) {
+      this.profile.section = section;
+      this.profile.open = true;
+    }
     this.profile.t = 1;
     this.regionMap.open();
     this.profile.update(0);
@@ -406,6 +413,7 @@ export class UI {
     this.updatePort();
     this.compass.draw(this.ship);
     this.minimap.draw(dt, VW, VH);
+    this.notes.update(dt);
     this.regionMap.draw(dt);
     if (this.regionMap.isOpen) {
       this.profile.update(dt);

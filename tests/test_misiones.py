@@ -200,3 +200,35 @@ def test_fecha_y_panel(b):
     check('2 días cerrado: el almacén se llena (150) y la producción se para', r == {'usado': 150, 'lleno': True}, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
+    test_avisos_del_mar(b)
+
+
+def test_avisos_del_mar(b):
+    print('[misiones] desplegable de misiones y noticias en la pantalla del mar (izquierda)')
+    for w, h in [(915, 412), (1280, 720)]:
+        pg = open_page(b, w=w, h=h)
+        on = "() => getComputedStyle(document.getElementById('notes')).display !== 'none'"
+        check(f'[{w}x{h}] sin misiones ni noticias no sale el desplegable', not pg.evaluate(on))
+        pg.evaluate("""() => { const s = window.__demo.state; let n = 0;
+          for (const c of Object.keys(s.offers)) for (const m of s.offers[c]) if (n < 2 && s.accept(c, m.id)) n++;
+          s.news = [{ kind: 'fiesta', city: 'tiro', good: 'vino', k: 1.8, v: 0, start: s.t, end: s.t + 23 * 60000, seq: 1 }]; s.applyNews(); }""")
+        pg.wait_for_timeout(300)
+        r = pg.evaluate("() => [...document.querySelectorAll('#notes .head .c b')].map(e => e.textContent)")
+        check(f'[{w}x{h}] la cabecera dice cuántas misiones (2) y noticias (1) hay', pg.evaluate(on) and r == ['2', '1'], r)
+        box = pg.evaluate("""() => { const R = id => document.getElementById(id).getBoundingClientRect(), n = R('notes'), hl = R('hull'), st = R('stick');
+          return { izq: n.left < innerWidth / 2, bajoCasco: n.top >= hl.bottom - 1 || n.left >= hl.right, sinJoystick: n.bottom <= st.top || n.left >= st.right }; }""")
+        check(f'[{w}x{h}] va a la izquierda, bajo (o junto a) la barra del casco y sin tapar el joystick', all(box.values()), box)
+        pg.click('#notes .head')
+        pg.wait_for_timeout(200)
+        r = pg.evaluate("() => [[...document.querySelectorAll('#notes .list h4')].map(e => e.textContent), [...document.querySelectorAll('#notes .list .m')].map(e => e.textContent)]")
+        check(f'[{w}x{h}] al tocarla se despliegan las misiones (mercancía → ciudad, tiempo y premio) y las noticias',
+              r[0] == ['Misiones', 'Noticias de la costa'] and len(r[1]) == 3 and all('→' in t and 'monedas' in t for t in r[1][:2]) and 'Melqart' in r[1][2], r)
+        box = pg.evaluate("""() => { const n = document.getElementById('notes').getBoundingClientRect(), st = document.getElementById('stick').getBoundingClientRect();
+          return n.bottom <= st.top || n.left >= st.right; }""")
+        check(f'[{w}x{h}] abierto tampoco tapa el joystick', box)
+        pg.click('#notes .list .m >> nth=2')
+        pg.wait_for_timeout(500)
+        r = pg.evaluate("() => [window.__demo.ui.regionMap.isOpen, window.__demo.ui.profile.section, document.getElementById('notes').classList.contains('open')]")
+        check(f'[{w}x{h}] tocar la noticia abre el mapa de la región en Noticias y cierra el desplegable', r == [True, 'noticias', False], r)
+        check('sin errores de JavaScript', not pg.errors, pg.errors)
+        pg.close()

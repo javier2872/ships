@@ -444,12 +444,12 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | Rumbo | Joystick | Flechas / WASD |
 | Arriar / izar vela | Botón abajo a la derecha | Espacio |
 | Remar (una palada) | Tocar «Remar», una vez por palada; más deprisa = más rápido | R |
-| Zoom | Pellizcar o botones − / + | Rueda o botones |
+| Zoom | Pellizcar | Rueda |
 | Atracar / zarpar | Botón abajo en el centro | Clic en el botón |
 | Ver la ficha de una ciudad | Tocar la ciudad en el mapa de la región o el panel de recursos bajo el aviso del puerto (el nombre de la ciudad en el mar es solo un nombre) | Clic |
 | Mapa de la región | Tocar el minimapa | Clic en el minimapa |
 | Entrar en la ciudad (atracado) | Solo el botón «Entrar en …» | Clic |
-| Ver tus misiones | Tocar «📜 Misiones» (derecha, bajo el zoom) | Clic |
+| Ver tus misiones y las noticias de la costa | Tocar el desplegable de la izquierda, bajo la barra del casco (con cuántas hay); cada línea abre su sección del mapa | Clic |
 
 ## 11. Probar en el móvil ✅
 
@@ -515,6 +515,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | 2026-12-15 | **Rutas comerciales**: los capitanes recorren de 2 a 4 ciudades en bucle con tus órdenes (descargar, vender, cargar, comprar), con reserva mínima y límite por parada, también con el juego cerrado |
 | 2026-12-18 | Mejoras: los barcos nuevos se construyen siempre como gaulo pequeño (1.500 monedas + madera, herramientas y telas) y se amplían luego; ampliar el puerto pide herramientas; sin número en el icono de Barcos; «Toca una ciudad…» dentro del mapa; pestaña Ciudad en dos columnas; icono de troncos para la madera; etiqueta de noticias corta en el Mercado |
 | 2026-12-19 | Arreglo: «Toca una ciudad para ver su ficha» ya no tapa las ciudades del sur en el mapa de la región (va en una franja bajo el mapa) |
+| 2026-12-19 | **Avisos en la pantalla del mar**: desplegable a la izquierda, bajo la barra del casco, con tus misiones y las noticias de la costa; cada línea abre su sección del mapa |
 | 2026-12-13 | **Batallas 1**: aviso «¡Van a embestir!» con flecha (de proa o de popa solo te rozan), romper los remos pasando pegado a su costado, «¡Cortad los cabos!» al engancharte, órdenes en el abordaje (defender la carga, al ataque o rendirse) y «Agua» para apagar el fuego, que crece si no lo apagas |
 | 2026-12-13 | Vino y aceite con comprador (Tiro, Sidón y Berito) y comprobación de que todo lo que se produce se necesita en otra ciudad; el forro de plomo pide 10 herramientas; el nombre del barco bajo su icono y la barra del casco como botón con el resumen del barco (bodega, armamento y defensas); con la vela izada se recogen los remos |
 | 2026-12-13 | Espadas para el abordaje, «Flechas» (antes Arcos) con las flechas de fuego al lado; contrabando de armas, fardos sin marcar y pasajeros; moral por encima de 100 (entusiasmados); la influencia mejora misiones, edificios y precios; las ciudades grandes necesitan más; comprar al almacén; barra del casco junto a Reparar; sin 8 marineros no se zarpa; lista de la bodega encima de las casillas; fallo arreglado: la carga de un contrabando que fallaba se quedaba para siempre en la bodega |

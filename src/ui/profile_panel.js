@@ -33,6 +33,7 @@ const ICONS = {
     `<circle cx="16" cy="16" r="4" ${S}/><path d="M16 4 V8 M16 24 V28 M4 16 H8 M24 16 H28 M7.5 7.5 L10.3 10.3 M21.7 21.7 L24.5 24.5 M7.5 24.5 L10.3 21.7 M21.7 10.3 L24.5 7.5" ${S}/>`,
   ),
 };
+export const SECTION_ICONS = ICONS; // también para los avisos de la pantalla del mar
 const SECTIONS = [
   { id: 'casa', name: 'Casa' },
   { id: 'barcos', name: 'Barcos' },
