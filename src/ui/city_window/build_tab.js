@@ -2,7 +2,7 @@
 // las mercancías de esa ciudad. Lo que producen va a tu almacén en tiempo real (también con el juego cerrado).
 import { Goods } from '../../data/goods.js';
 import { Buildings } from '../../data/buildings.js';
-import { coin, decimal, goodImg as gi, stopReason } from '../format.js';
+import { coin, decimal, goodImg as gi, lock, stopReason } from '../format.js';
 import { BUTTON_ICONS } from '../button_icons.js';
 import { matsText, priceText } from './dock_tab.js';
 import { BALANCE } from '../../game/balance.js';
@@ -22,6 +22,7 @@ export const BuildTab = {
            <button data-act="warehouse" ${s.money >= WH.cost ? '' : 'disabled'}>Comprar ${coin()}${WH.cost}</button></div>`;
     const rep = s.lastReport[c.id] || {};
     const row = B => {
+      if (lockedHere(s, c, B.id)) return lockedRow(c, B);
       const n = s.count(c.id, B.id),
         r = rep[B.id];
       const recipe = B.inputs.length ? ` · gasta lo mismo de ${B.inputs.map(i => Goods.name(i).toLowerCase()).join(' + ')}` : '';
@@ -36,7 +37,7 @@ export const BuildTab = {
       <div class="col"><section><h3>Tamaño de la ciudad</h3>${growthRow(s, c)}</section>
       <section><h3>Almacén</h3>${wh}</section>
       <section><h3>Tu puerto: amarres para tus barcos</h3>${portRow(s, c)}</section></div>
-      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${cityBuildings(s, c).map(row).join('')}${laterHint(c)}
+      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${cityBuildings(s, c).map(row).join('')}
         <p class="hint">Los talleres gastan de tu almacén las materias que necesitan; tráelas en el barco y déjalas en el almacén.</p></section>
     </div>`;
   },
@@ -56,21 +57,24 @@ export const BuildTab = {
   },
 };
 
-// los edificios que se pueden construir (lo que la ciudad produce ahora) y los tuyos de mercancías
-// que la ciudad aún no produce (de una partida de antes): siguen produciendo
+// todos los edificios de la ciudad: los de lo que produce ahora, los de lo que producirá al crecer
+// (desactivados) y los tuyos de mercancías que la ciudad aún no produce (de una partida de antes,
+// siguen produciendo)
 function cityBuildings(s, c) {
-  const list = Buildings.forCity(c);
-  for (const id of Object.keys(s.buildings[c.id] || {})) if (!list.some(B => B.id === id)) list.push(Buildings.forGood(id));
-  return list;
+  const ids = [...c.trade.produce];
+  for (const id of Object.keys(s.buildings[c.id] || {})) if (!ids.includes(id)) ids.push(id);
+  // primero los que se pueden construir; los demás, por el tamaño que le falta a la ciudad
+  const rank = id => (lockedHere(s, c, id) ? 10 + Goods.tier(id) : 0);
+  return ids.sort((a, b) => rank(a) - rank(b)).map(id => Buildings.forGood(id));
 }
-// lo que podrás construir cuando la ciudad crezca
-function laterHint(c) {
-  const later = c.trade.produce.filter(id => !c.produce.includes(id));
-  if (!later.length) return '';
-  const names = later.map(
-    id => `${gi(id)} ${Buildings.forGood(id).name.toLowerCase()} (${CITY_LEVELS[Goods.tier(id) - 1].name.toLowerCase()})`,
-  );
-  return `<p class="hint later">Cuando ${c.name} crezca podrás construir: ${names.join(', ')}.</p>`;
+// ¿la ciudad aún no produce esta mercancía y no tienes ninguno?
+const lockedHere = (s, c, id) => !c.produce.includes(id) && !s.count(c.id, id);
+// edificio que se podrá construir cuando la ciudad crezca
+function lockedRow(c, B) {
+  const when = CITY_LEVELS[Goods.tier(B.good) - 1].name.toLowerCase();
+  return `<div class="row locked" data-building="${B.id}">${gi(B.good)}<span class="nm">${B.name}
+      <small>${c.name} aún no produce ${Goods.name(B.good).toLowerCase()}: podrás construirlo cuando sea una ${when}</small></span>
+      <button disabled>${lock} ${when[0].toUpperCase() + when.slice(1)}</button></div>`;
 }
 // tamaño de la ciudad y cuánto le falta para crecer (state_city.js)
 export function growthRow(s, c) {

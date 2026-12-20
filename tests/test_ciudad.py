@@ -332,6 +332,10 @@ def test_crecer(b):
     pg.click('#cityWin .tabs [data-tab=ciudad]'); pg.wait_for_timeout(150)
     t = pg.evaluate("() => document.querySelector('#cityWin [data-growth]').textContent.replace(/\\s+/g, ' ')")
     check('la pestaña Ciudad dice su tamaño y lo que le falta para crecer', 'Pueblo · 0/100' in t and 'Llévale 100 más' in t, t)
+    r = pg.evaluate("""() => [...document.querySelectorAll('#cityWin [data-building]')].map(e => ({ id: e.dataset.building, locked: e.classList.contains('locked'),
+      off: e.querySelector('button').disabled, txt: e.querySelector('button').textContent.trim() }))""")
+    check('los edificios de lo que Tiro producirá salen desactivados, con el tamaño que le falta (telas y púrpura: metrópolis; pescado: villa)',
+          [(b['id'], b['locked'], b['off'], b['txt']) for b in r] == [('pescado', True, True, 'Villa'), ('telas', True, True, 'Metrópolis'), ('purpura', True, True, 'Metrópolis')], r)
 
     # venderle 100 de lana: pasa a ser una villa
     pg.evaluate("() => { const s = window.__demo.state; s.shipLevel = 3; s.cargo = { lana: 40 }; s.changed(); }")
@@ -348,6 +352,11 @@ def test_crecer(b):
     check('al crecer sale el aviso «Tiro ya es una villa» con lo nuevo y se dibuja más grande, con su templo',
           'Tiro ya es una villa' in r['aviso'] and 'pescado salado' in r['aviso'] and r['casas'] > 9 and r['templo'], r)
 
+    pg.evaluate("() => { const d = window.__demo; d.state.money = 5000; d.state.buyWarehouse('tiro'); d.cityWin.open(d.land.cities.find(c => c.id === 'tiro'), 'ciudad'); }")
+    pg.wait_for_timeout(200)
+    r = pg.evaluate("""() => Object.fromEntries([...document.querySelectorAll('#cityWin [data-building]')].map(e => [e.dataset.building, e.querySelector('button').disabled]))""")
+    check('ya villa, el saladero se puede construir y los de la metrópolis siguen desactivados', r == {'telas': True, 'purpura': True, 'pescado': False}, r)
+    pg.evaluate("() => window.__demo.cityWin.close()")
     # la ficha de la ciudad: tamaño y lo que tendrá al crecer
     r = pg.evaluate("""async () => { const d = window.__demo, c = d.land.cities.find(c => c.id === 'tiro'); d.cityWin.close(); d.ui.openCard(c);
       await new Promise(r => setTimeout(r, 200)); const k = document.getElementById('cityCard');

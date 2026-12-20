@@ -911,10 +911,16 @@ body {
   height: 100%;
   background: #c98a4a;
 }
-#cityWin .hint.later img {
-  width: 18px;
-  height: 18px;
-  vertical-align: -4px;
+/* edificios que se podrán construir cuando la ciudad crezca */
+#cityWin .row.locked > img,
+#cityWin .row.locked .nm {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+}
+#cityWin .row.locked button svg.lock {
+  width: 12px;
+  height: 14px;
+  vertical-align: -2px;
 }
 #cityWin .hint.top {
   margin: 0 4px 8px;
@@ -12821,6 +12827,7 @@ svg.papiro {
            <button data-act="warehouse" ${s.money >= WH.cost ? "" : "disabled"}>Comprar ${coin()}${WH.cost}</button></div>`;
       const rep = s.lastReport[c.id] || {};
       const row3 = (B) => {
+        if (lockedHere(s, c, B.id)) return lockedRow(c, B);
         const n = s.count(c.id, B.id), r = rep[B.id];
         const recipe = B.inputs.length ? ` · gasta lo mismo de ${B.inputs.map((i) => Goods.name(i).toLowerCase()).join(" + ")}` : "";
         let status = "";
@@ -12834,7 +12841,7 @@ svg.papiro {
       <div class="col"><section><h3>Tamaño de la ciudad</h3>${growthRow(s, c)}</section>
       <section><h3>Almacén</h3>${wh}</section>
       <section><h3>Tu puerto: amarres para tus barcos</h3>${portRow(s, c)}</section></div>
-      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${cityBuildings(s, c).map(row3).join("")}${laterHint(c)}
+      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${cityBuildings(s, c).map(row3).join("")}
         <p class="hint">Los talleres gastan de tu almacén las materias que necesitan; tráelas en el barco y déjalas en el almacén.</p></section>
     </div>`;
     },
@@ -12851,17 +12858,17 @@ svg.papiro {
     }
   };
   function cityBuildings(s, c) {
-    const list = Buildings.forCity(c);
-    for (const id of Object.keys(s.buildings[c.id] || {})) if (!list.some((B) => B.id === id)) list.push(Buildings.forGood(id));
-    return list;
+    const ids = [...c.trade.produce];
+    for (const id of Object.keys(s.buildings[c.id] || {})) if (!ids.includes(id)) ids.push(id);
+    const rank = (id) => lockedHere(s, c, id) ? 10 + Goods.tier(id) : 0;
+    return ids.sort((a, b) => rank(a) - rank(b)).map((id) => Buildings.forGood(id));
   }
-  function laterHint(c) {
-    const later2 = c.trade.produce.filter((id) => !c.produce.includes(id));
-    if (!later2.length) return "";
-    const names = later2.map(
-      (id) => `${goodImg(id)} ${Buildings.forGood(id).name.toLowerCase()} (${CITY_LEVELS[Goods.tier(id) - 1].name.toLowerCase()})`
-    );
-    return `<p class="hint later">Cuando ${c.name} crezca podrás construir: ${names.join(", ")}.</p>`;
+  var lockedHere = (s, c, id) => !c.produce.includes(id) && !s.count(c.id, id);
+  function lockedRow(c, B) {
+    const when = CITY_LEVELS[Goods.tier(B.good) - 1].name.toLowerCase();
+    return `<div class="row locked" data-building="${B.id}">${goodImg(B.good)}<span class="nm">${B.name}
+      <small>${c.name} aún no produce ${Goods.name(B.good).toLowerCase()}: podrás construirlo cuando sea una ${when}</small></span>
+      <button disabled>${lock} ${when[0].toUpperCase() + when.slice(1)}</button></div>`;
   }
   function growthRow(s, c) {
     const g = s.cityInfo(c.id);

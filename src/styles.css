@@ -899,10 +899,16 @@ body {
   height: 100%;
   background: #c98a4a;
 }
-#cityWin .hint.later img {
-  width: 18px;
-  height: 18px;
-  vertical-align: -4px;
+/* edificios que se podrán construir cuando la ciudad crezca */
+#cityWin .row.locked > img,
+#cityWin .row.locked .nm {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+}
+#cityWin .row.locked button svg.lock {
+  width: 12px;
+  height: 14px;
+  vertical-align: -2px;
 }
 #cityWin .hint.top {
   margin: 0 4px 8px;
