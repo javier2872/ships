@@ -2108,6 +2108,10 @@ svg.papiro {
 #notes .m.siege {
   color: #8a1e14;
 }
+/* producto parado por falta de materias (Mercado) */
+#cityWin .stall {
+  color: #9a2a1a;
+}
 /* asedio en la pestaña Defensa (state_siege.js) */
 #cityWin .hint.warn.siege {
   color: #8a1e14;
@@ -3518,7 +3522,7 @@ svg.papiro {
       // las cartas del rey (state_royal.js): no ocupa ni se vende
     };
     const OUT2 = "#3a2410";
-    const P7 = (g, pts) => {
+    const P8 = (g, pts) => {
       g.beginPath();
       pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
       g.closePath();
@@ -3547,13 +3551,13 @@ svg.papiro {
           g.lineTo(x1, y1);
           g.stroke();
         }
-        P7(g, [
+        P8(g, [
           [2.5, 4.5],
           [4, 1],
           [5.5, 4.5]
         ]);
         fillStroke(g, "#c9cdd2", 0.8);
-        P7(g, [
+        P8(g, [
           [10.5, 3.5],
           [12, 0],
           [13.5, 3.5]
@@ -3898,7 +3902,7 @@ svg.papiro {
         }
       },
       hierro(g) {
-        P7(g, [
+        P8(g, [
           [3, 16],
           [5, 9],
           [10, 5],
@@ -3909,7 +3913,7 @@ svg.papiro {
           [6, 20]
         ]);
         fillStroke(g, "#5f5a58");
-        P7(g, [
+        P8(g, [
           [5, 9],
           [10, 5],
           [16, 6],
@@ -3917,7 +3921,7 @@ svg.papiro {
           [8, 11]
         ]);
         fillStroke(g, "#7a7472", 0.7);
-        P7(g, [
+        P8(g, [
           [16, 6],
           [21, 11],
           [20, 18],
@@ -3949,14 +3953,14 @@ svg.papiro {
         g.save();
         g.translate(12, 12);
         g.rotate(-0.6);
-        P7(g, [
+        P8(g, [
           [-1.4, -3],
           [1.4, -3],
           [1.4, 10],
           [-1.4, 10]
         ]);
         fillStroke(g, "#8a5a2e");
-        P7(g, [
+        P8(g, [
           [-7.5, -8],
           [6.5, -8],
           [7.5, -6.5],
@@ -3965,7 +3969,7 @@ svg.papiro {
           [-7.5, -1]
         ]);
         fillStroke(g, "#8f989e");
-        P7(g, [
+        P8(g, [
           [-7, -7.4],
           [6.2, -7.4],
           [6.8, -6.2],
@@ -3999,14 +4003,14 @@ svg.papiro {
         g.moveTo(9, 14.5);
         g.quadraticCurveTo(12, 13, 15, 14);
         g.stroke();
-        P7(g, [
+        P8(g, [
           [13.5, 7],
           [15, 7.5],
           [13.5, 16.5],
           [12, 16]
         ]);
         fillStroke(g, "#f4efe2", 0.8);
-        P7(g, [
+        P8(g, [
           [9.5, 11.2],
           [17.5, 10.2],
           [17.7, 11.6],
@@ -4059,7 +4063,7 @@ svg.papiro {
         g.fill();
         circle(g, 15.5, 15, 6);
         fillStroke(g, "#c94b34");
-        P7(g, [
+        P8(g, [
           [13.5, 9.3],
           [15.5, 7.6],
           [17.5, 9.3],
@@ -4224,7 +4228,7 @@ svg.papiro {
   })();
 
   // src/data/maps/fenicia.js
-  var MAP = { "name": "Costa de Fenicia", "cityScale": 4, "reliefs": [{ "name": "Monte Carmelo", "x": 4460.9, "y": 13314, "r": 900, "h": 0.95 }], "labels": [{ "text": "Montes del Líbano", "x": 10315.8, "y": 3106.6 }, { "text": "Monte Carmelo", "x": 5018.5, "y": 12925.7 }], "era": "c. 350-333 a.C.", "w": 11152, "h": 13314, "metersPerUnit": 10, "land": [[10160.8, -977.2], [10008.8, -491.1], [10011.1, -220.1], [10040.5, -178.6], [10090.4, -147], [10133.6, -94.6], [10138.1, 6.4], [10099.6, 52], [9945.3, 54.4], [9884, 76], [9816.7, 186.2], [9704.8, 451.6], [9625.3, 544.7], [9683.6, 550], [9697.1, 566.7], [9694.2, 612.8], [9645.8, 703.5], [9557.3, 924.3], [9498.3, 998.8], [9362.9, 1046.6], [9276, 1040.8], [9143.5, 1031.3], [9053.6, 1081.4], [8990, 1081.4], [8933.3, 1031.3], [8826.7, 985.2], [8704.1, 965.4], [8604.3, 998.8], [8554.4, 1086.3], [8585.5, 1177.5], [8642.9, 1284.1], [8673.2, 1415.1], [8670.9, 1495.8], [8655, 1956.3], [8618, 2175.7], [8251.2, 3069.2], [8257.2, 3202.3], [8100.6, 3302.5], [7991.7, 3758.1], [7847.3, 3883.6], [7905.4, 3959.5], [7550.8, 4922.4], [7531.1, 5065.5], [7426.7, 5393.7], [7184, 5648.4], [6700.7, 6018.9], [6738.6, 6158.1], [6679.5, 6295.3], [6510.1, 6549], [6475.4, 6703.4], [6469.2, 7002.3], [6446.5, 7148.5], [6271.1, 7633.4], [6131.2, 7839.7], [5932.2, 7988.3], [6125.9, 8270], [6085, 8600.8], [5805.2, 9207.2], [5771.9, 9135.8], [5741.7, 9121.4], [5685.7, 9131.7], [5741.7, 9207.2], [5678.2, 9301], [5620.7, 9427.5], [5554.1, 9538], [5348.4, 9624.8], [5248.6, 9722.2], [5165.3, 9847.4], [5107.9, 9971.5], [5115.4, 10005.4], [5115.4, 10033.3], [5129.1, 10046.9], [5171.5, 10040.5], [5160.1, 10089.3], [5160.1, 10107.3], [5151, 10112.8], [5107.9, 10123.2], [5171.5, 10199], [5128.4, 10233.8], [5078.4, 10303.3], [5038.3, 10344], [5076.1, 10536.3], [5036.8, 10748.9], [4911.3, 11107.8], [4846.9, 11783.7], [4790.3, 11948.4], [4905.2, 12006.2], [4921.9, 12139.8], [4884, 12281.2], [4805.4, 12572.3], [4765.3, 12666.7], [4439.3, 13018.8], [4356.2, 13036.4], [4214, 13008.4], [4025.6, 12883.8], [3907.6, 12854.9], [3769.3, 12932.6], [3694.4, 13157], [3643.7, 14151.6], [13940.3, 14151.6], [13940.3, -977.2]], "islands": [[[6000.8, 8074.9], [5997.2, 8017.1], [5964.3, 7965.1], [5919.6, 7920.6], [5869.9, 7880.4], [5809.4, 7849.9], [5738.7, 7839.3], [5669.1, 7847.9], [5605.8, 7860.7], [5539.4, 7867], [5463.9, 7876.2], [5394.4, 7905.7], [5356.1, 7958.5], [5354.2, 8019.4], [5368.9, 8074.9], [5381.1, 8125.7], [5394.9, 8176.9], [5425.5, 8224.9], [5475.8, 8262.1], [5535.2, 8289.7], [5598.1, 8315.2], [5669.1, 8336.1], [5746.4, 8336.7], [5813.6, 8306.9], [5857.9, 8257.9], [5888.5, 8210.1], [5925.4, 8170.3], [5970.3, 8128.1]]], "cities": [{ "id": "tiro", "name": "Tiro", "faction": "fenicios", "x": 5669.1, "y": 8074.9, "desc": "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.", "trade": { "produce": ["telas", "purpura", "pescado"], "needs": ["lana", "sal", "trigo", "bronce", "frutas", "vino", "aceite"] }, "port": [5576.1, 7744.3] }, { "id": "sarepta", "name": "Sarepta", "faction": "fenicios", "x": 6830.7, "y": 5991.3, "desc": "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.", "trade": { "produce": ["ceramica", "aceite", "telas", "purpura", "frutas"], "needs": ["lana", "trigo", "carne", "cuero"] }, "port": [6617, 6024.6] }, { "id": "aczib", "name": "Aczib", "faction": "fenicios", "x": 5185.8, "y": 10562.4, "desc": "Puerto fenicio al sur de Tiro, en la frontera con Israel.", "trade": { "produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"], "needs": ["trigo", "herramientas", "pescado", "purpura"] }, "port": [4999.9, 10551.3] }, { "id": "sidon", "name": "Sidón", "faction": "fenicios", "x": 7676.5, "y": 4870.7, "desc": "La gran rival de Tiro: púrpura, pesca y astilleros.", "trade": { "produce": ["bronce", "telas", "purpura", "herramientas", "pescado"], "needs": ["lana", "hierro", "cobre", "madera", "sal", "trigo", "vino", "aceite"] }, "port": [7462.7, 4815.2] }, { "id": "aco", "name": "Aco", "faction": "fenicios", "x": 4897.7, "y": 11949.3, "desc": "Puerto en la bahía, puerta de las caravanas hacia Damasco.", "trade": { "produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"], "needs": ["madera", "ceramica", "telas", "herramientas", "purpura", "bronce"] }, "port": [4702.5, 11982.6] }, { "id": "berito", "name": "Berito", "faction": "fenicios", "x": 8875.3, "y": 1165, "desc": "Puerto del norte junto al cabo, entre Biblos y Sidón.", "trade": { "produce": ["madera", "cobre", "vino", "sal", "frutas"], "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"] }, "port": [8884.6, 998.6] }], "factions": { "fenicios": { "nombre": "Fenicios", "color": "#7b2d8e" } }, "start": { "x": 5576.1, "y": 7677.7, "heading": 3.141592653589793 } };
+  var MAP = { "name": "Costa de Fenicia", "version": 2, "shiftY": 2773.75, "cityScale": 4, "reliefs": [{ "name": "Monte Carmelo", "x": 4460.9, "y": 16087.8, "r": 900, "h": 0.95 }], "labels": [{ "text": "Montes del Líbano", "x": 10315.8, "y": 5880.4 }, { "text": "Monte Carmelo", "x": 5018.5, "y": 15699.4 }], "era": "c. 350-333 a.C.", "w": 11152, "h": 19971, "metersPerUnit": 10, "land": [[10893.7, -970.5], [10741.6, -738.9], [10582.8, -869], [10364.2, -680.7], [10250.9, -386.8], [10207, -40.1], [10201.7, 309], [10172.1, 366.2], [10040.5, 461.1], [10011.1, 542.3], [10011.1, 921.6], [10040.5, 1078.2], [10172.1, 1322], [10201.7, 1452], [10160.8, 1796.5], [10008.8, 2282.7], [10011.1, 2553.6], [10040.5, 2595.1], [10090.4, 2626.7], [10133.6, 2679.1], [10138.1, 2780.2], [10099.6, 2825.8], [9945.3, 2828.1], [9884, 2849.8], [9816.7, 2959.9], [9704.8, 3225.3], [9625.3, 3318.4], [9683.6, 3323.7], [9697.1, 3340.5], [9694.2, 3386.5], [9645.8, 3477.3], [9557.3, 3698.1], [9498.3, 3772.5], [9362.9, 3820.3], [9276, 3814.6], [9143.5, 3805], [9053.6, 3855.2], [8990, 3855.2], [8933.3, 3805], [8826.7, 3759], [8704.1, 3739.1], [8604.3, 3772.5], [8554.4, 3860.1], [8585.5, 3951.3], [8642.9, 4057.9], [8673.2, 4188.8], [8670.9, 4269.6], [8655, 4730], [8618, 4949.5], [8251.2, 5843], [8257.2, 5976.1], [8100.6, 6076.3], [7991.7, 6531.8], [7847.3, 6657.3], [7905.4, 6733.2], [7550.8, 7696.2], [7531.1, 7839.3], [7426.7, 8167.5], [7184, 8422.1], [6700.7, 8792.7], [6738.6, 8931.8], [6679.5, 9069.1], [6510.1, 9322.8], [6475.4, 9477.1], [6469.2, 9776], [6446.5, 9922.3], [6271.1, 10407.1], [6131.2, 10613.5], [5932.2, 10762], [6125.9, 11043.7], [6085, 11374.6], [5805.2, 11980.9], [5771.9, 11909.6], [5741.7, 11895.2], [5685.7, 11905.5], [5741.7, 11980.9], [5678.2, 12074.8], [5620.7, 12201.3], [5554.1, 12311.8], [5348.4, 12398.6], [5248.6, 12496], [5165.3, 12621.1], [5107.9, 12745.3], [5115.4, 12779.1], [5115.4, 12807.1], [5129.1, 12820.6], [5171.5, 12814.3], [5160.1, 12863.1], [5160.1, 12881.1], [5151, 12886.5], [5107.9, 12896.9], [5171.5, 12972.7], [5128.4, 13007.6], [5078.4, 13077], [5038.3, 13117.7], [5076.1, 13310], [5036.8, 13522.7], [4911.3, 13881.5], [4846.9, 14557.4], [4790.3, 14722.2], [4905.2, 14780], [4921.9, 14913.6], [4884, 15054.9], [4805.4, 15346], [4765.3, 15440.5], [4439.3, 15792.5], [4356.2, 15810.2], [4214, 15782.2], [4025.6, 15657.6], [3907.6, 15628.6], [3769.3, 15706.3], [3694.4, 15930.8], [3643.7, 16925.3], [3430.4, 17830], [3447.1, 17993.4], [3400.1, 18141.5], [3344.2, 18636.7], [3291.2, 18743.8], [3003.9, 20189.2], [13940.3, 20189.2], [13940.3, -970.5]], "islands": [[[6000.8, 10848.7], [5997.2, 10790.8], [5964.3, 10738.9], [5919.6, 10694.3], [5869.9, 10654.2], [5809.4, 10623.6], [5738.7, 10613], [5669.1, 10621.7], [5605.8, 10634.5], [5539.4, 10640.8], [5463.9, 10649.9], [5394.4, 10679.5], [5356.1, 10732.3], [5354.2, 10793.2], [5368.9, 10848.7], [5381.1, 10899.5], [5394.9, 10950.7], [5425.5, 10998.7], [5475.8, 11035.9], [5535.2, 11063.4], [5598.1, 11089], [5669.1, 11109.9], [5746.4, 11110.4], [5813.6, 11080.6], [5857.9, 11031.6], [5888.5, 10983.9], [5925.4, 10944.1], [5970.3, 10901.8]]], "cities": [{ "id": "tiro", "name": "Tiro", "faction": "fenicios", "x": 5669.1, "y": 10848.7, "desc": "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.", "trade": { "produce": ["telas", "purpura", "pescado"], "needs": ["lana", "sal", "trigo", "bronce", "frutas", "vino", "aceite"] }, "port": [5576.1, 10518.1] }, { "id": "sarepta", "name": "Sarepta", "faction": "fenicios", "x": 6830.7, "y": 8765, "desc": "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.", "trade": { "produce": ["ceramica", "aceite", "telas", "purpura", "frutas"], "needs": ["lana", "trigo", "carne", "cuero"] }, "port": [6617, 8798.3] }, { "id": "aczib", "name": "Aczib", "faction": "fenicios", "x": 5185.8, "y": 13336.2, "desc": "Puerto fenicio al sur de Tiro, en la frontera con Israel.", "trade": { "produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"], "needs": ["trigo", "herramientas", "pescado", "purpura"] }, "port": [4999.9, 13325.1] }, { "id": "sidon", "name": "Sidón", "faction": "fenicios", "x": 7676.5, "y": 7644.5, "desc": "La gran rival de Tiro: púrpura, pesca y astilleros.", "trade": { "produce": ["bronce", "telas", "purpura", "herramientas", "pescado"], "needs": ["lana", "hierro", "cobre", "madera", "sal", "trigo", "vino", "aceite"] }, "port": [7462.7, 7589] }, { "id": "aco", "name": "Aco", "faction": "fenicios", "x": 4897.7, "y": 14723.1, "desc": "Puerto en la bahía, puerta de las caravanas hacia Damasco.", "trade": { "produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"], "needs": ["madera", "ceramica", "telas", "herramientas", "purpura", "bronce"] }, "port": [4702.5, 14756.3] }, { "id": "berito", "name": "Berito", "faction": "fenicios", "x": 8875.3, "y": 3938.7, "desc": "Puerto del norte junto al cabo, entre Biblos y Sidón.", "trade": { "produce": ["madera", "cobre", "vino", "sal", "frutas"], "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"] }, "port": [8884.6, 3772.3] }, { "id": "biblos", "name": "Biblos", "faction": "fenicios", "x": 10232.2, "y": 1442.4, "desc": "La más antigua de las ciudades fenicias: madera de cedro del Líbano y vino para Egipto.", "trade": { "produce": ["madera", "vino"], "needs": ["trigo", "cobre", "telas"] }, "port": [10111.4, 1398] }, { "id": "dor", "name": "Dor", "faction": "fenicios", "x": 3457.2, "y": 18195.8, "desc": "Puerto del sur bajo Sidón (el Gran Rey se la dio): púrpura y salinas.", "trade": { "produce": ["purpura", "sal"], "needs": ["madera", "aceite", "herramientas"] }, "port": [3327.1, 18151.4] }], "factions": { "fenicios": { "nombre": "Fenicios", "color": "#7b2d8e" } }, "start": { "x": 5576.1, "y": 10451.5, "heading": 3.141592653589793 } };
 
   // src/core/noise.js
   var Noise = /* @__PURE__ */ (() => {
@@ -4996,7 +5000,17 @@ svg.papiro {
       // influencia que hace falta para que el rey te reciba
       // reyes: Azemilco de Tiro y Abdastarto de Sidón son históricos (c. 340 a.C.); los demás, nombres
       // fenicios inventados para el juego (de esas ciudades no se sabe quién mandaba)
-      KINGS: { tiro: "Azemilco", sidon: "Abdastarto", berito: "Baalshilem", sarepta: "Eshmunazar", aczib: "Hiram", aco: "Itobaal" },
+      KINGS: {
+        tiro: "Azemilco",
+        sidon: "Abdastarto",
+        berito: "Baalshilem",
+        sarepta: "Eshmunazar",
+        aczib: "Hiram",
+        aco: "Itobaal",
+        biblos: "Aynel",
+        // rey de Biblos cuando llegó Alejandro (332 a.C.)
+        dor: "Baalyaton"
+      },
       FAVOR: ["Desconocido", "Mensajero", "Hombre de confianza", "Amigo del rey", "Consejero", "Embajador"],
       // cada carta según tu favor: a qué distancia (km, la más cercana o la más lejana de las que
       // cumplen), quién te persigue (tipo de barco y cómo van armados), plazo (× lo que tarda un
@@ -5072,6 +5086,46 @@ svg.papiro {
         guarnicion: { name: "Guarnición", coins: 500, goods: {}, power: 25, upkeep: 10 }
         // sueldo de los soldados, monedas/hora
       }
+    },
+    // escoltas: un mercante va solo de una ciudad a otra y tú lo proteges (game/state_escort.js;
+    // su barco, world/escort.js)
+    ESCORT: {
+      MIN_KM: 15,
+      // a otra ciudad a 15 km o más
+      WAIT_MIN: 3,
+      // espera en el puerto a que zarpes (o 3 min, lo que pase antes)
+      SPEED: 45,
+      // u/s: más despacio que tu barco, para que puedas seguirlo
+      ROUTE_K: 1.35,
+      // el camino por el mar es más largo que la línea recta (solo para calcular cuánto tarda)
+      REWARD: [150, 8],
+      // premio: 150 + 8 por km
+      INFLUENCE: [6, 3],
+      // influencia al llegar: en la ciudad de salida y en la de llegada
+      CARGO: [400, 12],
+      // lo que vale su carga: 400 + 12 por km…
+      DEBT_K: 0.5,
+      // …y si lo pierdes, debes la mitad
+      FAIL_INFLUENCE: 8,
+      // y pierdes 8 de influencia en la ciudad de salida
+      HULL: 60,
+      // casco del mercante
+      AMBUSH: [0.3, 0.7],
+      // los piratas le salen al paso entre el 30 % y el 70 % del camino
+      // quién le sale al paso según los km del viaje (hasta 25, hasta 45, más)
+      PIRATES: [
+        [["lembos", "armados"]],
+        [["hemiolia", "armados"]],
+        [
+          ["hemiolia", "armados"],
+          ["lembos", "armados"]
+        ]
+      ],
+      NEAR_R: 1200,
+      // tienes que estar a menos de esto del mercante cuando lo ataquen
+      AMBUSH_DIST: 600,
+      // aparecen a esta distancia del mercante
+      NAMES: ["Ánfora de Tiro", "Hija de Baal", "Estrella de Sidón", "Gacela", "Viento del norte", "Paloma de Astarté", "Cedro", "Buena mar"]
     },
     // asedios: piratas o griegos atacan una ciudad (game/state_siege.js; sus barcos, world/pirates.js)
     SIEGE: {
@@ -5456,10 +5510,10 @@ svg.papiro {
       for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
       return { pts, len, total: len[len.length - 1] };
     }
-    static pathAt(P7, s) {
+    static pathAt(P8, s) {
       let i = 1;
-      while (i < P7.len.length - 1 && P7.len[i] < s) i++;
-      const a = P7.pts[i - 1], b = P7.pts[i], seg = P7.len[i] - P7.len[i - 1] || 1, t = MathX.clamp((s - P7.len[i - 1]) / seg, 0, 1);
+      while (i < P8.len.length - 1 && P8.len[i] < s) i++;
+      const a = P8.pts[i - 1], b = P8.pts[i], seg = P8.len[i] - P8.len[i - 1] || 1, t = MathX.clamp((s - P8.len[i - 1]) / seg, 0, 1);
       return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
     }
     maneuver(dt, w) {
@@ -5499,11 +5553,11 @@ svg.papiro {
     // hacia delante (atracar) o -1 si cía (zarpar, con la proa hacia tierra)
     followPath(dt, berth) {
       const { clamp: clamp2, wrap, approach } = MathX;
-      const P7 = this.path, left = P7.total - this.ps, docking = this.mode === "docking";
+      const P8 = this.path, left = P8.total - this.ps, docking = this.mode === "docking";
       const target = clamp2(left * 0.43, 5.2, docking ? 61 : 34);
       this.v = approach(Math.abs(this.v), target, dt, 0.8);
-      this.ps = Math.min(P7.total, this.ps + this.v * dt);
-      const q = _Ship.pathAt(P7, this.ps);
+      this.ps = Math.min(P8.total, this.ps + this.v * dt);
+      const q = _Ship.pathAt(P8, this.ps);
       this.x = q.x;
       this.y = q.y;
       this.h = wrap(this.h + clamp2(wrap((docking ? q.h : berth.h) - this.h), -1.2 * dt, 1.2 * dt));
@@ -5590,10 +5644,10 @@ svg.papiro {
     };
     const zg = (x) => 12 + 7 * Math.pow(Math.abs(x) / L, 3);
     const MX = 4;
-    const P7 = [], SUB = [];
+    const P8 = [], SUB = [];
     let TAG = null;
-    const poly = (p, c, o = {}) => P7.push(Object.assign({ k: "poly", p, c }, TAG ? { gear: TAG } : {}, o));
-    const line = (a, b, col, w, o = {}) => P7.push(Object.assign({ k: "line", a, b, col, w }, TAG ? { gear: TAG } : {}, o));
+    const poly = (p, c, o = {}) => P8.push(Object.assign({ k: "poly", p, c }, TAG ? { gear: TAG } : {}, o));
+    const line = (a, b, col, w, o = {}) => P8.push(Object.assign({ k: "line", a, b, col, w }, TAG ? { gear: TAG } : {}, o));
     const polyline = (pts, col, w, o) => {
       for (let i = 0; i < pts.length - 1; i++) line(pts[i], pts[i + 1], col, w, o);
     };
@@ -5932,7 +5986,7 @@ svg.papiro {
     }
     function addHull(F) {
       const { st } = F, pal = st.pal || NO_PAL;
-      for (const q of P7) {
+      for (const q of P8) {
         if (q.gear && !st[q.gear]) continue;
         if (q.k === "poly") {
           const c = pal[q.c.join()];
@@ -6917,11 +6971,11 @@ svg.papiro {
     // pone el puerto de la ciudad c en el nivel l (muelles que se dibujan y chocan, y amarraderos)
     setPortLevel(c, l) {
       if (!c.harbor || c.portLevel === l) return false;
-      const P7 = c.harbor, lv = Math.max(0, Math.min(l, 2));
+      const P8 = c.harbor, lv = Math.max(0, Math.min(l, 2));
       c.portLevel = lv;
-      c.pier = lv >= 1 && P7.ext ? P7.ext : P7.base;
-      c.piers = lv >= 2 && P7.dock ? [c.pier, P7.dock] : [c.pier];
-      c.berths = P7.levels[lv];
+      c.pier = lv >= 1 && P8.ext ? P8.ext : P8.base;
+      c.piers = lv >= 2 && P8.dock ? [c.pier, P8.dock] : [c.pier];
+      c.berths = P8.levels[lv];
       return true;
     },
     // amarraderos a cada lado del muelle: el barco queda paralelo, con la proa hacia tierra
@@ -8381,7 +8435,16 @@ svg.papiro {
 
   // src/game/news.js
   var N = BALANCE.NEWS;
-  var CITY_GOD = { tiro: "Melqart", sidon: "Eshmún", sarepta: "Astarté", aczib: "Baal", aco: "Astarté", berito: "Baal" };
+  var CITY_GOD = {
+    tiro: "Melqart",
+    sidon: "Eshmún",
+    sarepta: "Astarté",
+    aczib: "Baal",
+    aco: "Astarté",
+    berito: "Baal",
+    biblos: "Baalat Gebal",
+    dor: "Astarté"
+  };
   var NEWS_LABEL = {
     sequia: "Escasez",
     fiesta: "Fiesta",
@@ -8604,6 +8667,7 @@ svg.papiro {
       this.el = el;
       this.pirates = [];
       this.fleet = null;
+      this.escort = null;
       this.world = world;
       this.wind = wind2;
       this.land = land2;
@@ -8667,6 +8731,8 @@ svg.papiro {
         { kx, ky }
       );
       this.dots(ctx2, this.fleet ? this.fleet() : [], "#f3e6c4", 2.5, { kx, ky });
+      const m = this.escort ? this.escort() : null;
+      if (m) this.dots(ctx2, [m], "#7fd4a0", 3, { kx, ky });
       ctx2.fillStyle = "#ffd34d";
       ctx2.beginPath();
       const p = ship2.mapPos || ship2;
@@ -8800,16 +8866,41 @@ svg.papiro {
     }
     // pasa el tiempo (segundos reales): la ciudad produce lo suyo (hasta PRODUCE_CAP × lo normal) y consume
     // lo que necesita, a un ritmo de «lo normal» cada RECOVER_S (15 min). Las existencias son enteras;
-    // lo que falta para la siguiente unidad se acumula en g.f.
+    // lo que falta para la siguiente unidad se acumula en g.f. Un producto con receta (aceite, telas…)
+    // gasta 1 de cada materia de las existencias de la ciudad por unidad: sin ellas, se para (stalled).
+    // Primero las materias primas, luego los talleres y al final lo que consume.
     tick(sec) {
-      for (const g of Object.values(this.goods)) {
+      const order = Object.entries(this.goods).sort(([a, x], [b, y]) => this.tickRank(a, x) - this.tickRank(b, y));
+      for (const [id, g] of order) {
         g.f = (g.f || 0) + g.target * sec / BALANCE.RECOVER_S;
         const n = Math.floor(g.f);
         if (!n) continue;
         g.f -= n;
-        if (g.kind === "produce") g.stock = Math.min(Math.round(g.target * BALANCE.PRODUCE_CAP), g.stock + n);
+        if (g.kind === "produce") this.make(id, g, n);
         else g.stock = MathX.clamp(g.stock - n, 0, g.target * 3);
       }
+    }
+    tickRank(id, g) {
+      if (g.kind !== "produce") return 2;
+      return Goods.inputs(id).length ? 1 : 0;
+    }
+    // la ciudad hace n de id (o menos, si le faltan materias o ya tiene de sobra)
+    make(id, g, n) {
+      const room = Math.max(0, Math.round(g.target * BALANCE.PRODUCE_CAP) - g.stock), mats = this.inputsHere(id);
+      n = Math.min(n, room, ...mats.map((m) => this.goods[m].stock));
+      if (n <= 0) return;
+      for (const m of mats) this.goods[m].stock -= n;
+      g.stock += n;
+    }
+    // las materias de la receta de id que la ciudad tiene en su mercado (las que no comercia, las tiene de sobra)
+    inputsHere(id) {
+      return Goods.inputs(id).filter((m) => this.goods[m]);
+    }
+    // las materias que le faltan para hacer id ([] si puede): «parado: falta cerámica»
+    stalled(id) {
+      const g = this.goods[id];
+      if (!g || g.kind !== "produce") return [];
+      return this.inputsHere(id).filter((m) => this.goods[m].stock <= 0);
     }
     save() {
       return Object.fromEntries(Object.entries(this.all).map(([id, g]) => [id, g.stock]));
@@ -9766,6 +9857,23 @@ svg.papiro {
     const prison = isObj(p) && Number.isFinite(p.until) && (p.city === null || cityIds.has(p.city)) ? { city: p.city, until: p.until } : null;
     return { royal: perCity(s.royal, cityIds, favor), prison, bribeT: num(s.bribeT, 0, 0, 1e15) };
   }
+  var ESCORT_PHASES = ["wait", "sail", "attack"];
+  var validAmbush = (a) => Array.isArray(a) && a.every((x) => Array.isArray(x) && Object.hasOwn(BALANCE.PIRATES.TYPES, x[0]) && Object.hasOwn(BALANCE.PIRATES.ARMS, x[1]));
+  var escortNumbers = (e) => ["km", "reward", "debt", "hull", "accepted", "dur", "ambushAt"].every((k) => Number.isFinite(e[k])) && (e.depart === null || Number.isFinite(e.depart)) && (e.hold === null || Number.isFinite(e.hold));
+  var validEscort = (e, cityIds) => isObj(e) && cityIds.has(e.from) && cityIds.has(e.to) && ESCORT_PHASES.includes(e.phase) && escortNumbers(e) && validAmbush(e.ambush);
+  function restoreEscort(e, last2) {
+    const escort2 = { ...e, name: String(e.name || "Mercante").slice(0, 30), spawned: !!e.spawned };
+    if (escort2.phase === "attack") Object.assign(escort2, { phase: "sail", depart: escort2.depart + (last2 - escort2.hold || 0), hold: null });
+    return escort2;
+  }
+  function escortOf(s, cityIds) {
+    const taken = isObj(s.escortTaken) ? Object.entries(s.escortTaken).filter(([k, v]) => cityIds.has(k) && Number.isInteger(v)) : [];
+    return {
+      escort: validEscort(s.escort, cityIds) ? restoreEscort(s.escort, s.last) : null,
+      escortSeq: int2(s.escortSeq, 0, 0, 1e9),
+      escortTaken: Object.fromEntries(taken)
+    };
+  }
   var validSiegeShip = (x) => isObj(x) && Number.isInteger(x.id) && Object.hasOwn(BALANCE.PIRATES.TYPES, x.type) && Object.hasOwn(BALANCE.PIRATES.ARMS, x.arms);
   var siegeTimes = (g) => ["start", "arrive", "end"].every((k) => Number.isFinite(g[k])) && g.start <= g.arrive && g.arrive <= g.end;
   function siegeOf(s, cityIds) {
@@ -9829,7 +9937,7 @@ svg.papiro {
     const cityIds = new Set(cities.map((c) => c.id)), good = (id) => Goods.has(id);
     const isNew = !isObj(s);
     if (isNew) s = {};
-    else s = renamedGoods(s);
+    else s = movedMap(renamedGoods(s));
     const missions = (list) => Array.isArray(list) ? list.filter((m) => validMission(m, cityIds)) : [];
     const active = missions(s.active).slice(0, BALANCE.MAX_ACTIVE);
     const oldVersion = !isNew && !Number.isFinite(s.last);
@@ -9852,6 +9960,8 @@ svg.papiro {
       // favor de los reyes y prisión
       ...siegeOf(s, cityIds),
       // asedio de ahora y el próximo
+      ...escortOf(s, cityIds),
+      // el mercante que escoltas
       ...newsOf(s, cityIds, now),
       // noticias que mueven los precios y el último rumor oído
       payLevel: Object.hasOwn(BALANCE.PAY_LEVELS, s.payLevel) ? s.payLevel : "normal",
@@ -9867,6 +9977,11 @@ svg.papiro {
       if (!r.cargo?.carta) continue;
       if (!active.some((m) => m.royal && m.ship === r.id)) delete r.cargo.carta;
     }
+  }
+  function movedMap(s) {
+    if (s.mapV === MAP.version || !Array.isArray(s.fleet)) return s;
+    for (const r of s.fleet) if (isObj(r) && isObj(r.pos) && Number.isFinite(r.pos.y)) r.pos = { ...r.pos, y: r.pos.y + MAP.shiftY };
+    return s;
   }
   function renamedGoods(s) {
     const text = JSON.stringify(s);
@@ -10023,6 +10138,8 @@ svg.papiro {
   function serialize(st) {
     return {
       last: st.t,
+      mapV: MAP.version,
+      // versión del mapa (movedMap)
       money: st.money,
       fleet: st.fleet.map(shipSave),
       sel: st.sel,
@@ -10036,6 +10153,9 @@ svg.papiro {
       siege: st.siege,
       siegeNext: Number.isFinite(st.siegeNext) ? st.siegeNext : null,
       siegeSeq: st.siegeSeq,
+      escort: st.escort,
+      escortSeq: st.escortSeq,
+      escortTaken: st.escortTaken,
       winT: st.winT,
       news: st.news,
       newsNext: st.newsNext,
@@ -10109,6 +10229,7 @@ svg.papiro {
       this.expireMissions();
       this.newsStep();
       this.siegeStep();
+      this.escortStep();
       if (Missions.slot(this.t) !== this.offerSlot) {
         Missions.refresh(this, this.cities, this.t);
         this.changed();
@@ -10343,15 +10464,15 @@ svg.papiro {
     // Apunta en rep si está parado y por qué; devuelve las unidades hechas
     produceOne(cityId, id, { count, sec, free, rep }) {
       const W = this.warehouses[cityId], bld = Buildings.forGood(id);
-      const P7 = this.prog[cityId] || (this.prog[cityId] = {});
+      const P8 = this.prog[cityId] || (this.prog[cityId] = {});
       const short = bld.inputs.filter((inp) => (W[inp] || 0) <= 0);
       const room = Math.floor((free + 1e-9) / Goods.size(id));
       rep[id] = { short, full: room <= 0, broke: this.money <= 0 };
       if (short.length || room <= 0 || this.money <= 0) return 0;
-      P7[id] = (P7[id] || 0) + count * this.perHourAt(cityId, id) * sec / 3600;
-      if (!Math.floor(P7[id])) return 0;
-      const n = Math.min(Math.floor(P7[id]), room, ...bld.inputs.map((inp) => W[inp] || 0));
-      P7[id] = Math.min(P7[id] - Math.max(n, 0), 1);
+      P8[id] = (P8[id] || 0) + count * this.perHourAt(cityId, id) * sec / 3600;
+      if (!Math.floor(P8[id])) return 0;
+      const n = Math.min(Math.floor(P8[id]), room, ...bld.inputs.map((inp) => W[inp] || 0));
+      P8[id] = Math.min(P8[id] - Math.max(n, 0), 1);
       if (n <= 0) return 0;
       this.useInputs(W, bld.inputs, n);
       W[id] = (W[id] || 0) + n;
@@ -10416,7 +10537,7 @@ svg.papiro {
     },
     // lo que sube el tope: victoria reciente, todos bien armados, barco protegido
     get moraleBonus() {
-      const E = M2.ELATED, win = this.winT ? E.WIN * Math.max(0, 1 - (this.t - this.winT) / (E.WIN_MIN * 6e4)) : 0, armed = this.crew > 0 && this.weapons.espadas >= this.crew && this.weapons.escudos >= this.crew ? E.ARMED : 0, defended = Object.values(this.defenses).filter(Boolean).length >= E.DEFENDED_MIN ? E.DEFENDED : 0;
+      const E3 = M2.ELATED, win = this.winT ? E3.WIN * Math.max(0, 1 - (this.t - this.winT) / (E3.WIN_MIN * 6e4)) : 0, armed = this.crew > 0 && this.weapons.espadas >= this.crew && this.weapons.escudos >= this.crew ? E3.ARMED : 0, defended = Object.values(this.defenses).filter(Boolean).length >= E3.DEFENDED_MIN ? E3.DEFENDED : 0;
       return { win, armed, defended, total: win + armed + defended };
     },
     // ¿se puede zarpar? Hacen falta al menos CREW_MIN marineros para gobernar el barco
@@ -11909,6 +12030,168 @@ svg.papiro {
     }
   };
 
+  // src/game/state_escort.js
+  var E = BALANCE.ESCORT;
+  var P4 = BALANCE.PIRATES;
+  var MIN3 = 6e4;
+  var EscortMethods = {
+    // la escolta que ofrece cityId en este turno de 15 min (con semilla), o null
+    escortOffer(cityId) {
+      const slot = Missions.slot(this.t), c = this.cityById(cityId);
+      if (!c || !c.port) return null;
+      let h = slot * 7177 + 3;
+      for (const ch of cityId) h = h * 31 + ch.charCodeAt(0) >>> 0;
+      const r = Noise.rng(h);
+      const far = this.cities.filter((o) => o !== c && o.port && Missions.km(c, o) >= E.MIN_KM);
+      if (!far.length) return null;
+      const to = far[Math.floor(r() * far.length)], km = Missions.km(c, to);
+      const tier = km <= 25 ? 0 : km <= 45 ? 1 : 2;
+      return {
+        from: cityId,
+        to: to.id,
+        km,
+        name: E.NAMES[Math.floor(r() * E.NAMES.length)],
+        reward: Math.round(E.REWARD[0] + E.REWARD[1] * km),
+        debt: Math.round((E.CARGO[0] + E.CARGO[1] * km) * E.DEBT_K),
+        mins: Math.max(2, Math.round(km * 100 * E.ROUTE_K / E.SPEED / 60)),
+        ambushAt: E.AMBUSH[0] + r() * (E.AMBUSH[1] - E.AMBUSH[0]),
+        ambush: E.PIRATES[tier],
+        slot
+      };
+    },
+    // por qué no puedes aceptarla ('' si puedes)
+    escortBlock(cityId) {
+      if (this.escort) return "Ya escoltas a un mercante.";
+      if (this.jailed) return "Estás en prisión.";
+      if (this.voyage) return "Tu barco está de viaje.";
+      if ((this.escortTaken || {})[cityId] === Missions.slot(this.t)) return "Ya has escoltado al de este turno: vuelve en unos minutos.";
+      return "";
+    },
+    acceptEscort(cityId) {
+      const o = this.escortOffer(cityId);
+      if (!o || this.escortBlock(cityId)) return false;
+      this.escortSeq = (this.escortSeq || 0) + 1;
+      this.escort = {
+        seq: this.escortSeq,
+        from: o.from,
+        to: o.to,
+        km: o.km,
+        name: o.name,
+        reward: o.reward,
+        debt: o.debt,
+        hull: E.HULL,
+        accepted: this.t,
+        depart: null,
+        dur: o.mins * MIN3,
+        hold: null,
+        ambushAt: o.ambushAt,
+        ambush: o.ambush,
+        phase: "wait",
+        spawned: false
+      };
+      this.escortTaken = { ...this.escortTaken || {}, [cityId]: o.slot };
+      this.note(`El mercante «${o.name}» te espera en ${this.cityName(cityId)} para ir a ${this.cityName(o.to)}.`);
+      this.changed();
+      return true;
+    },
+    // el mercante zarpa (cuando zarpas tú del puerto, o al acabar la espera)
+    escortGo() {
+      const e = this.escort;
+      if (!e || e.phase !== "wait") return;
+      Object.assign(e, { phase: "sail", depart: this.t });
+      this.changed();
+    },
+    // lo que lleva de camino, 0..1 (parado mientras lo atacan)
+    escortProgress(e = this.escort) {
+      if (!e || e.depart === null) return 0;
+      const now = e.hold === null ? this.t : e.hold;
+      return Math.min(1, Math.max(0, (now - e.depart) / e.dur));
+    },
+    // ---------------------------------------------------------------- con el tiempo
+    escortStep() {
+      const e = this.escort;
+      if (!e) return;
+      if (e.phase === "wait" && this.t - e.accepted >= E.WAIT_MIN * MIN3) this.escortGo();
+      if (e.phase !== "sail") return;
+      const done = this.escortProgress(e);
+      if (!e.spawned && done >= e.ambushAt) {
+        if (this.escortNear) this.escortAttack();
+        else this.escortLost("alone");
+      } else if (done >= 1) this.escortDone();
+    },
+    // le salen los piratas y estás cerca: se para hasta que acabe el ataque (world/escort.js pone los barcos)
+    escortAttack() {
+      Object.assign(this.escort, { phase: "attack", hold: this.t, spawned: true });
+      this.escortAttackSeq = this.escort.seq;
+      this.changed();
+    },
+    // ya no quedan piratas a por él: sigue su camino
+    escortClear() {
+      const e = this.escort;
+      if (!e || e.phase !== "attack") return;
+      e.depart += this.t - e.hold;
+      Object.assign(e, { phase: "sail", hold: null });
+      this.changed();
+    },
+    escortDone() {
+      const e = this.escort;
+      this.money += e.reward;
+      this.addInfluence(e.from, E.INFLUENCE[0]);
+      this.addInfluence(e.to, E.INFLUENCE[1]);
+      this.endEscort(true, `El mercante «${e.name}» ha llegado a ${this.cityName(e.to)}: +${e.reward} monedas.`);
+    },
+    // lo has perdido: 'alone' (no estabas cerca), 'sunk' (hundido) o 'boarded' (abordado)
+    escortLost(why) {
+      const e = this.escort;
+      if (!e) return;
+      this.money -= e.debt;
+      this.addInfluence(e.from, -E.FAIL_INFLUENCE);
+      const how = {
+        alone: "Los piratas lo han capturado: no estabas cerca para defenderlo",
+        sunk: "Los piratas lo han hundido",
+        boarded: "Los piratas lo han abordado y se han llevado la carga"
+      }[why];
+      this.endEscort(
+        false,
+        `Has perdido al mercante «${e.name}». ${how}. Debes ${e.debt} monedas de su carga y pierdes ${E.FAIL_INFLUENCE} de influencia en ${this.cityName(e.from)}.`
+      );
+    },
+    endEscort(ok, text) {
+      this.escortResult = { ok, text, seq: this.escort.seq };
+      this.escort = null;
+      this.note(text);
+      this.changed();
+    },
+    // ---------------------------------------------------------------- lo que le hacen los piratas
+    // el mercante visto por los piratas (world/pirates.js stateFor): no dispara; las flechas y el
+    // espolón dañan su casco; si lo abordan, lo pierdes
+    get escortTarget() {
+      const s = this;
+      const hit = (dmg) => {
+        const e = s.escort;
+        if (!e) return false;
+        e.hull = Math.max(0, e.hull - dmg);
+        if (e.hull <= 0) s.escortLost("sunk");
+        return !s.escort;
+      };
+      return {
+        t: s.t,
+        shipLevel: 1,
+        weapons: {},
+        volleySize: () => 0,
+        shoot: () => null,
+        burnStep: () => false,
+        surrender: () => ({}),
+        takeVolley: (archers) => ({ killed: [], destroyed: hit(archers * P4.HIT_HULL) }),
+        rammed: (dmg) => hit(dmg),
+        board: () => {
+          s.escortLost("boarded");
+          return { win: false, mine: 0, theirs: 0, lost: [], stolen: {}, loot: 0, theirLoss: 0, order: "defend" };
+        }
+      };
+    }
+  };
+
   // src/game/state.js
   var WEAPONS = BALANCE.WEAPONS;
   var GameState = class _GameState {
@@ -12027,6 +12310,11 @@ svg.papiro {
       this.siegeNext = s.siegeNext ?? this.t + BALANCE.SIEGE.FIRST_MIN * 6e4;
       this.siegeSeq = s.siegeSeq;
       this.siegeResult = null;
+      this.escort = s.escort;
+      this.escortSeq = s.escortSeq;
+      this.escortTaken = s.escortTaken;
+      this.escortNear = false;
+      this.escortResult = null;
       this.growth = s.growth || _GameState.startGrowth(cities);
       this.cityGrew = null;
       bindCities(cities, (id) => self2.cityLevel(id));
@@ -12077,7 +12365,8 @@ svg.papiro {
     GrowthMethods,
     DefenseMethods,
     RoyalMethods,
-    SiegeMethods
+    SiegeMethods,
+    EscortMethods
   );
   defineShipKeys(GameState);
 
@@ -12702,11 +12991,16 @@ svg.papiro {
     }
     // ---------------------------------------------------------------- lo que se enseña
     missionRows() {
-      const s = this.state;
-      return s.active.map((m) => {
-        const T = timeLeft(s.left(m));
-        return `<div class="m" data-sec="misiones">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b><small class="${T.late ? "late" : ""}">${T.text} · ${m.reward} monedas</small></div>`;
-      });
+      const s = this.state, g = s.escort;
+      const escort2 = g ? [
+        `<div class="m" data-sec="misiones">Escolta «${escapeHTML(g.name)}» → <b>${s.cityName(g.to)}</b><small>${g.phase === "attack" ? "¡lo atacan!" : `${Math.round(s.escortProgress() * 100)} % del camino`} · ${g.reward} monedas</small></div>`
+      ] : [];
+      return escort2.concat(
+        s.active.map((m) => {
+          const T = timeLeft(s.left(m));
+          return `<div class="m" data-sec="misiones">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b><small class="${T.late ? "late" : ""}">${T.text} · ${m.reward} monedas</small></div>`;
+        })
+      );
     }
     newsRows() {
       const s = this.state;
@@ -12722,7 +13016,7 @@ svg.papiro {
       return (ms.length ? `<h4>Misiones</h4>${ms.join("")}` : "") + (ns.length ? `<h4>Noticias de la costa</h4>${ns.join("")}` : "");
     }
     update(dt) {
-      const s = this.state, nm = s.active.length, nn = s.news.length + (s.siege ? 1 : 0);
+      const s = this.state, nm = s.active.length + (s.escort ? 1 : 0), nn = s.news.length + (s.siege ? 1 : 0);
       if (this.isOpen && (this.openT += dt) > _NoticeBar.AUTO_CLOSE) this.setOpen(false, false);
       this.place();
       const late = s.active.some((m) => timeLeft(s.left(m)).late);
@@ -12773,6 +13067,7 @@ svg.papiro {
       this.fleetAt = [];
       this.shipAt = null;
       this.rumorZone = null;
+      this.escortMark = null;
       this.siegeCity = null;
       this.cv = el.querySelector("canvas");
       this.ctx = this.cv.getContext("2d");
@@ -12960,6 +13255,7 @@ svg.papiro {
       this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.mapW / (this.x1 - this.x0 || 1));
       this.drawRumor(g);
       this.drawSiege(g);
+      this.drawEscort(g);
       this.drawShip(g);
       g.restore();
       this.drawHint(g);
@@ -12989,6 +13285,26 @@ svg.papiro {
       g.textAlign = "center";
       g.textBaseline = "middle";
       g.fillText("Toca una ciudad para ver su ficha", this.ox + this.mapW / 2, y + H2 / 2 + 1, this.mapW - 16);
+      g.restore();
+    }
+    // el mercante que escoltas: círculo verde con una «M»
+    drawEscort(g) {
+      const m = this.escortMark ? this.escortMark() : null;
+      if (!m) return;
+      const [x, y] = this.toM(m.x, m.y);
+      g.save();
+      g.fillStyle = "#7fd4a0";
+      g.strokeStyle = "#1e4a2c";
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.arc(x, y, 8, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.fillStyle = "#1e4a2c";
+      g.font = "bold 11px Georgia";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText("M", x, y + 0.5);
       g.restore();
     }
     // la ciudad sitiada: espadas cruzadas rojas sobre su punto (que laten si ya han llegado)
@@ -13418,8 +13734,8 @@ svg.papiro {
       ${coinBtn("upgrade", "Ampliar", up)}</div>`;
   }
   function buyShipView(w) {
-    const s = w.state, full = s.fleet.length >= SH.FLEET_MAX, p = s.buyShipPlan(w.city.id), P7 = p.price, L = p.info;
-    const how = p.ok ? `${P7.coins} monedas + ${matsText(p)} + ${P7.hire} por sus ${BALANCE.CREW_MIN} marineros` : `${priceText(P7.coins + P7.hire, P7.goods)} · ${p.why}`;
+    const s = w.state, full = s.fleet.length >= SH.FLEET_MAX, p = s.buyShipPlan(w.city.id), P8 = p.price, L = p.info;
+    const how = p.ok ? `${P8.coins} monedas + ${matsText(p)} + ${P8.hire} por sus ${BALANCE.CREW_MIN} marineros` : `${priceText(P8.coins + P8.hire, P8.goods)} · ${p.why}`;
     const row3 = `<div class="row" data-buyship="1">${ICON.barco}<span class="nm">${L.name}<small>hasta ${L.crew} marineros · bodega ${L.capacity} · luego se amplía como el tuyo<br>${how}</small></span>
       ${coinBtn("buyShip", "Construir", p)}</div>`;
     return `<h3>Construir un barco</h3><p class="hint">Tu flota: ${s.fleet.length} de ${SH.FLEET_MAX} barcos${full ? " (no caben más)" : ""}. Se construye un gaulo pequeño, que queda atracado aquí con ${BALANCE.CREW_MIN} marineros y sin capitán; lo manejas tocándolo en la fila de barcos, bajo la barra del casco.</p>${full ? "" : row3}`;
@@ -13538,6 +13854,10 @@ svg.papiro {
     const opt = (to, label, extra) => `<button data-act="buyTo" data-to="${to}" class="${dest(w) === to ? "on" : ""}">${label}<small>${extra}</small></button>`;
     return `<div class="buyTo"><span>Llevar lo que compres a:</span>${opt("ship", "Barco", s.voyage ? "de viaje" : `${decimal(s.cargoUsed)}/${s.capacity}`)}${opt("warehouse", "Almacén", `${decimal(s.storedUsed(cid))}/${Buildings.WAREHOUSE.capacity}`)}</div>`;
   }
+  function stalledText(m, id) {
+    const miss = m.stalled(id);
+    return miss.length ? ` · <b class="stall">parado: falta ${miss.map((x) => Goods.name(x).toLowerCase()).join(" y ")}</b>` : "";
+  }
   function row2(w, id, mode) {
     const s = w.state, m = s.markets[w.city.id], cid = w.city.id;
     const price = mode === "buy" ? s.buyPrice(cid, id) : s.sellPrice(cid, id);
@@ -13546,7 +13866,7 @@ svg.papiro {
     const btns = mode === "buy" ? btn2(1, "+1") + btn2(5, "+5") : btn2(1, "−1") + btn2(999, "Todo");
     const n = s.newsFor(cid, id);
     return `<div class="row${n ? " news" : ""}" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}${n ? newsTag(n, s.t) : ""}<small>Hay ${m.stock(id)} · ocupa ${decimal(Goods.size(id))}${mode === "buy" && s.hasWarehouse(cid) ? ` · almacén ${s.stored(cid, id)}` : ""}${s.voyage ? "" : " · " + held(s, id)}</small></span>
+    <span class="nm">${Goods.name(id)}${n ? newsTag(n, s.t) : ""}<small>Hay ${m.stock(id)}${stalledText(m, id)} · ocupa ${decimal(Goods.size(id))}${mode === "buy" && s.hasWarehouse(cid) ? ` · almacén ${s.stored(cid, id)}` : ""}${s.voyage ? "" : " · " + held(s, id)}</small></span>
     <span class="pr">${coin2()}${price}</span>${btns}</div>`;
   }
   function newsLine(w) {
@@ -13713,9 +14033,9 @@ svg.papiro {
   var sailorCard = (m, t) => `<div class="sailorCard">${faceSVG(m.look, Crew.mood(m.morale), 40)}<div><b>${m.name}</b> · moral ${Math.round(m.morale)}/100${m.morale > 100 ? ' <b class="elated">¡entusiasmado!</b>' : ""}
     <q>${t.quote}</q><small>${t.facts}</small>${t.warning ? `<small class="warn">${t.warning}</small>` : ""}</div></div>`;
   function topView(s) {
-    const E = BALANCE.MORALE.ELATED, b = s.moraleBonus;
+    const E3 = BALANCE.MORALE.ELATED, b = s.moraleBonus;
     const part = (ok, txt, n) => `<span class="${ok ? "on" : "off"}">${ok ? "✓" : "·"} ${txt} +${n}</span>`;
-    return `<p class="hint topMorale">Moral máxima ${Math.round(s.moraleTop)}: ${part(b.win > 0, "victoria reciente", Math.round(b.win) || E.WIN)} ${part(b.armed, "todos con espada y escudo", E.ARMED)} ${part(b.defended, `${E.DEFENDED_MIN} defensas en el barco`, E.DEFENDED)}</p>`;
+    return `<p class="hint topMorale">Moral máxima ${Math.round(s.moraleTop)}: ${part(b.win > 0, "victoria reciente", Math.round(b.win) || E3.WIN)} ${part(b.armed, "todos con espada y escudo", E3.ARMED)} ${part(b.defended, `${E3.DEFENDED_MIN} defensas en el barco`, E3.DEFENDED)}</p>`;
   }
   function crewView(w) {
     const s = w.state, sel = Math.min(w.sailorSel ?? s.unhappiest(), s.crew - 1);
@@ -13736,7 +14056,7 @@ svg.papiro {
     const cap2 = c ? `<div class="row" data-captain>${faceSVG(c.look, "contento", 30, true)}<span class="nm"><span>${c.name} · ${BALANCE.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${s.voyage ? "de viaje con tu barco · " : ""}${c.years} años de mar · sueldo ${BALANCE.CAPTAINS[c.level].wage} cada 5 min · casco −${pct(1 - BALANCE.CAPTAINS[c.level].hull)} % de daño</small></span>
         <button data-act="captainFire" ${s.voyage ? 'disabled title="Está de viaje con tu barco"' : ""}>Despedir</button></div>` : `<div class="row" data-captain>${iconImg("marinero")}<span class="nm">Sin capitán<small>elige uno según su experiencia</small></span>
         <button data-act="captainPick">Elegir capitán</button></div>`;
-    const pay = Object.entries(BALANCE.PAY_LEVELS).map(([k, P7]) => `<button data-act="pay" data-id="${k}" class="${k === s.payLevel ? "on" : "off"}">${P7.name}</button>`).join("");
+    const pay = Object.entries(BALANCE.PAY_LEVELS).map(([k, P8]) => `<button data-act="pay" data-id="${k}" class="${k === s.payLevel ? "on" : "off"}">${P8.name}</button>`).join("");
     const payText = { baja: "menos contentos", normal: "ni suben ni bajan", generosa: "más contentos" }[s.payLevel];
     return `<h3>Capitán, marineros y paga</h3>${cap2}
     <div class="row" data-crew>${iconImg("marinero")}<span class="nm">${s.crew} marineros<small>de ${BALANCE.CREW_MIN} a ${s.crewMax}${s.crew >= s.crewMax && s.crewMax < BALANCE.CREW_MAX ? " (los bancos de tu barco: amplíalo en el Astillero)" : ""} · se despide al más descontento</small></span>
@@ -13832,8 +14152,8 @@ svg.papiro {
     return Object.entries(U2.LOANS).map(
       ([
         k,
-        P7
-      ]) => `<div class="row">${ICON2.bolsa}<span class="nm">${P7.name} · ${P7.amount} monedas<small>devuelves ${P7.repay} en ${U2.DUE_MIN} min</small></span>
+        P8
+      ]) => `<div class="row">${ICON2.bolsa}<span class="nm">${P8.name} · ${P8.amount} monedas<small>devuelves ${P8.repay} en ${U2.DUE_MIN} min</small></span>
       ${btn("loan", "Pedir", !!cid, `data-id="${k}"`)}</div>`
     ).join("");
   }
@@ -13928,7 +14248,23 @@ svg.papiro {
     const info = p.ok ? `llega en ~${p.mins} min · éxito ${Math.round(p.chance * 100)} %${p.load ? ` · sube ${p.load} de tu almacén` : ""}` : p.why;
     return `<div class="capRow"><small>${escapeHTML(info)}</small><button data-act="captain" data-id="${m.id}" ${p.ok ? "" : "disabled"}>Pedírselo al capitán</button></div>`;
   }
+  var SHIP_ICON = '<svg class="uw" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 19 H28 L24 25 H8 Z" fill="#8a5a2b" stroke="#4a2c12" stroke-width="1.2"/><path d="M16 5 V19" stroke="#4a2c12" stroke-width="1.6"/><path d="M16 6 L25 17 H16 Z" fill="#f1e3c0" stroke="#7a5a30"/></svg>';
+  function escortView(s, c) {
+    const g = s.escort, name = (id) => s.cityName(id);
+    if (g) {
+      const where = g.phase === "wait" ? `te espera en ${name(g.from)}: zarpa cuando quieras` : g.phase === "attack" ? "¡lo atacan los piratas!" : `navega hacia ${name(g.to)} (${Math.round(s.escortProgress() * 100)} % del camino)`;
+      return `<div class="row escort">${SHIP_ICON}<span class="nm">«${escapeHTML(g.name)}» de ${name(g.from)} a ${name(g.to)}<small>${where} · casco ${Math.ceil(g.hull)}/${BALANCE.ESCORT.HULL} · si lo pierdes, debes ${g.debt}</small></span><span class="pr">${coin()}${g.reward}</span></div>`;
+    }
+    const o = s.escortOffer(c.id);
+    if (!o) return '<p class="hint">Ningún mercante sale de aquí ahora.</p>';
+    const why = s.escortBlock(c.id);
+    return `<div class="row escort">${SHIP_ICON}<span class="nm">Escoltar a «${escapeHTML(o.name)}» hasta ${name(o.to)}<small>${Math.round(o.km)} km · unos ${o.mins} min · navega solo: no te separes de él, que le saldrán piratas · si lo pierdes, debes ${o.debt} y −${BALANCE.ESCORT.FAIL_INFLUENCE} de influencia${why ? ` · ${why}` : ""}</small></span>
+    <span class="pr">${coin()}${o.reward}</span><button data-act="escort" ${why ? "disabled" : ""}>Aceptar</button></div>`;
+  }
   var ACTIONS5 = {
+    escort(s, id, cid) {
+      return s.acceptEscort(cid) ? `«Zarpamos cuando tú zarpes, patrón», dice el capitán del mercante.` : "No puedes aceptarla.";
+    },
     captain(s, id, cid) {
       if (!s.startVoyage(id, cid)) return "El capitán no puede hacer esa misión.";
       return `${s.captain.name} ha zarpado con tu barco hacia ${s.cityName(s.voyage.to)}.`;
@@ -13977,7 +14313,8 @@ svg.papiro {
         <span class="bar"><i style="width:${inf}%"></i></span>
         <small>Ahora: misiones con un +${Math.round(inf * BALANCE.INFLUENCE_REWARD * 100)} % de premio, edificios que producen un +${Math.round(inf * BALANCE.INFLUENCE_PROD * 100)} % y precios un ${Math.round(inf * BALANCE.INFLUENCE_BONUS * 100)} % mejores (con 100: +${Math.round(100 * BALANCE.INFLUENCE_REWARD * 100)} %, +${Math.round(100 * BALANCE.INFLUENCE_PROD * 100)} % y ${Math.round(100 * BALANCE.INFLUENCE_BONUS * 100)} %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>
       <div class="market">
-        <section class="buy"><h3>Encargos de ${c.name}</h3>${full}${offers.map(offer).join("") || '<p class="hint">No hay encargos ahora: vuelve en unos minutos.</p>'}</section>
+        <section class="buy"><h3>Encargos de ${c.name}</h3>${full}${offers.map(offer).join("") || '<p class="hint">No hay encargos ahora: vuelve en unos minutos.</p>'}
+          <h3>Escoltar un mercante</h3>${escortView(s, c)}</section>
         <section class="sell"><h3>Tus misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${s.active.map(active).join("") || '<p class="hint">No tienes misiones en curso.</p>'}${log}</section>
       </div>`;
     },
@@ -14060,11 +14397,11 @@ svg.papiro {
 
   // src/ui/city_window/palace_tab.js
   var R4 = BALANCE.ROYAL;
-  var P4 = BALANCE.PIRATES;
+  var P5 = BALANCE.PIRATES;
   var CROWN = '<svg class="uw" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 24 L4 10 L11 16 L16 6 L21 16 L28 10 L27 24 Z" fill="#d9b25a" stroke="#5a3518" stroke-width="1.4"/><rect x="5" y="24" width="22" height="4" rx="1" fill="#7b2d8e" stroke="#5a3518" stroke-width="1.2"/><circle cx="16" cy="18" r="2" fill="#7b2d8e"/></svg>';
   var pct3 = (x) => `${Math.round(Math.min(1, x) * 100)}%`;
   function huntersText(hunters) {
-    return hunters.map(([type, arms]) => `${P4.TYPES[type].un} ${P4.TYPES[type].name.toLowerCase()} (${P4.ARMS[arms].name.toLowerCase()})`).join(" y ");
+    return hunters.map(([type, arms]) => `${P5.TYPES[type].un} ${P5.TYPES[type].name.toLowerCase()} (${P5.ARMS[arms].name.toLowerCase()})`).join(" y ");
   }
   function kingRow(s, c) {
     const r = s.royalOf(c.id), king = s.kingName(c.id);
@@ -14659,7 +14996,7 @@ svg.papiro {
   };
 
   // src/ui/board_bar.js
-  var P5 = BALANCE.PIRATES;
+  var P6 = BALANCE.PIRATES;
   var BUCKET = '<svg class="ci" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 10 H25 L22.5 28 H9.5 Z" fill="#a8713c" stroke="#3b2412" stroke-width="2"/><path d="M8 15 H24 M8.6 21 H23.4" stroke="#3b2412" stroke-width="1.4"/><path d="M7 10 Q16 2 25 10" fill="none" stroke="#3b2412" stroke-width="1.8"/><path d="M13 13 Q14 9 16 6 Q18 9 19 13 Q16 15 13 13 Z" fill="#5fb3d9" stroke="#2f6f8f" stroke-width="1"/></svg>';
   var BoardBar = class {
     // onEvent(e): eventos de lo que hace el jugador ('cut', 'surrendered'), para sus avisos (main.js)
@@ -14705,11 +15042,11 @@ svg.papiro {
       this.water.classList.toggle("off", s.waterCool > 0);
     }
     cutView(b) {
-      const pct4 = Math.round(b.left / P5.CUT_S * 100);
+      const pct4 = Math.round(b.left / P6.CUT_S * 100);
       return `<button data-act="cut" class="cut" style="--p:${pct4}%">¡Cortad los cabos!<small>${b.left.toFixed(1).replace(".", ",")} s</small></button>`;
     }
     ordersView(b) {
-      const O = P5.ORDERS;
+      const O = P6.ORDERS;
       const btn2 = (k, sub) => `<button data-order="${k}" class="${b.order === k ? "on" : ""}${k === "surrender" ? " give" : ""}">${O[k].name}<small>${sub}</small></button>`;
       return `<p>¡Lucha en cubierta! ${Math.ceil(b.left)} s · tu orden:</p>
       ${btn2("defend", "si perdéis, solo la mitad de la carga")}${btn2("attack", "más fuerza y todo el botín, más bajas")}${btn2("surrender", "les das la mitad y nadie muere")}`;
@@ -15180,11 +15517,11 @@ svg.papiro {
     slot(f, leader) {
       f.trailT = Math.max(0, f.trailT - 1 / 60);
       const row3 = Math.ceil(f.k / 2), side = f.k % 2 ? 1 : -1, [fx, fy] = leader.fwd;
-      const P7 = {
+      const P8 = {
         x: leader.x - fx * C2.BACK * row3 - fy * C2.SIDE * row3 * side,
         y: leader.y - fy * C2.BACK * row3 + fx * C2.SIDE * row3 * side
       };
-      if (f.trailT <= 0 && this.open(P7.x, P7.y) && this.lineOpen(f.sh, P7)) return P7;
+      if (f.trailT <= 0 && this.open(P8.x, P8.y) && this.lineOpen(f.sh, P8)) return P8;
       return this.trailAt(C2.TRAIL_GAP * f.k, leader);
     }
     open(x, y) {
@@ -15292,6 +15629,142 @@ svg.papiro {
       s.removeShip(id);
       this.lost.push({ name: rec.shipName, fire });
       s.changed();
+    }
+  };
+
+  // src/world/escort.js
+  var E2 = BALANCE.ESCORT;
+  var Escort = class {
+    /** @param {{ state: any, land: any }} deps */
+    constructor({ state: state2, land: land2 }) {
+      this.state = state2;
+      this.land = land2;
+      this.seq = null;
+      this.path = [];
+      this.dist = [];
+      this.sh = null;
+      this.spawnedSeq = null;
+    }
+    // el punto de aproximación del primer amarradero de la ciudad (fuera del muelle, en el mar)
+    approach(cityId) {
+      const c = this.land.cities.find((x) => x.id === cityId), b = c.berths[0];
+      return b ? { x: b.ax, y: b.ay } : { x: c.port[0], y: c.port[1] };
+    }
+    // el camino de la escolta e (una vez por escolta)
+    route(e) {
+      if (this.seq === e.seq) return;
+      const a = this.approach(e.from), b = this.approach(e.to);
+      const way = this.land.searchSea([a.x, a.y], [b.x, b.y]);
+      this.path = way ? this.land.shortcut(way, [a.x, a.y]).map(([x, y]) => ({ x, y })) : [a, b];
+      this.dist = [0];
+      for (let i = 1; i < this.path.length; i++)
+        this.dist.push(this.dist[i - 1] + Math.hypot(this.path[i].x - this.path[i - 1].x, this.path[i].y - this.path[i - 1].y));
+      this.seq = e.seq;
+      this.sh = new Ship(a.x, a.y);
+      this.spawnedSeq = null;
+    }
+    // el sitio y el rumbo a k (0..1) del camino
+    at(k) {
+      const total = this.dist[this.dist.length - 1] || 1, d = k * total;
+      let i = 1;
+      while (i < this.path.length - 1 && this.dist[i] < d) i++;
+      const p0 = this.path[i - 1], p1 = this.path[i] || p0;
+      const seg = this.dist[i] - this.dist[i - 1] || 1, f = Math.min(1, Math.max(0, (d - this.dist[i - 1]) / seg));
+      return { x: p0.x + (p1.x - p0.x) * f, y: p0.y + (p1.y - p0.y) * f, h: Math.atan2(-(p1.y - p0.y), p1.x - p0.x) };
+    }
+    // ---------------------------------------------------------------- cada fotograma
+    update(dt, ship2, pirates3) {
+      const s = this.state, e = s.escort;
+      if (!e) {
+        this.seq = null;
+        this.sh = null;
+        s.escortNear = false;
+        return;
+      }
+      this.route(e);
+      if (e.phase === "wait" && ship2.mode === "sail" && !s.voyage) s.escortGo();
+      this.place(e, ship2, dt);
+      if (e.phase === "attack") this.attack(e, pirates3);
+    }
+    // pone su barco donde va y dice si estás cerca
+    place(e, ship2, dt) {
+      const s = this.state, sh = this.sh, p = this.at(s.escortProgress(e));
+      sh.x = p.x;
+      sh.y = p.y;
+      if (e.phase !== "wait") sh.h = p.h;
+      sh.v = e.phase === "sail" ? E2.SPEED : 0;
+      sh.hullPct = 100 * e.hull / E2.HULL;
+      this.look(sh, ship2, dt);
+      s.escortNear = ship2.mode === "sail" && !s.voyage && Math.hypot(ship2.x - sh.x, ship2.y - sh.y) < E2.NEAR_R;
+    }
+    // con la vela izada (o arriada, si espera o lo atacan) y el balanceo de tu barco
+    look(sh, ship2, dt) {
+      const going = this.state.escort.phase === "sail";
+      Object.assign(sh, {
+        sailUp: going,
+        reef: going ? 1 : 0,
+        fill: going ? 0.7 : 0,
+        yard: 0,
+        luff: 0,
+        flap: 0,
+        bsign: 1,
+        heel: 0,
+        rollOsc: ship2.rollOsc,
+        pitchOsc: ship2.pitchOsc,
+        bobZ: ship2.bobZ,
+        stow: 1,
+        rowK: 0,
+        oars: 10
+      });
+      sh.t = (sh.t || 0) + dt;
+    }
+    // le atacan: pone los piratas (una vez) y, cuando ya no queda ninguno a por él, sigue su camino
+    attack(e, pirates3) {
+      if (this.spawnedSeq !== e.seq) {
+        pirates3.spawnEscort(this.sh, e.ambush);
+        this.spawnedSeq = e.seq;
+        return;
+      }
+      if (!pirates3.list.some((p) => p.escort && p.mode !== "sinking" && p.mode !== "flee")) this.state.escortClear();
+    }
+    // para los piratas: el mercante, si navega o lo atacan
+    targets() {
+      const e = this.state.escort;
+      return e && this.sh && e.phase !== "wait" ? [{ id: "escort", ship: this.sh }] : [];
+    }
+    // en los mapas: dónde está { x, y } o null
+    mark() {
+      return this.state.escort && this.sh ? { x: this.sh.x, y: this.sh.y } : null;
+    }
+    draw(ctx2, { cam: cam2, VW: VW2, VH: VH2 }) {
+      if (!this.state.escort || !this.sh) return;
+      const z = cam2.z, sx = (this.sh.x - cam2.x) * z + VW2 / 2, sy = (this.sh.y - cam2.y) * SE * z + VH2 / 2, pad = 140 * z;
+      if (sx < -pad || sx > VW2 + pad || sy < -pad || sy > VH2 + pad) return;
+      ShipModel.render(ctx2, sx, sy, z, this.sh.renderState());
+      this.drawLabel(ctx2, sx, sy - 70 * z - 18);
+    }
+    // rótulo verde con su nombre y su casco, encima del barco
+    drawLabel(ctx2, x, y) {
+      const e = this.state.escort, text = `Mercante «${e.name}»`;
+      ctx2.save();
+      ctx2.font = "bold 13px Georgia";
+      const w = Math.max(ctx2.measureText(text).width + 16, 110);
+      ctx2.fillStyle = "rgba(30, 74, 44, 0.88)";
+      ctx2.strokeStyle = "#7fd4a0";
+      ctx2.lineWidth = 1.5;
+      ctx2.beginPath();
+      ctx2.roundRect(x - w / 2, y - 14, w, 30, 6);
+      ctx2.fill();
+      ctx2.stroke();
+      ctx2.fillStyle = "#f3e6c4";
+      ctx2.textAlign = "center";
+      ctx2.textBaseline = "middle";
+      ctx2.fillText(text, x, y - 3);
+      ctx2.fillStyle = "#5a1e14";
+      ctx2.fillRect(x - w / 2 + 8, y + 8, w - 16, 4);
+      ctx2.fillStyle = "#7fd4a0";
+      ctx2.fillRect(x - w / 2 + 8, y + 8, (w - 16) * e.hull / E2.HULL, 4);
+      ctx2.restore();
     }
   };
 
@@ -15482,10 +15955,10 @@ svg.papiro {
   }
 
   // src/world/pirates.js
-  var P6 = BALANCE.PIRATES;
+  var P7 = BALANCE.PIRATES;
   var P_ZONE = BALANCE.RUMORS;
   var S5 = BALANCE.SIEGE;
-  var TYPE_IDS = Object.keys(P6.TYPES);
+  var TYPE_IDS = Object.keys(P7.TYPES);
   var angDiff = (a, b) => MathX.wrap(a - b);
   var portPos2 = (c) => c.port;
   var headingTo = (x0, y0, x1, y1) => Math.atan2(-(y1 - y0), x1 - x0);
@@ -15502,7 +15975,7 @@ svg.papiro {
       this.next = this.delay();
     }
     delay() {
-      const [a, b] = P6.SPAWN_EVERY;
+      const [a, b] = P7.SPAWN_EVERY;
       return a + (b - a) * this.rand();
     }
     // distancia al puerto más cercano
@@ -15514,14 +15987,14 @@ svg.papiro {
     }
     // tipo de pirata según el nivel de tu barco
     pickType(level) {
-      const w = P6.BY_LEVEL[Math.min(P6.BY_LEVEL.length, Math.max(1, level)) - 1];
+      const w = P7.BY_LEVEL[Math.min(P7.BY_LEVEL.length, Math.max(1, level)) - 1];
       let r = this.rand();
       for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0 && w[i] > 0) return TYPE_IDS[i];
       return TYPE_IDS[w.findLastIndex((x) => x > 0)];
     }
     // cómo van armados los piratas de un barco nuevo de tipo `type` (al azar, ARMS_BY_TYPE)
     pickArms(type) {
-      const w = P6.ARMS_BY_TYPE[type], ids = Object.keys(P6.ARMS);
+      const w = P7.ARMS_BY_TYPE[type], ids = Object.keys(P7.ARMS);
       let r = this.rand();
       for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ids[i];
       return ids[w.length - 1];
@@ -15533,20 +16006,20 @@ svg.papiro {
     }
     // en la zona del rumor: un barco de un nivel más y armados al menos como dice el rumor
     spawnInZone(ship2, level, zone) {
-      const type = this.pickType(Math.min(P6.BY_LEVEL.length, level + 1)), ids = Object.keys(P6.ARMS), arms = ids[Math.max(ids.indexOf(this.pickArms(type)), ids.indexOf(zone.arms))];
+      const type = this.pickType(Math.min(P7.BY_LEVEL.length, level + 1)), ids = Object.keys(P7.ARMS), arms = ids[Math.max(ids.indexOf(this.pickArms(type)), ids.indexOf(zone.arms))];
       return this.spawn(ship2, level, type, arms);
     }
     // un pirata nuevo a SPAWN_DIST de ti, en mar abierto y lejos de los puertos (null si no hay sitio)
     spawn(ship2, level, type = this.pickType(level), arms = null) {
       for (let k = 0; k < 16; k++) {
-        const a = this.rand() * Math.PI * 2, x = ship2.x + Math.cos(a) * P6.SPAWN_DIST, y = ship2.y + Math.sin(a) * P6.SPAWN_DIST;
-        if (this.land.inside(x, y) || this.land.seaDist(x, y) < P6.SPAWN_SEA_DIST || this.portDist(x, y) < P6.PORT_SAFE) continue;
+        const a = this.rand() * Math.PI * 2, x = ship2.x + Math.cos(a) * P7.SPAWN_DIST, y = ship2.y + Math.sin(a) * P7.SPAWN_DIST;
+        if (this.land.inside(x, y) || this.land.seaDist(x, y) < P7.SPAWN_SEA_DIST || this.portDist(x, y) < P7.PORT_SAFE) continue;
         return this.add(type, x, y, headingTo(x, y, ship2.x, ship2.y), arms || this.pickArms(type));
       }
       return null;
     }
     add(type, x, y, h = 0, arms = "armados") {
-      const T = P6.TYPES[type];
+      const T = P7.TYPES[type];
       const p = {
         id: ++this.seq,
         type,
@@ -15562,7 +16035,7 @@ svg.papiro {
         // punto de patrulla
         hull: T.hull,
         crew: T.crew,
-        reload: P6.RELOAD.pirate,
+        reload: P7.RELOAD.pirate,
         // segundos para su próxima andanada
         volleys: 0,
         // andanadas disparadas (la gran hemiolia, una de cada dos con fuego)
@@ -15601,10 +16074,10 @@ svg.papiro {
         gone: false,
         // ya no está (se quita de la lista)
         preyId: (
-          /** @type {number | null} */
+          /** @type {number | string | null} */
           null
         ),
-        // a quién va: null = tu barco; si no, el id de un barco que te sigue
+        // a quién va: null = tu barco; el id de un barco que te sigue; 'escort' = el mercante
         hunter: (
           /** @type {number | null} */
           null
@@ -15623,17 +16096,19 @@ svg.papiro {
         home: (
           /** @type {{ x: number, y: number } | null} */
           null
-        )
+        ),
         // el puerto que sitia: patrulla a su alrededor
+        escort: false
+        // va a por el mercante que escoltas (world/escort.js): no lo deja hasta hundirlo o abordarlo
       };
       this.list.push(p);
       return p;
     }
     get T() {
-      return P6.TYPES;
+      return P7.TYPES;
     }
     archers(p) {
-      const T = P6.TYPES[p.type];
+      const T = P7.TYPES[p.type];
       return Math.round(T.archers * p.crew / T.crew);
     }
     // ---------------------------------------------------------------- cada fotograma
@@ -15648,10 +16123,11 @@ svg.papiro {
       const events = [];
       for (const k in this.cool) this.cool[k] = Math.max(0, this.cool[k] - dt);
       this.shots = this.shots.filter((s) => (s.t += dt) < s.dur);
-      const atSea = ship2.mode === "sail" && !state2.voyage, safe = !atSea || this.portDist(ship2.x, ship2.y) < P6.PORT_SAFE, huntSafe = this.hunt(ship2, state2, atSea, events);
+      const atSea = ship2.mode === "sail" && !state2.voyage, safe = !atSea || this.portDist(ship2.x, ship2.y) < P7.PORT_SAFE, huntSafe = this.hunt(ship2, state2, atSea, events);
       this.besiege(ship2, state2, atSea);
       if (atSea && !safe) this.maybeSpawn(dt, ship2, state2);
       const ctx2 = { ship: ship2, state: state2, safe, huntSafe, seaSafe: !atSea, events, dt };
+      this.dropEscort(targets);
       for (const p of this.list) this.step(p, dt, this.preyCtx(p, ctx2, targets));
       this.defend(dt, targets, state2);
       this.list = this.list.filter((p) => !p.gone);
@@ -15711,7 +16187,7 @@ svg.papiro {
       for (let k = 0; k < 30; k++) {
         const a = this.rand() * Math.PI * 2, r = S5.RING[0] + this.rand() * (S5.RING[1] - S5.RING[0]);
         const x = px + Math.cos(a) * r, y = py + Math.sin(a) * r;
-        if (!this.land.inside(x, y) && this.land.seaDist(x, y) >= P6.SPAWN_SEA_DIST) return { x, y };
+        if (!this.land.inside(x, y) && this.land.seaDist(x, y) >= P7.SPAWN_SEA_DIST) return { x, y };
       }
       return null;
     }
@@ -15751,14 +16227,14 @@ svg.papiro {
     // ¿está el barco junto al puerto de la ciudad cityId?
     nearPort(ship2, cityId) {
       const c = this.land.ports.find((x) => x.id === cityId);
-      return !!c && Math.hypot(ship2.x - c.port[0], ship2.y - c.port[1]) < P6.PORT_SAFE;
+      return !!c && Math.hypot(ship2.x - c.port[0], ship2.y - c.port[1]) < P7.PORT_SAFE;
     }
     // los perseguidores de la carta m (ROYAL.LETTERS[m.level].hunters), todos a la vez o ninguno
     spawnHunters(ship2, m) {
       const specs = BALANCE.ROYAL.LETTERS[m.level].hunters, spots = [];
       for (let k = 0; k < 24 && spots.length < specs.length; k++) {
         const a = this.rand() * Math.PI * 2, x = ship2.x + Math.cos(a) * BALANCE.ROYAL.HUNT_DIST, y = ship2.y + Math.sin(a) * BALANCE.ROYAL.HUNT_DIST;
-        if (!this.land.inside(x, y) && this.land.seaDist(x, y) >= P6.SPAWN_SEA_DIST) spots.push({ x, y });
+        if (!this.land.inside(x, y) && this.land.seaDist(x, y) >= P7.SPAWN_SEA_DIST) spots.push({ x, y });
       }
       if (spots.length < specs.length) return false;
       specs.forEach(([type, arms], i) => {
@@ -15768,10 +16244,30 @@ svg.papiro {
       });
       return true;
     }
+    // ---------------------------------------------------------------- escoltas
+    // le salen al paso al mercante que escoltas (world/escort.js), a ESCORT.AMBUSH_DIST de él
+    spawnEscort(sh, specs) {
+      specs.forEach(([type, arms], i) => {
+        const a = this.rand() * Math.PI * 2 + i;
+        let x = sh.x + Math.cos(a) * BALANCE.ESCORT.AMBUSH_DIST, y = sh.y + Math.sin(a) * BALANCE.ESCORT.AMBUSH_DIST;
+        if (this.land.inside(x, y)) [x, y] = [sh.x - Math.cos(a) * BALANCE.ESCORT.AMBUSH_DIST, sh.y - Math.sin(a) * BALANCE.ESCORT.AMBUSH_DIST];
+        const p = this.add(type, x, y, headingTo(x, y, sh.x, sh.y), arms);
+        Object.assign(p, { escort: true, preyId: "escort", mode: "chase" });
+      });
+    }
+    // si ya no hay mercante (ha llegado, lo han hundido o abordado), los que iban a por él se van
+    dropEscort(targets) {
+      if (targets.some((t) => t.id === "escort")) return;
+      for (const p of this.list) {
+        if (!p.escort || p.mode === "sinking") continue;
+        Object.assign(p, { escort: false, preyId: null, mode: "flee" });
+      }
+    }
     // a quién va el pirata p: al que ya perseguía (si sigue navegando) o, patrullando, al más
     // cercano de tu grupo → el contexto con ese barco (y la partida de ese barco)
     preyCtx(p, ctx2, targets) {
       if (p.hunter !== null) p.preyId = null;
+      if (p.escort) p.preyId = "escort";
       const all = [{ id: null, ship: ctx2.ship }, ...targets];
       let t = all.find((a) => a.id === p.preyId);
       if (!t && p.mode === "board") {
@@ -15784,6 +16280,7 @@ svg.papiro {
     // la partida vista desde el barco id de tu flota: lo que le pasa (flechas, espolón, abordaje) le
     // pasa a ese barco (state.withShipId)
     stateFor(state2, id) {
+      if (id === "escort") return state2.escortTarget;
       const cache2 = this._states || (this._states = /* @__PURE__ */ new Map());
       if (!cache2.has(id))
         cache2.set(
@@ -15800,18 +16297,18 @@ svg.papiro {
     }
     step(p, dt, ctx2) {
       if (p.mode === "sinking") {
-        if ((p.sinkT += dt) > P6.SINK_S) p.gone = true;
+        if ((p.sinkT += dt) > P7.SINK_S) p.gone = true;
         return;
       }
       if (p.burnT > 0) {
         p.burnT = Math.max(0, p.burnT - dt);
-        p.hull -= P6.BURN_DPS * dt;
+        p.hull -= P7.BURN_DPS * dt;
       }
       if (p.hull <= 0) {
         this.sink(p, ctx2.events);
         return;
       }
-      const d = Math.hypot(ctx2.ship.x - p.x, ctx2.ship.y - p.y), T = P6.TYPES[p.type];
+      const d = Math.hypot(ctx2.ship.x - p.x, ctx2.ship.y - p.y), T = P7.TYPES[p.type];
       p.ramFx = Math.max(0, p.ramFx - dt);
       p.oarsT = Math.max(0, p.oarsT - dt);
       p.cutCool = Math.max(0, p.cutCool - dt);
@@ -15826,6 +16323,7 @@ svg.papiro {
     safeFor(p, ctx2) {
       if (p.hunter !== null) return { ...ctx2, safe: ctx2.huntSafe };
       if (p.siege !== null) return { ...ctx2, safe: ctx2.seaSafe };
+      if (p.escort) return { ...ctx2, safe: false };
       return ctx2;
     }
     // qué hace: patrullar, perseguirte, lanzarse a por ti o retirarse
@@ -15841,22 +16339,22 @@ svg.papiro {
       if (p.mode !== "chase" && p.mode !== "close") return p.mode;
       if (safe) return "flee";
       if (this.lostYou(p, d, T)) return "patrol";
-      if (p.mode === "chase" && (p.chaseT += dt) > P6.CLOSE_AFTER[p.type]) return "close";
+      if (p.mode === "chase" && (p.chaseT += dt) > P7.CLOSE_AFTER[p.type]) return "close";
       return p.mode;
     }
     // te pierden de vista lejos (los de la carta del rey, nunca)
     lostYou(p, d, T) {
-      return p.hunter === null && d > T.sight * P6.LOSE_K;
+      return p.hunter === null && !p.escort && d > T.sight * P7.LOSE_K;
     }
     // patrulla (puntos al azar) y se va si está muy lejos o ya ha huido
     wander(p, d) {
-      if (p.mode === "flee" && d > P6.GONE_FLEE || p.mode === "patrol" && d > P6.GONE_PATROL && p.siege === null) p.gone = true;
-      if (p.mode !== "patrol" || Math.hypot(p.wp.x - p.x, p.wp.y - p.y) >= P6.WAYPOINT_REACHED) return;
+      if (p.mode === "flee" && d > P7.GONE_FLEE || p.mode === "patrol" && d > P7.GONE_PATROL && p.siege === null) p.gone = true;
+      if (p.mode !== "patrol" || Math.hypot(p.wp.x - p.x, p.wp.y - p.y) >= P7.WAYPOINT_REACHED) return;
       if (p.home)
         p.wp = this.siegeWaypoint(p);
       else {
         const a = this.rand() * Math.PI * 2;
-        p.wp = { x: p.x + Math.cos(a) * P6.WAYPOINT_DIST, y: p.y + Math.sin(a) * P6.WAYPOINT_DIST };
+        p.wp = { x: p.x + Math.cos(a) * P7.WAYPOINT_DIST, y: p.y + Math.sin(a) * P7.WAYPOINT_DIST };
       }
     }
     // rumbo y velocidad: hacia el punto de patrulla, hacia ti (y a tu alrededor a tiro de flecha) o lejos
@@ -15865,44 +16363,44 @@ svg.papiro {
         this.stickTo(p, ship2);
         return;
       }
-      const { want, speed } = this.course(p, d, T, ship2), oars = p.oarsT > 0 ? P6.OAR_BREAK.SLOW : 1;
-      const turn = P6.TURN * dt;
+      const { want, speed } = this.course(p, d, T, ship2), oars = p.oarsT > 0 ? P7.OAR_BREAK.SLOW : 1;
+      const turn = P7.TURN * dt;
       p.h += MathX.clamp(angDiff(this.clear(p, want), p.h), -turn, turn);
-      p.v += (speed * oars - p.v) * Math.min(1, dt / P6.ACCEL_TAU);
+      p.v += (speed * oars - p.v) * Math.min(1, dt / P7.ACCEL_TAU);
       const nx = p.x + Math.cos(p.h) * p.v * dt, ny = p.y - Math.sin(p.h) * p.v * dt;
       if (!this.land.inside(nx, ny)) [p.x, p.y] = [nx, ny];
-      else p.v *= P6.LAND_SLOW;
+      else p.v *= P7.LAND_SLOW;
       p.rowT += dt;
     }
     // rumbo y velocidad que quiere según su modo → { want, speed }
     course(p, d, T, ship2) {
       const toYou = headingTo(p.x, p.y, ship2.x, ship2.y);
       if (p.mode === "close") {
-        const near = d < P6.BOARD_DIST * P6.SIDE_K;
-        if (near) return { want: toYou + Math.PI / 2, speed: Math.max(ship2.v || 0, P6.SIDE_SPEED_MIN) };
-        return { want: toYou, speed: T.speed * P6.CLOSE_SPEED_K };
+        const near = d < P7.BOARD_DIST * P7.SIDE_K;
+        if (near) return { want: toYou + Math.PI / 2, speed: Math.max(ship2.v || 0, P7.SIDE_SPEED_MIN) };
+        return { want: toYou, speed: T.speed * P7.CLOSE_SPEED_K };
       }
       if (p.mode === "chase") {
-        const around = d < P6.KEEP * 0.7 ? Math.PI * 0.75 : Math.PI / 2;
-        return { want: d > P6.KEEP ? toYou : toYou + around, speed: T.speed };
+        const around = d < P7.KEEP * 0.7 ? Math.PI * 0.75 : Math.PI / 2;
+        return { want: d > P7.KEEP ? toYou : toYou + around, speed: T.speed };
       }
       if (p.mode === "flee") return { want: toYou + Math.PI, speed: T.speed };
-      return { want: headingTo(p.x, p.y, p.wp.x, p.wp.y), speed: P6.PATROL_SPEED };
+      return { want: headingTo(p.x, p.y, p.wp.x, p.wp.y), speed: P7.PATROL_SPEED };
     }
     // el rumbo más parecido a `want` que no lleva a tierra en los próximos AVOID_LOOK u
     clear(p, want) {
-      for (const da of P6.AVOID_TURNS) {
-        const a = want + da, x = p.x + Math.cos(a) * P6.AVOID_LOOK, y = p.y - Math.sin(a) * P6.AVOID_LOOK;
-        if (!this.land.inside(x, y) && this.land.seaDist(x, y) > P6.AVOID_SEA_DIST) return a;
+      for (const da of P7.AVOID_TURNS) {
+        const a = want + da, x = p.x + Math.cos(a) * P7.AVOID_LOOK, y = p.y - Math.sin(a) * P7.AVOID_LOOK;
+        if (!this.land.inside(x, y) && this.land.seaDist(x, y) > P7.AVOID_SEA_DIST) return a;
       }
       return want;
     }
     // abordando: pegado a tu costado
     stickTo(p, ship2) {
       if (!p.side) p.side = Math.sign(Math.sin(headingTo(ship2.x, ship2.y, p.x, p.y) - ship2.h)) || 1;
-      const a = ship2.h + p.side * Math.PI / 2, k = P6.STICK_K;
-      p.x += (ship2.x + Math.cos(a) * P6.ALONGSIDE - p.x) * k;
-      p.y += (ship2.y - Math.sin(a) * P6.ALONGSIDE - p.y) * k;
+      const a = ship2.h + p.side * Math.PI / 2, k = P7.STICK_K;
+      p.x += (ship2.x + Math.cos(a) * P7.ALONGSIDE - p.x) * k;
+      p.y += (ship2.y - Math.sin(a) * P7.ALONGSIDE - p.y) * k;
       p.h += angDiff(ship2.h, p.h) * k;
       p.v = ship2.v || 0;
     }
@@ -15915,13 +16413,13 @@ svg.papiro {
     // las hemiolias cargan con el espolón: aviso «¡Van a embestir!» (una vez) y, a RAM_DIST, la
     // embestida (de costado entera, de proa o popa un roce) → true si te hunde
     charge(p, d, { ship: ship2, state: state2, events }) {
-      const ram = P6.RAM[p.type], facing = Math.abs(angDiff(headingTo(p.x, p.y, ship2.x, ship2.y), p.h)) < P6.RAM_ANGLE;
-      p.charging = !!ram && !p.rammed && p.oarsT <= 0 && facing && d < P6.RAM_WARN;
+      const ram = P7.RAM[p.type], facing = Math.abs(angDiff(headingTo(p.x, p.y, ship2.x, ship2.y), p.h)) < P7.RAM_ANGLE;
+      p.charging = !!ram && !p.rammed && p.oarsT <= 0 && facing && d < P7.RAM_WARN;
       if (!p.charging) return false;
       if (!p.warned) events.push({ type: "ramWarn", p });
       p.warned = true;
-      if (d >= P6.RAM_DIST) return false;
-      Object.assign(p, { rammed: true, charging: false, ramFx: 1, v: p.v * P6.RAM_SLOW });
+      if (d >= P7.RAM_DIST) return false;
+      Object.assign(p, { rammed: true, charging: false, ramFx: 1, v: p.v * P7.RAM_SLOW });
       const dmg = Math.round(ram * _Pirates.ramFactor(ship2.h || 0, p.h)), sunk = state2.rammed(dmg);
       events.push({ type: "ram", p, dmg, glance: dmg < ram });
       if (sunk) events.push({ type: "destroyed", p });
@@ -15930,19 +16428,19 @@ svg.papiro {
     // pegado a ti BOARD_HOLD s (y sin haberle cortado los cabos hace poco), te engancha; solo uno te
     // aborda a la vez: los demás esperan a tu alrededor
     grapple(p, dt, d, events) {
-      p.hold = d < P6.BOARD_DIST && p.cutCool <= 0 ? p.hold + dt : 0;
-      if (p.hold < P6.BOARD_HOLD || this.grappled) return;
+      p.hold = d < P7.BOARD_DIST && p.cutCool <= 0 ? p.hold + dt : 0;
+      if (p.hold < P7.BOARD_HOLD || this.grappled) return;
       Object.assign(p, { mode: "board", boardT: 0, charging: false });
       events.push({ type: "board", p });
     }
     // parte del golpe del espolón según cómo te pille: de costado (rumbos perpendiculares) el golpe
     // entero; de proa o de popa (rumbos paralelos), solo un roce (RAM_GLANCE)
     static ramFactor(shipH, pirateH) {
-      return P6.RAM_GLANCE + (1 - P6.RAM_GLANCE) * Math.abs(Math.sin(shipH - pirateH));
+      return P7.RAM_GLANCE + (1 - P7.RAM_GLANCE) * Math.abs(Math.sin(shipH - pirateH));
     }
     // pasas pegado a su costado, en paralelo y deprisa: le partes los remos
     breakOars(p, d, { ship: ship2, events }) {
-      const O = P6.OAR_BREAK;
+      const O = P7.OAR_BREAK;
       if (p.oarsT > 0 || p.mode === "board" || d > O.DIST || Math.abs(ship2.v || 0) < O.SPEED) return;
       if (Math.abs(Math.sin((ship2.h || 0) - p.h)) > Math.sin(O.ANGLE)) return;
       p.oarsT = O.S;
@@ -15952,7 +16450,7 @@ svg.papiro {
     // el abordaje: CUT_S s para cortar los cabos (cutLines) y después BOARD_S s de lucha, que se
     // decide con tu orden (state.board) o rindiéndote (order('surrender'))
     boarding(p, dt, { state: state2, events }) {
-      if ((p.boardT += dt) < P6.CUT_S + P6.BOARD_S) return;
+      if ((p.boardT += dt) < P7.CUT_S + P7.BOARD_S) return;
       const mine = p.preyId == null, r = state2.board(p.type, p.crew, mine ? this.order : "defend", p.arms);
       p.crew = Math.max(0, p.crew - r.theirLoss);
       this.endBoarding(p, !r.win);
@@ -15966,20 +16464,20 @@ svg.papiro {
     get boardState() {
       const p = this.list.find((q) => q.mode === "board" && q.preyId == null);
       if (!p) return null;
-      const cut = p.boardT < P6.CUT_S;
-      return { p, phase: cut ? "cut" : "fight", left: cut ? P6.CUT_S - p.boardT : P6.CUT_S + P6.BOARD_S - p.boardT, order: this.order };
+      const cut = p.boardT < P7.CUT_S;
+      return { p, phase: cut ? "cut" : "fight", left: cut ? P7.CUT_S - p.boardT : P7.CUT_S + P7.BOARD_S - p.boardT, order: this.order };
     }
     // «¡Cortad los cabos!»: a tiempo, te sueltas y tardan CUT_COOLDOWN s en volver a intentarlo → evento o null
     cutLines() {
       const b = this.boardState;
       if (!b || b.phase !== "cut") return null;
-      Object.assign(b.p, { mode: "close", hold: 0, side: 0, cutCool: P6.CUT_COOLDOWN, charging: false });
+      Object.assign(b.p, { mode: "close", hold: 0, side: 0, cutCool: P7.CUT_COOLDOWN, charging: false });
       return { type: "cut", p: b.p };
     }
     // tu orden en la lucha: 'defend' o 'attack' (se aplica al decidirse) o 'surrender' (ya) → evento o null
     giveOrder(kind, state2) {
       const b = this.boardState;
-      if (!b || b.phase !== "fight" || !Object.hasOwn(P6.ORDERS, kind)) return null;
+      if (!b || b.phase !== "fight" || !Object.hasOwn(P7.ORDERS, kind)) return null;
       if (kind !== "surrender") {
         this.order = kind;
         return null;
@@ -15998,8 +16496,8 @@ svg.papiro {
     }
     // a tiro de flecha, dispara cada RELOAD.pirate segundos (la gran hemiolia, una de cada dos con fuego)
     fireAt(p, dt, d, T, { ship: ship2, state: state2, events }) {
-      if ((p.reload -= dt) > 0 || d > P6.ARROW_RANGE) return;
-      p.reload = P6.RELOAD.pirate;
+      if ((p.reload -= dt) > 0 || d > P7.ARROW_RANGE) return;
+      p.reload = P7.RELOAD.pirate;
       const fire = T.fire && ++p.volleys % 2 === 0;
       const n = Math.min(this.archers(p), p.arrows);
       if (!n) {
@@ -16007,7 +16505,7 @@ svg.papiro {
         return;
       }
       p.arrows -= n;
-      this.shots.push({ x0: p.x, y0: p.y, x1: ship2.x, y1: ship2.y, t: 0, dur: 0.9, fire, n: Math.min(P6.VOLLEY_SHOWN, n) });
+      this.shots.push({ x0: p.x, y0: p.y, x1: ship2.x, y1: ship2.y, t: 0, dur: 0.9, fire, n: Math.min(P7.VOLLEY_SHOWN, n) });
       const r = state2.takeVolley(n, fire);
       events.push({ type: "hit", p, fire, killed: r.killed });
       if (r.destroyed) events.push({ type: "destroyed", p });
@@ -16037,14 +16535,14 @@ svg.papiro {
     // ¿hay un pirata persiguiéndote? (para enseñar los botones de combate)
     engaged() {
       const fighting = ["chase", "close", "board"];
-      return this.list.some((p) => fighting.includes(p.mode) || p.mode === "sinking" && p.sinkT < P6.SINK_SHOWN_S);
+      return this.list.some((p) => fighting.includes(p.mode) || p.mode === "sinking" && p.sinkT < P7.SINK_SHOWN_S);
     }
     range(kind) {
-      return kind === "lanzas" ? P6.SPEAR_RANGE : P6.ARROW_RANGE;
+      return kind === "lanzas" ? P7.SPEAR_RANGE : P7.ARROW_RANGE;
     }
     // ¿puedes disparar `kind` ahora? → { ok, n, why, cool (0..1 de recarga que falta) }
     canAttack(kind, ship2, state2) {
-      const n = state2.volleySize(kind), tg = this.target(ship2), cool = this.cool[kind] / P6.RELOAD[kind];
+      const n = state2.volleySize(kind), tg = this.target(ship2), cool = this.cool[kind] / P7.RELOAD[kind];
       let why = "";
       const noBows = kind !== "lanzas" && !state2.weapons.arcos;
       if (!n) why = noBows ? "sin arcos" : { flechas: "sin flechas", fuego: "sin flechas de fuego", lanzas: "sin lanzas" }[kind];
@@ -16058,10 +16556,10 @@ svg.papiro {
       if (!this.canAttack(kind, ship2, state2).ok) return null;
       const { p } = this.target(ship2), r = state2.shoot(kind);
       if (!r) return null;
-      this.cool[kind] = P6.RELOAD[kind];
+      this.cool[kind] = P7.RELOAD[kind];
       p.hull -= r.damage;
       p.crew = Math.max(0, p.crew - r.kills);
-      if (r.ignite) p.burnT = P6.BURN_S;
+      if (r.ignite) p.burnT = P7.BURN_S;
       if (p.mode === "patrol") p.mode = "chase";
       this.shots.push({
         x0: ship2.x,
@@ -16072,7 +16570,7 @@ svg.papiro {
         dur: kind === "lanzas" ? 0.6 : 0.9,
         fire: kind === "fuego",
         spear: kind === "lanzas",
-        n: Math.min(P6.VOLLEY_SHOWN, r.n)
+        n: Math.min(P7.VOLLEY_SHOWN, r.n)
       });
       return { ...r, p };
     }
@@ -16085,9 +16583,9 @@ svg.papiro {
         cool.set(id, left);
         if (left > 0) continue;
         const tg = this.target(ship2);
-        if (!tg || !["chase", "close", "board"].includes(tg.p.mode) || tg.d > P6.ARROW_RANGE) continue;
+        if (!tg || !["chase", "close", "board"].includes(tg.p.mode) || tg.d > P7.ARROW_RANGE) continue;
         const kind = this.defendVolley(this.stateFor(state2, id), ship2, tg);
-        if (kind) cool.set(id, P6.RELOAD[kind]);
+        if (kind) cool.set(id, P7.RELOAD[kind]);
       }
     }
     // la andanada de un barco que te sigue al pirata tg: lanzas si está cerca, si no flechas de fuego
@@ -16099,7 +16597,7 @@ svg.papiro {
       const p = tg.p;
       p.hull -= r.damage;
       p.crew = Math.max(0, p.crew - r.kills);
-      if (r.ignite) p.burnT = P6.BURN_S;
+      if (r.ignite) p.burnT = P7.BURN_S;
       this.shots.push({
         x0: ship2.x,
         y0: ship2.y,
@@ -16109,7 +16607,7 @@ svg.papiro {
         dur: kind === "lanzas" ? 0.6 : 0.9,
         fire: kind === "fuego",
         spear: kind === "lanzas",
-        n: Math.min(P6.VOLLEY_SHOWN, r.n)
+        n: Math.min(P7.VOLLEY_SHOWN, r.n)
       });
       return kind;
     }
@@ -17611,9 +18109,26 @@ svg.papiro {
       const { music: music2, pirates: pirates3 } = this.app;
       if (music2.fx) music2.fx.event(e);
       const T = e.p && pirates3.T[e.p.type];
-      if (e.type === "seen" && e.p.siege !== null) return;
+      if (e.type === "seen" && (e.p.siege !== null || e.p.escort)) return;
+      if (e.p && e.p.preyId === "escort") {
+        this.escortEvent(e, T);
+        return;
+      }
       if (e.p && e.p.preyId != null) this.followerEvent(e, T);
       else this.PIRATE[e.type](e, T);
+    }
+    // lo que le pasa al mercante que escoltas (game/state_escort.js)
+    escortEvent(e, T) {
+      const g = this.app.state.escort, name = g ? g.name : "el mercante";
+      const show = {
+        ram: () => this.app.ui.notice("¡Embisten al mercante!", `${cap(T.el)} ${T.name.toLowerCase()} ha embestido a «${name}»: −${e.dmg} de casco.`),
+        board: () => this.app.ui.notice(
+          "¡Abordan al mercante!",
+          `Los piratas han enganchado a «${name}». ¡Hunde a ${T.el} ${T.name.toLowerCase()} antes de que salten!`
+        )
+      }[e.type];
+      if (show) show();
+      else if (["sunk", "flee", "noArrows"].includes(e.type)) this.PIRATE[e.type](e, T);
     }
     followerEvent(e, T) {
       const r = this.app.state.shipById(e.p.preyId), show = this.FOLLOWER[e.type];
@@ -17676,6 +18191,7 @@ svg.papiro {
           state2.latestNews ? state2.latestNews.seq : 0
         ),
         ...this.siegeWatchers(say),
+        ...this.escortWatchers(say),
         // una ciudad crece: se dibuja más grande y se dice qué produce y necesita de nuevo
         watcher(
           () => state2.cityGrew,
@@ -17684,6 +18200,20 @@ svg.papiro {
             this.app.land.rebuildCity(c);
             say(`${c.name} ya es una ${state2.cityInfo(c.id).name.toLowerCase()}`, grewText(c, g.level));
           }
+        )
+      ];
+    }
+    // escoltas (state_escort.js): le salen piratas y cómo acaba
+    escortWatchers(say) {
+      const { state: state2 } = this.app;
+      return [
+        watcher(
+          () => state2.escort && state2.escort.phase === "attack" && state2.escort,
+          (g) => say("¡Atacan al mercante!", `Los piratas le salen al paso a «${g.name}». Se ha parado: hunde o ahuyenta a los atacantes.`)
+        ),
+        watcher(
+          () => state2.escortResult,
+          (r) => say(r.ok ? "Escolta cumplida" : "Has perdido al mercante", r.text)
         )
       ];
     }
@@ -17842,7 +18372,8 @@ svg.papiro {
   var state = new GameState(land.cities);
   var fleetView = new FleetView({ state, land });
   var convoy = new Convoy({ state, land, fleetView });
-  var app = { wind, land, ship, sea: sea2, state, fleetView, convoy };
+  var escort = new Escort({ state, land });
+  var app = { wind, land, ship, sea: sea2, state, fleetView, convoy, escort };
   var placement = app.placement = new Placement(app);
   for (const c of land.cities) land.rebuildCity(c);
   placement.syncPorts();
@@ -17882,6 +18413,8 @@ svg.papiro {
     const fleetMarks = () => fleetView.places().map((p) => ({ ...p, n: state.fleet.indexOf(p.rec) + 1 }));
     ui.minimap.fleet = fleetMarks;
     ui.regionMap.fleetMarks = fleetMarks;
+    ui.minimap.escort = () => escort.mark();
+    ui.regionMap.escortMark = () => escort.mark();
     ui.regionMap.onFleetTap = switchShip;
     ui.onManage = switchShip;
     ui.onRoute = (id) => routeWin.open(id);
@@ -17905,7 +18438,7 @@ svg.papiro {
     stepShip(dt);
     stepFleet(dt);
     perf.mark("barco");
-    for (const e of pirates2.update(dt, ship, state, convoy.targets())) notices.pirateEvent(e);
+    for (const e of pirates2.update(dt, ship, state, [...convoy.targets(), ...escort.targets()])) notices.pirateEvent(e);
     if (pirates2.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED;
     sound.step(dt);
     perf.mark("piratas");
@@ -17956,6 +18489,7 @@ svg.papiro {
     convoy.held = pirates2.grappledIds;
     if (!sinking.on) convoy.update(dt, ship, wind);
     fleetView.settle();
+    if (!sinking.on) escort.update(dt, ship, pirates2);
   }
   function draw(t) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -17965,6 +18499,7 @@ svg.papiro {
     perf.mark("dibujo: tierra");
     const z = cam.z, sx = (ship.x - cam.x) * z + VW / 2, sy = (ship.y - cam.y) * SE4 * z + VH / 2;
     fleetView.draw(ctx, { cam, VW, VH });
+    escort.draw(ctx, { cam, VW, VH });
     if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinking.renderState(ship.renderState()));
     drawPirates(ctx, { cam, VW, VH, t, ship }, pirates2);
     perf.mark("dibujo: barcos");
@@ -17998,6 +18533,7 @@ svg.papiro {
       pirates: pirates2,
       fleetView,
       convoy,
+      escort,
       switchShip,
       MAP,
       Goods,

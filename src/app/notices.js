@@ -93,9 +93,29 @@ export class Notices {
     const { music, pirates } = this.app;
     if (music.fx) music.fx.event(e);
     const T = e.p && pirates.T[e.p.type];
-    if (e.type === 'seen' && e.p.siege !== null) return; // los del asedio ya los ha anunciado «¡X está sitiada!»
+    if (e.type === 'seen' && (e.p.siege !== null || e.p.escort)) return; // ya avisados: «¡X está sitiada!», «¡Atacan al mercante!»
+    if (e.p && e.p.preyId === 'escort') {
+      this.escortEvent(e, T);
+      return;
+    }
     if (e.p && e.p.preyId != null) this.followerEvent(e, T);
     else this.PIRATE[e.type](e, T);
+  }
+  // lo que le pasa al mercante que escoltas (game/state_escort.js)
+  escortEvent(e, T) {
+    const g = this.app.state.escort,
+      name = g ? g.name : 'el mercante';
+    const show = {
+      ram: () =>
+        this.app.ui.notice('¡Embisten al mercante!', `${cap(T.el)} ${T.name.toLowerCase()} ha embestido a «${name}»: −${e.dmg} de casco.`),
+      board: () =>
+        this.app.ui.notice(
+          '¡Abordan al mercante!',
+          `Los piratas han enganchado a «${name}». ¡Hunde a ${T.el} ${T.name.toLowerCase()} antes de que salten!`,
+        ),
+    }[e.type];
+    if (show) show();
+    else if (['sunk', 'flee', 'noArrows'].includes(e.type)) this.PIRATE[e.type](e, T);
   }
   followerEvent(e, T) {
     const r = this.app.state.shipById(e.p.preyId),
@@ -162,6 +182,7 @@ export class Notices {
         state.latestNews ? state.latestNews.seq : 0,
       ),
       ...this.siegeWatchers(say),
+      ...this.escortWatchers(say),
       // una ciudad crece: se dibuja más grande y se dice qué produce y necesita de nuevo
       watcher(
         () => state.cityGrew,
@@ -170,6 +191,20 @@ export class Notices {
           this.app.land.rebuildCity(c);
           say(`${c.name} ya es una ${state.cityInfo(c.id).name.toLowerCase()}`, grewText(c, g.level));
         },
+      ),
+    ];
+  }
+  // escoltas (state_escort.js): le salen piratas y cómo acaba
+  escortWatchers(say) {
+    const { state } = this.app;
+    return [
+      watcher(
+        () => state.escort && state.escort.phase === 'attack' && state.escort,
+        g => say('¡Atacan al mercante!', `Los piratas le salen al paso a «${g.name}». Se ha parado: hunde o ahuyenta a los atacantes.`),
+      ),
+      watcher(
+        () => state.escortResult,
+        r => say(r.ok ? 'Escolta cumplida' : 'Has perdido al mercante', r.text),
       ),
     ];
   }

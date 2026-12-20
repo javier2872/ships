@@ -20,8 +20,33 @@ function captainRow(s, m, c) {
   return `<div class="capRow"><small>${escapeHTML(info)}</small><button data-act="captain" data-id="${m.id}" ${p.ok ? '' : 'disabled'}>Pedírselo al capitán</button></div>`;
 }
 
+// la escolta: el mercante que escoltas (dónde va, cómo va su casco) o el que ofrece la ciudad
+const SHIP_ICON =
+  '<svg class="uw" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 19 H28 L24 25 H8 Z" fill="#8a5a2b" stroke="#4a2c12" stroke-width="1.2"/><path d="M16 5 V19" stroke="#4a2c12" stroke-width="1.6"/><path d="M16 6 L25 17 H16 Z" fill="#f1e3c0" stroke="#7a5a30"/></svg>';
+function escortView(s, c) {
+  const g = s.escort,
+    name = id => s.cityName(id);
+  if (g) {
+    const where =
+      g.phase === 'wait'
+        ? `te espera en ${name(g.from)}: zarpa cuando quieras`
+        : g.phase === 'attack'
+          ? '¡lo atacan los piratas!'
+          : `navega hacia ${name(g.to)} (${Math.round(s.escortProgress() * 100)} % del camino)`;
+    return `<div class="row escort">${SHIP_ICON}<span class="nm">«${escapeHTML(g.name)}» de ${name(g.from)} a ${name(g.to)}<small>${where} · casco ${Math.ceil(g.hull)}/${B.ESCORT.HULL} · si lo pierdes, debes ${g.debt}</small></span><span class="pr">${coin()}${g.reward}</span></div>`;
+  }
+  const o = s.escortOffer(c.id);
+  if (!o) return '<p class="hint">Ningún mercante sale de aquí ahora.</p>';
+  const why = s.escortBlock(c.id);
+  return `<div class="row escort">${SHIP_ICON}<span class="nm">Escoltar a «${escapeHTML(o.name)}» hasta ${name(o.to)}<small>${Math.round(o.km)} km · unos ${o.mins} min · navega solo: no te separes de él, que le saldrán piratas · si lo pierdes, debes ${o.debt} y −${B.ESCORT.FAIL_INFLUENCE} de influencia${why ? ` · ${why}` : ''}</small></span>
+    <span class="pr">${coin()}${o.reward}</span><button data-act="escort" ${why ? 'disabled' : ''}>Aceptar</button></div>`;
+}
+
 // acciones de la pestaña (data-act): cada una devuelve el texto que se enseña, o ''
 const ACTIONS = {
+  escort(s, id, cid) {
+    return s.acceptEscort(cid) ? `«Zarpamos cuando tú zarpes, patrón», dice el capitán del mercante.` : 'No puedes aceptarla.';
+  },
   captain(s, id, cid) {
     if (!s.startVoyage(id, cid)) return 'El capitán no puede hacer esa misión.';
     return `${s.captain.name} ha zarpado con tu barco hacia ${s.cityName(s.voyage.to)}.`;
@@ -88,7 +113,8 @@ export const MissionsTab = {
         <span class="bar"><i style="width:${inf}%"></i></span>
         <small>Ahora: misiones con un +${Math.round(inf * B.INFLUENCE_REWARD * 100)} % de premio, edificios que producen un +${Math.round(inf * B.INFLUENCE_PROD * 100)} % y precios un ${Math.round(inf * B.INFLUENCE_BONUS * 100)} % mejores (con 100: +${Math.round(100 * B.INFLUENCE_REWARD * 100)} %, +${Math.round(100 * B.INFLUENCE_PROD * 100)} % y ${Math.round(100 * B.INFLUENCE_BONUS * 100)} %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>
       <div class="market">
-        <section class="buy"><h3>Encargos de ${c.name}</h3>${full}${offers.map(offer).join('') || '<p class="hint">No hay encargos ahora: vuelve en unos minutos.</p>'}</section>
+        <section class="buy"><h3>Encargos de ${c.name}</h3>${full}${offers.map(offer).join('') || '<p class="hint">No hay encargos ahora: vuelve en unos minutos.</p>'}
+          <h3>Escoltar un mercante</h3>${escortView(s, c)}</section>
         <section class="sell"><h3>Tus misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${s.active.map(active).join('') || '<p class="hint">No tienes misiones en curso.</p>'}${log}</section>
       </div>`;
   },

@@ -38,7 +38,7 @@ Al empezar se elige uno de tres caminos:
 
 ![Mapa de la costa de Fenicia](mapa_fenicia.svg)
 
-- **Costa de Fenicia hacia el 350-333 a.C.** (bajo el Imperio persa, poco antes de que Alejandro Magno asediara Tiro en el 332 a.C.; antes estaba en el 800-600 a.C., pero entonces no había monedas: Tiro acuñó las suyas desde mediados del siglo V a.C.), con la costa real, de Berito (la actual Beirut) a Aco. Unos 112 × 133 km, con mar abierto al oeste.
+- **Costa de Fenicia hacia el 350-333 a.C.** (bajo el Imperio persa, poco antes de que Alejandro Magno asediara Tiro en el 332 a.C.; antes estaba en el 800-600 a.C., pero entonces no había monedas: Tiro acuñó las suyas desde mediados del siglo V a.C.), con la costa real, de Biblos (al norte de la actual Beirut) a Dor (al sur del monte Carmelo). Unos 112 × 200 km, con mar abierto al oeste. Hasta el 2026-12-20 iba de Berito a Aco (112 × 133 km).
 - **Tiro es una isla**, como en esa época (quedó unida a tierra después de que Alejandro Magno construyera un dique en el 332 a.C.), rodeada de murallas. Enfrente queda la costa de tierra firme (la antigua Ushu, que no tenía puerto propio).
 - Las ciudades se ven **más grandes de lo real** (unas 4 veces) para que tengan buen tamaño junto al barco; la costa sí es real.
 - **No se puede navegar por tierra**: el barco se detiene al tocar la costa.
@@ -90,6 +90,8 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 - **Aczib**: puerto agrícola y ganadero junto a las colinas de Galilea: **cerámica** fenicia de calidad (aparece en sus tumbas), **aceite, vino**, y rebaños de cabras y ovejas (**lana, carne y cuero**).
 - **Aco**: puerto natural de Galilea y del valle de Jezreel, la zona más fértil: **trigo, aceite**, ganado (**carne y cuero**), **sal** de las salinas de la bahía, y **hierro** que llegaba por las caravanas del interior.
 - **Berito**: la menos documentada en esta época. En el juego vende además el **cobre** (casi todo el de la época llegaba de Chipre, que todavía no está en el mapa). **Madera** de las montañas del Líbano, **vino**, **frutas** de sus huertos y **sal**.
+- **Biblos** (desde el 2026-12-20): la más antigua de las ciudades fenicias, al norte de Berito. Exportaba la **madera de cedro** del Líbano (y la resina) a Egipto desde hacía siglos, y **vino**; le faltaban **trigo**, **cobre** para sus bronces y **telas** de lujo. Su diosa era la Señora de Biblos (Baalat Gebal); su rey cuando llegó Alejandro, Aynel.
+- **Dor** (desde el 2026-12-20): puerto del sur, al otro lado del monte Carmelo, que el Gran Rey persa dio a Sidón. Excavaciones con talleres de **púrpura** y **salinas** en la costa; necesitaba **madera**, **aceite** y **herramientas**.
 
 **Materias primas y productos elaborados.** Las mercancías están relacionadas: los productos elaborados se fabrican con materias primas. Las materias primas salen de la tierra de la ciudad o le llegan por caravana o por mar.
 
@@ -489,6 +491,10 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 - La app se abre en horizontal y a **pantalla completa de verdad** (modo inmersivo): no se ven la hora, la cobertura, la batería ni la barra de navegación de Android. Deslizando desde un borde aparecen un momento y se vuelven a ocultar solas. El juego también ocupa la zona de la cámara frontal, sin botones debajo de ella.
 - Antes de compilar, GitHub pasa las **pruebas automáticas** del juego (`tests/`: datos, física, puertos, cámara, interfaz y ventana de la ciudad en 5 tamaños de pantalla). Si alguna falla, **no se publica** el APK.
 
+### 4.4.0 Los talleres de las ciudades necesitan sus materias ✅
+
+Desde el 2026-12-20 una ciudad solo fabrica un producto elaborado (aceite, vino, telas, herramientas, pescado salado, bronce) si tiene sus materias en el mercado: cada unidad gasta una de cada materia de sus existencias. Si le falta alguna, deja de hacerlo hasta que se la lleves, y el Mercado lo dice en la fila («parado: falta lana»). Así, llevarle lana a Tiro también hace que tenga más telas para vender.
+
 ### 4.4.1.1 Asedios ✅
 
 Desde el 2026-12-20, cada 30-45 minutos **piratas** (o, de villa para arriba, a veces **trirremes griegas**) atacan una ciudad cualquiera, también con el juego cerrado.
@@ -499,6 +505,16 @@ Desde el 2026-12-20, cada 30-45 minutos **piratas** (o, de villa para arriba, a 
 - **Si no**, al acabar se mide la defensa de la ciudad (sus soldados, las armas del arsenal y las murallas, la torre y la guarnición, por lo lleno que esté el granero; con el granero vacío vale la mitad) contra los barcos que quedan, con algo de suerte. La pestaña Defensa enseña las dos fuerzas.
 - **Si resiste**: gasta un 30 % de lo que le llevaste y te da hasta +20 de influencia según tu parte del arsenal y del granero, más +5 por cada barco que hundiste.
 - **Si cae**: saquean su mercado (existencias a cero), tu almacén allí (queda vacío), lo tuyo del arsenal y del granero, y baja un tamaño (un pueblo no baja). Se dibuja más pequeña.
+
+### 4.4.1.2 Escoltar a un mercante ✅
+
+Desde el 2026-12-20, en la pestaña Misiones de cada ciudad hay un **mercante que busca escolta** hasta otra ciudad a 15 km o más (uno por turno de 15 min).
+
+- **Aceptarla**: el mercante espera en el puerto y **zarpa contigo** (o a los 3 min, si no zarpas antes). Navega **solo**, por su camino rodeando la costa, más despacio que tu barco. Se ve en el mar, en el minimapa (punto verde) y en el mapa de la región (círculo verde con una «M»), y sale en los avisos del mar.
+- **Piratas**: entre el 30 % y el 70 % del camino le salen al paso (un lembos en los viajes cortos, una hemiolia en los medianos, una hemiolia y un lembos en los largos). Si estás a menos de 12 km, el mercante se para («¡Atacan al mercante!») y tienes que hundirlos o ahuyentarlos; él no dispara. Si no estás cerca (o tienes el juego cerrado), lo capturan.
+- **Llega**: premio (150 + 8 por km) y +6 de influencia en la ciudad de salida y +3 en la de llegada.
+- **Lo pierdes** (capturado, hundido —tiene 60 de casco— o abordado): debes la mitad de su carga (400 + 12 por km, a medias) y pierdes 8 de influencia en la ciudad de salida.
+- Solo una escolta a la vez.
 
 ### 4.4.2 Palacio: las cartas del rey y la prisión ✅
 
@@ -525,9 +541,8 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 ## 12. Planificado 📋
 
 - Barcos de otras facciones (la trirreme griega ya sale persiguiendo las cartas del rey; falta el barco egipcio).
-- Ampliar el mapa: Biblos y Dor, después Chipre, Egipto y Grecia, con las ciudades de cada civilización.
-- Misiones de escolta y contra piratas cuando haya combate; que la influencia permita construir más o desbloquee encargos mejores.
-- Que las ciudades dejen de fabricar un producto si les faltan sus materias primas.
+- Chipre, Egipto y Grecia en el mapa.
+- Que la influencia permita construir más o desbloquee encargos mejores.
 - Elección de rol (mercante, pirata o soldado) y su jugabilidad: comercio, abordajes, escoltas y combate.
 - Elección del motor definitivo y publicación en Google Play y App Store (de momento hay APK de pruebas para Android).
 
@@ -607,3 +622,4 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 | 2026-12-11 | **Casco y obstáculos**: barra de vida del casco; daños al chocar o rozar la orilla; rocas, arrecifes, islotes y bajos de arena (donde se encalla y se avanza despacio dañándose); un casco dañado va más lento; naufragio (pierdes la carga y te rescatan en el puerto más cercano); pestaña **Dársena** para reparar con madera y monedas |
 | 2026-12-20 | **Palacio: cartas del rey**: con influencia 100 el rey te da cartas selladas cada vez más difíciles y mejor pagadas; te persiguen piratas y **trirremes griegas**; si fallas, pierdes su favor e influencia y vas a prisión (se puede sobornar al carcelero) |
 | 2026-12-20 | **Asedios**: piratas o trirremes griegas atacan una ciudad cada 30-45 min; aviso 10 min antes, sus barcos frente al puerto 8 min para hundirlos; resiste o cae según su defensa (si resiste, influencia; si cae, pierde su mercado, tu almacén y un tamaño) |
+| 2026-12-20 | **Biblos y Dor** en el mapa (de Biblos a Dor, 112 × 200 km); las ciudades **dejan de fabricar** un producto si les faltan sus materias; **escoltar a un mercante** hasta otra ciudad defendiéndolo de los piratas |

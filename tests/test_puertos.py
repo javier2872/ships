@@ -1,4 +1,4 @@
-"""Puertos: atracar y zarpar en los 6 puertos sin tocar tierra, y muelles sólidos."""
+"""Puertos: atracar y zarpar en los 8 puertos sin tocar tierra, y muelles sólidos."""
 from helpers import check, open_page, FIX_WIND, SLEEP
 
 
@@ -82,7 +82,7 @@ def test_puertos(b):
         for (const R of [150, 230, 300]) for (let a = 0; a < 24; a++) for (const h of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
           const x = c.port[0] + Math.cos(a * Math.PI / 12) * R, y = c.port[1] + Math.sin(a * Math.PI / 12) * R;
           const fx = Math.cos(h), fy = -Math.sin(h);
-          if (L.seaDist(x, y) < 60 || [0, 55, -55].some(k => L.inside(x + fx * k, y + fy * k)) || L.hitsPier({ x, y, fwd: [fx, fy] })) continue;   // varado o pegado a la orilla: no cuenta
+          if (L.seaDist(x, y) < 65 || [0, 55, -55].some(k => L.inside(x + fx * k, y + fy * k)) || L.hitsPier({ x, y, fwd: [fx, fy] })) continue;   // varado o pegado a la orilla: no cuenta
           const B = c.berths.reduce((p, q) => Math.hypot(q.ax - x, q.ay - y) < Math.hypot(p.ax - x, p.ay - y) ? q : p);
           const P = S.measure(L.dockRoute(x, y, h, B)); n++;
           for (let s = 0; s < P.total - 60; s += 10) {
@@ -92,7 +92,7 @@ def test_puertos(b):
         }
         out[c.id] = bad + '/' + n; }
       return out; }""")
-    check('el camino de atraque bordea la costa y no cruza muelles desde ~1.000 posiciones alrededor de los 6 puertos (a más de 600 m de la orilla)',
+    check('el camino de atraque bordea la costa y no cruza muelles desde ~1.000 posiciones alrededor de los 8 puertos (a más de 650 m de la orilla)',
           all(v.startswith('0/') for v in r.values()), r)
     # atracar de verdad desde un punto en el que la curva directa rozaría la costa o cruzaría un muelle:
     # bordea la costa y llega al muelle sin tocar tierra

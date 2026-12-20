@@ -2096,6 +2096,10 @@ svg.papiro {
 #notes .m.siege {
   color: #8a1e14;
 }
+/* producto parado por falta de materias (Mercado) */
+#cityWin .stall {
+  color: #9a2a1a;
+}
 /* asedio en la pestaña Defensa (state_siege.js) */
 #cityWin .hint.warn.siege {
   color: #8a1e14;

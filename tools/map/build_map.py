@@ -10,11 +10,16 @@ Escala: 1 unidad de mundo = 10 m. Norte arriba.
 import json, math, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-LON0, LON1, LAT0, LAT1 = 34.55, 35.75, 32.80, 34.00     # límites del mapa
+LON0, LON1, LAT0, LAT1 = 34.55, 35.75, 32.45, 34.25     # límites del mapa (de Dor a Biblos)
 M_PER_U = 10.0
-KX = math.cos(math.radians((LAT0 + LAT1) / 2)) * 111320 / M_PER_U
+# la escala este-oeste se queda la del primer mapa (32,80-34,00° N) para que las x no cambien
+KX = math.cos(math.radians((32.80 + 34.00) / 2)) * 111320 / M_PER_U
 KY = 110950 / M_PER_U
 W, H = round((LON1 - LON0) * KX), round((LAT1 - LAT0) * KY)
+# versión del mapa: la 2 añade Biblos y Dor (34,25° N arriba en vez de 34,00°). Las partidas de la 1
+# guardaban sus barcos fondeados en el mundo de entonces: hay que bajarlos SHIFT_Y (save.js)
+MAP_VERSION = 2
+SHIFT_Y = round((LAT1 - 34.00) * KY, 2)
 
 
 def to_world(lon, lat):
@@ -72,6 +77,10 @@ CITIES = [
      "Puerto en la bahía, puerta de las caravanas hacia Damasco."),
     ("berito", "Berito", "fenicios", (35.5050, 33.8950), (35.5060, 33.9100), 2,
      "Puerto del norte junto al cabo, entre Biblos y Sidón."),
+    ("biblos", "Biblos", "fenicios", (35.6510, 34.1200), (35.6380, 34.1240), 2,
+     "La más antigua de las ciudades fenicias: madera de cedro del Líbano y vino para Egipto."),
+    ("dor", "Dor", "fenicios", (34.9220, 32.6100), (34.9080, 32.6140), 1,
+     "Puerto del sur bajo Sidón (el Gran Rey se la dio): púrpura y salinas."),
 ]
 FACTIONS = {"fenicios": {"nombre": "Fenicios", "color": "#7b2d8e"}}
 
@@ -86,6 +95,8 @@ GOODS = {
     "sidon":   {"produce": ["bronce", "telas", "purpura", "herramientas", "pescado"],    "needs": ["lana", "hierro", "cobre", "madera", "sal", "trigo", "vino", "aceite"]},
     "aco":     {"produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"],       "needs": ["madera", "ceramica", "telas", "herramientas", "purpura", "bronce"]},
     "berito":  {"produce": ["madera", "cobre", "vino", "sal", "frutas"],                 "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"]},
+    "biblos":  {"produce": ["madera", "vino"],                                           "needs": ["trigo", "cobre", "telas"]},
+    "dor":     {"produce": ["purpura", "sal"],                                           "needs": ["madera", "aceite", "herramientas"]},
 }
 # vino y aceite: las grandes ciudades los compraban fuera (Ezequiel 27: Tiro recibía aceite de Judá
 # e Israel y vino de Helbón por Damasco); Berito, sin olivares propios en el juego, compra aceite.
@@ -127,7 +138,7 @@ RELIEFS = [{"name": "Monte Carmelo", "x": to_world(35.03, 32.80)[0], "y": to_wor
 LABELS = [{"text": "Montes del Líbano", "x": to_world(35.66, 33.72)[0], "y": to_world(35.66, 33.72)[1]},
           {"text": "Monte Carmelo", "x": to_world(35.09, 32.835)[0], "y": to_world(35.09, 32.835)[1]}]
 
-data = {"name": "Costa de Fenicia", "cityScale": 4, "reliefs": RELIEFS, "labels": LABELS, "era": "c. 350-333 a.C.", "w": W, "h": H, "metersPerUnit": M_PER_U,
+data = {"name": "Costa de Fenicia", "version": MAP_VERSION, "shiftY": SHIFT_Y, "cityScale": 4, "reliefs": RELIEFS, "labels": LABELS, "era": "c. 350-333 a.C.", "w": W, "h": H, "metersPerUnit": M_PER_U,
         "land": land, "islands": [island], "cities": cities, "factions": FACTIONS,
         "start": {"x": to_world(35.150, 33.3080)[0], "y": to_world(35.150, 33.3080)[1], "heading": math.pi}}
 js = ("// Generado por tools/map/build_map.py – no editar a mano.\n"

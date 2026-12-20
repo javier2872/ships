@@ -139,10 +139,10 @@ def test_ciudad(b):
     check('la bodega del gaulo grande muestra 80 de espacio: 3 de trigo (2 cada uno) llenan 6 huecos, y el dibujo del barco', r == {'llenos': 6, 'huecos': 80, 'dibujo': True}, r)
 
     # paso del tiempo (real): 10 min jugando
-    r = pg.evaluate("""() => { const s = window.__demo.state, m = s.markets.tiro; m.goods.pescado.stock = 20; m.goods.lana.stock = 40;
+    r = pg.evaluate("""() => { const s = window.__demo.state, m = s.markets.tiro; m.goods.pescado.stock = 20; m.goods.lana.stock = 40; m.goods.sal.stock = 500; m.goods.telas.target = 0; /* el pescado salado gasta sal; sin telas, la lana solo la consume la ciudad */
       const a = { money: s.money, produce: m.stock('pescado'), need: m.stock('lana') };
       s.advance(600); return { a, b: { money: s.money, produce: m.stock('pescado'), need: m.stock('lana') }, crew: s.crew, t: m.goods.lana.target }; }""")
-    check('10 min jugando: se pagan los sueldos (1 moneda por marinero cada 5 min), la ciudad produce lo suyo y consume lo que necesita (Tiro, grande: ×1,5)',
+    check('10 min jugando: se pagan los sueldos (1 moneda por marinero cada 5 min), la ciudad produce lo suyo (el pescado salado, gastando sal) y consume lo que necesita (Tiro, grande: ×1,5)',
           r['b']['money'] == r['a']['money'] - 2 * r['crew'] and r['b']['produce'] == r['a']['produce'] + 40 and r['t'] == 45 and r['b']['need'] == r['a']['need'] - 30, r)
 
     # noticias que mueven los precios: una fiesta en la ciudad de la ventana sube algo que necesita

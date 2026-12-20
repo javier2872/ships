@@ -19,6 +19,11 @@ function destPicker(w) {
   return `<div class="buyTo"><span>Llevar lo que compres a:</span>${opt('ship', 'Barco', s.voyage ? 'de viaje' : `${decimal(s.cargoUsed)}/${s.capacity}`)}${opt('warehouse', 'Almacén', `${decimal(s.storedUsed(cid))}/${Buildings.WAREHOUSE.capacity}`)}</div>`;
 }
 
+// un producto que la ciudad no puede hacer por falta de materias: « · parado: falta lana»
+function stalledText(m, id) {
+  const miss = m.stalled(id);
+  return miss.length ? ` · <b class="stall">parado: falta ${miss.map(x => Goods.name(x).toLowerCase()).join(' y ')}</b>` : '';
+}
 function row(w, id, mode) {
   const s = w.state,
     m = s.markets[w.city.id],
@@ -29,7 +34,7 @@ function row(w, id, mode) {
   const btns = mode === 'buy' ? btn(1, '+1') + btn(5, '+5') : btn(1, '−1') + btn(999, 'Todo');
   const n = s.newsFor(cid, id);
   return `<div class="row${n ? ' news' : ''}" data-good="${id}"><img src="${Goods.dataURL(id)}" alt="">
-    <span class="nm">${Goods.name(id)}${n ? newsTag(n, s.t) : ''}<small>Hay ${m.stock(id)} · ocupa ${decimal(Goods.size(id))}${mode === 'buy' && s.hasWarehouse(cid) ? ` · almacén ${s.stored(cid, id)}` : ''}${s.voyage ? '' : ' · ' + held(s, id)}</small></span>
+    <span class="nm">${Goods.name(id)}${n ? newsTag(n, s.t) : ''}<small>Hay ${m.stock(id)}${stalledText(m, id)} · ocupa ${decimal(Goods.size(id))}${mode === 'buy' && s.hasWarehouse(cid) ? ` · almacén ${s.stored(cid, id)}` : ''}${s.voyage ? '' : ' · ' + held(s, id)}</small></span>
     <span class="pr">${coin()}${price}</span>${btns}</div>`;
 }
 

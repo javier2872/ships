@@ -44,6 +44,8 @@ export class RegionMap {
     // zona del rumor de piratas que has oído ({ x, y, r } en el mundo) o null; la pone UI
     /** @type {(() => any) | null} */
     this.rumorZone = null;
+    // el mercante que escoltas (o null): () => { x, y } (main.js, world/escort.js)
+    this.escortMark = null;
     // la ciudad sitiada (o null): { city, arrived }; la pone UI (state_siege.js)
     this.siegeCity = null;
     this.cv = el.querySelector('canvas');
@@ -269,6 +271,7 @@ export class RegionMap {
     this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.mapW / (this.x1 - this.x0 || 1)); // islotes, arrecifes, bajos y rocas
     this.drawRumor(g);
     this.drawSiege(g);
+    this.drawEscort(g);
     this.drawShip(g);
     g.restore();
     this.drawHint(g);
@@ -299,6 +302,26 @@ export class RegionMap {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText('Toca una ciudad para ver su ficha', this.ox + this.mapW / 2, y + H / 2 + 1, this.mapW - 16);
+    g.restore();
+  }
+  // el mercante que escoltas: círculo verde con una «M»
+  drawEscort(g) {
+    const m = this.escortMark ? this.escortMark() : null;
+    if (!m) return;
+    const [x, y] = this.toM(m.x, m.y);
+    g.save();
+    g.fillStyle = '#7fd4a0';
+    g.strokeStyle = '#1e4a2c';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(x, y, 8, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#1e4a2c';
+    g.font = 'bold 11px Georgia';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('M', x, y + 0.5);
     g.restore();
   }
   // la ciudad sitiada: espadas cruzadas rojas sobre su punto (que laten si ya han llegado)

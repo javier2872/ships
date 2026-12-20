@@ -17,7 +17,7 @@ def test_datos(b):
         carneCuero: MAP.cities.filter(c => c.trade.produce.includes('carne')).every(c => c.trade.produce.includes('cuero')),
         puertos: MAP.cities.filter(c => !c.port).map(c => c.id),
       }; }""")
-    check('6 ciudades portuarias (sin Ushu)', sorted(d['ciudades']) == sorted(['tiro', 'sarepta', 'aczib', 'sidon', 'aco', 'berito']), d['ciudades'])
+    check('8 ciudades portuarias, de Biblos a Dor (sin Ushu)', sorted(d['ciudades']) == sorted(['tiro', 'sarepta', 'aczib', 'sidon', 'aco', 'berito', 'biblos', 'dor']), d['ciudades'])
     check('todas las ciudades tienen puerto', not d['puertos'], d['puertos'])
     check('17 mercancías (11 materias primas, con la púrpura y el cobre, + 6 elaboradas)', d['n'] == 17 and d['raw'] == 11, [d['n'], d['raw']])
     check('recetas', d['recetas'] == {'aceite': ['ceramica'], 'vino': ['ceramica'], 'telas': ['lana', 'purpura'],
@@ -30,6 +30,6 @@ def test_datos(b):
     check('todas las materias de las recetas se producen', not d['recetaSinFuente'], d['recetaSinFuente'])
     check('quien produce carne produce cuero', d['carneCuero'])
     r = pg.evaluate("() => { const M = window.__demo.MAP; return { prod: M.cities.filter(c => c.trade.produce.includes('purpura')).map(c => c.id).sort(), nec: M.cities.filter(c => c.trade.needs.includes('purpura')).map(c => c.id).sort() }; }")
-    check('la púrpura la producen Tiro, Sidón y Sarepta y la necesitan Aco, Berito y Aczib', r == {'prod': ['sarepta', 'sidon', 'tiro'], 'nec': ['aco', 'aczib', 'berito']}, r)
+    check('la púrpura la producen Tiro, Sidón, Sarepta y Dor y la necesitan Aco, Berito y Aczib', r == {'prod': ['dor', 'sarepta', 'sidon', 'tiro'], 'nec': ['aco', 'aczib', 'berito']}, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

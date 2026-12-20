@@ -95,16 +95,42 @@ export class Market {
 
   // pasa el tiempo (segundos reales): la ciudad produce lo suyo (hasta PRODUCE_CAP × lo normal) y consume
   // lo que necesita, a un ritmo de «lo normal» cada RECOVER_S (15 min). Las existencias son enteras;
-  // lo que falta para la siguiente unidad se acumula en g.f.
+  // lo que falta para la siguiente unidad se acumula en g.f. Un producto con receta (aceite, telas…)
+  // gasta 1 de cada materia de las existencias de la ciudad por unidad: sin ellas, se para (stalled).
+  // Primero las materias primas, luego los talleres y al final lo que consume.
   tick(sec) {
-    for (const g of Object.values(this.goods)) {
+    const order = Object.entries(this.goods).sort(([a, x], [b, y]) => this.tickRank(a, x) - this.tickRank(b, y));
+    for (const [id, g] of order) {
       g.f = (g.f || 0) + (g.target * sec) / B.RECOVER_S;
       const n = Math.floor(g.f);
       if (!n) continue;
       g.f -= n;
-      if (g.kind === 'produce') g.stock = Math.min(Math.round(g.target * B.PRODUCE_CAP), g.stock + n);
+      if (g.kind === 'produce') this.make(id, g, n);
       else g.stock = MathX.clamp(g.stock - n, 0, g.target * 3);
     }
+  }
+  tickRank(id, g) {
+    if (g.kind !== 'produce') return 2;
+    return Goods.inputs(id).length ? 1 : 0;
+  }
+  // la ciudad hace n de id (o menos, si le faltan materias o ya tiene de sobra)
+  make(id, g, n) {
+    const room = Math.max(0, Math.round(g.target * B.PRODUCE_CAP) - g.stock),
+      mats = this.inputsHere(id);
+    n = Math.min(n, room, ...mats.map(m => this.goods[m].stock));
+    if (n <= 0) return;
+    for (const m of mats) this.goods[m].stock -= n;
+    g.stock += n;
+  }
+  // las materias de la receta de id que la ciudad tiene en su mercado (las que no comercia, las tiene de sobra)
+  inputsHere(id) {
+    return Goods.inputs(id).filter(m => this.goods[m]);
+  }
+  // las materias que le faltan para hacer id ([] si puede): «parado: falta cerámica»
+  stalled(id) {
+    const g = this.goods[id];
+    if (!g || g.kind !== 'produce') return [];
+    return this.inputsHere(id).filter(m => this.goods[m].stock <= 0);
   }
 
   save() {

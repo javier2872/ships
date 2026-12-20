@@ -10,6 +10,7 @@ import { levelFor } from './state_ship.js';
 import { validNews } from './news.js';
 import { shipRecord } from './state_fleet.js';
 import { cleanRoute } from './state_route.js';
+import { MAP } from '../data/maps/fenicia.js';
 
 export const SAVE_KEY = 'ships.partida.v1';
 export const BACKUP_KEY = 'ships.partida.v1.copia'; // la partida anterior, por si la última se guarda mal
@@ -128,6 +129,30 @@ function royalOf(s, cityIds) {
   const prison = isObj(p) && Number.isFinite(p.until) && (p.city === null || cityIds.has(p.city)) ? { city: p.city, until: p.until } : null;
   return { royal: perCity(s.royal, cityIds, favor), prison, bribeT: num(s.bribeT, 0, 0, 1e15) };
 }
+// escolta: entre dos ciudades conocidas, con números y piratas con sentido
+const ESCORT_PHASES = ['wait', 'sail', 'attack'];
+const validAmbush = a =>
+  Array.isArray(a) && a.every(x => Array.isArray(x) && Object.hasOwn(B.PIRATES.TYPES, x[0]) && Object.hasOwn(B.PIRATES.ARMS, x[1]));
+const escortNumbers = e =>
+  ['km', 'reward', 'debt', 'hull', 'accepted', 'dur', 'ambushAt'].every(k => Number.isFinite(e[k])) &&
+  (e.depart === null || Number.isFinite(e.depart)) &&
+  (e.hold === null || Number.isFinite(e.hold));
+const validEscort = (e, cityIds) =>
+  isObj(e) && cityIds.has(e.from) && cityIds.has(e.to) && ESCORT_PHASES.includes(e.phase) && escortNumbers(e) && validAmbush(e.ambush);
+// un ataque a medio hacer al cerrar el juego: al volver, el mercante sigue (los piratas no se guardan)
+function restoreEscort(e, last) {
+  const escort = { ...e, name: String(e.name || 'Mercante').slice(0, 30), spawned: !!e.spawned };
+  if (escort.phase === 'attack') Object.assign(escort, { phase: 'sail', depart: escort.depart + (last - escort.hold || 0), hold: null });
+  return escort;
+}
+function escortOf(s, cityIds) {
+  const taken = isObj(s.escortTaken) ? Object.entries(s.escortTaken).filter(([k, v]) => cityIds.has(k) && Number.isInteger(v)) : [];
+  return {
+    escort: validEscort(s.escort, cityIds) ? restoreEscort(s.escort, s.last) : null,
+    escortSeq: int(s.escortSeq, 0, 0, 1e9),
+    escortTaken: Object.fromEntries(taken),
+  };
+}
 const validSiegeShip = x =>
   isObj(x) && Number.isInteger(x.id) && Object.hasOwn(B.PIRATES.TYPES, x.type) && Object.hasOwn(B.PIRATES.ARMS, x.arms);
 const siegeTimes = g => ['start', 'arrive', 'end'].every(k => Number.isFinite(g[k])) && g.start <= g.arrive && g.arrive <= g.end;
@@ -229,7 +254,7 @@ export function sanitize(s, cities, now) {
     good = id => Goods.has(id);
   const isNew = !isObj(s);
   if (isNew) s = {};
-  else s = renamedGoods(s);
+  else s = movedMap(renamedGoods(s));
   const missions = list => (Array.isArray(list) ? list.filter(m => validMission(m, cityIds)) : []);
   const active = missions(s.active).slice(0, B.MAX_ACTIVE);
   const oldVersion = !isNew && !Number.isFinite(s.last); // partida de la versión con días
@@ -246,6 +271,7 @@ export function sanitize(s, cities, now) {
     ...underworldOf(s, cityIds), // préstamo, contrabando y rondas (bajos fondos)
     ...royalOf(s, cityIds), // favor de los reyes y prisión
     ...siegeOf(s, cityIds), // asedio de ahora y el próximo
+    ...escortOf(s, cityIds), // el mercante que escoltas
     ...newsOf(s, cityIds, now), // noticias que mueven los precios y el último rumor oído
     payLevel: Object.hasOwn(B.PAY_LEVELS, s.payLevel) ? s.payLevel : 'normal',
     wageAcc: num(s.wageAcc, 0, 0, 1),
@@ -260,6 +286,13 @@ function dropStrayLetters(ships, active) {
     if (!r.cargo?.carta) continue;
     if (!active.some(m => m.royal && m.ship === r.id)) delete r.cargo.carta;
   }
+}
+// el mapa ha crecido (versión 2: Biblos y Dor; 34,25° N arriba en vez de 34,00°): los barcos
+// fondeados de una partida de antes se bajan MAP.shiftY para que sigan en el mismo sitio de la costa
+function movedMap(s) {
+  if (s.mapV === MAP.version || !Array.isArray(s.fleet)) return s;
+  for (const r of s.fleet) if (isObj(r) && isObj(r.pos) && Number.isFinite(r.pos.y)) r.pos = { ...r.pos, y: r.pos.y + MAP.shiftY };
+  return s;
 }
 // mercancías que han cambiado de nombre: la plata pasó a ser bronce (2026-12-20). Como «plata» es
 // un nombre de mercancía que no se usa para nada más, se cambia en todo el fichero (bodegas,
@@ -441,6 +474,7 @@ const shipSave = r => ({
 export function serialize(st) {
   return {
     last: st.t,
+    mapV: MAP.version, // versión del mapa (movedMap)
     money: st.money,
     fleet: st.fleet.map(shipSave),
     sel: st.sel,
@@ -454,6 +488,9 @@ export function serialize(st) {
     siege: st.siege,
     siegeNext: Number.isFinite(st.siegeNext) ? st.siegeNext : null,
     siegeSeq: st.siegeSeq,
+    escort: st.escort,
+    escortSeq: st.escortSeq,
+    escortTaken: st.escortTaken,
     winT: st.winT,
     news: st.news,
     newsNext: st.newsNext,

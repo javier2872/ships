@@ -5,7 +5,7 @@
 // al tocar fuera o a los AUTO_CLOSE s, y se recuerda si lo dejaste abierto. Tocar una línea abre
 // el mapa de la región en su sección. Sin misiones ni noticias no sale.
 import { Goods } from '../data/goods.js';
-import { timeLeft, newsTag, siegeLine } from './format.js';
+import { timeLeft, newsTag, siegeLine, escapeHTML } from './format.js';
 import { SECTION_ICONS } from './profile_panel.js';
 import { PREFS, readFlag, writeFlag } from '../core/prefs.js';
 
@@ -65,14 +65,22 @@ export class NoticeBar {
 
   // ---------------------------------------------------------------- lo que se enseña
   missionRows() {
-    const s = this.state;
-    return s.active.map(m => {
-      const T = timeLeft(s.left(m));
-      return (
-        `<div class="m" data-sec="misiones">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b>` +
-        `<small class="${T.late ? 'late' : ''}">${T.text} · ${m.reward} monedas</small></div>`
-      );
-    });
+    const s = this.state,
+      g = s.escort;
+    const escort = g
+      ? [
+          `<div class="m" data-sec="misiones">Escolta «${escapeHTML(g.name)}» → <b>${s.cityName(g.to)}</b><small>${g.phase === 'attack' ? '¡lo atacan!' : `${Math.round(s.escortProgress() * 100)} % del camino`} · ${g.reward} monedas</small></div>`,
+        ]
+      : [];
+    return escort.concat(
+      s.active.map(m => {
+        const T = timeLeft(s.left(m));
+        return (
+          `<div class="m" data-sec="misiones">${m.qty} ${Goods.name(m.good)} → <b>${s.cityName(m.to)}</b>` +
+          `<small class="${T.late ? 'late' : ''}">${T.text} · ${m.reward} monedas</small></div>`
+        );
+      }),
+    );
   }
   newsRows() {
     const s = this.state;
@@ -94,7 +102,7 @@ export class NoticeBar {
 
   update(dt) {
     const s = this.state,
-      nm = s.active.length,
+      nm = s.active.length + (s.escort ? 1 : 0),
       nn = s.news.length + (s.siege ? 1 : 0);
     if (this.isOpen && (this.openT += dt) > NoticeBar.AUTO_CLOSE) this.setOpen(false, false);
     this.place();

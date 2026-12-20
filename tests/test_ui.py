@@ -68,7 +68,7 @@ def test_ui(b):
           return { n: L.length, ov, fuera: L.filter(h => h.x0 < 0 || h.y0 < 4 || h.y1 > innerHeight || h.x1 > innerWidth 
                      || pisa(h, { x0: X.left, y0: X.top, x1: X.right, y1: X.bottom })).map(h => h.c.id),
                    pos: L.map(h => ({ id: h.c.id, x: (h.x0 + h.x1) / 2, y: (h.y0 + h.y1) / 2 })) }; }""")
-        check(f'[{tag}] las 6 ciudades aparecen en el mapa (con su símbolo fenicio) sin pisarse, sin salirse y sin tapar la ✕', L['n'] == 6 and not L['ov'] and not L['fuera'], L)
+        check(f'[{tag}] las 8 ciudades aparecen en el mapa (con su símbolo fenicio) sin pisarse, sin salirse y sin tapar la ✕', L['n'] == 8 and not L['ov'] and not L['fuera'], L)
         G = pg.evaluate("""() => { const m = window.__demo.regionMap, x = document.querySelector('#regionMap .close').getBoundingClientRect();
           return { titulo: !m.titleRect && m.oy <= 12,
                    sinLeyenda: !m.legend, aspa: x.right <= innerWidth && x.top >= 0,

@@ -1,6 +1,6 @@
 // Pruebas exploratorias de las misiones (fuzzing): miles de partidas con acciones al azar —viajar,
 // comprar, vender, aceptar encargos y contrabando, entregar, cargar y descargar del almacén, dejar
-// pasar el tiempo, cartas del rey y prisión, asedios, naufragios, piratas, viajes con el capitán, astillero (flechas, ampliar,
+// pasar el tiempo, cartas del rey y prisión, asedios, escoltas, naufragios, piratas, viajes con el capitán, astillero (flechas, ampliar,
 // defensas, reparar, armas), bajos fondos (préstamos, ronda, dados, rumor, contratar y despedir,
 // paga), combate (disparos, andanadas, embestidas, fuego y agua), guardar y volver a abrir— y, después
 // de cada acción, se comprueba que la partida cuadra (invariantes). Si algo falla, se imprime la
@@ -38,7 +38,7 @@ function check(s) {
     if (f.route && (f.at || f.voyage || f.follow || f === s.ship))
       bad.push(`barco ${f.id} en ruta y además atracado, de viaje, siguiéndote o manejado`);
   for (const [id, l] of Object.entries(s.ports)) if (!B.PORT.LEVELS[l] || !l) bad.push(`puerto ${id} = ${l}`);
-  bad.push(...checkCities(s), ...checkDefense(s), ...checkRoyal(s), ...checkSiege(s));
+  bad.push(...checkCities(s), ...checkDefense(s), ...checkRoyal(s), ...checkSiege(s), ...checkEscort(s));
   return bad;
 }
 // armero, granero y obras: números finitos y no negativos, solo materias del armero y obras que existen
@@ -51,6 +51,17 @@ function checkDefense(s) {
       if (!(D.METALS.includes(id) || D.HAFTS.includes(id)) || !(n > 0)) bad.push(`${cid}: armero con ${n} ${id}`);
     for (const k of Object.keys(d.works)) if (!D.WORKS[k]) bad.push(`${cid}: obra ${k}`);
   }
+  return bad;
+}
+// escolta: casco 0..HULL, progreso 0..1, fases conocidas
+function checkEscort(s) {
+  const e = s.escort;
+  if (!e) return [];
+  const bad = [];
+  if (!(e.hull > 0 && e.hull <= B.ESCORT.HULL)) bad.push(`casco del mercante ${e.hull}`);
+  const k = s.escortProgress();
+  if (!(k >= 0 && k <= 1)) bad.push(`progreso del mercante ${k}`);
+  if (!['wait', 'sail', 'attack'].includes(e.phase)) bad.push(`fase del mercante ${e.phase}`);
   return bad;
 }
 // asedio: en una ciudad que existe, con barcos de verdad y horas en orden
@@ -193,6 +204,20 @@ function game(seed) {
         }
         const id = pick(ids);
         return { what: `defensa de ${here}: ${s.giveDefense(here, id, Math.floor(r() * 30))} ${id}` };
+      },
+    ],
+    [
+      'escolta',
+      () => {
+        const k = Math.floor(r() * 5);
+        if (k === 0) return { what: `escolta desde ${here}: ${s.acceptEscort(here)}` };
+        if (k === 1) s.escortGo();
+        if (k === 2) s.escortNear = r() < 0.5;
+        if (k === 3 && s.escort) s.escortTarget[pick(['takeVolley', 'rammed', 'board'])](Math.floor(r() * 30));
+        if (k === 4) s.escortClear();
+        clock += 60000 * r() * 4;
+        s.update();
+        return { what: `escolta (${k}) → ${s.escort ? s.escort.phase : s.escortResult ? s.escortResult.text : 'sin escolta'}` };
       },
     ],
     [

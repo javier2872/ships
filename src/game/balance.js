@@ -572,7 +572,16 @@ export const BALANCE = {
     INFLUENCE: 100, // influencia que hace falta para que el rey te reciba
     // reyes: Azemilco de Tiro y Abdastarto de Sidón son históricos (c. 340 a.C.); los demás, nombres
     // fenicios inventados para el juego (de esas ciudades no se sabe quién mandaba)
-    KINGS: { tiro: 'Azemilco', sidon: 'Abdastarto', berito: 'Baalshilem', sarepta: 'Eshmunazar', aczib: 'Hiram', aco: 'Itobaal' },
+    KINGS: {
+      tiro: 'Azemilco',
+      sidon: 'Abdastarto',
+      berito: 'Baalshilem',
+      sarepta: 'Eshmunazar',
+      aczib: 'Hiram',
+      aco: 'Itobaal',
+      biblos: 'Aynel', // rey de Biblos cuando llegó Alejandro (332 a.C.)
+      dor: 'Baalyaton',
+    },
     FAVOR: ['Desconocido', 'Mensajero', 'Hombre de confianza', 'Amigo del rey', 'Consejero', 'Embajador'],
     // cada carta según tu favor: a qué distancia (km, la más cercana o la más lejana de las que
     // cumplen), quién te persigue (tipo de barco y cómo van armados), plazo (× lo que tarda un
@@ -635,6 +644,33 @@ export const BALANCE = {
       torre: { name: 'Torre', coins: 600, goods: { madera: 20, hierro: 10 }, power: 20, upkeep: 0 },
       guarnicion: { name: 'Guarnición', coins: 500, goods: {}, power: 25, upkeep: 10 }, // sueldo de los soldados, monedas/hora
     },
+  },
+  // escoltas: un mercante va solo de una ciudad a otra y tú lo proteges (game/state_escort.js;
+  // su barco, world/escort.js)
+  ESCORT: {
+    MIN_KM: 15, // a otra ciudad a 15 km o más
+    WAIT_MIN: 3, // espera en el puerto a que zarpes (o 3 min, lo que pase antes)
+    SPEED: 45, // u/s: más despacio que tu barco, para que puedas seguirlo
+    ROUTE_K: 1.35, // el camino por el mar es más largo que la línea recta (solo para calcular cuánto tarda)
+    REWARD: [150, 8], // premio: 150 + 8 por km
+    INFLUENCE: [6, 3], // influencia al llegar: en la ciudad de salida y en la de llegada
+    CARGO: [400, 12], // lo que vale su carga: 400 + 12 por km…
+    DEBT_K: 0.5, // …y si lo pierdes, debes la mitad
+    FAIL_INFLUENCE: 8, // y pierdes 8 de influencia en la ciudad de salida
+    HULL: 60, // casco del mercante
+    AMBUSH: [0.3, 0.7], // los piratas le salen al paso entre el 30 % y el 70 % del camino
+    // quién le sale al paso según los km del viaje (hasta 25, hasta 45, más)
+    PIRATES: [
+      [['lembos', 'armados']],
+      [['hemiolia', 'armados']],
+      [
+        ['hemiolia', 'armados'],
+        ['lembos', 'armados'],
+      ],
+    ],
+    NEAR_R: 1200, // tienes que estar a menos de esto del mercante cuando lo ataquen
+    AMBUSH_DIST: 600, // aparecen a esta distancia del mercante
+    NAMES: ['Ánfora de Tiro', 'Hija de Baal', 'Estrella de Sidón', 'Gacela', 'Viento del norte', 'Paloma de Astarté', 'Cedro', 'Buena mar'],
   },
   // asedios: piratas o griegos atacan una ciudad (game/state_siege.js; sus barcos, world/pirates.js)
   SIEGE: {

@@ -201,6 +201,7 @@ def test_fecha_y_panel(b):
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
     test_avisos_del_mar(b)
+    test_escolta(b)
 
 
 def test_avisos_del_mar(b):
@@ -232,3 +233,40 @@ def test_avisos_del_mar(b):
         check(f'[{w}x{h}] tocar la noticia abre el mapa de la región en Noticias y cierra el desplegable', r == [True, 'noticias', False], r)
         check('sin errores de JavaScript', not pg.errors, pg.errors)
         pg.close()
+
+
+def test_escolta(b):
+    """Escoltas (game/state_escort.js, world/escort.js): aceptar, zarpa contigo, le salen piratas, hundirlos y llega."""
+    print('\n[misiones] escoltar a un mercante')
+    pg = open_page(b, ship=2)
+    pg.evaluate(f"({DOCK})('tiro')")
+    pg.click('#enterCity'); pg.wait_for_timeout(250)
+    pg.click('#cityWin .tabs [data-tab=misiones]'); pg.wait_for_timeout(150)
+    txt = pg.evaluate("() => document.querySelector('#cityWin .row.escort').textContent.replace(/\\s+/g, ' ')")
+    check('Misiones ofrece escoltar a un mercante, con su destino, el premio y la deuda si lo pierdes', 'Escoltar a «' in txt and 'debes' in txt, txt)
+    pg.click('#cityWin [data-act=escort]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("() => { const s = window.__demo.state; return s.escort && { phase: s.escort.phase, to: s.escort.to }; }")
+    check('al aceptarla, el mercante espera en Tiro', r and r['phase'] == 'wait', r)
+    pg.click('#cityWin .x'); pg.wait_for_timeout(150)
+    pg.click('#dock')  # zarpas: el mercante sale contigo
+    pg.wait_for_function("() => window.__demo.ship.mode === 'sail'", timeout=20000); pg.wait_for_timeout(300)
+    r = pg.evaluate("() => { const d = window.__demo, s = d.state, m = d.escort.mark(); return { phase: s.escort.phase, mode: d.ship.mode, m, notas: document.getElementById('notes').classList.contains('on') && document.querySelector('#notes .c').textContent }; }")
+    check('al zarpar tú, el mercante zarpa y sale en los avisos del mar', r['phase'] == 'sail' and r['m'] is not None and r['notas'] == '1', r)
+    # a su lado, llega la emboscada
+    pg.evaluate("""() => { const d = window.__demo, s = d.state, e = s.escort;
+      s.advance(e.dur * e.ambushAt / 1000 + 1 - (s.t - e.depart) / 1000);
+      const m = d.escort.mark(); Object.assign(d.ship, { x: m.x + 150, y: m.y + 150, v: 0, mode: 'sail' }); d.cam.x = d.ship.x; d.cam.y = d.ship.y; s.escortNear = true; }""")
+    pg.wait_for_timeout(800)
+    r = pg.evaluate("() => { const d = window.__demo, s = d.state; return { phase: s.escort && s.escort.phase, piratas: d.pirates.list.filter(p => p.escort).length, aviso: document.getElementById('away').textContent }; }")
+    check('le salen los piratas con el mercante a tu lado: «¡Atacan al mercante!» y van a por él', r['phase'] == 'attack' and r['piratas'] >= 1 and 'Atacan al mercante' in r['aviso'], r)
+    pg.evaluate("() => { for (const p of window.__demo.pirates.list) p.hull = 0; }")
+    pg.wait_for_timeout(4000)
+    r = pg.evaluate("() => { const s = window.__demo.state; return s.escort && s.escort.phase; }")
+    check('hundidos los piratas, el mercante sigue su camino', r == 'sail', r)
+    m0 = pg.evaluate("() => window.__demo.state.money")
+    pg.evaluate("() => { const s = window.__demo.state; s.advance(s.escort.dur / 1000 + 5); }")
+    pg.wait_for_timeout(500)
+    r = pg.evaluate("() => { const s = window.__demo.state; return { e: s.escort, ok: s.escortResult && s.escortResult.ok, money: s.money, aviso: document.getElementById('away').textContent }; }")
+    check('llega a su destino: «Escolta cumplida» y el premio', r['e'] is None and r['ok'] and r['money'] > m0 and 'Escolta cumplida' in r['aviso'], (m0, r))
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()

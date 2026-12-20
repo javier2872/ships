@@ -77,24 +77,46 @@ test('mercado: cada unidad cambia el precio de la siguiente', () => {
 
 test('mercado: con el tiempo produce hasta su tope y consume lo que necesita, sin bajar de 0', () => {
   const m = new Market(city('tiro'));
-  const T = m.goods.telas.target,
+  m.goods.telas.target = 0; // sin telas, para ver solo la lana que consume la ciudad
+  const T = m.goods.purpura.target,
     N = m.goods.lana.target;
-  m.goods.telas.stock = T;
+  m.goods.purpura.stock = T;
   m.goods.lana.stock = N;
   m.tick(B.RECOVER_S / 2); // medio turno: la mitad de lo normal
-  assert.equal(m.goods.telas.stock, T + Math.floor(T / 2));
+  assert.equal(m.goods.purpura.stock, T + Math.floor(T / 2));
   assert.equal(m.goods.lana.stock, N - Math.floor(N / 2));
   m.tick(B.RECOVER_S * 10);
-  assert.equal(m.goods.telas.stock, Math.round(T * B.PRODUCE_CAP), 'tope de lo que produce');
+  assert.equal(m.goods.purpura.stock, Math.round(T * B.PRODUCE_CAP), 'tope de lo que produce');
   assert.equal(m.goods.lana.stock, 0, 'no baja de 0');
   // la fracción se acumula: dos medios pasos de una unidad dan una unidad
   const m2 = new Market(city('tiro'));
+  m2.goods.telas.target = 0; // el taller de telas no gasta lana
   m2.goods.lana.stock = 20;
   const half = B.RECOVER_S / m2.goods.lana.target / 2;
   m2.tick(half);
   assert.equal(m2.goods.lana.stock, 20);
   m2.tick(half);
   assert.equal(m2.goods.lana.stock, 19);
+});
+
+test('mercado: un taller de la ciudad gasta sus materias y sin ellas se para', () => {
+  const m = new Market(city('tiro')); // telas ← lana + púrpura
+  const g = m.goods.telas;
+  g.stock = 0;
+  m.goods.lana.stock = 5;
+  m.goods.purpura.stock = 100;
+  m.goods.purpura.target = 0; // que la púrpura no crezca sola
+  m.goods.lana.target = 0; // ni la ciudad gaste lana
+  m.tick(B.RECOVER_S); // querría hacer `target` telas, pero solo hay 5 de lana
+  assert.equal(g.stock, 5);
+  assert.equal(m.goods.lana.stock, 0);
+  assert.equal(m.goods.purpura.stock, 95);
+  assert.deepEqual(m.stalled('telas'), ['lana']);
+  assert.deepEqual(m.stalled('purpura'), [], 'una materia prima no se para');
+  m.tick(B.RECOVER_S);
+  assert.equal(g.stock, 5, 'sin lana, parado');
+  m.goods.lana.stock = 3;
+  assert.deepEqual(m.stalled('telas'), []);
 });
 
 test('misiones: distancias, plazos, deuda, niveles e influencia', () => {

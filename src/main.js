@@ -21,6 +21,7 @@ import { WreckDialog } from './ui/wreck_dialog.js';
 import { FleetBar } from './ui/fleet_bar.js';
 import { FleetView } from './world/fleet_view.js';
 import { Convoy } from './world/convoy.js';
+import { Escort } from './world/escort.js';
 import { RouteWindow } from './ui/route_window.js';
 import { Pirates } from './world/pirates.js';
 import { drawPirates } from './world/pirates_draw.js';
@@ -74,10 +75,11 @@ const sea = new Sea(WORLD, wind, land);
 const state = new GameState(land.cities);
 const fleetView = new FleetView({ state, land }); // los demás barcos de tu flota (world/fleet_view.js)
 const convoy = new Convoy({ state, land, fleetView }); // los que te siguen (world/convoy.js)
+const escort = new Escort({ state, land }); // el mercante que escoltas (world/escort.js)
 
 // todas las piezas, para las clases de src/app/ (se van añadiendo abajo)
 /** @type {any} */
-const app = { wind, land, ship, sea, state, fleetView, convoy };
+const app = { wind, land, ship, sea, state, fleetView, convoy, escort };
 const placement = (app.placement = new Placement(app));
 for (const c of land.cities) land.rebuildCity(c); // las ciudades, del tamaño que tienen en la partida
 placement.syncPorts();
@@ -124,6 +126,8 @@ function wireUI() {
   const fleetMarks = () => fleetView.places().map(p => ({ ...p, n: state.fleet.indexOf(p.rec) + 1 }));
   ui.minimap.fleet = fleetMarks;
   ui.regionMap.fleetMarks = fleetMarks;
+  ui.minimap.escort = () => escort.mark(); // el mercante que escoltas
+  ui.regionMap.escortMark = () => escort.mark();
   ui.regionMap.onFleetTap = switchShip;
   ui.onManage = switchShip;
   ui.onRoute = id => routeWin.open(id);
@@ -150,7 +154,7 @@ function frame(t) {
   stepShip(dt);
   stepFleet(dt);
   perf.mark('barco');
-  for (const e of pirates.update(dt, ship, state, convoy.targets())) notices.pirateEvent(e);
+  for (const e of pirates.update(dt, ship, state, [...convoy.targets(), ...escort.targets()])) notices.pirateEvent(e);
   if (pirates.grappled) ship.speedMul *= BALANCE.PIRATES.GRAPPLED_SPEED; // enganchado por los piratas
   sound.step(dt);
   perf.mark('piratas');
@@ -210,6 +214,7 @@ function stepFleet(dt) {
   convoy.held = pirates.grappledIds; // los que te siguen y están enganchados por los piratas, casi parados
   if (!sinking.on) convoy.update(dt, ship, wind);
   fleetView.settle(); // los que no caben en el puerto, fondeados junto a él
+  if (!sinking.on) escort.update(dt, ship, pirates); // el mercante que escoltas
 }
 // el mar, la tierra, tu barco (no está si va de viaje con el capitán), los piratas y los nombres
 function draw(t) {
@@ -222,6 +227,7 @@ function draw(t) {
     sx = (ship.x - cam.x) * z + VW / 2,
     sy = (ship.y - cam.y) * SE * z + VH / 2;
   fleetView.draw(ctx, { cam, VW, VH }); // los demás barcos de tu flota
+  escort.draw(ctx, { cam, VW, VH }); // el mercante que escoltas
   if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinking.renderState(ship.renderState()));
   drawPirates(ctx, { cam, VW, VH, t, ship }, pirates);
   perf.mark('dibujo: barcos');
@@ -260,6 +266,7 @@ if (SHIPS_TESTS)
     pirates,
     fleetView,
     convoy,
+    escort,
     switchShip,
     MAP,
     Goods,

@@ -41,6 +41,7 @@ export const TimeMethods = {
     this.expireMissions();
     this.newsStep(); // noticias que llegan y se van
     this.siegeStep(); // asedios que se anuncian, llegan y se resuelven
+    this.escortStep(); // el mercante que escoltas: zarpa, le salen piratas, llega
     if (Missions.slot(this.t) !== this.offerSlot) {
       Missions.refresh(this, this.cities, this.t);
       this.changed();

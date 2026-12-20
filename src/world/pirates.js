@@ -117,11 +117,12 @@ export class Pirates {
       ramFx: 0, // salpicadura de la embestida (dibujo)
       rowT: 0, // reloj de los remos (dibujo)
       gone: false, // ya no está (se quita de la lista)
-      preyId: /** @type {number | null} */ (null), // a quién va: null = tu barco; si no, el id de un barco que te sigue
+      preyId: /** @type {number | string | null} */ (null), // a quién va: null = tu barco; el id de un barco que te sigue; 'escort' = el mercante
       hunter: /** @type {number | null} */ (null), // va a por la carta del rey (id de la misión): no se retira hasta su destino
       siege: /** @type {number | null} */ (null), // sitia una ciudad (seq del asedio, state_siege.js): no se retira junto a ese puerto
       siegeShip: /** @type {number | null} */ (null), // cuál de los barcos del asedio es (state.siege.ships[].id)
       home: /** @type {{ x: number, y: number } | null} */ (null), // el puerto que sitia: patrulla a su alrededor
+      escort: false, // va a por el mercante que escoltas (world/escort.js): no lo deja hasta hundirlo o abordarlo
     };
     this.list.push(p);
     return p;
@@ -152,6 +153,7 @@ export class Pirates {
     this.besiege(ship, state, atSea);
     if (atSea && !safe) this.maybeSpawn(dt, ship, state);
     const ctx = { ship, state, safe, huntSafe, seaSafe: !atSea, events, dt };
+    this.dropEscort(targets);
     for (const p of this.list) this.step(p, dt, this.preyCtx(p, ctx, targets));
     this.defend(dt, targets, state); // los que te siguen disparan a los piratas que tienen cerca
     this.list = this.list.filter(p => !p.gone);
@@ -275,10 +277,31 @@ export class Pirates {
     });
     return true;
   }
+  // ---------------------------------------------------------------- escoltas
+  // le salen al paso al mercante que escoltas (world/escort.js), a ESCORT.AMBUSH_DIST de él
+  spawnEscort(sh, specs) {
+    specs.forEach(([type, arms], i) => {
+      const a = this.rand() * Math.PI * 2 + i;
+      let x = sh.x + Math.cos(a) * B.ESCORT.AMBUSH_DIST,
+        y = sh.y + Math.sin(a) * B.ESCORT.AMBUSH_DIST;
+      if (this.land.inside(x, y)) [x, y] = [sh.x - Math.cos(a) * B.ESCORT.AMBUSH_DIST, sh.y - Math.sin(a) * B.ESCORT.AMBUSH_DIST];
+      const p = this.add(type, x, y, headingTo(x, y, sh.x, sh.y), arms);
+      Object.assign(p, { escort: true, preyId: 'escort', mode: 'chase' });
+    });
+  }
+  // si ya no hay mercante (ha llegado, lo han hundido o abordado), los que iban a por él se van
+  dropEscort(targets) {
+    if (targets.some(t => t.id === 'escort')) return;
+    for (const p of this.list) {
+      if (!p.escort || p.mode === 'sinking') continue;
+      Object.assign(p, { escort: false, preyId: null, mode: 'flee' });
+    }
+  }
   // a quién va el pirata p: al que ya perseguía (si sigue navegando) o, patrullando, al más
   // cercano de tu grupo → el contexto con ese barco (y la partida de ese barco)
   preyCtx(p, ctx, targets) {
     if (p.hunter !== null) p.preyId = null; // los de la carta van a por tu barco
+    if (p.escort) p.preyId = 'escort'; // y los de la escolta, a por el mercante
     const all = [{ id: null, ship: ctx.ship }, ...targets];
     let t = all.find(a => a.id === p.preyId);
     if (!t && p.mode === 'board') {
@@ -291,6 +314,7 @@ export class Pirates {
   // la partida vista desde el barco id de tu flota: lo que le pasa (flechas, espolón, abordaje) le
   // pasa a ese barco (state.withShipId)
   stateFor(state, id) {
+    if (id === 'escort') return state.escortTarget; // el mercante (game/state_escort.js)
     const cache = this._states || (this._states = new Map());
     if (!cache.has(id))
       cache.set(
@@ -334,6 +358,7 @@ export class Pirates {
   safeFor(p, ctx) {
     if (p.hunter !== null) return { ...ctx, safe: ctx.huntSafe };
     if (p.siege !== null) return { ...ctx, safe: ctx.seaSafe };
+    if (p.escort) return { ...ctx, safe: false }; // el mercante no se esconde en ningún puerto
     return ctx;
   }
   // qué hace: patrullar, perseguirte, lanzarse a por ti o retirarse
@@ -354,7 +379,7 @@ export class Pirates {
   }
   // te pierden de vista lejos (los de la carta del rey, nunca)
   lostYou(p, d, T) {
-    return p.hunter === null && d > T.sight * P.LOSE_K;
+    return p.hunter === null && !p.escort && d > T.sight * P.LOSE_K;
   }
   // patrulla (puntos al azar) y se va si está muy lejos o ya ha huido
   wander(p, d) {

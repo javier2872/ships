@@ -10,6 +10,7 @@ export class Minimap {
     /** @type {any[]} barcos piratas (los pone main.js) */
     this.pirates = [];
     this.fleet = null; // los demás barcos de tu flota: () => [{ x, y }] (main.js)
+    this.escort = null; // el mercante que escoltas: () => { x, y } | null (main.js)
     this.world = world;
     this.wind = wind;
     /** @type {any} Land con los métodos de sus mixins */
@@ -80,6 +81,8 @@ export class Minimap {
       { kx, ky },
     ); // piratas
     this.dots(ctx, this.fleet ? this.fleet() : [], '#f3e6c4', 2.5, { kx, ky }); // los demás barcos de tu flota
+    const m = this.escort ? this.escort() : null;
+    if (m) this.dots(ctx, [m], '#7fd4a0', 3, { kx, ky }); // el mercante que escoltas, en verde
     ctx.fillStyle = '#ffd34d';
     ctx.beginPath();
     const p = ship.mapPos || ship; // de viaje con el capitán, por su ruta

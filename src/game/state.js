@@ -17,6 +17,7 @@
 //   state_fleet.js      la flota: varios barcos, cuál manejas, comprar barcos
 //   state_royal.js      cartas del rey y prisión (pestaña Palacio)
 //   state_siege.js      asedios de piratas y griegos a las ciudades
+//   state_escort.js     escoltar a un mercante de una ciudad a otra
 //   state_defense.js    defensa de las ciudades: armero, granero, murallas (pestaña Defensa)
 //   state_city.js       las ciudades crecen: pueblo, villa, ciudad, metrópolis (city_level.js)
 //   save.js             leer, comprobar y escribir la partida guardada
@@ -45,6 +46,7 @@ import { GrowthMethods } from './state_city.js';
 import { DefenseMethods } from './state_defense.js';
 import { RoyalMethods } from './state_royal.js';
 import { SiegeMethods } from './state_siege.js';
+import { EscortMethods } from './state_escort.js';
 import { bindCities } from './city_level.js';
 
 export const WEAPONS = B.WEAPONS;
@@ -138,6 +140,11 @@ export class GameState {
     this.siegeNext = s.siegeNext ?? this.t + B.SIEGE.FIRST_MIN * 60000; // hora del próximo asedio (ms)
     this.siegeSeq = s.siegeSeq;
     this.siegeResult = null; // cómo acabó el último asedio (aviso en app/notices.js)
+    this.escort = s.escort; // el mercante que escoltas o null (state_escort.js)
+    this.escortSeq = s.escortSeq;
+    this.escortTaken = s.escortTaken; // ciudad -> turno de la última escolta aceptada allí
+    this.escortNear = false; // ¿estás cerca del mercante? (lo pone world/escort.js cada fotograma)
+    this.escortResult = null; // cómo acabó la última escolta (aviso en app/notices.js)
     this.growth = s.growth || GameState.startGrowth(cities); // ciudad -> puntos de crecimiento
     this.cityGrew = null; // la última ciudad que ha crecido { city, level, seq } (aviso en app/notices.js)
     bindCities(cities, id => self.cityLevel(id));
@@ -193,5 +200,6 @@ mixin(
   DefenseMethods,
   RoyalMethods,
   SiegeMethods,
+  EscortMethods,
 );
 defineShipKeys(GameState); // state.cargo, state.hull… = los del barco que manejas

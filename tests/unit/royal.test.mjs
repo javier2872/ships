@@ -31,7 +31,7 @@ test('el rey solo te recibe con influencia 100; la carta depende de tu favor', (
   assert.equal(o.reward, 300);
   s.royalOf('tiro').favor = 2;
   const far = s.letterOffer('tiro');
-  assert.equal(far.to, 'berito', 'de amigo del rey, a la más lejana');
+  assert.equal(far.to, 'biblos', 'de amigo del rey, a la más lejana');
   assert.deepEqual(far.hunters, [['trirreme', 'armados']]);
   assert.equal(s.favorTitle('tiro'), 'Hombre de confianza');
   assert.equal(s.kingName('tiro'), 'Azemilco');

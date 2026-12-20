@@ -1,41 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 689 869" width="689" height="869" font-family="Georgia,serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 689 1268" width="689" height="1268" font-family="Georgia,serif">
 <defs><linearGradient id="mar" x1="0" x2="1"><stop offset="0" stop-color="#1e6a92"/><stop offset="1" stop-color="#2f8ab5"/></linearGradient>
 <linearGradient id="tierra" x1="0" x2="1"><stop offset="0" stop-color="#9fb86a"/><stop offset=".55" stop-color="#8a9a5a"/><stop offset="1" stop-color="#6f6a48"/></linearGradient>
-<clipPath id="c"><rect x="0" y="0" width="669" height="799"/></clipPath></defs>
+<clipPath id="c"><rect x="0" y="0" width="669" height="1198"/></clipPath></defs>
 <rect width="100%" height="100%" fill="#f1e4c8"/>
 <text x="345" y="26" text-anchor="middle" font-size="20" fill="#3e2410" font-weight="bold">Costa de Fenicia · c. 350-333 a.C.</text>
 <g transform="translate(10,40)"><g clip-path="url(#c)">
-<rect width="669" height="799" fill="url(#mar)"/>
-<polygon points="609.6,-58.6 600.5,-29.5 600.7,-13.2 602.4,-10.7 605.4,-8.8 608.0,-5.7 608.3,0.4 606.0,3.1 596.7,3.3 593.0,4.6 589.0,11.2 582.3,27.1 577.5,32.7 581.0,33.0 581.8,34.0 581.7,36.8 578.7,42.2 573.4,55.5 569.9,59.9 561.8,62.8 556.6,62.4 548.6,61.9 543.2,64.9 539.4,64.9 536.0,61.9 529.6,59.1 522.2,57.9 516.3,59.9 513.3,65.2 515.1,70.6 518.6,77.0 520.4,84.9 520.3,89.7 519.3,117.4 517.1,130.5 495.1,184.2 495.4,192.1 486.0,198.2 479.5,225.5 470.8,233.0 474.3,237.6 453.0,295.3 451.9,303.9 445.6,323.6 431.0,338.9 402.0,361.1 404.3,369.5 400.8,377.7 390.6,392.9 388.5,402.2 388.2,420.1 386.8,428.9 376.3,458.0 367.9,470.4 355.9,479.3 367.6,496.2 365.1,516.0 348.3,552.4 346.3,548.1 344.5,547.3 341.1,547.9 344.5,552.4 340.7,558.1 337.2,565.6 333.2,572.3 320.9,577.5 314.9,583.3 309.9,590.8 306.5,598.3 306.9,600.3 306.9,602.0 307.7,602.8 310.3,602.4 309.6,605.4 309.6,606.4 309.1,606.8 306.5,607.4 310.3,611.9 307.7,614.0 304.7,618.2 302.3,620.6 304.6,632.2 302.2,644.9 294.7,666.5 290.8,707.0 287.4,716.9 294.3,720.4 295.3,728.4 293.0,736.9 288.3,754.3 285.9,760.0 266.4,781.1 261.4,782.2 252.8,780.5 241.5,773.0 234.5,771.3 226.2,776.0 221.7,789.4 218.6,849.1 836.4,849.1 836.4,-58.6" fill="#a6d8de" stroke="#a6d8de" stroke-width="10" opacity=".45"/>
-<polygon points="609.6,-58.6 600.5,-29.5 600.7,-13.2 602.4,-10.7 605.4,-8.8 608.0,-5.7 608.3,0.4 606.0,3.1 596.7,3.3 593.0,4.6 589.0,11.2 582.3,27.1 577.5,32.7 581.0,33.0 581.8,34.0 581.7,36.8 578.7,42.2 573.4,55.5 569.9,59.9 561.8,62.8 556.6,62.4 548.6,61.9 543.2,64.9 539.4,64.9 536.0,61.9 529.6,59.1 522.2,57.9 516.3,59.9 513.3,65.2 515.1,70.6 518.6,77.0 520.4,84.9 520.3,89.7 519.3,117.4 517.1,130.5 495.1,184.2 495.4,192.1 486.0,198.2 479.5,225.5 470.8,233.0 474.3,237.6 453.0,295.3 451.9,303.9 445.6,323.6 431.0,338.9 402.0,361.1 404.3,369.5 400.8,377.7 390.6,392.9 388.5,402.2 388.2,420.1 386.8,428.9 376.3,458.0 367.9,470.4 355.9,479.3 367.6,496.2 365.1,516.0 348.3,552.4 346.3,548.1 344.5,547.3 341.1,547.9 344.5,552.4 340.7,558.1 337.2,565.6 333.2,572.3 320.9,577.5 314.9,583.3 309.9,590.8 306.5,598.3 306.9,600.3 306.9,602.0 307.7,602.8 310.3,602.4 309.6,605.4 309.6,606.4 309.1,606.8 306.5,607.4 310.3,611.9 307.7,614.0 304.7,618.2 302.3,620.6 304.6,632.2 302.2,644.9 294.7,666.5 290.8,707.0 287.4,716.9 294.3,720.4 295.3,728.4 293.0,736.9 288.3,754.3 285.9,760.0 266.4,781.1 261.4,782.2 252.8,780.5 241.5,773.0 234.5,771.3 226.2,776.0 221.7,789.4 218.6,849.1 836.4,849.1 836.4,-58.6" fill="url(#tierra)" stroke="#e3cf98" stroke-width="2.5"/>
-<polygon points="360.0,484.5 359.8,481.0 357.9,477.9 355.2,475.2 352.2,472.8 348.6,471.0 344.3,470.4 340.1,470.9 336.3,471.6 332.4,472.0 327.8,472.6 323.7,474.3 321.4,477.5 321.3,481.2 322.1,484.5 322.9,487.5 323.7,490.6 325.5,493.5 328.5,495.7 332.1,497.4 335.9,498.9 340.1,500.2 344.8,500.2 348.8,498.4 351.5,495.5 353.3,492.6 355.5,490.2 358.2,487.7" fill="#cdbf98" stroke="#e3cf98" stroke-width="1.5"/>
+<rect width="669" height="1198" fill="url(#mar)"/>
+<polygon points="653.6,-58.2 644.5,-44.3 635.0,-52.1 621.9,-40.8 615.1,-23.2 612.4,-2.4 612.1,18.5 610.3,22.0 602.4,27.7 600.7,32.5 600.7,55.3 602.4,64.7 610.3,79.3 612.1,87.1 609.6,107.8 600.5,137.0 600.7,153.2 602.4,155.7 605.4,157.6 608.0,160.7 608.3,166.8 606.0,169.5 596.7,169.7 593.0,171.0 589.0,177.6 582.3,193.5 577.5,199.1 581.0,199.4 581.8,200.4 581.7,203.2 578.7,208.6 573.4,221.9 569.9,226.3 561.8,229.2 556.6,228.9 548.6,228.3 543.2,231.3 539.4,231.3 536.0,228.3 529.6,225.5 522.2,224.3 516.3,226.3 513.3,231.6 515.1,237.1 518.6,243.5 520.4,251.3 520.3,256.2 519.3,283.8 517.1,297.0 495.1,350.6 495.4,358.6 486.0,364.6 479.5,391.9 470.8,399.4 474.3,404.0 453.0,461.8 451.9,470.4 445.6,490.0 431.0,505.3 402.0,527.6 404.3,535.9 400.8,544.1 390.6,559.4 388.5,568.6 388.2,586.6 386.8,595.3 376.3,624.4 367.9,636.8 355.9,645.7 367.6,662.6 365.1,682.5 348.3,718.9 346.3,714.6 344.5,713.7 341.1,714.3 344.5,718.9 340.7,724.5 337.2,732.1 333.2,738.7 320.9,743.9 314.9,749.8 309.9,757.3 306.5,764.7 306.9,766.7 306.9,768.4 307.7,769.2 310.3,768.9 309.6,771.8 309.6,772.9 309.1,773.2 306.5,773.8 310.3,778.4 307.7,780.5 304.7,784.6 302.3,787.1 304.6,798.6 302.2,811.4 294.7,832.9 290.8,873.4 287.4,883.3 294.3,886.8 295.3,894.8 293.0,903.3 288.3,920.8 285.9,926.4 266.4,947.5 261.4,948.6 252.8,946.9 241.5,939.5 234.5,937.7 226.2,942.4 221.7,955.8 218.6,1015.5 205.8,1069.8 206.8,1079.6 204.0,1088.5 200.7,1118.2 197.5,1124.6 180.2,1211.4 836.4,1211.4 836.4,-58.2" fill="#a6d8de" stroke="#a6d8de" stroke-width="10" opacity=".45"/>
+<polygon points="653.6,-58.2 644.5,-44.3 635.0,-52.1 621.9,-40.8 615.1,-23.2 612.4,-2.4 612.1,18.5 610.3,22.0 602.4,27.7 600.7,32.5 600.7,55.3 602.4,64.7 610.3,79.3 612.1,87.1 609.6,107.8 600.5,137.0 600.7,153.2 602.4,155.7 605.4,157.6 608.0,160.7 608.3,166.8 606.0,169.5 596.7,169.7 593.0,171.0 589.0,177.6 582.3,193.5 577.5,199.1 581.0,199.4 581.8,200.4 581.7,203.2 578.7,208.6 573.4,221.9 569.9,226.3 561.8,229.2 556.6,228.9 548.6,228.3 543.2,231.3 539.4,231.3 536.0,228.3 529.6,225.5 522.2,224.3 516.3,226.3 513.3,231.6 515.1,237.1 518.6,243.5 520.4,251.3 520.3,256.2 519.3,283.8 517.1,297.0 495.1,350.6 495.4,358.6 486.0,364.6 479.5,391.9 470.8,399.4 474.3,404.0 453.0,461.8 451.9,470.4 445.6,490.0 431.0,505.3 402.0,527.6 404.3,535.9 400.8,544.1 390.6,559.4 388.5,568.6 388.2,586.6 386.8,595.3 376.3,624.4 367.9,636.8 355.9,645.7 367.6,662.6 365.1,682.5 348.3,718.9 346.3,714.6 344.5,713.7 341.1,714.3 344.5,718.9 340.7,724.5 337.2,732.1 333.2,738.7 320.9,743.9 314.9,749.8 309.9,757.3 306.5,764.7 306.9,766.7 306.9,768.4 307.7,769.2 310.3,768.9 309.6,771.8 309.6,772.9 309.1,773.2 306.5,773.8 310.3,778.4 307.7,780.5 304.7,784.6 302.3,787.1 304.6,798.6 302.2,811.4 294.7,832.9 290.8,873.4 287.4,883.3 294.3,886.8 295.3,894.8 293.0,903.3 288.3,920.8 285.9,926.4 266.4,947.5 261.4,948.6 252.8,946.9 241.5,939.5 234.5,937.7 226.2,942.4 221.7,955.8 218.6,1015.5 205.8,1069.8 206.8,1079.6 204.0,1088.5 200.7,1118.2 197.5,1124.6 180.2,1211.4 836.4,1211.4 836.4,-58.2" fill="url(#tierra)" stroke="#e3cf98" stroke-width="2.5"/>
+<polygon points="360.0,650.9 359.8,647.4 357.9,644.3 355.2,641.7 352.2,639.3 348.6,637.4 344.3,636.8 340.1,637.3 336.3,638.1 332.4,638.4 327.8,639.0 323.7,640.8 321.4,643.9 321.3,647.6 322.1,650.9 322.9,654.0 323.7,657.0 325.5,659.9 328.5,662.2 332.1,663.8 335.9,665.3 340.1,666.6 344.8,666.6 348.8,664.8 351.5,661.9 353.3,659.0 355.5,656.6 358.2,654.1" fill="#cdbf98" stroke="#e3cf98" stroke-width="1.5"/>
 </g>
-<line x1="340.1" y1="484.5" x2="334.6" y2="464.7" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
-<text x="334.6" y="468.7" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
-<circle cx="340.1" cy="484.5" r="7.5" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
-<text x="328.6" y="488.5" text-anchor="end" font-size="17" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Tiro</text>
-<line x1="409.8" y1="359.5" x2="397.0" y2="361.5" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
-<text x="397.0" y="365.5" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
-<circle cx="409.8" cy="359.5" r="4.5" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
-<text x="418.3" y="363.5" text-anchor="start" font-size="13" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Sarepta</text>
-<line x1="311.1" y1="633.7" x2="300.0" y2="633.1" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
-<text x="300.0" y="637.1" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
-<circle cx="311.1" cy="633.7" r="4.5" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
-<text x="319.6" y="637.7" text-anchor="start" font-size="13" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Aczib</text>
-<line x1="460.6" y1="292.2" x2="447.8" y2="288.9" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
-<text x="447.8" y="292.9" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
-<circle cx="460.6" cy="292.2" r="7.5" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
-<text x="472.1" y="296.2" text-anchor="start" font-size="17" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Sidón</text>
-<line x1="293.9" y1="717.0" x2="282.1" y2="719.0" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
-<text x="282.1" y="723.0" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
-<circle cx="293.9" cy="717.0" r="6.0" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
-<text x="303.9" y="721.0" text-anchor="start" font-size="15" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Aco</text>
-<line x1="532.5" y1="69.9" x2="533.1" y2="59.9" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
-<text x="533.1" y="63.9" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
-<circle cx="532.5" cy="69.9" r="6.0" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
-<text x="542.5" y="73.9" text-anchor="start" font-size="15" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Berito</text>
-<g transform="translate(14,781)"><rect width="120" height="5" fill="#fff"/><rect width="60" height="5" fill="#3e2410"/><text y="-4" font-size="11" fill="#fff">20 km</text></g>
+<line x1="340.1" y1="650.9" x2="334.6" y2="631.1" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="334.6" y="635.1" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
+<circle cx="340.1" cy="650.9" r="7.5" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
+<text x="328.6" y="654.9" text-anchor="end" font-size="17" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Tiro</text>
+<line x1="409.8" y1="525.9" x2="397.0" y2="527.9" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="397.0" y="531.9" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
+<circle cx="409.8" cy="525.9" r="4.5" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
+<text x="418.3" y="529.9" text-anchor="start" font-size="13" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Sarepta</text>
+<line x1="311.1" y1="800.2" x2="300.0" y2="799.5" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="300.0" y="803.5" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
+<circle cx="311.1" cy="800.2" r="4.5" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
+<text x="319.6" y="804.2" text-anchor="start" font-size="13" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Aczib</text>
+<line x1="460.6" y1="458.7" x2="447.8" y2="455.3" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="447.8" y="459.3" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
+<circle cx="460.6" cy="458.7" r="7.5" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
+<text x="472.1" y="462.7" text-anchor="start" font-size="17" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Sidón</text>
+<line x1="293.9" y1="883.4" x2="282.1" y2="885.4" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="282.1" y="889.4" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
+<circle cx="293.9" cy="883.4" r="6.0" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
+<text x="303.9" y="887.4" text-anchor="start" font-size="15" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Aco</text>
+<line x1="532.5" y1="236.3" x2="533.1" y2="226.3" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="533.1" y="230.3" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
+<circle cx="532.5" cy="236.3" r="6.0" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
+<text x="542.5" y="240.3" text-anchor="start" font-size="15" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Berito</text>
+<line x1="613.9" y1="86.5" x2="606.7" y2="83.9" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="606.7" y="87.9" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
+<circle cx="613.9" cy="86.5" r="6.0" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
+<text x="623.9" y="90.5" text-anchor="start" font-size="15" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Biblos</text>
+<line x1="207.4" y1="1091.7" x2="199.6" y2="1089.1" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="199.6" y="1093.1" text-anchor="middle" font-size="11" fill="#fff">⚓</text>
+<circle cx="207.4" cy="1091.7" r="4.5" fill="#7b2d8e" stroke="#fff" stroke-width="1.5"/>
+<text x="215.9" y="1095.7" text-anchor="start" font-size="13" fill="#2a1a0a" font-weight="bold" stroke="#f1e4c8" stroke-width="3" paint-order="stroke">Dor</text>
+<g transform="translate(14,1180)"><rect width="120" height="5" fill="#fff"/><rect width="60" height="5" fill="#3e2410"/><text y="-4" font-size="11" fill="#fff">20 km</text></g>
 <g transform="translate(641,30)"><polygon points="0,-18 6,4 0,0 -6,4" fill="#fff"/><text y="18" text-anchor="middle" font-size="12" fill="#fff" font-weight="bold">N</text></g>
 </g>
-<g transform="translate(10,855)" font-size="12" fill="#3e2410"><circle cx="6" cy="-4" r="5" fill="#7b2d8e"/><text x="16">Ciudades fenicias</text><text x="160">⚓ Puerto</text><text x="669" text-anchor="end" font-size="10">Costa: Natural Earth (dominio público)</text></g>
+<g transform="translate(10,1254)" font-size="12" fill="#3e2410"><circle cx="6" cy="-4" r="5" fill="#7b2d8e"/><text x="16">Ciudades fenicias</text><text x="160">⚓ Puerto</text><text x="669" text-anchor="end" font-size="10">Costa: Natural Earth (dominio público)</text></g>
 </svg>

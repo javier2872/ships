@@ -9,7 +9,16 @@ import { BALANCE as B } from './balance.js';
 const N = B.NEWS;
 
 // el dios de cada ciudad para sus fiestas (Melqart de Tiro, Eshmún de Sidón…)
-export const CITY_GOD = { tiro: 'Melqart', sidon: 'Eshmún', sarepta: 'Astarté', aczib: 'Baal', aco: 'Astarté', berito: 'Baal' };
+export const CITY_GOD = {
+  tiro: 'Melqart',
+  sidon: 'Eshmún',
+  sarepta: 'Astarté',
+  aczib: 'Baal',
+  aco: 'Astarté',
+  berito: 'Baal',
+  biblos: 'Baalat Gebal',
+  dor: 'Astarté',
+};
 
 // nombre corto de cada tipo (en el Mercado y el perfil)
 export const NEWS_LABEL = {
