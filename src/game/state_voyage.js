@@ -63,9 +63,7 @@ export const VoyageMethods = {
     const m = this.active.find(a => a.id === missionId);
     if (p.load) {
       // sube la carga que falta desde tu almacén
-      const W = this.warehouses[cityId];
-      W[m.good] -= p.load;
-      if (!W[m.good]) delete W[m.good];
+      this.takeStored(cityId, m.good, p.load);
       this.addCargo(m.good, p.load);
     }
     const ok = this.rand() < p.chance;

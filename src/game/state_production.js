@@ -13,6 +13,13 @@ export const ProductionMethods = {
   stored(cityId, id) {
     return (this.warehouses[cityId] || {})[id] || 0;
   },
+  // saca n de id de tu almacén en la ciudad (quien llama ya ha comprobado que los hay)
+  takeStored(cityId, id, n) {
+    if (n <= 0) return;
+    const W = this.warehouses[cityId];
+    W[id] -= n;
+    if (!W[id]) delete W[id];
+  },
   // espacio ocupado en tu almacén de una ciudad (cada mercancía según su tamaño)
   storedUsed(cityId) {
     return Goods.space(this.warehouses[cityId]);
@@ -120,9 +127,7 @@ export const ProductionMethods = {
   toShip(cityId, id, n) {
     n = Math.min(Math.floor(n) || 0, this.maxToShip(cityId, id));
     if (n <= 0) return 0;
-    const W = this.warehouses[cityId];
-    W[id] -= n;
-    if (!W[id]) delete W[id];
+    this.takeStored(cityId, id, n);
     this.addCargo(id, n);
     this.changed();
     return n;

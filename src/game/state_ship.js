@@ -56,11 +56,7 @@ export const ShipMethods = {
   },
   takeMaterial(cityId, p) {
     if (p.cargo) this.addCargo(p.id, -p.cargo);
-    if (p.warehouse) {
-      const W = this.warehouses[cityId];
-      W[p.id] -= p.warehouse;
-      if (!W[p.id]) delete W[p.id];
-    }
+    if (p.warehouse) this.takeStored(cityId, p.id, p.warehouse);
     if (p.buy) this.markets[cityId].goods[p.id].stock -= p.buy;
     this.money -= p.buyCost;
   },

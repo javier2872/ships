@@ -18,6 +18,8 @@ export function levelFor(points) {
   return lv;
 }
 
+// nombre de un tamaño: «Pueblo», «Villa», «Ciudad», «Metrópolis»
+export const levelName = level => B.CITY_LEVELS[level - 1].name;
 // ¿una ciudad de ese tamaño produce o necesita esta mercancía (si está en su lista)?
 export const openAt = (level, id) => Goods.tier(id) <= level;
 

@@ -23,10 +23,6 @@ export const DefenseMethods = {
   defenseOf(cityId) {
     return (this.cityDefense[cityId] ||= { mats: {}, arms: 0, food: 0, forge: 0, works: {} });
   },
-  // ¿esta mercancía la acepta el armero o el granero?
-  isDefenseGood(id) {
-    return isMetal(id) || isHaft(id) || isFood(id);
-  },
   // lo que quiere tener la ciudad según su tamaño y lo que tiene (su parte fija más lo tuyo)
   defenseInfo(cityId) {
     const lv = this.cityLevel(cityId) - 1,
@@ -40,8 +36,8 @@ export const DefenseMethods = {
       foodGoal,
       arms: armsBase + d.arms,
       food: foodBase + d.food,
-      armsMine: d.arms / (armsBase + d.arms || 1), // la parte del arsenal que es tuya, 0..1
-      foodMine: d.food / (foodBase + d.food || 1),
+      armsMine: d.arms / (armsBase + d.arms), // la parte del arsenal que es tuya, 0..1 (la ciudad siempre pone algo)
+      foodMine: d.food / (foodBase + d.food),
       perHour: D.ARMORY_PER_H[lv],
       pending: Math.min(sum(d.mats, D.METALS), sum(d.mats, D.HAFTS)), // armas que puede hacer con lo que tiene
       power: this.defensePower(cityId),
@@ -76,13 +72,6 @@ export const DefenseMethods = {
     else d.mats[id] = (d.mats[id] || 0) + n;
     this.changed();
     return n;
-  },
-  // quita n de id de tu almacén en la ciudad
-  takeStored(cityId, id, n) {
-    if (n <= 0) return;
-    const W = this.warehouses[cityId];
-    W[id] -= n;
-    if (!W[id]) delete W[id];
   },
 
   // ---------------------------------------------------------------- con el tiempo

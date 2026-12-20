@@ -3,7 +3,7 @@
 // en la ciudad, lo que compras puede ir al barco o al almacén (w.buyTo).
 import { Goods } from '../../data/goods.js';
 import { Buildings } from '../../data/buildings.js';
-import { BALANCE } from '../../game/balance.js';
+import { levelName } from '../../game/city_level.js';
 import { coin as coinImg, held, shipAway, decimal, newsTag, NEWS_ICON } from '../format.js';
 
 const coin = () => coinImg('c');
@@ -71,7 +71,7 @@ function buyFail(s, cid, id, to) {
 // un pueblo que todavía no produce nada
 function nothingYet(w) {
   const first = w.city.trade.produce.map(id => Goods.tier(id)).sort((a, b) => a - b)[0];
-  const when = first ? ` Empezará a producir cuando sea una ${BALANCE.CITY_LEVELS[first - 1].name.toLowerCase()}.` : '';
+  const when = first ? ` Empezará a producir cuando sea una ${levelName(first).toLowerCase()}.` : '';
   return `<p class="hint">${w.city.name} todavía es pequeña y no produce nada que vender.${when}</p>`;
 }
 // «Pueblo · 34/100 para villa»

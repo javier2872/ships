@@ -129,3 +129,54 @@ test('guardado: el crecimiento se guarda; las partidas de antes empiezan con pue
   assert.deepEqual(s2.warehouses.sidon, { bronce: 7 });
   assert.deepEqual(s2.buildings.sidon, { bronce: 2 });
 });
+
+test('cityInfo con números exactos; crecer con 0, con negativos o en una ciudad que no existe no hace nada', () => {
+  const s = town();
+  s.growCity('tiro', 220);
+  assert.deepEqual(s.cityInfo('tiro'), {
+    level: 2,
+    name: 'Villa',
+    points: 220,
+    next: { name: 'Ciudad', at: 350 },
+    left: 130,
+    part: 120 / 250,
+  });
+  s.growCity('tiro', 0);
+  s.growCity('tiro', -50);
+  s.growCity('roma', 500);
+  assert.equal(s.growth.tiro, 220);
+  assert.equal(s.growth.roma, undefined);
+  assert.equal(s.cityGrew.level, 2);
+  s.growCity('tiro', 130);
+  assert.deepEqual(s.cityInfo('tiro'), {
+    level: 3,
+    name: 'Ciudad',
+    points: 350,
+    next: { name: 'Metrópolis', at: 850 },
+    left: 500,
+    part: 0,
+  });
+  assert.deepEqual(s.cityGrew, { city: 'tiro', level: 3, seq: 2 });
+});
+
+test('setGrowth: pone los tamaños de golpe, abre los mercados y rehace los encargos sin avisar', () => {
+  const s = town();
+  s.setGrowth({ tiro: 850, sidon: 120 });
+  assert.equal(s.cityGrew, null);
+  assert.deepEqual(s.markets.tiro.produce, ['telas', 'purpura', 'pescado']);
+  assert.deepEqual(s.markets.sidon.produce, ['pescado']);
+  assert.ok(
+    s.offers.tiro.some(m => m.type === 'transport'),
+    'una metrópolis ya ofrece transportes',
+  );
+  assert.ok(s.log.length === 0 || !/ya es una/.test(s.log[0].text));
+});
+
+test('bindCity: sin datos del mapa es un pueblo sin nada; sus campos se copian con { ...c } (Land)', async () => {
+  const { bindCity } = await import('../../src/game/city_level.js');
+  const c = bindCity({ id: 'x' });
+  assert.deepEqual([c.level, c.size, c.produce, c.needs], [1, 1, [], []]);
+  const t = bindCity({ id: 'y', trade: { produce: ['madera', 'telas'], needs: ['vino'] } }, () => 3);
+  const copy = { ...t };
+  assert.deepEqual([copy.level, copy.produce, copy.needs, copy.trade], [3, ['madera'], ['vino'], t.trade]);
+});

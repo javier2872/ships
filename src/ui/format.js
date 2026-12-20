@@ -48,6 +48,8 @@ export function timeLeft(ms) {
   return { late, text: late ? `¡${t}!` : t };
 }
 // hora real «19:32»
+// tamaño de una ciudad con sus puntos: «Villa · 120/350» (o solo «Metrópolis»); g = state.cityInfo
+export const sizeText = g => (g.next ? `${g.name} · ${g.points}/${g.next.at}` : g.name);
 export const clock = t => {
   const d = new Date(t);
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;

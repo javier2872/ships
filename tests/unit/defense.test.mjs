@@ -114,3 +114,55 @@ test('guardado: armero, granero y obras; un dato raro se descarta', () => {
   const odd = town(saved);
   assert.deepEqual(odd.cityDefense, { sidon: { mats: { cobre: 3 }, arms: 0, food: 0, forge: 1, works: { torre: true } } });
 });
+
+test('defenseInfo con números exactos: la parte tuya del granero y del arsenal', () => {
+  const s = town();
+  s.cargo = { trigo: 10, cobre: 3, cuero: 3 };
+  s.giveDefense('berito', 'trigo', 10);
+  s.giveDefense('berito', 'cobre', 3);
+  s.giveDefense('berito', 'cuero', 3);
+  const i = s.defenseInfo('berito');
+  assert.deepEqual(i, {
+    armsGoal: 20,
+    foodGoal: 30,
+    arms: 5,
+    food: 17.5,
+    armsMine: 0,
+    foodMine: 10 / 17.5,
+    perHour: 10,
+    pending: 3,
+    power: 0,
+  });
+  s.defenseStep(1800); // media hora: 5 armas, pero solo hay materias para 3
+  const j = s.defenseInfo('berito');
+  assert.equal(j.pending, 0);
+  assert.ok(Math.abs(j.armsMine - s.defenseOf('berito').arms / j.arms) < 1e-12);
+  assert.ok(j.armsMine > 0.3 && j.armsMine < 0.4);
+});
+
+test('con el tiempo lo tuyo se acaba del todo (y la parte de la ciudad se queda)', () => {
+  const s = town();
+  s.cargo = { carne: 5 };
+  s.giveDefense('aczib', 'carne', 5);
+  s.defenseStep(500 * 3600);
+  assert.equal(s.defenseOf('aczib').food, 0);
+  assert.equal(s.defenseInfo('aczib').food, 7.5);
+});
+
+test('con deudas no se construye; la muralla no cobra sueldo y la guarnición sí', () => {
+  const s = town();
+  s.money = -10;
+  assert.deepEqual(
+    [s.worksPlan('sidon', 'guarnicion').ok, s.worksPlan('sidon', 'guarnicion').why],
+    [false, 'Con deudas no se puede construir.'],
+  );
+  s.money = 5000;
+  s.cargo = { madera: 40 };
+  s.buildWork('sidon', 'muralla');
+  assert.equal(s.defenseUpkeep(), 0);
+  s.buildWork('sidon', 'guarnicion');
+  assert.equal(s.defenseUpkeep(), 10);
+  assert.equal(s.defensePower('sidon'), 55);
+  assert.equal(s.defensePower('aco'), 0);
+  assert.match(s.log[0].text, /Sidón ya tiene guarnición/);
+});

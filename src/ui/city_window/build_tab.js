@@ -2,12 +2,10 @@
 // las mercancías de esa ciudad. Lo que producen va a tu almacén en tiempo real (también con el juego cerrado).
 import { Goods } from '../../data/goods.js';
 import { Buildings } from '../../data/buildings.js';
-import { coin, decimal, goodImg as gi, lock, stopReason } from '../format.js';
+import { coin, decimal, goodImg as gi, lock, sizeText, stopReason } from '../format.js';
 import { BUTTON_ICONS } from '../button_icons.js';
 import { matsText, priceText } from './dock_tab.js';
-import { BALANCE } from '../../game/balance.js';
-
-const CITY_LEVELS = BALANCE.CITY_LEVELS;
+import { levelName } from '../../game/city_level.js';
 
 export const BuildTab = {
   render(w) {
@@ -71,7 +69,7 @@ function cityBuildings(s, c) {
 const lockedHere = (s, c, id) => !c.produce.includes(id) && !s.count(c.id, id);
 // edificio que se podrá construir cuando la ciudad crezca
 function lockedRow(c, B) {
-  const when = CITY_LEVELS[Goods.tier(B.good) - 1].name.toLowerCase();
+  const when = levelName(Goods.tier(B.good)).toLowerCase();
   return `<div class="row locked" data-building="${B.id}">${gi(B.good)}<span class="nm">${B.name}
       <small>${c.name} aún no produce ${Goods.name(B.good).toLowerCase()}: podrás construirlo cuando sea una ${when}</small></span>
       <button disabled>${lock} ${when[0].toUpperCase() + when.slice(1)}</button></div>`;
@@ -82,7 +80,7 @@ export function growthRow(s, c) {
   const what = g.next
     ? `Llévale ${g.left} más de lo que necesita (vendiéndoselo o en encargos de llevar) y será una ${g.next.name.toLowerCase()}`
     : 'Ya es lo más grande que puede llegar a ser: lo produce y lo necesita todo';
-  return `<div class="row grow" data-growth>${growthIcon(g.level)}<span class="nm">${g.name}${g.next ? ` · ${g.points}/${g.next.at}` : ''}
+  return `<div class="row grow" data-growth>${growthIcon(g.level)}<span class="nm">${sizeText(g)}
       <small>${what}.</small><i class="bar"><em style="width:${(g.part * 100).toFixed(0)}%"></em></i></span></div>`;
 }
 // casitas: una por tamaño

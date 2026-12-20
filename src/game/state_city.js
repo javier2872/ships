@@ -4,7 +4,7 @@
 // Al crecer, su mercado abre las mercancías del nuevo nivel (Market.sync) y queda cityGrew para el
 // aviso (app/notices.js) y para dibujar la ciudad más grande (main.js).
 import { BALANCE as B } from './balance.js';
-import { CITY_MAX, levelFor } from './city_level.js';
+import { CITY_MAX, levelFor, levelName } from './city_level.js';
 import { Missions } from './missions.js';
 
 const LEVELS = B.CITY_LEVELS;
@@ -21,7 +21,7 @@ export const GrowthMethods = {
       from = LEVELS[level - 1].at;
     return {
       level,
-      name: LEVELS[level - 1].name,
+      name: levelName(level),
       points,
       next,
       left: next ? next.at - points : 0,
@@ -48,6 +48,6 @@ export const GrowthMethods = {
     this.applyNews();
     this.growSeq = (this.growSeq || 0) + 1;
     this.cityGrew = { city: cityId, level: after, seq: this.growSeq };
-    this.note(`${this.cityName(cityId)} ya es una ${LEVELS[after - 1].name.toLowerCase()}.`);
+    this.note(`${this.cityName(cityId)} ya es una ${levelName(after).toLowerCase()}.`);
   },
 };

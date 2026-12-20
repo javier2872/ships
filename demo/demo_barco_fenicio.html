@@ -6891,6 +6891,7 @@ svg.papiro {
     for (const [i, L] of BALANCE.CITY_LEVELS.entries()) if (points >= L.at) lv = i + 1;
     return lv;
   }
+  var levelName = (level) => BALANCE.CITY_LEVELS[level - 1].name;
   var openAt = (level, id) => Goods.tier(id) <= level;
   function bindCity(c, levelOf = () => 1) {
     const trade = c.trade || { produce: [], needs: [] };
@@ -8209,13 +8210,128 @@ svg.papiro {
     }
   };
 
+  // src/game/news.js
+  var N = BALANCE.NEWS;
+  var CITY_GOD = { tiro: "Melqart", sidon: "Eshmún", sarepta: "Astarté", aczib: "Baal", aco: "Astarté", berito: "Baal" };
+  var NEWS_LABEL = {
+    sequia: "Escasez",
+    fiesta: "Fiesta",
+    flota: "Flota del Gran Rey",
+    talleres: "Gran encargo",
+    cosecha: "Buena cosecha",
+    rebosan: "Almacenes llenos"
+  };
+  var REASONS = {
+    sequia: ["Sequía en {c}", "La langosta ha arrasado los campos de {c}", "Mala cosecha en {c}"],
+    fiesta: ["Fiesta de {dios} en {c}", "Bodas del rey de {c}: banquetes en todo el puerto"],
+    flota: ["La flota del Gran Rey se aprovisiona en {c}", "El sátrapa prepara una campaña desde {c}"],
+    talleres: ["Los talleres de {c} se han quedado sin materia", "Un rico mercader de {c} ha hecho un gran encargo"],
+    cosecha: ["Cosecha abundante en {c}", "Año de lluvias en {c}: los campos rebosan"],
+    rebosan: ["Los almacenes de {c} rebosan", "Ha llegado una gran caravana a {c}"]
+  };
+  function newsText(n, cityName) {
+    const list = REASONS[n.kind] || REASONS.rebosan;
+    const why = list[n.v % list.length].replace("{c}", cityName).replace("{dios}", CITY_GOD[n.city] || "Baal");
+    const good = Goods.name(n.good).toLowerCase();
+    return n.k > 1 ? `${why} · se paga bien: ${good}` : `${why} · barato: ${good}`;
+  }
+  function candidates(kind, city, current) {
+    const K = N.KINDS[kind], own = K.side === "need" ? city.needs || [] : city.produce || [];
+    return own.filter((g) => (!K.goods || K.goods.includes(g)) && !current.some((n) => n.city === city.id && n.good === g));
+  }
+  function makeNews(cities, current, t, rand) {
+    const options = [];
+    for (const [kind, K] of Object.entries(N.KINDS))
+      for (const c of cities) for (const good of candidates(kind, c, current)) options.push({ kind, city: c.id, good, w: K.weight });
+    const total = options.reduce((a2, o) => a2 + o.w, 0);
+    if (!total) return null;
+    let r = rand() * total;
+    const pick = options.find((o) => (r -= o.w) < 0) || options[options.length - 1];
+    const [a, b] = N.LAST_MIN, mins = Math.round(a + (b - a) * rand());
+    return {
+      kind: pick.kind,
+      city: pick.city,
+      good: pick.good,
+      k: N.KINDS[pick.kind].k,
+      v: Math.floor(rand() * 6),
+      start: t,
+      end: t + mins * 6e4
+    };
+  }
+  function newsGap(rand) {
+    const [a, b] = N.EVERY_MIN;
+    return a + (b - a) * rand();
+  }
+  var isNum = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
+  function validNews(n, cityIds) {
+    if (n === null || typeof n !== "object") return false;
+    const known = Object.hasOwn(N.KINDS, n.kind) && cityIds.has(n.city) && Goods.has(n.good);
+    return known && isNum(n.k, 0.2, 3) && Number.isInteger(n.v) && isNum(n.v, 0, 99) && isNum(n.start, 0, 1e15) && isNum(n.end, n.start, 1e15);
+  }
+
+  // src/ui/format.js
+  var goodImg = (id, alt = "") => `<img src="${Goods.dataURL(id)}" alt="${alt}">`;
+  var iconImg = (id) => `<img src="${Icons.dataURL(id)}" alt="">`;
+  var coin = (cls = "") => `<img${cls ? ` class="${cls}"` : ""} src="${Icons.dataURL("moneda")}" alt="">`;
+  var lock = `<svg class="lock" viewBox="0 0 12 14" aria-label="bloqueado"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="#5a3518" stroke-width="1.6"/><rect x="1" y="6" width="10" height="7.5" rx="1.5" fill="#b8862b" stroke="#5a3518" stroke-width="1"/></svg>`;
+  var held = (s, id, label = "Tienes") => {
+    if (s.voyage) return "";
+    const k = s.locked(id);
+    return `${label} ${s.have(id)}${k ? ` · ${lock}${Math.min(k, s.have(id))} de misión` : ""}`;
+  };
+  var shipAway = (s) => {
+    const v = s.voyage;
+    if (!v) return "";
+    const cap2 = s.captain ? ` ${escapeHTML(s.captain.name)}` : "";
+    const left = Math.max(0, Math.ceil((v.end - s.t) / 6e4));
+    return `<p class="hint away">Tu barco está de viaje con el capitán${cap2} hacia ${escapeHTML(s.cityName(v.to))} (llega en ${left} min): su carga no está aquí.</p>`;
+  };
+  var holdText = (s, cap2) => s.voyage ? `Barco: de viaje hacia ${escapeHTML(s.cityName(s.voyage.to))}` : `Bodega ${decimal(s.cargoUsed)}/${cap2}`;
+  var money = (m) => `<span class="${m < 0 ? "debt" : ""}">${m < 0 ? "−" + -m : m}</span>`;
+  var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  var fireArrowIcon = `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${'<path d="M8 3 Q26 16 8 29" fill="none" stroke="#3b2412" stroke-width="3.4"/><path d="M8 3 Q26 16 8 29" fill="none" stroke="#a0703a" stroke-width="1.8"/><path d="M8 3 L8 29" stroke="#e8dcc0" stroke-width="1"/><path d="M4 16 H24" stroke="#3b2412" stroke-width="1.6"/><path d="M22 16 Q27 6 30 13 Q31 18 26 19 Q23 19 22 16 Z" fill="#e0722a"/><path d="M24 15 Q27 10 28.5 13.5 Q29 16 26.5 16.5 Z" fill="#f6c24a"/>'}</svg>`;
+  var escapeHTML = (v) => String(v).replace(/[&<>"']/g, (ch) => ESC[ch]);
+  var decimal = (x) => String(x).replace(".", ",");
+  function timeLeft(ms) {
+    const late = ms < BALANCE.LATE_MS, t = Missions.timeText(ms);
+    return { late, text: late ? `¡${t}!` : t };
+  }
+  var sizeText = (g) => g.next ? `${g.name} · ${g.points}/${g.next.at}` : g.name;
+  var clock = (t) => {
+    const d = new Date(t);
+    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  function stopReason(r) {
+    if (!r) return "";
+    if (r.short.length) return `parado: falta ${r.short.map((i) => Goods.name(i).toLowerCase()).join(" y ")}`;
+    return r.full ? "parado: almacén lleno" : r.broke ? "parado: sin monedas" : "";
+  }
+  var STRENGTH = [
+    [154, 51, 36],
+    // óxido rojizo
+    [154, 122, 62],
+    // bronce
+    [95, 112, 52]
+    // oliva
+  ];
+  function strengthColor(e) {
+    const t = Math.min(1, Math.max(0, e)) * 2, i = Math.min(1, Math.floor(t)), k = t - i;
+    const [a, b] = [STRENGTH[i], STRENGTH[i + 1]];
+    return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(",")})`;
+  }
+  function newsTag(n, now) {
+    const up = n.k > 1;
+    return `<b class="nw ${up ? "up" : "down"}" title="${NEWS_LABEL[n.kind]}">${up ? "▲" : "▼"} ×${decimal(n.k)} · ${Missions.timeText(n.end - now)}</b>`;
+  }
+  var NEWS_ICON = '<svg class="papiro" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="#efe0b8" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="5" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="19" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><path d="M9 9 H16 M9 12 H16 M9 15 H14" stroke="#7a5a2e" stroke-width="1"/></svg>';
+
   // src/ui/city_card.js
   var later = (all, now) => all.filter((id) => !now.includes(id));
   function growthBits(c, s, ic) {
     const g = s ? s.cityInfo(c.id) : { name: "Pueblo", points: 0, next: null, part: 0 };
     return {
       g,
-      size: g.next ? `${g.name} · ${g.points}/${g.next.at}` : g.name,
+      size: sizeText(g),
       soon: (ids, mark) => ids.length ? `<div class="later">${mark} al crecer: ${ids.map(ic).join("")}</div>` : "",
       none: '<div class="none">Todavía nada</div>'
     };
@@ -8405,120 +8521,6 @@ svg.papiro {
       }
     }
   };
-
-  // src/game/news.js
-  var N = BALANCE.NEWS;
-  var CITY_GOD = { tiro: "Melqart", sidon: "Eshmún", sarepta: "Astarté", aczib: "Baal", aco: "Astarté", berito: "Baal" };
-  var NEWS_LABEL = {
-    sequia: "Escasez",
-    fiesta: "Fiesta",
-    flota: "Flota del Gran Rey",
-    talleres: "Gran encargo",
-    cosecha: "Buena cosecha",
-    rebosan: "Almacenes llenos"
-  };
-  var REASONS = {
-    sequia: ["Sequía en {c}", "La langosta ha arrasado los campos de {c}", "Mala cosecha en {c}"],
-    fiesta: ["Fiesta de {dios} en {c}", "Bodas del rey de {c}: banquetes en todo el puerto"],
-    flota: ["La flota del Gran Rey se aprovisiona en {c}", "El sátrapa prepara una campaña desde {c}"],
-    talleres: ["Los talleres de {c} se han quedado sin materia", "Un rico mercader de {c} ha hecho un gran encargo"],
-    cosecha: ["Cosecha abundante en {c}", "Año de lluvias en {c}: los campos rebosan"],
-    rebosan: ["Los almacenes de {c} rebosan", "Ha llegado una gran caravana a {c}"]
-  };
-  function newsText(n, cityName) {
-    const list = REASONS[n.kind] || REASONS.rebosan;
-    const why = list[n.v % list.length].replace("{c}", cityName).replace("{dios}", CITY_GOD[n.city] || "Baal");
-    const good = Goods.name(n.good).toLowerCase();
-    return n.k > 1 ? `${why} · se paga bien: ${good}` : `${why} · barato: ${good}`;
-  }
-  function candidates(kind, city, current) {
-    const K = N.KINDS[kind], own = K.side === "need" ? city.needs || [] : city.produce || [];
-    return own.filter((g) => (!K.goods || K.goods.includes(g)) && !current.some((n) => n.city === city.id && n.good === g));
-  }
-  function makeNews(cities, current, t, rand) {
-    const options = [];
-    for (const [kind, K] of Object.entries(N.KINDS))
-      for (const c of cities) for (const good of candidates(kind, c, current)) options.push({ kind, city: c.id, good, w: K.weight });
-    const total = options.reduce((a2, o) => a2 + o.w, 0);
-    if (!total) return null;
-    let r = rand() * total;
-    const pick = options.find((o) => (r -= o.w) < 0) || options[options.length - 1];
-    const [a, b] = N.LAST_MIN, mins = Math.round(a + (b - a) * rand());
-    return {
-      kind: pick.kind,
-      city: pick.city,
-      good: pick.good,
-      k: N.KINDS[pick.kind].k,
-      v: Math.floor(rand() * 6),
-      start: t,
-      end: t + mins * 6e4
-    };
-  }
-  function newsGap(rand) {
-    const [a, b] = N.EVERY_MIN;
-    return a + (b - a) * rand();
-  }
-  var isNum = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
-  function validNews(n, cityIds) {
-    if (n === null || typeof n !== "object") return false;
-    const known = Object.hasOwn(N.KINDS, n.kind) && cityIds.has(n.city) && Goods.has(n.good);
-    return known && isNum(n.k, 0.2, 3) && Number.isInteger(n.v) && isNum(n.v, 0, 99) && isNum(n.start, 0, 1e15) && isNum(n.end, n.start, 1e15);
-  }
-
-  // src/ui/format.js
-  var goodImg = (id, alt = "") => `<img src="${Goods.dataURL(id)}" alt="${alt}">`;
-  var iconImg = (id) => `<img src="${Icons.dataURL(id)}" alt="">`;
-  var coin = (cls = "") => `<img${cls ? ` class="${cls}"` : ""} src="${Icons.dataURL("moneda")}" alt="">`;
-  var lock = `<svg class="lock" viewBox="0 0 12 14" aria-label="bloqueado"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="#5a3518" stroke-width="1.6"/><rect x="1" y="6" width="10" height="7.5" rx="1.5" fill="#b8862b" stroke="#5a3518" stroke-width="1"/></svg>`;
-  var held = (s, id, label = "Tienes") => {
-    if (s.voyage) return "";
-    const k = s.locked(id);
-    return `${label} ${s.have(id)}${k ? ` · ${lock}${Math.min(k, s.have(id))} de misión` : ""}`;
-  };
-  var shipAway = (s) => {
-    const v = s.voyage;
-    if (!v) return "";
-    const cap2 = s.captain ? ` ${escapeHTML(s.captain.name)}` : "";
-    const left = Math.max(0, Math.ceil((v.end - s.t) / 6e4));
-    return `<p class="hint away">Tu barco está de viaje con el capitán${cap2} hacia ${escapeHTML(s.cityName(v.to))} (llega en ${left} min): su carga no está aquí.</p>`;
-  };
-  var holdText = (s, cap2) => s.voyage ? `Barco: de viaje hacia ${escapeHTML(s.cityName(s.voyage.to))}` : `Bodega ${decimal(s.cargoUsed)}/${cap2}`;
-  var money = (m) => `<span class="${m < 0 ? "debt" : ""}">${m < 0 ? "−" + -m : m}</span>`;
-  var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-  var fireArrowIcon = `<svg class="uw" viewBox="0 0 32 32" aria-hidden="true">${'<path d="M8 3 Q26 16 8 29" fill="none" stroke="#3b2412" stroke-width="3.4"/><path d="M8 3 Q26 16 8 29" fill="none" stroke="#a0703a" stroke-width="1.8"/><path d="M8 3 L8 29" stroke="#e8dcc0" stroke-width="1"/><path d="M4 16 H24" stroke="#3b2412" stroke-width="1.6"/><path d="M22 16 Q27 6 30 13 Q31 18 26 19 Q23 19 22 16 Z" fill="#e0722a"/><path d="M24 15 Q27 10 28.5 13.5 Q29 16 26.5 16.5 Z" fill="#f6c24a"/>'}</svg>`;
-  var escapeHTML = (v) => String(v).replace(/[&<>"']/g, (ch) => ESC[ch]);
-  var decimal = (x) => String(x).replace(".", ",");
-  function timeLeft(ms) {
-    const late = ms < BALANCE.LATE_MS, t = Missions.timeText(ms);
-    return { late, text: late ? `¡${t}!` : t };
-  }
-  var clock = (t) => {
-    const d = new Date(t);
-    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-  };
-  function stopReason(r) {
-    if (!r) return "";
-    if (r.short.length) return `parado: falta ${r.short.map((i) => Goods.name(i).toLowerCase()).join(" y ")}`;
-    return r.full ? "parado: almacén lleno" : r.broke ? "parado: sin monedas" : "";
-  }
-  var STRENGTH = [
-    [154, 51, 36],
-    // óxido rojizo
-    [154, 122, 62],
-    // bronce
-    [95, 112, 52]
-    // oliva
-  ];
-  function strengthColor(e) {
-    const t = Math.min(1, Math.max(0, e)) * 2, i = Math.min(1, Math.floor(t)), k = t - i;
-    const [a, b] = [STRENGTH[i], STRENGTH[i + 1]];
-    return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(",")})`;
-  }
-  function newsTag(n, now) {
-    const up = n.k > 1;
-    return `<b class="nw ${up ? "up" : "down"}" title="${NEWS_LABEL[n.kind]}">${up ? "▲" : "▼"} ×${decimal(n.k)} · ${Missions.timeText(n.end - now)}</b>`;
-  }
-  var NEWS_ICON = '<svg class="papiro" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="#efe0b8" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="5" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="19" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><path d="M9 9 H16 M9 12 H16 M9 15 H14" stroke="#7a5a2e" stroke-width="1"/></svg>';
 
   // src/core/mixin.js
   function mixin(cls, ...parts) {
@@ -8988,11 +8990,7 @@ svg.papiro {
     },
     takeMaterial(cityId, p) {
       if (p.cargo) this.addCargo(p.id, -p.cargo);
-      if (p.warehouse) {
-        const W = this.warehouses[cityId];
-        W[p.id] -= p.warehouse;
-        if (!W[p.id]) delete W[p.id];
-      }
+      if (p.warehouse) this.takeStored(cityId, p.id, p.warehouse);
       if (p.buy) this.markets[cityId].goods[p.id].stock -= p.buy;
       this.money -= p.buyCost;
     },
@@ -10034,6 +10032,13 @@ svg.papiro {
     stored(cityId, id) {
       return (this.warehouses[cityId] || {})[id] || 0;
     },
+    // saca n de id de tu almacén en la ciudad (quien llama ya ha comprobado que los hay)
+    takeStored(cityId, id, n) {
+      if (n <= 0) return;
+      const W = this.warehouses[cityId];
+      W[id] -= n;
+      if (!W[id]) delete W[id];
+    },
     // espacio ocupado en tu almacén de una ciudad (cada mercancía según su tamaño)
     storedUsed(cityId) {
       return Goods.space(this.warehouses[cityId]);
@@ -10129,9 +10134,7 @@ svg.papiro {
     toShip(cityId, id, n) {
       n = Math.min(Math.floor(n) || 0, this.maxToShip(cityId, id));
       if (n <= 0) return 0;
-      const W = this.warehouses[cityId];
-      W[id] -= n;
-      if (!W[id]) delete W[id];
+      this.takeStored(cityId, id, n);
       this.addCargo(id, n);
       this.changed();
       return n;
@@ -10740,9 +10743,7 @@ svg.papiro {
       if (!p.ok) return false;
       const m = this.active.find((a) => a.id === missionId);
       if (p.load) {
-        const W = this.warehouses[cityId];
-        W[m.good] -= p.load;
-        if (!W[m.good]) delete W[m.good];
+        this.takeStored(cityId, m.good, p.load);
         this.addCargo(m.good, p.load);
       }
       const ok = this.rand() < p.chance;
@@ -11245,7 +11246,7 @@ svg.papiro {
       const points = Math.floor((this.growth || {})[cityId] || 0), level = this.cityLevel(cityId), next = level < CITY_MAX ? LEVELS[level] : null, from = LEVELS[level - 1].at;
       return {
         level,
-        name: LEVELS[level - 1].name,
+        name: levelName(level),
         points,
         next,
         left: next ? next.at - points : 0,
@@ -11272,7 +11273,7 @@ svg.papiro {
       this.applyNews();
       this.growSeq = (this.growSeq || 0) + 1;
       this.cityGrew = { city: cityId, level: after, seq: this.growSeq };
-      this.note(`${this.cityName(cityId)} ya es una ${LEVELS[after - 1].name.toLowerCase()}.`);
+      this.note(`${this.cityName(cityId)} ya es una ${levelName(after).toLowerCase()}.`);
     }
   };
 
@@ -11288,10 +11289,6 @@ svg.papiro {
     defenseOf(cityId) {
       return this.cityDefense[cityId] ||= { mats: {}, arms: 0, food: 0, forge: 0, works: {} };
     },
-    // ¿esta mercancía la acepta el armero o el granero?
-    isDefenseGood(id) {
-      return isMetal(id) || isHaft(id) || isFood(id);
-    },
     // lo que quiere tener la ciudad según su tamaño y lo que tiene (su parte fija más lo tuyo)
     defenseInfo(cityId) {
       const lv = this.cityLevel(cityId) - 1, d = this.defenseOf(cityId);
@@ -11302,9 +11299,9 @@ svg.papiro {
         foodGoal,
         arms: armsBase + d.arms,
         food: foodBase + d.food,
-        armsMine: d.arms / (armsBase + d.arms || 1),
-        // la parte del arsenal que es tuya, 0..1
-        foodMine: d.food / (foodBase + d.food || 1),
+        armsMine: d.arms / (armsBase + d.arms),
+        // la parte del arsenal que es tuya, 0..1 (la ciudad siempre pone algo)
+        foodMine: d.food / (foodBase + d.food),
         perHour: D2.ARMORY_PER_H[lv],
         pending: Math.min(sum(d.mats, D2.METALS), sum(d.mats, D2.HAFTS)),
         // armas que puede hacer con lo que tiene
@@ -11339,13 +11336,6 @@ svg.papiro {
       else d.mats[id] = (d.mats[id] || 0) + n;
       this.changed();
       return n;
-    },
-    // quita n de id de tu almacén en la ciudad
-    takeStored(cityId, id, n) {
-      if (n <= 0) return;
-      const W = this.warehouses[cityId];
-      W[id] -= n;
-      if (!W[id]) delete W[id];
     },
     // ---------------------------------------------------------------- con el tiempo
     // pasan sec segundos: el armero hace armas y lo tuyo se va gastando poco a poco
@@ -13024,7 +13014,7 @@ svg.papiro {
   }
   function nothingYet(w) {
     const first = w.city.trade.produce.map((id) => Goods.tier(id)).sort((a, b) => a - b)[0];
-    const when = first ? ` Empezará a producir cuando sea una ${BALANCE.CITY_LEVELS[first - 1].name.toLowerCase()}.` : "";
+    const when = first ? ` Empezará a producir cuando sea una ${levelName(first).toLowerCase()}.` : "";
     return `<p class="hint">${w.city.name} todavía es pequeña y no produce nada que vender.${when}</p>`;
   }
   function growthText(w) {
@@ -13046,7 +13036,6 @@ svg.papiro {
   };
 
   // src/ui/city_window/build_tab.js
-  var CITY_LEVELS = BALANCE.CITY_LEVELS;
   var BuildTab = {
     render(w) {
       const s = w.state, c = w.city, WH = Buildings.WAREHOUSE, has = s.hasWarehouse(c.id);
@@ -13093,7 +13082,7 @@ svg.papiro {
   }
   var lockedHere = (s, c, id) => !c.produce.includes(id) && !s.count(c.id, id);
   function lockedRow(c, B) {
-    const when = CITY_LEVELS[Goods.tier(B.good) - 1].name.toLowerCase();
+    const when = levelName(Goods.tier(B.good)).toLowerCase();
     return `<div class="row locked" data-building="${B.id}">${goodImg(B.good)}<span class="nm">${B.name}
       <small>${c.name} aún no produce ${Goods.name(B.good).toLowerCase()}: podrás construirlo cuando sea una ${when}</small></span>
       <button disabled>${lock} ${when[0].toUpperCase() + when.slice(1)}</button></div>`;
@@ -13101,7 +13090,7 @@ svg.papiro {
   function growthRow(s, c) {
     const g = s.cityInfo(c.id);
     const what = g.next ? `Llévale ${g.left} más de lo que necesita (vendiéndoselo o en encargos de llevar) y será una ${g.next.name.toLowerCase()}` : "Ya es lo más grande que puede llegar a ser: lo produce y lo necesita todo";
-    return `<div class="row grow" data-growth>${growthIcon(g.level)}<span class="nm">${g.name}${g.next ? ` · ${g.points}/${g.next.at}` : ""}
+    return `<div class="row grow" data-growth>${growthIcon(g.level)}<span class="nm">${sizeText(g)}
       <small>${what}.</small><i class="bar"><em style="width:${(g.part * 100).toFixed(0)}%"></em></i></span></div>`;
   }
   function growthIcon(level) {

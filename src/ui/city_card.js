@@ -8,6 +8,7 @@ import { Goods } from '../data/goods.js';
 import { Buildings } from '../data/buildings.js';
 import { Missions } from '../game/missions.js';
 import { Icons, FACTION_EMBLEM } from './icons.js';
+import { sizeText } from './format.js';
 
 // lo que aún no tiene y tendrá al crecer (de c.trade, lo que tendrá como metrópolis)
 const later = (all, now) => all.filter(id => !now.includes(id));
@@ -17,7 +18,7 @@ function growthBits(c, s, ic) {
   const g = s ? s.cityInfo(c.id) : { name: 'Pueblo', points: 0, next: null, part: 0 };
   return {
     g,
-    size: g.next ? `${g.name} · ${g.points}/${g.next.at}` : g.name,
+    size: sizeText(g),
     soon: (ids, mark) => (ids.length ? `<div class="later">${mark} al crecer: ${ids.map(ic).join('')}</div>` : ''),
     none: '<div class="none">Todavía nada</div>',
   };
