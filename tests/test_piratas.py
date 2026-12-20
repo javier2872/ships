@@ -127,3 +127,45 @@ def test_piratas(b):
           and 'Sin rescate' in r['aviso'], r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
+    test_asedio(b)
+
+
+def test_asedio(b):
+    """Asedios (game/state_siege.js): aviso, pestaña Defensa, barcos frente al puerto, resistir y caer."""
+    print('\n[piratas] asedios: aviso, barcos frente al puerto, resistir y caer')
+    pg = open_page(b, ship=2)
+    pg.evaluate("() => { const s = window.__demo.state; s.startSiege('sidon', 'piratas'); }")
+    pg.wait_for_timeout(300)
+    r = pg.evaluate("() => ({ aviso: document.getElementById('away').textContent, notas: document.getElementById('notes').classList.contains('on') })")
+    check('se anuncia: «¡Piratas van hacia Sidón!» con sus barcos y cuándo llegan, y sale en los avisos del mar',
+          'Piratas van hacia Sidón' in r['aviso'] and 'llegan en 10 min' in r['aviso'] and r['notas'], r)
+    pg.evaluate("""() => { const d = window.__demo, c = d.land.cities.find(x => x.id === 'sidon'), B = c.berths[0];
+      d.state.weapons.arcos = 12; d.state.arrows = 300;
+      Object.assign(d.ship, { mode: 'sail', berth: null, port: null, stow: 0, x: B.ax, y: B.ay, v: 0, sailUp: false });
+      d.cam.x = d.ship.x; d.cam.y = d.ship.y; d.state.advance(10 * 60 + 2); }""")
+    pg.wait_for_timeout(600)
+    r = pg.evaluate("""() => { const d = window.__demo; return { aviso: document.getElementById('away').textContent,
+      barcos: d.pirates.list.filter(p => p.siege !== null).map(p => p.type) }; }""")
+    check('al llegar, «¡Sidón está sitiada!» y sus barcos dan vueltas frente al puerto (gran hemiolia y dos hemiolias)',
+          'Sidón está sitiada' in r['aviso'] and sorted(r['barcos']) == ['gran', 'hemiolia', 'hemiolia'], r)
+    infl0 = pg.evaluate("() => window.__demo.state.influenceAt('sidon')")
+    pg.evaluate("() => { for (const p of window.__demo.pirates.list) p.hull = 0; }")
+    pg.wait_for_timeout(800)
+    r = pg.evaluate("() => { const s = window.__demo.state; return { siege: s.siege, won: s.siegeResult && s.siegeResult.won, infl: s.influenceAt('sidon'), aviso: document.getElementById('away').textContent }; }")
+    check('hundidos los tres, Sidón resiste: +15 de influencia (5 por barco) y «¡Sidón resiste!»',
+          r['siege'] is None and r['won'] and r['infl'] >= min(100, infl0 + 15) and 'resiste' in r['aviso'], r)
+    # una villa sin defensa cae ante una trirreme griega: mercado saqueado y vuelve a pueblo
+    pg.evaluate("""() => { const d = window.__demo, s = d.state; s.setGrowth({ ...s.growth, aco: 150 });
+      d.land.rebuildCity(d.land.cities.find(c => c.id === 'aco'));
+      s.startSiege('aco', 'griegos'); s.constructor.rand = () => 0.5; }""")
+    pg.wait_for_timeout(200)
+    houses = pg.evaluate("() => window.__demo.land.cities.find(c => c.id === 'aco').buildings.length")
+    pg.evaluate("() => window.__demo.state.advance(18 * 60 + 2)")
+    pg.wait_for_timeout(600)
+    r = pg.evaluate("""() => { const d = window.__demo, s = d.state; s.constructor.rand = Math.random;
+      return { won: s.siegeResult.won, level: s.cityLevel('aco'), casas: d.land.cities.find(c => c.id === 'aco').buildings.length,
+               aviso: document.getElementById('away').textContent }; }""")
+    check('Aco cae: «¡Aco ha caído!», vuelve a ser un pueblo y se dibuja más pequeña',
+          not r['won'] and r['level'] == 1 and r['casas'] < houses and 'Aco ha caído' in r['aviso'], (houses, r))
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()

@@ -16,6 +16,7 @@
 //   state_ship.js       el barco: nivel (marineros, bodega, largo), nombre, defensas y flechas de fuego
 //   state_fleet.js      la flota: varios barcos, cuál manejas, comprar barcos
 //   state_royal.js      cartas del rey y prisión (pestaña Palacio)
+//   state_siege.js      asedios de piratas y griegos a las ciudades
 //   state_defense.js    defensa de las ciudades: armero, granero, murallas (pestaña Defensa)
 //   state_city.js       las ciudades crecen: pueblo, villa, ciudad, metrópolis (city_level.js)
 //   save.js             leer, comprobar y escribir la partida guardada
@@ -43,6 +44,7 @@ import { RouteMethods } from './state_route.js';
 import { GrowthMethods } from './state_city.js';
 import { DefenseMethods } from './state_defense.js';
 import { RoyalMethods } from './state_royal.js';
+import { SiegeMethods } from './state_siege.js';
 import { bindCities } from './city_level.js';
 
 export const WEAPONS = B.WEAPONS;
@@ -60,6 +62,8 @@ export class GameState {
   // cómo empiezan las ciudades en una partida sin crecimiento guardado: todas pueblos (las pruebas
   // pueden empezar con metrópolis)
   static startGrowth = (_cities = []) => ({});
+  // ¿hay asedios? (las pruebas unitarias los apagan salvo las suyas)
+  static siegesOn = true;
 
   constructor(cities, storage = GameState.storage()) {
     // los métodos de los mixins (state_time.js…) se añaden a la clase al final de este fichero:
@@ -126,9 +130,14 @@ export class GameState {
     if (Missions.slot(this.t) !== self.offerSlot) Missions.refresh(this, cities, this.t);
   }
 
-  // tamaño de cada ciudad (state_city.js: c.produce y c.needs pasan a ser los de su tamaño) y su mercado
+  // tamaño de cada ciudad (state_city.js: c.produce y c.needs pasan a ser los de su tamaño), su
+  // mercado y los asedios (state_siege.js)
   setupCities(s, cities) {
     const self = /** @type {any} */ (this);
+    this.siege = s.siege; // el asedio de ahora o null
+    this.siegeNext = s.siegeNext ?? this.t + B.SIEGE.FIRST_MIN * 60000; // hora del próximo asedio (ms)
+    this.siegeSeq = s.siegeSeq;
+    this.siegeResult = null; // cómo acabó el último asedio (aviso en app/notices.js)
     this.growth = s.growth || GameState.startGrowth(cities); // ciudad -> puntos de crecimiento
     this.cityGrew = null; // la última ciudad que ha crecido { city, level, seq } (aviso en app/notices.js)
     bindCities(cities, id => self.cityLevel(id));
@@ -183,5 +192,6 @@ mixin(
   GrowthMethods,
   DefenseMethods,
   RoyalMethods,
+  SiegeMethods,
 );
 defineShipKeys(GameState); // state.cargo, state.hull… = los del barco que manejas

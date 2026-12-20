@@ -240,7 +240,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 
 ### 4.4.1 Defensa de las ciudades ✅
 
-Pestaña **Defensa** de la ciudad (2026-12-20): prepara la ciudad para aguantar un asedio. Los asedios llegarán en otra entrega; hasta entonces se va llenando.
+Pestaña **Defensa** de la ciudad (2026-12-20): prepara la ciudad para aguantar un asedio. Los asedios están en el apartado siguiente.
 
 - **Armero**: le llevas **hierro o cobre** y **madera o cuero**, y él hace las armas de la ciudad (cada arma, 1 de metal y 1 de madera o cuero): 10 por hora un pueblo, 12 una villa, 16 una ciudad y 24 una metrópolis.
 - **Granero**: le llevas **trigo, carne, vino, frutas o pescado salado**; cada unidad es una ración.
@@ -489,6 +489,17 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 - La app se abre en horizontal y a **pantalla completa de verdad** (modo inmersivo): no se ven la hora, la cobertura, la batería ni la barra de navegación de Android. Deslizando desde un borde aparecen un momento y se vuelven a ocultar solas. El juego también ocupa la zona de la cámara frontal, sin botones debajo de ella.
 - Antes de compilar, GitHub pasa las **pruebas automáticas** del juego (`tests/`: datos, física, puertos, cámara, interfaz y ventana de la ciudad en 5 tamaños de pantalla). Si alguna falla, **no se publica** el APK.
 
+### 4.4.1.1 Asedios ✅
+
+Desde el 2026-12-20, cada 30-45 minutos **piratas** (o, de villa para arriba, a veces **trirremes griegas**) atacan una ciudad cualquiera, también con el juego cerrado.
+
+- **Aviso**: «¡Piratas van hacia Sidón!» con sus barcos y cuándo llegan (10 min). Sale también en los avisos del mar, en Noticias del mapa y con unas espadas cruzadas rojas sobre la ciudad en el mapa de la región.
+- **Los barcos según el tamaño**: un pueblo, un lembos; una villa, un lembos y una hemiolia (o una trirreme griega); una ciudad, dos hemiolias (o dos trirremes); una metrópolis, una gran hemiolia y dos hemiolias (o tres trirremes).
+- **Llegan y la sitian 8 min**: sus barcos esperan frente al puerto. Si navegas cerca aparecen y puedes ir a hundirlos (no se retiran por estar junto al puerto). Si los hundes todos, la ciudad resiste.
+- **Si no**, al acabar se mide la defensa de la ciudad (sus soldados, las armas del arsenal y las murallas, la torre y la guarnición, por lo lleno que esté el granero; con el granero vacío vale la mitad) contra los barcos que quedan, con algo de suerte. La pestaña Defensa enseña las dos fuerzas.
+- **Si resiste**: gasta un 30 % de lo que le llevaste y te da hasta +20 de influencia según tu parte del arsenal y del granero, más +5 por cada barco que hundiste.
+- **Si cae**: saquean su mercado (existencias a cero), tu almacén allí (queda vacío), lo tuyo del arsenal y del granero, y baja un tamaño (un pueblo no baja). Se dibuja más pequeña.
+
 ### 4.4.2 Palacio: las cartas del rey y la prisión ✅
 
 Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. Cada ciudad tiene su rey: Azemilco en Tiro, Abdastarto en Sidón, Baalshilem en Berito, Eshmunazar en Sarepta, Hiram en Aczib e Itobaal en Aco.
@@ -513,7 +524,6 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 
 ## 12. Planificado 📋
 
-- **Ciudades atacadas** por piratas y griegos: asedio con cuenta atrás; puedes ir a defenderla hundiendo a los atacantes, y aguanta según su arsenal, su granero y sus murallas. Si cae, pierde sus existencias, tu almacén y un tamaño; si resiste, te da influencia según lo que le llevaste.
 - Barcos de otras facciones (la trirreme griega ya sale persiguiendo las cartas del rey; falta el barco egipcio).
 - Ampliar el mapa: Biblos y Dor, después Chipre, Egipto y Grecia, con las ciudades de cada civilización.
 - Misiones de escolta y contra piratas cuando haya combate; que la influencia permita construir más o desbloquee encargos mejores.
@@ -596,3 +606,4 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 | 2026-12-11 | **Tripulación en la Dársena**: la cara y el ánimo de cada marinero, con su moral y por qué está así; la moral depende del tiempo seguido en el mar, de la paga (baja, normal o generosa) y del capitán, que se elige entre 3 candidatos según su experiencia; con la moral baja reman más despacio y al atracar los furiosos pueden desertar. Contratar y despedir pasa de Puerto a la Dársena |
 | 2026-12-11 | **Casco y obstáculos**: barra de vida del casco; daños al chocar o rozar la orilla; rocas, arrecifes, islotes y bajos de arena (donde se encalla y se avanza despacio dañándose); un casco dañado va más lento; naufragio (pierdes la carga y te rescatan en el puerto más cercano); pestaña **Dársena** para reparar con madera y monedas |
 | 2026-12-20 | **Palacio: cartas del rey**: con influencia 100 el rey te da cartas selladas cada vez más difíciles y mejor pagadas; te persiguen piratas y **trirremes griegas**; si fallas, pierdes su favor e influencia y vas a prisión (se puede sobornar al carcelero) |
+| 2026-12-20 | **Asedios**: piratas o trirremes griegas atacan una ciudad cada 30-45 min; aviso 10 min antes, sus barcos frente al puerto 8 min para hundirlos; resiste o cae según su defensa (si resiste, influencia; si cae, pierde su mercado, tu almacén y un tamaño) |

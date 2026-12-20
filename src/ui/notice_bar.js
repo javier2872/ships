@@ -5,7 +5,7 @@
 // al tocar fuera o a los AUTO_CLOSE s, y se recuerda si lo dejaste abierto. Tocar una línea abre
 // el mapa de la región en su sección. Sin misiones ni noticias no sale.
 import { Goods } from '../data/goods.js';
-import { timeLeft, newsTag } from './format.js';
+import { timeLeft, newsTag, siegeLine } from './format.js';
 import { SECTION_ICONS } from './profile_panel.js';
 import { PREFS, readFlag, writeFlag } from '../core/prefs.js';
 
@@ -76,7 +76,9 @@ export class NoticeBar {
   }
   newsRows() {
     const s = this.state;
-    return s.newsList().map(n => `<div class="m" data-sec="noticias">${n.text}<small>${newsTag(n, s.t)}</small></div>`);
+    const g = siegeLine(s),
+      siege = g ? [`<div class="m siege" data-sec="noticias">${g.text}<small>${g.tag}</small></div>`] : [];
+    return siege.concat(s.newsList().map(n => `<div class="m" data-sec="noticias">${n.text}<small>${newsTag(n, s.t)}</small></div>`));
   }
   headHTML(nm, nn, late) {
     const count = (icon, n, cls) => (n ? `<span class="c ${cls}">${icon}<b>${n}</b></span>` : '');
@@ -93,7 +95,7 @@ export class NoticeBar {
   update(dt) {
     const s = this.state,
       nm = s.active.length,
-      nn = s.news.length;
+      nn = s.news.length + (s.siege ? 1 : 0);
     if (this.isOpen && (this.openT += dt) > NoticeBar.AUTO_CLOSE) this.setOpen(false, false);
     this.place();
     const late = s.active.some(m => timeLeft(s.left(m)).late);

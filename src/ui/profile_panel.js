@@ -11,7 +11,7 @@ import { Missions } from '../game/missions.js';
 import { WEAPONS } from '../game/state.js';
 import { MathX } from '../core/math.js';
 import { BALANCE } from '../game/balance.js';
-import { goodImg, timeLeft, stopReason, money, decimal, escapeHTML, newsTag, NEWS_ICON } from './format.js';
+import { goodImg, timeLeft, stopReason, money, decimal, escapeHTML, newsTag, NEWS_ICON, siegeLine } from './format.js';
 import { shipWhere } from './ship_card.js';
 import { PREFS, readJSON, writeJSON } from '../core/prefs.js';
 
@@ -44,9 +44,12 @@ const SECTIONS = [
 
 // las noticias que mueven los precios, con su etiqueta (▲ sube / ▼ baja) y lo que les queda
 function newsView(s) {
-  const list = s.newsList();
+  const list = s.newsList(),
+    g = siegeLine(s);
+  const siege = g ? `<div class="m news siege" data-city="${g.city}">${g.text}<small>${g.tag}</small></div>` : '';
   return (
-    list.map(n => `<div class="m news" data-city="${n.city}">${NEWS_ICON} ${n.text}<small>${newsTag(n, s.t)}</small></div>`).join('') ||
+    siege +
+      list.map(n => `<div class="m news" data-city="${n.city}">${NEWS_ICON} ${n.text}<small>${newsTag(n, s.t)}</small></div>`).join('') ||
     '<p class="none">Ninguna por ahora: llegan cada cuarto de hora más o menos.</p>'
   );
 }
@@ -197,7 +200,7 @@ export class ProfilePanel {
     return {
       ciudades: Object.keys(s.warehouses).length,
       misiones: s.active.length,
-      noticias: s.news.length + (s.heardRumor ? 1 : 0),
+      noticias: s.news.length + (s.heardRumor ? 1 : 0) + (s.siege ? 1 : 0),
     };
   }
   renderRail() {

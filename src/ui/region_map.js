@@ -44,6 +44,8 @@ export class RegionMap {
     // zona del rumor de piratas que has oído ({ x, y, r } en el mundo) o null; la pone UI
     /** @type {(() => any) | null} */
     this.rumorZone = null;
+    // la ciudad sitiada (o null): { city, arrived }; la pone UI (state_siege.js)
+    this.siegeCity = null;
     this.cv = el.querySelector('canvas');
     this.ctx = this.cv.getContext('2d');
     this.hits = [];
@@ -266,6 +268,7 @@ export class RegionMap {
     }
     this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.mapW / (this.x1 - this.x0 || 1)); // islotes, arrecifes, bajos y rocas
     this.drawRumor(g);
+    this.drawSiege(g);
     this.drawShip(g);
     g.restore();
     this.drawHint(g);
@@ -296,6 +299,40 @@ export class RegionMap {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText('Toca una ciudad para ver su ficha', this.ox + this.mapW / 2, y + H / 2 + 1, this.mapW - 16);
+    g.restore();
+  }
+  // la ciudad sitiada: espadas cruzadas rojas sobre su punto (que laten si ya han llegado)
+  drawSiege(g) {
+    const sg = this.siegeCity ? this.siegeCity() : null,
+      c = sg && this.land.cities.find(x => x.id === sg.city);
+    if (!c) return;
+    const [x, y] = this.toM(c.port[0], c.port[1]),
+      r = 13 + (sg.arrived ? 2 * Math.sin(performance.now() / 160) : 0);
+    g.save();
+    g.fillStyle = 'rgba(176, 40, 30, 0.85)';
+    g.strokeStyle = '#f6ecd4';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(x - r * 1.4, y - r * 1.4, r, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.strokeStyle = '#f6ecd4';
+    g.lineWidth = 2.4;
+    g.lineCap = 'round';
+    const cx = x - r * 1.4,
+      cy = y - r * 1.4,
+      k = r * 0.55;
+    for (const s of [1, -1]) {
+      // hoja de la espada y su guarda, cerca de la empuñadura
+      g.beginPath();
+      g.moveTo(cx - k * s, cy + k);
+      g.lineTo(cx + k * s, cy - k);
+      const gx = cx - k * 0.45 * s,
+        gy = cy + k * 0.45;
+      g.moveTo(gx - k * 0.32, gy - k * 0.32 * s);
+      g.lineTo(gx + k * 0.32, gy + k * 0.32 * s);
+      g.stroke();
+    }
     g.restore();
   }
   // la zona del rumor de piratas: círculo rojo discontinuo con «Piratas (rumor)»

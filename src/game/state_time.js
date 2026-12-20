@@ -40,6 +40,7 @@ export const TimeMethods = {
     this.voyageStep(); // antes de que venzan: un viaje acabado entrega su misión a tiempo
     this.expireMissions();
     this.newsStep(); // noticias que llegan y se van
+    this.siegeStep(); // asedios que se anuncian, llegan y se resuelven
     if (Missions.slot(this.t) !== this.offerSlot) {
       Missions.refresh(this, this.cities, this.t);
       this.changed();

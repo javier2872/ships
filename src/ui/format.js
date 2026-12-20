@@ -85,3 +85,41 @@ export function newsTag(n, now) {
 // icono de las noticias: un rollo de papiro
 export const NEWS_ICON =
   '<svg class="papiro" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="#efe0b8" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="5" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><ellipse cx="19" cy="12" rx="2.2" ry="7" fill="#d8c48e" stroke="#5a3d1e" stroke-width="1.2"/><path d="M9 9 H16 M9 12 H16 M9 15 H14" stroke="#7a5a2e" stroke-width="1"/></svg>';
+
+// ---------------------------------------------------------------- asedios (game/state_siege.js)
+// «Trirreme griega» → «trirremes griegas»; «Gran hemiolia» → «grandes hemiolias»; «Lembos» → «lembos»
+const plural = name =>
+  name
+    .toLowerCase()
+    .split(' ')
+    .map(w => (w === 'gran' ? 'grandes' : w.endsWith('s') ? w : w + 's'))
+    .join(' ');
+// el asedio de ahora en una línea para las noticias: { city, text, tag } o null
+export function siegeLine(state) {
+  const g = state.siege;
+  if (!g) return null;
+  const left = Math.max(1, Math.ceil(((state.siegeArrived ? g.end : g.arrive) - state.t) / 60000));
+  return {
+    city: g.city,
+    text: `<b>¡${siegeWho(g)} atacan ${state.cityName(g.city)}!</b>`,
+    tag: state.siegeArrived ? `sitiada · asaltan en ${left} min` : `llegan en ${left} min`,
+  };
+}
+// con artículo, para empezar una frase: «Los piratas» / «Las trirremes griegas»
+export function siegeThe(g) {
+  return g.faction === 'griegos' ? 'Las trirremes griegas' : 'Los piratas';
+}
+// quién ataca: «Piratas» o «Trirremes griegas»
+export function siegeWho(g) {
+  return g.faction === 'griegos' ? 'Trirremes griegas' : 'Piratas';
+}
+// el aviso de un asedio nuevo: qué barcos, cuándo llegan y la defensa que tiene la ciudad
+export function siegeNews(g, state) {
+  const n = {};
+  for (const x of g.ships) n[x.type] = (n[x.type] || 0) + 1;
+  const fleet = Object.entries(n)
+    .map(([t, k]) => `${k} ${k > 1 ? plural(BALANCE.PIRATES.TYPES[t].name) : BALANCE.PIRATES.TYPES[t].name.toLowerCase()}`)
+    .join(' y ');
+  const mins = Math.max(1, Math.ceil((g.arrive - state.t) / 60000));
+  return `${fleet} llegan en ${mins} min. Llévale armas y comida (pestaña Defensa) o ve a hundirlos frente al puerto.`;
+}

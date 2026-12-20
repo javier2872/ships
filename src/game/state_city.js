@@ -37,6 +37,18 @@ export const GrowthMethods = {
     Missions.refresh(this, this.cities, this.t);
     this.changed();
   },
+  // la ciudad baja un tamaño (ha caído en un asedio, state_siege.js) → true si ha bajado. Se queda
+  // al principio del tamaño de abajo; su mercado cierra lo de arriba y sus encargos se rehacen
+  shrinkCity(cityId) {
+    const level = this.cityLevel(cityId);
+    if (level <= 1) return false;
+    this.growth[cityId] = LEVELS[level - 2].at;
+    this.markets[cityId].sync();
+    this.applyNews();
+    this.offers[cityId] = [];
+    Missions.refresh(this, this.cities, this.t);
+    return true;
+  },
   // n unidades de lo que necesita la ciudad → n puntos; si cambia de tamaño, abre su mercado y avisa
   growCity(cityId, n) {
     if (!(n > 0) || !this.markets[cityId]) return;

@@ -1,6 +1,6 @@
 // Pruebas exploratorias de las misiones (fuzzing): miles de partidas con acciones al azar —viajar,
 // comprar, vender, aceptar encargos y contrabando, entregar, cargar y descargar del almacén, dejar
-// pasar el tiempo, cartas del rey y prisión, naufragios, piratas, viajes con el capitán, astillero (flechas, ampliar,
+// pasar el tiempo, cartas del rey y prisión, asedios, naufragios, piratas, viajes con el capitán, astillero (flechas, ampliar,
 // defensas, reparar, armas), bajos fondos (préstamos, ronda, dados, rumor, contratar y despedir,
 // paga), combate (disparos, andanadas, embestidas, fuego y agua), guardar y volver a abrir— y, después
 // de cada acción, se comprueba que la partida cuadra (invariantes). Si algo falla, se imprime la
@@ -38,7 +38,7 @@ function check(s) {
     if (f.route && (f.at || f.voyage || f.follow || f === s.ship))
       bad.push(`barco ${f.id} en ruta y además atracado, de viaje, siguiéndote o manejado`);
   for (const [id, l] of Object.entries(s.ports)) if (!B.PORT.LEVELS[l] || !l) bad.push(`puerto ${id} = ${l}`);
-  bad.push(...checkCities(s), ...checkDefense(s), ...checkRoyal(s));
+  bad.push(...checkCities(s), ...checkDefense(s), ...checkRoyal(s), ...checkSiege(s));
   return bad;
 }
 // armero, granero y obras: números finitos y no negativos, solo materias del armero y obras que existen
@@ -51,6 +51,17 @@ function checkDefense(s) {
       if (!(D.METALS.includes(id) || D.HAFTS.includes(id)) || !(n > 0)) bad.push(`${cid}: armero con ${n} ${id}`);
     for (const k of Object.keys(d.works)) if (!D.WORKS[k]) bad.push(`${cid}: obra ${k}`);
   }
+  return bad;
+}
+// asedio: en una ciudad que existe, con barcos de verdad y horas en orden
+function checkSiege(s) {
+  const g = s.siege,
+    bad = [];
+  if (!Number.isFinite(s.siegeNext)) bad.push(`siegeNext ${s.siegeNext}`);
+  if (!g) return bad;
+  if (!CITIES.some(c => c.id === g.city)) bad.push(`asedio en ${g.city}`);
+  if (!(g.start <= g.arrive && g.arrive <= g.end)) bad.push(`horas del asedio ${g.start} ${g.arrive} ${g.end}`);
+  for (const x of g.ships) if (!B.PIRATES.TYPES[x.type]) bad.push(`barco del asedio ${x.type}`);
   return bad;
 }
 // cartas del rey: como mucho una; la carta va en el barco de su encargo y en ningún otro; prisión con sentido
@@ -182,6 +193,17 @@ function game(seed) {
         }
         const id = pick(ids);
         return { what: `defensa de ${here}: ${s.giveDefense(here, id, Math.floor(r() * 30))} ${id}` };
+      },
+    ],
+    [
+      'asedio',
+      () => {
+        const k = Math.floor(r() * 3);
+        if (k === 0 && !s.siege) return { what: `asedio en ${here}: ${s.startSiege(here).ships.length} barcos` };
+        if (k === 1 && s.siege && s.siege.ships.length) return { what: `hundido un barco del asedio: ${s.siegeSunk(s.siege.ships[0].id)}` };
+        clock += 60000 * (2 + r() * 10);
+        s.update();
+        return { what: `esperar al asedio → ${s.siegeResult ? s.siegeResult.text : 'nada'}` };
       },
     ],
     [

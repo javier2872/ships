@@ -636,6 +636,32 @@ export const BALANCE = {
       guarnicion: { name: 'Guarnición', coins: 500, goods: {}, power: 25, upkeep: 10 }, // sueldo de los soldados, monedas/hora
     },
   },
+  // asedios: piratas o griegos atacan una ciudad (game/state_siege.js; sus barcos, world/pirates.js)
+  SIEGE: {
+    FIRST_MIN: 30, // el primero se anuncia a los 30 min de empezar la partida
+    EVERY_MIN: [30, 45], // y luego uno cada 30-45 min (desde que se anuncia el anterior)
+    WARN_MIN: 10, // del aviso a que lleguen los barcos
+    LAST_MIN: 8, // lo que dura el asedio: tiempo para hundirlos antes de que asalten la ciudad
+    GREEK_CHANCE: 0.35, // de una villa para arriba, a veces son trirremes griegas en vez de piratas
+    // barcos que atacan según el tamaño de la ciudad (pueblo, villa, ciudad, metrópolis)
+    FLEETS: {
+      piratas: [['lembos'], ['lembos', 'hemiolia'], ['hemiolia', 'hemiolia'], ['gran', 'hemiolia', 'hemiolia']],
+      griegos: [null, ['trirreme'], ['trirreme', 'trirreme'], ['trirreme', 'trirreme', 'trirreme']],
+    },
+    ARMS: 'armados', // cómo vienen armados los atacantes
+    // fuerza del ataque: marineros × fuerza de sus armas (como en un abordaje) de cada barco que queda.
+    // fuerza de la defensa: (soldados de la ciudad + armas del arsenal + murallas, torre y guarnición)
+    // × lo lleno que esté el granero (la mitad con el granero vacío)
+    BASE: [20, 40, 70, 110], // soldados de la ciudad por tamaño
+    HUNGRY_K: 0.5, // con el granero vacío la defensa vale la mitad
+    LUCK: 0.25, // las dos fuerzas × (1 ± 0,25) al azar
+    SPEND: 0.3, // si resiste, gasta el 30 % de lo tuyo del arsenal y del granero
+    INFLUENCE: 20, // si resiste, hasta +20 de influencia según tu parte del arsenal y del granero…
+    SUNK_INFLUENCE: 5, // …y +5 por cada atacante que hayas hundido
+    VIEW_R: 2000, // los barcos del asedio aparecen frente al puerto cuando navegas a menos de esta distancia
+    DROP_R: 3200, // y se quitan del mar (siguen allí) si te alejas más que esto
+    RING: [350, 700], // dan vueltas frente al puerto a esta distancia
+  },
   WAREHOUSE: { name: 'Almacén', cost: 400, upkeep: 5, capacity: 150 }, // mantenimiento en monedas/hora; capacidad en espacio (antes 100 unidades)
   MAX_PER_TYPE: 3, // como mucho 3 edificios iguales por ciudad
   RAW_COST: [20, 150], // coste de una granja, mina…: 20 × precio base + 150

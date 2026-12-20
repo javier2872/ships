@@ -128,6 +128,21 @@ function royalOf(s, cityIds) {
   const prison = isObj(p) && Number.isFinite(p.until) && (p.city === null || cityIds.has(p.city)) ? { city: p.city, until: p.until } : null;
   return { royal: perCity(s.royal, cityIds, favor), prison, bribeT: num(s.bribeT, 0, 0, 1e15) };
 }
+const validSiegeShip = x =>
+  isObj(x) && Number.isInteger(x.id) && Object.hasOwn(B.PIRATES.TYPES, x.type) && Object.hasOwn(B.PIRATES.ARMS, x.arms);
+const siegeTimes = g => ['start', 'arrive', 'end'].every(k => Number.isFinite(g[k])) && g.start <= g.arrive && g.arrive <= g.end;
+// asedio: en una ciudad conocida, con sus barcos de los tipos que hay y horas con sentido
+function siegeOf(s, cityIds) {
+  const S = B.SIEGE,
+    g = s.siege;
+  const ships = isObj(g) && Array.isArray(g.ships) ? g.ships : null;
+  const ok = ships && cityIds.has(g.city) && Object.hasOwn(S.FLEETS, g.faction) && ships.every(validSiegeShip) && siegeTimes(g);
+  return {
+    siege: ok ? { ...g, ships: ships.map(x => ({ ...x })), sunk: int(g.sunk, 0, 0, 99), seq: int(g.seq, 1, 0, 1e9) } : null,
+    siegeNext: Number.isFinite(s.siegeNext) ? s.siegeNext : null,
+    siegeSeq: int(s.siegeSeq, 0, 0, 1e9),
+  };
+}
 // bajos fondos: préstamo, contrabando aceptado por ciudad y última ronda / partida de dados
 function underworldOf(s, cityIds) {
   const taken = isObj(s.smuggleTaken) ? Object.entries(s.smuggleTaken).filter(([k, v]) => cityIds.has(k) && Number.isInteger(v)) : [];
@@ -230,6 +245,7 @@ export function sanitize(s, cities, now) {
     money: int(s.money, B.START_MONEY, -1e6), // negativo = deuda
     ...underworldOf(s, cityIds), // préstamo, contrabando y rondas (bajos fondos)
     ...royalOf(s, cityIds), // favor de los reyes y prisión
+    ...siegeOf(s, cityIds), // asedio de ahora y el próximo
     ...newsOf(s, cityIds, now), // noticias que mueven los precios y el último rumor oído
     payLevel: Object.hasOwn(B.PAY_LEVELS, s.payLevel) ? s.payLevel : 'normal',
     wageAcc: num(s.wageAcc, 0, 0, 1),
@@ -397,33 +413,36 @@ function validWreck(w, cityIds) {
   return !!w && typeof w === 'object' && cityIds.has(w.city);
 }
 
+// un barco de la flota, para guardar
+const shipSave = r => ({
+  id: r.id,
+  at: r.at,
+  pos: r.pos,
+  follow: r.follow,
+  route: r.route,
+  hull: r.hull,
+  voyage: r.voyage,
+  wreck: r.wreck,
+  shipLevel: r.shipLevel,
+  shipName: r.shipName,
+  defenses: r.defenses,
+  fireArrowsN: r.fireArrows,
+  arrowsN: r.arrows,
+  crew: r.sailors.length,
+  sailors: r.sailors,
+  captain: r.captain,
+  seaS: r.seaS,
+  payS: r.payS,
+  unpaidCount: r.unpaidCount,
+  weapons: r.weapons,
+  cargo: r.cargo,
+});
+
 export function serialize(st) {
   return {
     last: st.t,
     money: st.money,
-    fleet: st.fleet.map(r => ({
-      id: r.id,
-      at: r.at,
-      pos: r.pos,
-      follow: r.follow,
-      route: r.route,
-      hull: r.hull,
-      voyage: r.voyage,
-      wreck: r.wreck,
-      shipLevel: r.shipLevel,
-      shipName: r.shipName,
-      defenses: r.defenses,
-      fireArrowsN: r.fireArrows,
-      arrowsN: r.arrows,
-      crew: r.sailors.length,
-      sailors: r.sailors,
-      captain: r.captain,
-      seaS: r.seaS,
-      payS: r.payS,
-      unpaidCount: r.unpaidCount,
-      weapons: r.weapons,
-      cargo: r.cargo,
-    })),
+    fleet: st.fleet.map(shipSave),
     sel: st.sel,
     nextShipId: st.nextShipId,
     loan: st.loan,
@@ -432,6 +451,9 @@ export function serialize(st) {
     royal: st.royal,
     prison: st.prison,
     bribeT: st.bribeT,
+    siege: st.siege,
+    siegeNext: Number.isFinite(st.siegeNext) ? st.siegeNext : null,
+    siegeSeq: st.siegeSeq,
     winT: st.winT,
     news: st.news,
     newsNext: st.newsNext,

@@ -23,6 +23,9 @@ export const memory = (data = {}) => ({
   },
 });
 
+// sin asedios que lleguen solos (siege.test.mjs los enciende): cambiarían mercados y tamaños
+GameState.siegesOn = false;
+
 // reloj falso: la partida lee la hora de aquí; tick(ms) lo adelanta (o lo atrasa)
 let clock = 1.8e12;
 GameState.now = () => clock;

@@ -2091,8 +2091,21 @@ svg.papiro {
 .profile .m.rumor small {
   display: block;
 }
-.profile .m.rumor {
+.profile .m.rumor,
+.profile .m.siege,
+#notes .m.siege {
   color: #8a1e14;
+}
+/* asedio en la pestaña Defensa (state_siege.js) */
+#cityWin .hint.warn.siege {
+  color: #8a1e14;
+  border: 2px solid #b02a1e;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: rgba(176, 42, 30, 0.08);
+}
+#cityWin .hint.siegeOdds {
+  color: #4a3214;
 }
 .row.rumor .nm {
   font-style: italic;

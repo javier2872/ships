@@ -1,9 +1,10 @@
 // Avisos de lo que pasa en la partida: combate con piratas (tuyo y de los barcos que te siguen),
-// marineros que se van, motín, noticias de la costa, rutas comerciales y viajes con el capitán.
+// marineros que se van, motín, noticias de la costa, asedios, rutas comerciales y viajes con el capitán.
 // Los textos están aquí, juntos, para cambiarlos sin buscar por todo el código. Usa las piezas de
 // `app` (main.js): state, ui, music, pirates, convoy, sinking y placement.
 import { PIRATE_SHOUTS } from '../game/sayings.js';
 import { Goods } from '../data/goods.js';
+import { siegeNews, siegeThe, siegeWho } from '../ui/format.js';
 
 const cap = w => w[0].toUpperCase() + w.slice(1);
 
@@ -43,6 +44,7 @@ export class Notices {
       seen: (e, T) => say('¡Piratas!', `${cap(T.un)} ${T.name.toLowerCase()} te ha visto. ${this.lookoutShout(e.p.arms)}`),
       flee: (e, T) => say('Los piratas se retiran', `${cap(T.el)} ${T.name.toLowerCase()} no se atreve a seguirte hasta el puerto.`),
       sunk: (e, T) => {
+        if (e.p.siege !== null) app.state.siegeSunk(e.p.siegeShip); // uno menos en el asedio
         const loot = app.state.pirateSunk(e.p.type, e.city && e.city.id);
         say('¡Pirata hundido!', `Has hundido ${T.un} ${T.name.toLowerCase()}: +${loot} monedas de botín y tus marineros lo celebran.`);
       },
@@ -91,6 +93,7 @@ export class Notices {
     const { music, pirates } = this.app;
     if (music.fx) music.fx.event(e);
     const T = e.p && pirates.T[e.p.type];
+    if (e.type === 'seen' && e.p.siege !== null) return; // los del asedio ya los ha anunciado «¡X está sitiada!»
     if (e.p && e.p.preyId != null) this.followerEvent(e, T);
     else this.PIRATE[e.type](e, T);
   }
@@ -158,6 +161,7 @@ export class Notices {
         n => say('Noticias de la costa', `${n.text}. Mira los precios en el Mercado de ${state.cityName(n.city)}.`),
         state.latestNews ? state.latestNews.seq : 0,
       ),
+      ...this.siegeWatchers(say),
       // una ciudad crece: se dibuja más grande y se dice qué produce y necesita de nuevo
       watcher(
         () => state.cityGrew,
@@ -165,6 +169,34 @@ export class Notices {
           const c = placement.city(g.city);
           this.app.land.rebuildCity(c);
           say(`${c.name} ya es una ${state.cityInfo(c.id).name.toLowerCase()}`, grewText(c, g.level));
+        },
+      ),
+    ];
+  }
+  // asedios (state_siege.js): se anuncia, llegan los barcos y cómo acaba (si cae, se dibuja más pequeña)
+  siegeWatchers(say) {
+    const { state, placement } = this.app;
+    const first = state.siege ? state.siege.seq : 0;
+    return [
+      watcher(
+        () => state.siege,
+        g => say(`¡${siegeWho(g)} van hacia ${state.cityName(g.city)}!`, siegeNews(g, state)),
+        first,
+      ),
+      watcher(
+        () => state.siegeArrived && { ...state.siege },
+        g =>
+          say(
+            `¡${state.cityName(g.city)} está sitiada!`,
+            `${siegeThe(g)} ya están frente al puerto. Ve a hundirlos: tienes ${Math.max(1, Math.ceil((g.end - state.t) / 60000))} min antes de que asalten la ciudad.`,
+          ),
+        state.siegeArrived ? first : 0,
+      ),
+      watcher(
+        () => state.siegeResult,
+        r => {
+          if (!r.won) this.app.land.rebuildCity(placement.city(r.city));
+          say(r.won ? `¡${state.cityName(r.city)} resiste!` : `¡${state.cityName(r.city)} ha caído!`, r.text);
         },
       ),
     ];

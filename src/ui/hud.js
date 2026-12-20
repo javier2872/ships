@@ -186,7 +186,12 @@ export class UI {
       this.profile.place(w, I);
       this.shipCard.place(w, I);
     };
+    this.mapMarks(state);
+  }
+  // lo que se marca en el mapa de la región: tus almacenes, la ciudad sitiada y la zona del rumor
+  mapMarks(state) {
     this.regionMap.owned = () => Object.keys(state.warehouses);
+    this.regionMap.siegeCity = () => (state.siege ? { city: state.siege.city, arrived: state.siegeArrived } : null);
     this.regionMap.rumorZone = () => {
       const r = state.heardRumor,
         c = r && this.land.cities.find(x => x.id === r.city);

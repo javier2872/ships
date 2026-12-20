@@ -5,7 +5,7 @@
 // No te pagan: si la ciudad gana un asedio, te dará influencia según lo que le llevaste.
 import { Goods } from '../../data/goods.js';
 import { BALANCE } from '../../game/balance.js';
-import { coin, decimal, goodImg as gi } from '../format.js';
+import { coin, decimal, goodImg as gi, siegeWho } from '../format.js';
 import { matsText, priceText } from './dock_tab.js';
 
 const D = BALANCE.DEFENSE;
@@ -66,12 +66,25 @@ function workRow(s, c, kind) {
     <button data-act="work" data-id="${kind}" ${p.ok ? '' : 'disabled'}>Construir ${coin()}${p.cost}</button></div>`;
 }
 
+// la fuerza de la defensa de la ciudad contra la de los atacantes; si la sitian, cuándo llegan o
+// cuánto les queda (state_siege.js)
+function siegeBanner(s, c) {
+  const g = s.siege && s.siege.city === c.id ? s.siege : null,
+    def = Math.round(s.siegeDefense(c.id));
+  if (!g)
+    return `<p class="hint siegeOdds">Fuerza de la defensa de ${c.name}: <b>${def}</b> (soldados, arsenal y obras, por lo lleno del granero).</p>`;
+  const att = Math.round(s.siegeAttack(g)),
+    left = Math.max(1, Math.ceil(((s.siegeArrived ? g.end : g.arrive) - s.t) / 60000));
+  const when = s.siegeArrived ? `Sitian la ciudad: asaltan en ${left} min` : `Llegan en ${left} min`;
+  return `<p class="hint warn siege"><b>¡${siegeWho(g)} atacan ${c.name}!</b> ${when}. Defensa <b>${def}</b> contra <b>${att}</b> de los atacantes${g.sunk ? ` (has hundido ${g.sunk})` : ''}. Llévale armas y comida o ve a hundirlos frente al puerto.</p>`;
+}
+
 export const DefenseTab = {
   render(w) {
     const s = w.state,
       c = w.city,
       info = s.defenseInfo(c.id);
-    return `<p class="hint top">Cuanto más grande es ${c.name}, más armas y comida necesita. No te pagan por lo que dejas: si la ciudad resiste un asedio, te lo agradecerá con influencia según lo que le hayas llevado.</p>
+    return `${siegeBanner(s, c)}<p class="hint top">Cuanto más grande es ${c.name}, más armas y comida necesita. No te pagan por lo que dejas: si la ciudad resiste un asedio, te lo agradecerá con influencia según lo que le hayas llevado.</p>
     <div class="build defense">
       <div class="col">${armory(s, c, info)}
         <section class="works"><h3>Murallas y soldados · defensa ${info.power}</h3>${Object.keys(D.WORKS)
