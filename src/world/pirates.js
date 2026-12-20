@@ -31,6 +31,8 @@ export class Pirates {
     /** @type {string | null} */
     this.order = null; // tu orden en el abordaje en curso ('defend' | 'attack')
     this.cool = { flechas: 0, fuego: 0, lanzas: 0 }; // recarga de tus andanadas (s)
+    /** @type {number | null} */
+    this.hunted = null; // id de la carta del rey por la que ya han salido perseguidores en esta salida
     this.next = this.delay();
   }
   delay() {
@@ -115,6 +117,7 @@ export class Pirates {
       rowT: 0, // reloj de los remos (dibujo)
       gone: false, // ya no está (se quita de la lista)
       preyId: /** @type {number | null} */ (null), // a quién va: null = tu barco; si no, el id de un barco que te sigue
+      hunter: /** @type {number | null} */ (null), // va a por la carta del rey (id de la misión): no se retira hasta su destino
     };
     this.list.push(p);
     return p;
@@ -140,9 +143,10 @@ export class Pirates {
     for (const k in this.cool) this.cool[k] = Math.max(0, this.cool[k] - dt);
     this.shots = this.shots.filter(s => (s.t += dt) < s.dur);
     const atSea = ship.mode === 'sail' && !state.voyage,
-      safe = !atSea || this.portDist(ship.x, ship.y) < P.PORT_SAFE;
+      safe = !atSea || this.portDist(ship.x, ship.y) < P.PORT_SAFE,
+      huntSafe = this.hunt(ship, state, atSea, events);
     if (atSea && !safe) this.maybeSpawn(dt, ship, state);
-    for (const p of this.list) this.step(p, dt, this.preyCtx(p, { ship, state, safe, events, dt }, targets));
+    for (const p of this.list) this.step(p, dt, this.preyCtx(p, { ship, state, safe, huntSafe, events, dt }, targets));
     this.defend(dt, targets, state); // los que te siguen disparan a los piratas que tienen cerca
     this.list = this.list.filter(p => !p.gone);
     if (state.burnStep(dt)) events.push({ type: 'destroyed' });
@@ -156,9 +160,61 @@ export class Pirates {
     else this.spawn(ship, state.shipLevel);
     this.next = this.delay();
   }
+  // ---------------------------------------------------------------- la carta del rey
+  // los que van a por la carta del rey que llevas (state_royal.js): salen al zarpar con ella, a
+  // HUNT_DIST, y te persiguen aunque pases junto a otros puertos; si ya no llevas la carta, se van.
+  // → huntSafe: ¿estás a salvo de ellos? (atracado o junto al puerto de destino)
+  hunt(ship, state, atSea, events) {
+    const mine = Pirates.letterAboard(state);
+    this.dropHunters(mine);
+    if (!atSea) this.hunted = null; // al volver a zarpar saldrán otros
+    const atDest = mine && this.nearPort(ship, mine.to);
+    if (atSea && mine && !atDest && this.hunted !== mine.id && this.spawnHunters(ship, mine)) {
+      this.hunted = mine.id;
+      events.push({ type: 'hunt', p: this.list[this.list.length - 1] });
+    }
+    return !atSea || !!atDest;
+  }
+  // la carta del rey que lleva el barco que manejas, o null
+  static letterAboard(state) {
+    const m = state.letter ? state.letter() : null;
+    return m && state.carries(m) && state.have('carta') ? m : null;
+  }
+  // los que iban a por una carta que ya no llevas se retiran
+  dropHunters(mine) {
+    for (const p of this.list) {
+      if (p.hunter === null || (mine && p.hunter === mine.id) || p.mode === 'sinking') continue;
+      p.hunter = null;
+      if (p.mode !== 'board') p.mode = 'flee';
+    }
+  }
+  // ¿está el barco junto al puerto de la ciudad cityId?
+  nearPort(ship, cityId) {
+    const c = this.land.ports.find(x => x.id === cityId);
+    return !!c && Math.hypot(ship.x - c.port[0], ship.y - c.port[1]) < P.PORT_SAFE;
+  }
+  // los perseguidores de la carta m (ROYAL.LETTERS[m.level].hunters), todos a la vez o ninguno
+  spawnHunters(ship, m) {
+    const specs = B.ROYAL.LETTERS[m.level].hunters,
+      spots = [];
+    for (let k = 0; k < 24 && spots.length < specs.length; k++) {
+      const a = this.rand() * Math.PI * 2,
+        x = ship.x + Math.cos(a) * B.ROYAL.HUNT_DIST,
+        y = ship.y + Math.sin(a) * B.ROYAL.HUNT_DIST;
+      if (!this.land.inside(x, y) && this.land.seaDist(x, y) >= P.SPAWN_SEA_DIST) spots.push({ x, y });
+    }
+    if (spots.length < specs.length) return false;
+    specs.forEach(([type, arms], i) => {
+      const p = this.add(type, spots[i].x, spots[i].y, headingTo(spots[i].x, spots[i].y, ship.x, ship.y), arms);
+      p.hunter = m.id;
+      p.mode = 'chase';
+    });
+    return true;
+  }
   // a quién va el pirata p: al que ya perseguía (si sigue navegando) o, patrullando, al más
   // cercano de tu grupo → el contexto con ese barco (y la partida de ese barco)
   preyCtx(p, ctx, targets) {
+    if (p.hunter !== null) p.preyId = null; // los de la carta van a por tu barco
     const all = [{ id: null, ship: ctx.ship }, ...targets];
     let t = all.find(a => a.id === p.preyId);
     if (!t && p.mode === 'board') {
@@ -204,7 +260,7 @@ export class Pirates {
     p.oarsT = Math.max(0, p.oarsT - dt);
     p.cutCool = Math.max(0, p.cutCool - dt);
     this.breakOars(p, d, ctx);
-    this.think(p, d, T, ctx);
+    this.think(p, d, T, p.hunter !== null ? { ...ctx, safe: ctx.huntSafe } : ctx); // los de la carta solo paran en su destino
     if (p.mode === 'close') this.closeIn(p, dt, d, ctx);
     if (p.mode === 'board') this.boarding(p, dt, ctx);
     this.move(p, dt, d, T, ctx.ship);
@@ -222,9 +278,13 @@ export class Pirates {
     if (p.mode === 'patrol') return !safe && d < T.sight ? 'chase' : 'patrol';
     if (p.mode !== 'chase' && p.mode !== 'close') return p.mode;
     if (safe) return 'flee';
-    if (d > T.sight * P.LOSE_K) return 'patrol';
+    if (this.lostYou(p, d, T)) return 'patrol';
     if (p.mode === 'chase' && (p.chaseT += dt) > P.CLOSE_AFTER[p.type]) return 'close'; // ¡a por ti!
     return p.mode;
+  }
+  // te pierden de vista lejos (los de la carta del rey, nunca)
+  lostYou(p, d, T) {
+    return p.hunter === null && d > T.sight * P.LOSE_K;
   }
   // patrulla (puntos al azar) y se va si está muy lejos o ya ha huido
   wander(p, d) {

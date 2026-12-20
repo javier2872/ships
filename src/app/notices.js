@@ -35,6 +35,11 @@ export class Notices {
     const say = (t, b) => app.ui.notice(t, b);
     // ---- tu barco contra los piratas (eventos de pirates.update)
     this.PIRATE = {
+      hunt: (e, T) =>
+        say(
+          '¡Van a por la carta del rey!',
+          `${cap(T.un)} ${T.name.toLowerCase()} ha salido tras de ti: quieren la carta. No se retirarán hasta que llegues a su destino.`,
+        ),
       seen: (e, T) => say('¡Piratas!', `${cap(T.un)} ${T.name.toLowerCase()} te ha visto. ${this.lookoutShout(e.p.arms)}`),
       flee: (e, T) => say('Los piratas se retiran', `${cap(T.el)} ${T.name.toLowerCase()} no se atreve a seguirte hasta el puerto.`),
       sunk: (e, T) => {
@@ -72,6 +77,15 @@ export class Notices {
     this.watchers = this.makeWatchers(say);
   }
 
+  // dónde cumples la condena (y, si estabas en el mar, te llevan allí)
+  jailCity() {
+    const { ship, land, state, sinking, placement } = this.app;
+    if (sinking.on && state.wreck) return placement.city(state.wreck.city);
+    if ((ship.mode === 'docked' || ship.mode === 'docking') && ship.port) return ship.port;
+    const c = land.berthNear(ship.x, ship.y);
+    placement.relocate(c);
+    return c;
+  }
   // un suceso del combate: suena (espolón, garfios, cabos, hundirse…) y sale su aviso
   pirateEvent(e) {
     const { music, pirates } = this.app;
@@ -100,6 +114,16 @@ export class Notices {
   makeWatchers(say) {
     const { state, placement } = this.app;
     return [
+      // el rey te mete en prisión (state_royal.js): en el puerto donde estás o, en el mar, en el más
+      // cercano (los soldados del rey te llevan allí); hundiéndote, en el del rescate
+      watcher(
+        () => state.prison && { seq: state.jailSeq },
+        () => {
+          const c = this.jailCity();
+          state.prison.city = c.id;
+          say('¡A prisión!', `Los soldados del rey te encierran en ${c.name} ${state.jailLeft()} min: no puedes zarpar ni comerciar.`);
+        },
+      ),
       // viaje con el capitán: al acabar, el barco aparece atracado en el destino (si es el que
       // manejas, la cámara va con él; si es otro de la flota, solo el aviso)
       watcher(

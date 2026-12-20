@@ -39,7 +39,7 @@ def test_ciudad(b):
     pg.click('#enterCity'); pg.wait_for_timeout(300)
     st = pg.evaluate(WIN)
     check('«Entrar en Tiro» abre la ventana de Tiro con Muelle, Astillero, Tripulación, Mercado, Ciudad, Misiones y Bajos fondos (empieza en Muelle)',
-          st['on'] and st['title'] == 'Tiro' and st['tabs'] == ['Muelle', 'Astillero', 'Tripulación', 'Mercado', 'Ciudad', 'Defensa', 'Misiones', 'Bajos fondos'] and st['tab'] == 'muelle', st)
+          st['on'] and st['title'] == 'Tiro' and st['tabs'] == ['Muelle', 'Astillero', 'Tripulación', 'Mercado', 'Ciudad', 'Defensa', 'Misiones', 'Palacio', 'Bajos fondos'] and st['tab'] == 'muelle', st)
     r = pg.evaluate("() => document.querySelector('#cityWin .body .intro').textContent")
     check('cada pestaña dice para qué sirve en su primera línea («Muelle: carga y descarga tu barco»)', r == 'Muelle: carga y descarga tu barco', r)
     pg.click('#cityWin .x'); pg.wait_for_timeout(200)
@@ -300,7 +300,7 @@ def test_ciudad(b):
         pg.evaluate("() => { const s = window.__demo.state; s.money = 5000; s.buyWarehouse('sidon'); s.cargo = { lana: 3, sal: 2 }; }")
         pg.click('#enterCity'); pg.wait_for_timeout(250)
         bad = []
-        for tab in ['muelle', 'astillero', 'tripulacion', 'mercado', 'ciudad', 'defensa', 'misiones', 'bajos']:
+        for tab in ['muelle', 'astillero', 'tripulacion', 'mercado', 'ciudad', 'defensa', 'misiones', 'palacio', 'bajos']:
             pg.click(f'#cityWin .tabs [data-tab={tab}]'); pg.wait_for_timeout(150)
             r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), q = s => w.querySelector(s).getBoundingClientRect();
               const x = q('.x'), bar = q('.tabs'), on = q('.tabs .on'), body = q('.body');
@@ -309,11 +309,12 @@ def test_ciudad(b):
                        body: body.bottom <= innerHeight && body.height > 80, botones: btns.every(r => r.height >= 38 && r.right <= innerWidth + 1),
                        ancho: w.scrollWidth <= innerWidth }; }""")
             if not all(r.values()): bad.append({tab: r})
-        check(f'[{tag}] la ventana cabe: ✕, la pestaña elegida entera (la fila se desliza si no caben las 8) y botones grandes dentro de la pantalla', not bad, bad)
+        check(f'[{tag}] la ventana cabe: ✕, la pestaña elegida entera (la fila se desliza si no caben las 9) y botones grandes dentro de la pantalla', not bad, bad)
         check(f'[{tag}] sin errores de JavaScript', not pg.errors, pg.errors)
         pg.close()
     test_crecer(b)
     test_defensa(b)
+    test_palacio(b)
 
 
 def test_crecer(b):
@@ -400,5 +401,54 @@ def test_defensa(b):
     pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(300)
     r = pg.evaluate("() => { const s = window.__demo.state; return { works: s.defenseOf('sidon').works, food: Math.round(s.defenseOf('sidon').food) }; }")
     check('al volver a abrir siguen la guarnición y el granero', r['works'] == {'guarnicion': True} and r['food'] >= 7, r)
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+
+
+def test_palacio(b):
+    """Pestaña Palacio: el rey te recibe con influencia 100 y te da cartas; si fallas, a prisión (game/state_royal.js)."""
+    print('\n[ciudad] palacio: cartas del rey y prisión')
+    pg = open_page(b)
+    pg.evaluate(f"({DOCK})('tiro')")
+    pg.click('#enterCity'); pg.wait_for_timeout(250)
+    pg.click('#cityWin .tabs [data-tab=palacio]'); pg.wait_for_timeout(150)
+    body = "() => document.querySelector('#cityWin .body').textContent.replace(/\\s+/g, ' ')"
+    txt = pg.evaluate(body)
+    check('sin influencia 100 el rey Azemilco no te recibe y no hay carta', 'Azemilco, rey de Tiro' in txt and 'Solo recibe' in txt
+          and not pg.query_selector('#cityWin [data-act=letter]'), txt[:200])
+    pg.evaluate("() => { const d = window.__demo; d.state.influence.tiro = 100; d.state.changed(); d.cityWin.render(); }")
+    pg.wait_for_timeout(150)
+    txt = pg.evaluate(body)
+    check('con influencia 100 te ofrece una carta para Sarepta, perseguida por un lembos', 'Carta sellada para Eshmunazar de Sarepta' in txt and 'lembos' in txt, txt[:300])
+    pg.click('#cityWin [data-act=letter]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("() => { const s = window.__demo.state, m = s.letter(); return { to: m && m.to, carta: s.cargo.carta, used: s.cargoUsed }; }")
+    check('al aceptarla, la carta va en la bodega sin ocupar sitio', r == {'to': 'sarepta', 'carta': 1, 'used': 0}, r)
+    pg.click('#cityWin .x'); pg.wait_for_timeout(150)
+    # mar adentro salen a por la carta y no se retiran
+    pg.evaluate("""() => { const d = window.__demo, B = d.ship.berth;
+      Object.assign(d.ship, { mode: 'sail', berth: null, port: null, stow: 0, x: B.ax - 1700, y: B.ay + 200, h: 0.3, desired: 0.3, v: 0 });
+      d.cam.x = d.ship.x; d.cam.y = d.ship.y; d.pirates.reset(); d.pirates.next = 1e9; }""")
+    pg.wait_for_timeout(600)
+    r = pg.evaluate("() => { const l = window.__demo.pirates.list; return { n: l.length, hunter: l.length && !!l[0].hunter, mode: l.length && l[0].mode, aviso: document.getElementById('away').textContent }; }")
+    check('al navegar con la carta sale un lembos a por ella (aviso «¡Van a por la carta del rey!»)', r['n'] == 1 and r['hunter'] and r['mode'] in ('chase', 'close') and 'carta del rey' in r['aviso'], r)
+    # se pasa el plazo: a prisión, estés donde estés
+    pg.evaluate("() => { const d = window.__demo; d.pirates.reset(); d.state.advance(d.state.letter().mins * 60 + 60); }")
+    pg.wait_for_timeout(600)
+    r = pg.evaluate("""() => { const d = window.__demo, s = d.state; return { jailed: s.jailed, left: s.jailLeft(), mode: d.ship.mode, port: d.ship.port && d.ship.port.id,
+      infl: s.influenceAt('tiro'), favor: s.royalOf('tiro').failed, aviso: document.getElementById('away').textContent }; }""")
+    check('fuera de plazo: a prisión 10 min en el puerto más cercano, −25 de influencia', r['jailed'] and r['left'] == 10 and r['mode'] == 'docked'
+          and r['port'] == 'tiro' and r['infl'] == 75 and r['favor'] == 1 and 'prisión' in r['aviso'], r)
+    pg.click('#dock'); pg.wait_for_timeout(200)
+    r = pg.evaluate("() => ({ mode: window.__demo.ship.mode, aviso: document.getElementById('away').textContent })")
+    check('en prisión no se zarpa', r['mode'] == 'docked' and 'prisión' in r['aviso'], r)
+    pg.click('#enterCity'); pg.wait_for_timeout(250)
+    pg.click('#cityWin .tabs [data-tab=mercado]'); pg.wait_for_timeout(150)
+    check('en prisión no se compra (aviso arriba de la ventana)', pg.evaluate("() => !!document.querySelector('#cityWin .hint.jail')")
+          and pg.evaluate("() => window.__demo.state.maxBuy('tiro', window.__demo.state.markets.tiro && Object.keys(window.__demo.state.markets.tiro.goods)[0]) === 0"))
+    pg.click('#cityWin .tabs [data-tab=bajos]'); pg.wait_for_timeout(150)
+    m0 = pg.evaluate("() => { const s = window.__demo.state; s.constructor.rand = () => 0; return s.money; }")
+    pg.click('#cityWin [data-act=bribe]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("() => { const s = window.__demo.state; s.constructor.rand = Math.random; return { jailed: s.jailed, money: s.money }; }")
+    check('sobornando al carcelero (150 monedas) sales de prisión', not r['jailed'] and m0 - r['money'] == 150, (m0, r))
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

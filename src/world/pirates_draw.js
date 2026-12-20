@@ -17,6 +17,16 @@ const PAL = {
   '#5a3518': '#20140c',
   '#7a4a22': '#2a1c12',
 };
+// colores de la trirreme griega: casco negro de brea, bandas rojas de almagre (miltos) y escudos de bronce
+const GREEK = {
+  ...PAL,
+  '178,50,42': [168, 42, 30],
+  '150,98,52': [30, 28, 32],
+  '190,140,88': [112, 90, 66],
+  '190,145,92': [118, 96, 70],
+  '217,180,74': [196, 150, 70],
+  '47,95,138': [40, 40, 46],
+};
 // vela de cada tipo: parda (lembos), negra y roja (hemiolia), negra y roja sangre (gran hemiolia)
 const SAILS = {
   lembos: [
@@ -30,6 +40,10 @@ const SAILS = {
   gran: [
     [22, 18, 16],
     [150, 24, 20],
+  ],
+  trirreme: [
+    [232, 226, 208],
+    [200, 190, 164],
   ],
 };
 
@@ -60,7 +74,7 @@ function shipState(p, t) {
     shields: p.type !== 'lembos',
     ram: p.type !== 'lembos',
     stem: true,
-    pal: PAL,
+    pal: T.greek ? GREEK : PAL,
     sailA,
     sailB,
     fire: p.burnT > 0 || sink ? 3 : 0,

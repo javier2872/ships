@@ -1,6 +1,6 @@
 // Pruebas exploratorias de las misiones (fuzzing): miles de partidas con acciones al azar —viajar,
 // comprar, vender, aceptar encargos y contrabando, entregar, cargar y descargar del almacén, dejar
-// pasar el tiempo, naufragios, piratas, viajes con el capitán, astillero (flechas, ampliar,
+// pasar el tiempo, cartas del rey y prisión, naufragios, piratas, viajes con el capitán, astillero (flechas, ampliar,
 // defensas, reparar, armas), bajos fondos (préstamos, ronda, dados, rumor, contratar y despedir,
 // paga), combate (disparos, andanadas, embestidas, fuego y agua), guardar y volver a abrir— y, después
 // de cada acción, se comprueba que la partida cuadra (invariantes). Si algo falla, se imprime la
@@ -38,7 +38,7 @@ function check(s) {
     if (f.route && (f.at || f.voyage || f.follow || f === s.ship))
       bad.push(`barco ${f.id} en ruta y además atracado, de viaje, siguiéndote o manejado`);
   for (const [id, l] of Object.entries(s.ports)) if (!B.PORT.LEVELS[l] || !l) bad.push(`puerto ${id} = ${l}`);
-  bad.push(...checkCities(s), ...checkDefense(s));
+  bad.push(...checkCities(s), ...checkDefense(s), ...checkRoyal(s));
   return bad;
 }
 // armero, granero y obras: números finitos y no negativos, solo materias del armero y obras que existen
@@ -51,6 +51,21 @@ function checkDefense(s) {
       if (!(D.METALS.includes(id) || D.HAFTS.includes(id)) || !(n > 0)) bad.push(`${cid}: armero con ${n} ${id}`);
     for (const k of Object.keys(d.works)) if (!D.WORKS[k]) bad.push(`${cid}: obra ${k}`);
   }
+  return bad;
+}
+// cartas del rey: como mucho una; la carta va en el barco de su encargo y en ningún otro; prisión con sentido
+function checkRoyal(s) {
+  const bad = [],
+    letters = s.active.filter(m => m.royal);
+  if (letters.length > 1) bad.push(`${letters.length} cartas del rey`);
+  for (const f of s.fleet) {
+    const n = f.cargo.carta || 0,
+      mine = letters.some(m => m.ship === f.id);
+    if (n !== (mine ? 1 : 0)) bad.push(`barco ${f.id} con ${n} cartas (encargo: ${mine})`);
+  }
+  for (const [cid, r] of Object.entries(s.royal))
+    if (!(r.favor >= 0 && r.favor < B.ROYAL.FAVOR.length)) bad.push(`${cid}: favor ${r.favor}`);
+  if (s.prison && !Number.isFinite(s.prison.until)) bad.push(`prisión rara ${JSON.stringify(s.prison)}`);
   return bad;
 }
 // cada ciudad: tamaño 1..4 y su mercado solo con lo de su tamaño (y todo lo de su tamaño)
@@ -167,6 +182,24 @@ function game(seed) {
         }
         const id = pick(ids);
         return { what: `defensa de ${here}: ${s.giveDefense(here, id, Math.floor(r() * 30))} ${id}` };
+      },
+    ],
+    [
+      'rey',
+      () => {
+        const k = Math.floor(r() * 4);
+        if (k === 0) s.influence[here] = 100;
+        if (k === 1) {
+          const ok = s.acceptLetter(here);
+          return { expect: ok ? { carta: 1 } : {}, what: `carta del rey de ${here} → ${ok}` };
+        }
+        if (k === 2) return { what: `soborno → ${s.bribe()}` };
+        const m = s.letter();
+        if (m && r() < 0.5) {
+          here = m.to;
+          const ok = s.deliver(m.id, here);
+          return { expect: ok === true ? { carta: -1 } : undefined, what: `entregar la carta en ${here} → ${ok}` };
+        }
       },
     ],
     [

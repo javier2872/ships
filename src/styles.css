@@ -903,7 +903,8 @@ body {
 #cityWin .row.grow svg.ic {
   flex: none;
 }
-#cityWin .row.grow .bar {
+#cityWin .row.grow .bar,
+#cityWin .row.king .bar {
   display: block;
   height: 8px;
   margin-top: 4px;
@@ -911,10 +912,16 @@ body {
   background: rgba(90, 53, 24, 0.15);
   overflow: hidden;
 }
-#cityWin .row.grow .bar em {
+#cityWin .row.grow .bar em,
+#cityWin .row.king .bar em {
   display: block;
   height: 100%;
   background: #c98a4a;
+}
+/* aviso de prisión arriba de cualquier pestaña (state_royal.js) */
+#cityWin .hint.warn.jail {
+  color: #9a2a1a;
+  font-weight: bold;
 }
 /* pestaña Defensa: barra con la parte de la ciudad y, encima, la tuya */
 #cityWin .bar.def {

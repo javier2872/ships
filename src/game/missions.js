@@ -120,6 +120,7 @@ export const Missions = {
 
   // texto de una misión
   text(m, cityName) {
+    if (m.royal) return `Carta del rey de ${cityName(m.from)} para el rey de ${cityName(m.to)}`;
     const g = Goods.name(m.good).toLowerCase();
     return m.type === 'deliver'
       ? `Llevar ${m.qty} de ${g} a ${cityName(m.to)}`

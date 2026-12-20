@@ -35,6 +35,7 @@ export const TimeMethods = {
   // misiones vencidas y encargos nuevos (tras cualquier paso de tiempo)
   housekeeping() {
     this.loanStep(); // intereses y matones si el préstamo vence
+    this.prisonStep(); // sales de prisión al cumplir la condena
     this.routeStep(); // los barcos en ruta comercial llegan, comercian y zarpan
     this.voyageStep(); // antes de que venzan: un viaje acabado entrega su misión a tiempo
     this.expireMissions();

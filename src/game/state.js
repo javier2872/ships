@@ -15,6 +15,7 @@
 //   state_news.js       noticias que mueven los precios (qué noticia sale: news.js)
 //   state_ship.js       el barco: nivel (marineros, bodega, largo), nombre, defensas y flechas de fuego
 //   state_fleet.js      la flota: varios barcos, cuál manejas, comprar barcos
+//   state_royal.js      cartas del rey y prisión (pestaña Palacio)
 //   state_defense.js    defensa de las ciudades: armero, granero, murallas (pestaña Defensa)
 //   state_city.js       las ciudades crecen: pueblo, villa, ciudad, metrópolis (city_level.js)
 //   save.js             leer, comprobar y escribir la partida guardada
@@ -41,6 +42,7 @@ import { PortMethods } from './state_port.js';
 import { RouteMethods } from './state_route.js';
 import { GrowthMethods } from './state_city.js';
 import { DefenseMethods } from './state_defense.js';
+import { RoyalMethods } from './state_royal.js';
 import { bindCities } from './city_level.js';
 
 export const WEAPONS = B.WEAPONS;
@@ -96,6 +98,9 @@ export class GameState {
       buildings: s.buildings, // ciudad -> { mercancía: nº de edificios }
       ports: s.ports, // ciudad -> nivel del puerto (0 muelle, 1 alargado, 2 dársena; state_port.js)
       cityDefense: s.cityDefense, // ciudad -> armero, granero y murallas (state_defense.js)
+      royal: s.royal, // ciudad -> tu favor con su rey (state_royal.js)
+      prison: s.prison, // { city, until } mientras estás en prisión
+      bribeT: s.bribeT, // hora del último soborno al carcelero
       prog: s.prog, // ciudad -> { mercancía: unidades a medio producir }
       lastReport: {}, // ciudad -> { mercancía: por qué está parado } (se recalcula)
       influence: s.influence, // ciudad -> 0..100
@@ -177,5 +182,6 @@ mixin(
   RouteMethods,
   GrowthMethods,
   DefenseMethods,
+  RoyalMethods,
 );
 defineShipKeys(GameState); // state.cargo, state.hull… = los del barco que manejas

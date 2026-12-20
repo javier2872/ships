@@ -105,6 +105,7 @@ export const Goods = (() => {
     armas: { name: 'Cajas de armas', size: 1, price: 20 },
     paquetes: { name: 'Fardos sin marcar', size: 2, price: 25 },
     gente: { name: 'Pasajeros', size: 1, price: 15 },
+    carta: { name: 'Carta sellada', size: 0, price: 0 }, // las cartas del rey (state_royal.js): no ocupa ni se vende
   };
   const OUT = '#3a2410';
   const P = (g, pts) => {
@@ -209,6 +210,33 @@ export const Goods = (() => {
       };
       person(15.5, '#6f7f8c');
       person(8.5, '#8e5a3a');
+    },
+    carta(g) {
+      // rollo de papiro atado con un cordón y sellado con cera púrpura
+      g.beginPath();
+      g.roundRect(3, 7, 18, 10, 3);
+      fillStroke(g, '#e6d3a1');
+      g.beginPath();
+      g.ellipse(4, 12, 1.8, 5, 0, 0, Math.PI * 2);
+      fillStroke(g, '#d4bd85', 1);
+      g.strokeStyle = '#8a6a3a';
+      g.lineWidth = 0.7;
+      for (const x of [8, 13, 17]) {
+        g.beginPath();
+        g.moveTo(x, 8.5);
+        g.lineTo(x, 15.5);
+        g.stroke();
+      }
+      g.strokeStyle = '#6b3a1a';
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(12, 6);
+      g.lineTo(12, 18);
+      g.stroke();
+      circle(g, 12, 15.5, 3.2);
+      fillStroke(g, '#7b2d8e', 1);
+      g.fillStyle = 'rgba(255,220,255,.6)';
+      g.fillRect(11, 14.2, 1.4, 1.4);
     },
     telas(g) {
       // pila de telas dobladas con aguja e hilo

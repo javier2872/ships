@@ -2,7 +2,7 @@
 // responde a una pregunta y lo dice en su primera línea (intro): Muelle (cargar y descargar: bodega
 // y tu almacén), Astillero (el barco: casco, reparación y armamento), Tripulación (marineros,
 // capitán y paga), Mercado (comprar y vender con la ciudad), Ciudad (almacén y edificios),
-// Defensa (armero, granero y murallas), Misiones (encargos e influencia) y Bajos fondos (prestamista, perista, piratas y ronda).
+// Defensa (armero, granero y murallas), Misiones, Palacio (el rey y sus cartas) (encargos e influencia) y Bajos fondos (prestamista, perista, piratas y ronda).
 import { Icons } from '../icons.js';
 import { money, holdText } from '../format.js';
 import { PortTab } from './port_tab.js';
@@ -13,6 +13,7 @@ import { CrewTab } from './crew_tab.js';
 import { UnderworldTab } from './underworld_tab.js';
 import { MissionsTab } from './missions_tab.js';
 import { DefenseTab } from './defense_tab.js';
+import { PalaceTab } from './palace_tab.js';
 
 export class CityWindow {
   static TABS = [
@@ -23,6 +24,7 @@ export class CityWindow {
     { id: 'ciudad', name: 'Ciudad', tab: BuildTab, intro: w => `tu almacén y tus edificios en ${w.city.name}` },
     { id: 'defensa', name: 'Defensa', tab: DefenseTab, intro: w => `arma a ${w.city.name} y llena su granero para que aguante un asedio` },
     { id: 'misiones', name: 'Misiones', tab: MissionsTab, intro: 'encargos de la ciudad e influencia' },
+    { id: 'palacio', name: 'Palacio', tab: PalaceTab, intro: w => `el rey ${w.state.kingName(w.city.id)} y sus cartas selladas` },
     { id: 'bajos', name: 'Bajos fondos', tab: UnderworldTab, dark: true, intro: 'préstamos, perista, piratas y ronda para la tripulación' },
   ];
 
@@ -125,8 +127,13 @@ export class CityWindow {
       top = body.scrollTop;
     const T = this.tabInfo,
       intro = typeof T.intro === 'function' ? T.intro(this) : T.intro;
+    const s = this.state,
+      jail = s.jailed ? `<p class="hint warn jail">Estás en prisión ${s.jailLeft()} min más: no puedes zarpar ni comerciar.</p>` : '';
     body.innerHTML =
-      `<p class="intro"><b>${T.name}</b>: ${intro}</p>` + this.tab.render(this) + (this.note ? `<div class="note">${this.note}</div>` : '');
+      `<p class="intro"><b>${T.name}</b>: ${intro}</p>` +
+      jail +
+      this.tab.render(this) +
+      (this.note ? `<div class="note">${this.note}</div>` : '');
     body.scrollTop = top;
     if (this.tab.after) this.tab.after(body, this);
   }

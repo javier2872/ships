@@ -33,6 +33,8 @@ export const VoyageMethods = {
     if (!m) return 'esa misión ya no está';
     if (!this.captainLevel) return 'necesitas un capitán';
     if (this.voyage) return 'tu barco ya está de viaje';
+    if (m.royal) return 'el rey quiere que la lleves tú';
+    if (this.jailed) return 'estás en prisión';
     if (!this.canSail) return `faltan marineros: hacen falta ${B.CREW_MIN} para zarpar`;
     if (m.to === cityId) return 'ya estás en el destino: entrégala tú';
     if (!this.portFree(m.to)) return `tu puerto de ${this.cityName(m.to)} está lleno`;

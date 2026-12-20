@@ -25,7 +25,9 @@ export const MissionMethods = {
 
   // ---------------------------------------------------------------- misiones
   canAccept(m) {
-    return this.active.length < B.MAX_ACTIVE && (m.type !== 'transport' || (!this.voyage && this.fitsInShip(m.good) >= m.qty));
+    return (
+      !this.jailed && this.active.length < B.MAX_ACTIVE && (m.type !== 'transport' || (!this.voyage && this.fitsInShip(m.good) >= m.qty))
+    );
   },
   // premio de un encargo con tu influencia en la ciudad que lo da (el contrabando, sin cambios);
   // al aceptarlo se queda fijo
@@ -71,6 +73,7 @@ export const MissionMethods = {
     else this.growCity(m.to, m.qty); // lo que necesitaba: la ciudad crece
     this.active.splice(this.active.indexOf(m), 1);
     this.note(`Misión cumplida: ${Missions.text(m, id => this.cityName(id))}. +${m.reward} monedas.`);
+    if (m.royal) this.royalDone(m); // carta del rey: sube tu favor (state_royal.js)
     this.changed();
     return true;
   },
@@ -83,6 +86,10 @@ export const MissionMethods = {
     this.active.splice(this.active.indexOf(m), 1);
     // armas, fardos y pasajeros del contrabando no son tuyos: se los llevan (o se bajan) y queda la deuda
     if (Goods.special(m.good)) this.withShipId(m.ship, () => this.addCargo(m.good, -Math.min(m.qty, this.have(m.good))));
+    if (m.royal) {
+      this.royalFailed(m, why); // la carta del rey: se enfada y vas a prisión (state_royal.js)
+      return;
+    }
     this.addInfluence(m.from, -B.FAIL_INFLUENCE);
     const debt = Missions.debt(m);
     this.money -= debt;

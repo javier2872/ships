@@ -58,7 +58,7 @@ export const UnderworldMethods = {
   },
   // vende n de id (solo la carga libre: la de las misiones no) a precio de perista
   fence(id, n) {
-    n = Math.min(Math.floor(n) || 0, this.voyage ? 0 : this.free(id));
+    n = Math.min(Math.floor(n) || 0, this.voyage || this.jailed ? 0 : this.free(id));
     if (n <= 0) return 0;
     this.addCargo(id, -n);
     this.money += n * this.fencePrice(id);
@@ -100,7 +100,7 @@ export const UnderworldMethods = {
   },
   acceptSmuggle(cityId) {
     const o = this.smuggleOffer(cityId);
-    if (!o || this.voyage || this.active.length >= B.MAX_ACTIVE || this.fitsInShip(o.good) < o.qty) return false;
+    if (!o || this.voyage || this.jailed || this.active.length >= B.MAX_ACTIVE || this.fitsInShip(o.good) < o.qty) return false;
     const m = { ...o, id: this.nextMissionId++, offered: this.t, due: this.t + o.mins * MIN, ship: this.ship.id }; // va en el barco que manejas
     this.addCargo(m.good, m.qty);
     this.active.push(m);

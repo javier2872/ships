@@ -41,9 +41,11 @@ export const CrewMethods = {
   },
   // ¿se puede zarpar? Hacen falta al menos CREW_MIN marineros para gobernar el barco
   get canSail() {
-    return this.crew >= B.CREW_MIN;
+    return this.crew >= B.CREW_MIN && !this.jailed; // en prisión, tu barco no sale (state_royal.js)
   },
   get sailBlock() {
+    if (this.jailed)
+      return `Estás en prisión ${this.jailLeft()} min más: tu barco no puede zarpar. Puedes sobornar al carcelero en los Bajos fondos.`;
     return this.canSail
       ? ''
       : `Necesitas ${B.CREW_MIN} marineros para zarpar y tienes ${this.crew}. Contrata más en la pestaña Tripulación.`;

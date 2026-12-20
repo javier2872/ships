@@ -93,7 +93,21 @@ function rounds(s) {
       ${btn('dice', 'Jugar', !dw && s.money >= U.DICE_COST)}</div>`;
 }
 
+// el carcelero: si estás en prisión, sobornarlo (state_royal.js)
+function jailer(s) {
+  if (!s.jailed) return '';
+  const p = s.bribePlan();
+  return `<h3>El carcelero</h3><p class="hint q">«Las llaves pesan mucho, patrón… a no ser que algo las aligere.»</p>
+    <div class="row">${ICON.bolsa}<span class="nm">Sobornarle · te quedan ${s.jailLeft()} min<small>sale bien ${Math.round(p.chance * 100)} de cada 100 veces; si sale mal, pierdes las monedas y la condena crece${p.ok ? '' : ` · ${p.why}`}</small></span>
+    ${btn('bribe', `Sobornar ${coin()}${p.cost}`, p.ok)}</div>`;
+}
+
 const ACTIONS = {
+  bribe(s) {
+    const r = s.bribe();
+    if (r === 'free') return '«Yo no he visto nada.» Sales de prisión.';
+    return r === 'caught' ? '«¡Guardia! Este quería sobornarme.» Tu condena es más larga.' : 'No puedes sobornarle ahora.';
+  },
   loan: (s, d, w) =>
     s.takeLoan(d.id, w.city.id) ? `El prestamista te da ${U.LOANS[d.id].amount} monedas. «No me hagas buscarte.»` : 'Ya le debes dinero.',
   repay: (s, d, w) => (s.repayLoan(w.city.id) ? '«Un placer hacer negocios contigo.»' : 'No tienes monedas suficientes.'),
@@ -120,7 +134,7 @@ export const UnderworldTab = {
     const s = w.state,
       cid = w.city.id;
     return `<div class="port uw">
-      <section class="crewArms">
+      <section class="crewArms">${jailer(s)}
         <h3>El prestamista</h3><p class="hint q">«¿Sin plata, patrón? Yo tengo. Pero la quiero de vuelta… con intereses.»</p>${lender(s, cid)}
         <p class="hint warn">Si no pagas a tiempo, la deuda sube un ${Math.round(U.LATE_K * 100)} % cada ${U.LATE_MIN} min y sus matones te quitan influencia en la ciudad donde lo pediste.</p>
         <h3>El perista</h3><p class="hint q">«Lo que sea, de donde sea. Sin preguntas. Eso sí, pago lo que pago.» (${Math.round(U.FENCE_K * 100)} % del precio base)</p>${fence(s)}

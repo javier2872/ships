@@ -123,7 +123,7 @@ export class UI {
       else if (s.mode === 'docked' && !this.state.voyage) {
         // de viaje con el capitán no hay barco; con menos de CREW_MIN marineros no se puede zarpar
         if (this.state.canSail) s.undock();
-        else this.notice('Faltan marineros', this.state.sailBlock);
+        else this.notice(this.state.jailed ? 'En prisión' : 'Faltan marineros', this.state.sailBlock);
       }
     });
   }

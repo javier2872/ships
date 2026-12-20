@@ -125,7 +125,10 @@ export const CombatMethods = {
       this.money += loot;
       this.winT = this.t;
       this.cheer(P.WIN_MORALE);
-    } else stolen = this.stealPart(O.steal, ' (te la robaron los piratas)');
+    } else {
+      stolen = this.stealPart(O.steal, ' (te la robaron los piratas)');
+      this.takeLetter(' (te robaron la carta)'); // la carta del rey se la llevan siempre (state_royal.js)
+    }
     const all = O.steal >= 1 ? 'toda la carga' : 'la mitad de la carga';
     this.note(win ? `Habéis rechazado el abordaje: +${loot} monedas.` : `Los piratas te han abordado y se han llevado ${all}.`);
     this.changed();
@@ -136,6 +139,7 @@ export const CombatMethods = {
   surrender() {
     const k = P.ORDERS.surrender.give;
     const given = this.takeFromHold(id => Math.floor(this.free(id) * k), k);
+    this.takeLetter(' (se la entregaste a los piratas)'); // van a por la carta del rey
     this.note('Te has rendido a los piratas: les das la mitad de la carga y se van.');
     this.changed();
     return given;

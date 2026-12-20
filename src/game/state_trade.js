@@ -37,7 +37,7 @@ export const TradeMethods = {
 
   // ---------------------------------------------------------------- precios con tu influencia
   bonus(cityId) {
-    return Missions.bonus(this.influenceAt(cityId));
+    return Missions.bonus(this.influenceAt(cityId)) + this.royalBonus(cityId); // de embajador, el rey te ayuda
   },
   market(cityId) {
     return this.markets[cityId] || null;
@@ -64,7 +64,7 @@ export const TradeMethods = {
   // dest: 'ship' (a la bodega) o 'warehouse' (a tu almacén en esa ciudad, si lo tienes)
   maxBuy(cityId, id, dest = 'ship') {
     const m = this.market(cityId);
-    if (!m || !m.goods[id] || m.goods[id].kind !== 'produce') return 0;
+    if (!m || !m.goods[id] || m.goods[id].kind !== 'produce' || this.handsTied) return 0;
     const room = this.roomFor(cityId, id, dest);
     const b = this.bonus(cityId);
     let n = 0,
@@ -99,7 +99,7 @@ export const TradeMethods = {
   // solo se vende lo que la ciudad necesita; cada unidad la ayuda a crecer
   maxSell(cityId, id) {
     const m = this.market(cityId);
-    if (this.voyage) return 0;
+    if (this.voyage || this.handsTied) return 0;
     if (!m || !m.goods[id] || m.goods[id].kind !== 'need') return 0;
     return this.free(id);
   },

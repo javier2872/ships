@@ -34,11 +34,16 @@ const perCity = (v, cityIds, f) => {
 
 // su mercancía: las armas, los fardos y los pasajeros solo en el contrabando (con su tipo)
 const validGood = m =>
-  (Goods.has(m.good) || (m.smuggle === true && Goods.special(m.good))) &&
+  (Goods.has(m.good) || ((m.smuggle === true || m.royal === true) && Goods.special(m.good))) &&
   (m.kind === undefined || Object.hasOwn(B.UNDERWORLD.SMUGGLE.KINDS, m.kind));
 
 // campos que pueden faltar: contrabando de los bajos fondos y el barco que lleva la carga de un transporte
-const optionalFields = m => (m.smuggle === undefined || m.smuggle === true) && (m.ship === undefined || Number.isInteger(m.ship));
+const optionalFields = m =>
+  (m.smuggle === undefined || m.smuggle === true) && (m.ship === undefined || Number.isInteger(m.ship)) && validRoyal(m);
+// la carta del rey (state_royal.js): una carta sellada y el nivel de la carta
+const validRoyal = m =>
+  m.royal === undefined ||
+  (m.royal === true && m.good === 'carta' && Number.isInteger(m.level) && m.level >= 0 && m.level < B.ROYAL.LETTERS.length);
 // una misión guardada es válida si tiene todos sus campos con sentido
 function validMission(m, cityIds) {
   return (
@@ -112,6 +117,16 @@ function crewOf(s) {
       ),
     );
   return { sailors, sailorSeq };
+}
+// favor con cada rey, la prisión y el último soborno (state_royal.js)
+function royalOf(s, cityIds) {
+  const favor = x => {
+    const o = isObj(x) ? x : {};
+    return { favor: int(o.favor, 0, 0, B.ROYAL.FAVOR.length - 1), done: int(o.done, 0, 0, 1e6), failed: int(o.failed, 0, 0, 1e6) };
+  };
+  const p = s.prison;
+  const prison = isObj(p) && Number.isFinite(p.until) && (p.city === null || cityIds.has(p.city)) ? { city: p.city, until: p.until } : null;
+  return { royal: perCity(s.royal, cityIds, favor), prison, bribeT: num(s.bribeT, 0, 0, 1e15) };
 }
 // bajos fondos: préstamo, contrabando aceptado por ciudad y última ronda / partida de dados
 function underworldOf(s, cityIds) {
@@ -205,6 +220,7 @@ export function sanitize(s, cities, now) {
   const oldVersion = !isNew && !Number.isFinite(s.last); // partida de la versión con días
   if (oldVersion) for (const m of active) Object.assign(m, { mins: 20, offered: now, due: now + 20 * 60000 });
   const fleet = fleetOf(s, { cityIds, active, now });
+  dropStrayLetters(fleet.fleet, active);
   return {
     ...fleet, // tus barcos, cuál manejas y la semilla de los marineros
     ...economyOf(s, { cityIds, good, missions, oldVersion }), // almacenes, edificios, influencia, encargos, registro
@@ -213,6 +229,7 @@ export function sanitize(s, cities, now) {
     last: Number.isFinite(s.last) ? s.last : null,
     money: int(s.money, B.START_MONEY, -1e6), // negativo = deuda
     ...underworldOf(s, cityIds), // préstamo, contrabando y rondas (bajos fondos)
+    ...royalOf(s, cityIds), // favor de los reyes y prisión
     ...newsOf(s, cityIds, now), // noticias que mueven los precios y el último rumor oído
     payLevel: Object.hasOwn(B.PAY_LEVELS, s.payLevel) ? s.payLevel : 'normal',
     wageAcc: num(s.wageAcc, 0, 0, 1),
@@ -220,6 +237,13 @@ export function sanitize(s, cities, now) {
     active,
     markets: isObj(s.markets) ? s.markets : {}, // cada Market comprueba las suyas
   };
+}
+// una carta del rey sin su encargo (que no ha pasado la comprobación) no se queda en la bodega
+function dropStrayLetters(ships, active) {
+  for (const r of ships) {
+    if (!r.cargo?.carta) continue;
+    if (!active.some(m => m.royal && m.ship === r.id)) delete r.cargo.carta;
+  }
 }
 // mercancías que han cambiado de nombre: la plata pasó a ser bronce (2026-12-20). Como «plata» es
 // un nombre de mercancía que no se usa para nada más, se cambia en todo el fichero (bodegas,
@@ -405,6 +429,9 @@ export function serialize(st) {
     loan: st.loan,
     smuggleTaken: st.smuggleTaken,
     roundT: st.roundT,
+    royal: st.royal,
+    prison: st.prison,
+    bribeT: st.bribeT,
     winT: st.winT,
     news: st.news,
     newsNext: st.newsNext,

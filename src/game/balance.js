@@ -116,8 +116,28 @@ export const BALANCE = {
         fire: true,
         loot: 600,
       },
+      // trirreme griega (2026-12-20): no sale sola; la mandan a por las cartas del rey (state_royal.js).
+      // Tres filas de remeros: la más rápida, con espolón de bronce y soldados de cubierta (epibatai)
+      trirreme: {
+        name: 'Trirreme griega',
+        un: 'una',
+        el: 'la',
+        stars: 3,
+        greek: true, // colores y vela griegos (pirates_draw.js)
+        hull: 90,
+        crew: 30,
+        archers: 6, // pocos arqueros: lucha con el espolón y abordando
+        arrows: 90,
+        len: 1.4,
+        oars: 40, // se dibujan 20 por banda (eran 170 remeros en tres filas)
+        speed: 74,
+        sight: 900,
+        fire: false,
+        loot: 500,
+      },
     },
-    // probabilidad de cada tipo según el nivel de tu barco (lembos, hemiolia, gran hemiolia)
+    // probabilidad de cada tipo según el nivel de tu barco (lembos, hemiolia, gran hemiolia; la
+    // trirreme no sale sola)
     BY_LEVEL: [
       [1, 0, 0],
       [0.6, 0.4, 0],
@@ -150,9 +170,9 @@ export const BALANCE = {
     // segunda entrega: tras disparar un rato (CLOSE_AFTER s) se lanzan a por ti; las hemiolias te
     // embisten con el espolón (RAM: daño al casco, a menos de RAM_DIST) y todos intentan abordarte:
     // si se quedan a menos de BOARD_DIST durante BOARD_HOLD s, te enganchan y luchan BOARD_S s
-    CLOSE_AFTER: { lembos: 8, hemiolia: 14, gran: 20 },
+    CLOSE_AFTER: { lembos: 8, hemiolia: 14, gran: 20, trirreme: 6 },
     CLOSE_SPEED_K: 1.15,
-    RAM: { hemiolia: 18, gran: 26 },
+    RAM: { hemiolia: 18, gran: 26, trirreme: 30 },
     RAM_DIST: 75,
     BOARD_DIST: 85,
     BOARD_HOLD: 2,
@@ -171,7 +191,7 @@ export const BALANCE = {
       armados: { name: 'Armados', espadas: 0.3, lanzas: 0.2, escudos: 0.2, loot: 1, color: '#e3c46a' },
       dientes: { name: 'Armados hasta los dientes', espadas: 0.7, lanzas: 0.4, escudos: 0.7, loot: 1.4, color: '#ff8a6a' },
     },
-    ARMS_BY_TYPE: { lembos: [0.6, 0.35, 0.05], hemiolia: [0.3, 0.5, 0.2], gran: [0.15, 0.5, 0.35] },
+    ARMS_BY_TYPE: { lembos: [0.6, 0.35, 0.05], hemiolia: [0.3, 0.5, 0.2], gran: [0.15, 0.5, 0.35], trirreme: [0, 0.4, 0.6] },
     LUCK: 0.25,
     LOSS: { win: 0.15, lose: 0.4 }, // marineros que pierde quien gana y quien pierde
     REPEL_LOOT_K: 0.5, // si los rechazas, huyen y dejan la mitad del botín
@@ -541,6 +561,58 @@ export const BALANCE = {
       { name: 'Muelle alargado', berths: 4, coins: 2000, goods: { madera: 30, herramientas: 10 }, upkeep: 8 },
       { name: 'Dársena propia', berths: 5, coins: 5000, goods: { madera: 50, herramientas: 25 }, upkeep: 15 },
     ],
+  },
+  // ---------------------------------------------------------------- cartas del rey (state_royal.js)
+  // Con influencia 100 en una ciudad su rey te recibe (pestaña Palacio) y te da cartas selladas para
+  // el rey de otra ciudad. Al zarpar con la carta salen a por ti barcos que la quieren (no se
+  // retiran hasta el puerto de destino). Cada carta entregada sube tu favor con ese rey (FAVOR:
+  // título) y la siguiente es más difícil y mejor pagada (LETTERS, por favor 0..4); si fallas, el
+  // rey se enfada: baja tu favor, pierdes ANGER_INFLUENCE de influencia y vas a prisión
+  ROYAL: {
+    INFLUENCE: 100, // influencia que hace falta para que el rey te reciba
+    // reyes: Azemilco de Tiro y Abdastarto de Sidón son históricos (c. 340 a.C.); los demás, nombres
+    // fenicios inventados para el juego (de esas ciudades no se sabe quién mandaba)
+    KINGS: { tiro: 'Azemilco', sidon: 'Abdastarto', berito: 'Baalshilem', sarepta: 'Eshmunazar', aczib: 'Hiram', aco: 'Itobaal' },
+    FAVOR: ['Desconocido', 'Mensajero', 'Hombre de confianza', 'Amigo del rey', 'Consejero', 'Embajador'],
+    // cada carta según tu favor: a qué distancia (km, la más cercana o la más lejana de las que
+    // cumplen), quién te persigue (tipo de barco y cómo van armados), plazo (× lo que tarda un
+    // transporte normal: cuanto más bajo, más justo), premio y minutos de prisión si fallas
+    LETTERS: [
+      { far: false, maxKm: 35, hunters: [['lembos', 'armados']], time: 1.6, reward: 300, prison: 10 },
+      { far: false, maxKm: 70, hunters: [['hemiolia', 'armados']], time: 1.5, reward: 600, prison: 10 },
+      { far: true, maxKm: 999, hunters: [['trirreme', 'armados']], time: 1.4, reward: 1000, prison: 20 },
+      {
+        far: true,
+        maxKm: 999,
+        hunters: [
+          ['trirreme', 'dientes'],
+          ['hemiolia', 'armados'],
+        ],
+        time: 1.25,
+        reward: 1600,
+        prison: 30,
+      },
+      {
+        far: true,
+        maxKm: 999,
+        hunters: [
+          ['trirreme', 'dientes'],
+          ['gran', 'dientes'],
+        ],
+        time: 1.2,
+        reward: 2200,
+        prison: 30,
+      },
+    ],
+    ANGER_INFLUENCE: 25,
+    AMBASSADOR_DISCOUNT: 0.05, // de embajador, el rey te consigue mejores precios en su ciudad (compra y venta)
+    HUNT_DIST: 700, // los perseguidores aparecen a esta distancia de ti al zarpar
+    // sobornar al carcelero (Bajos fondos): BRIBE_PER_MIN monedas por minuto que te queda; sale bien
+    // con BRIBE_CHANCE y, si sale mal, te quedas sin las monedas y la condena crece BRIBE_FAIL_K
+    BRIBE_PER_MIN: 15,
+    BRIBE_CHANCE: 0.6,
+    BRIBE_FAIL_K: 0.5,
+    BRIBE_EVERY_MIN: 5, // solo un intento cada tanto
   },
   // ---------------------------------------------------------------- defensa de las ciudades
   // pestaña Defensa (state_defense.js): el armero hace armas para la ciudad con el metal (hierro o

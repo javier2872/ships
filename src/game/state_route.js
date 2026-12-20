@@ -147,7 +147,12 @@ export const RouteMethods = {
   // cumple las órdenes de la parada (descargar, vender, cargar, comprar) → texto de lo que ha hecho
   tradeAt(rt, stop) {
     const ctx = { rt, c: stop.city, spent: 0, done: [] };
-    for (const kind of ROUTE_KINDS) for (const o of stop.orders.filter(x => x.kind === kind)) this.routeOrder(ctx, o);
+    this.captainTrading = true; // comercia el capitán: aunque tú estés en prisión (state_royal.js)
+    try {
+      for (const kind of ROUTE_KINDS) for (const o of stop.orders.filter(x => x.kind === kind)) this.routeOrder(ctx, o);
+    } finally {
+      this.captainTrading = false;
+    }
     return ctx.done.length ? ctx.done.join(', ') : 'nada que hacer';
   },
   // una orden: o = { kind, good, n } (n = 0: todo lo que se pueda)

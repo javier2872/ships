@@ -489,11 +489,32 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 - La app se abre en horizontal y a **pantalla completa de verdad** (modo inmersivo): no se ven la hora, la cobertura, la batería ni la barra de navegación de Android. Deslizando desde un borde aparecen un momento y se vuelven a ocultar solas. El juego también ocupa la zona de la cámara frontal, sin botones debajo de ella.
 - Antes de compilar, GitHub pasa las **pruebas automáticas** del juego (`tests/`: datos, física, puertos, cámara, interfaz y ventana de la ciudad en 5 tamaños de pantalla). Si alguna falla, **no se publica** el APK.
 
+### 4.4.2 Palacio: las cartas del rey y la prisión ✅
+
+Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. Cada ciudad tiene su rey: Azemilco en Tiro, Abdastarto en Sidón, Baalshilem en Berito, Eshmunazar en Sarepta, Hiram en Aczib e Itobaal en Aco.
+
+- **El rey solo te recibe con influencia 100** en su ciudad; antes, la pestaña enseña cuánta te falta.
+- **Cartas selladas** para el rey de otra ciudad, con poco tiempo. Cada carta entregada sube tu **favor** con ese rey (Desconocido → Mensajero → Hombre de confianza → Amigo del rey → Consejero → Embajador), y la siguiente es más lejana, más difícil y mejor pagada:
+
+| Favor | Destino | Te persiguen | Premio | Prisión si fallas |
+|---|---|---|---|---|
+| Desconocido | la ciudad más cercana | un lembos | 300 | 10 min |
+| Mensajero | hasta 70 km | una hemiolia | 600 | 10 min |
+| Hombre de confianza | la más lejana | una **trirreme griega** | 1.000 | 20 min |
+| Amigo del rey | la más lejana | una trirreme (hasta los dientes) y una hemiolia | 1.600 | 30 min |
+| Consejero / Embajador | la más lejana | una trirreme y una gran hemiolia (hasta los dientes) | 2.200 | 30 min |
+
+- La carta va en tu bodega, **no ocupa sitio**, no se vende ni se descarga y la tienes que llevar tú (el capitán no puede). Solo una a la vez.
+- **Te persiguen**: al zarpar con la carta salen a por ti barcos que la quieren; no te pierden de vista ni se retiran junto a otros puertos, solo junto al **puerto de destino**. Si te abordan y pierdes, o te rindes, **se llevan la carta**.
+- **Trirreme griega**: barco nuevo, solo de estas persecuciones: casco negro con franja roja, vela blanca, 40 remos y espolón de bronce; la más rápida (74 u/s) y embiste fuerte (30).
+- **Si fallas** (plazo o carta robada) el rey se enfada: pierdes un nivel de favor y 25 de influencia en su ciudad, y vas **a prisión enseguida, estés donde estés** (en el puerto más cercano).
+- **En prisión** no puedes zarpar ni comprar, vender, aceptar encargos ni contrabando; tus capitanes en ruta siguen comerciando. En los Bajos fondos puedes **sobornar al carcelero** (15 monedas por minuto que te queda): sale bien 6 de cada 10 veces; si sale mal, pierdes las monedas y la condena crece la mitad. Se puede intentar cada 5 min.
+- De **Embajador**, el rey te da un 5 % mejor precio en su mercado.
+
 ## 12. Planificado 📋
 
-- **Cartas del rey** (siguiente entrega): el rey de una ciudad te da una carta sellada para el rey de otra, con poco tiempo; te persiguen piratas pagados o trirremes griegas que van a por ella. Si te abordan y pierdes, se la llevan.
 - **Ciudades atacadas** por piratas y griegos: asedio con cuenta atrás; puedes ir a defenderla hundiendo a los atacantes, y aguanta según su arsenal, su granero y sus murallas. Si cae, pierde sus existencias, tu almacén y un tamaño; si resiste, te da influencia según lo que le llevaste.
-- Barcos de otras facciones (trirreme griega, barco egipcio).
+- Barcos de otras facciones (la trirreme griega ya sale persiguiendo las cartas del rey; falta el barco egipcio).
 - Ampliar el mapa: Biblos y Dor, después Chipre, Egipto y Grecia, con las ciudades de cada civilización.
 - Misiones de escolta y contra piratas cuando haya combate; que la influencia permita construir más o desbloquee encargos mejores.
 - Que las ciudades dejen de fabricar un producto si les faltan sus materias primas.
@@ -574,3 +595,4 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | 2026-12-11 | Con capitán el casco se daña menos (aprendiz −15 %, veterano −30 %, maestro −50 %) |
 | 2026-12-11 | **Tripulación en la Dársena**: la cara y el ánimo de cada marinero, con su moral y por qué está así; la moral depende del tiempo seguido en el mar, de la paga (baja, normal o generosa) y del capitán, que se elige entre 3 candidatos según su experiencia; con la moral baja reman más despacio y al atracar los furiosos pueden desertar. Contratar y despedir pasa de Puerto a la Dársena |
 | 2026-12-11 | **Casco y obstáculos**: barra de vida del casco; daños al chocar o rozar la orilla; rocas, arrecifes, islotes y bajos de arena (donde se encalla y se avanza despacio dañándose); un casco dañado va más lento; naufragio (pierdes la carga y te rescatan en el puerto más cercano); pestaña **Dársena** para reparar con madera y monedas |
+| 2026-12-20 | **Palacio: cartas del rey**: con influencia 100 el rey te da cartas selladas cada vez más difíciles y mejor pagadas; te persiguen piratas y **trirremes griegas**; si fallas, pierdes su favor e influencia y vas a prisión (se puede sobornar al carcelero) |
