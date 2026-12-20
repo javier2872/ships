@@ -54,7 +54,7 @@ export const TimeMethods = {
     return { sec: s, made, seq: (this.away ? this.away.seq : 0) + 1 };
   },
 
-  // pasan sec segundos: sueldos (solo jugando), mantenimiento, edificios y mercados.
+  // pasan sec segundos: sueldos (solo jugando), mantenimiento, edificios, defensa de las ciudades y mercados.
   // Devuelve lo producido por ciudad.
   simulate(sec, playing) {
     const made = {};
@@ -65,6 +65,7 @@ export const TimeMethods = {
       if (playing) this.fleetCrewStep(d); // sueldos, pagas sin cobrar y moral de los marineros de cada barco
       this.upkeepAcc = this.pay(this.upkeepAcc + (this.upkeep() * d) / 3600);
       this.produce(d, made);
+      this.defenseStep(d); // el armero hace armas; el arsenal y el granero se gastan poco a poco
       for (const m of Object.values(this.markets)) m.tick(d);
     }
     return made;

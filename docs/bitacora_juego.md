@@ -238,6 +238,19 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 - **Tiempo real, sin fecha**: el juego no tiene principio ni fin y dura tanto como quieras. No hay fecha: todo va con el reloj real. Los **mercados** se recuperan en unos **15 minutos** (la ciudad vuelve a producir lo suyo y a consumir lo que necesita), los edificios producen por hora y las misiones tienen plazos en minutos. En el registro de misiones sale la hora («19:32: Misión cumplida…»).
 - **Partida guardada**: todo (monedas, carga, marineros, armas, mercados, almacenes, edificios, influencia y misiones) se guarda en el móvil en cuanto cambia. Se guarda también una **copia** de la anterior: si la última se estropea, se recupera la copia. Si el móvil no deja guardar (sin espacio), sale un aviso.
 
+### 4.4.1 Defensa de las ciudades ✅
+
+Pestaña **Defensa** de la ciudad (2026-12-20): prepara la ciudad para aguantar un asedio. Los asedios llegarán en otra entrega; hasta entonces se va llenando.
+
+- **Armero**: le llevas **hierro o cobre** y **madera o cuero**, y él hace las armas de la ciudad (cada arma, 1 de metal y 1 de madera o cuero): 10 por hora un pueblo, 12 una villa, 16 una ciudad y 24 una metrópolis.
+- **Granero**: le llevas **trigo, carne, vino, frutas o pescado salado**; cada unidad es una ración.
+- **Cuánto necesita** según su tamaño: arsenal de 20, 50, 100 o 200 armas y granero de 30, 80, 150 o 300 raciones. La ciudad pone una cuarta parte por su cuenta; el resto se lo llevas tú.
+- **Se gasta**: lo que le llevas pierde un 2 % cada hora (las armas) y un 4 % (el granero), así que siempre hay algo que llevar.
+- **No te pagan**: la ciudad apunta qué parte es tuya y, cuando resista un asedio, te lo agradecerá con influencia según esa parte.
+- **Murallas y soldados**: muralla (800 monedas + 40 madera, defensa +30), torre (600 + 20 madera + 10 hierro, +20) y guarnición (500 monedas y 10 monedas/hora de sueldo, +25). Una de cada por ciudad.
+- Se entrega con un botón por mercancía («Entregar n»), primero de la bodega y luego de tu almacén, y nunca más de lo que le falta.
+- Con 8 pestañas, en los móviles estrechos la fila de pestañas se desliza con el dedo.
+
 ### 4.5 Noticias de la costa ✅
 
 ![Noticias en el Mercado de Tiro: la fiesta de Melqart sube el vino y una buena cosecha abarata el pescado](img/noticias_mercado.png)
@@ -478,6 +491,8 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 
 ## 12. Planificado 📋
 
+- **Cartas del rey** (siguiente entrega): el rey de una ciudad te da una carta sellada para el rey de otra, con poco tiempo; te persiguen piratas pagados o trirremes griegas que van a por ella. Si te abordan y pierdes, se la llevan.
+- **Ciudades atacadas** por piratas y griegos: asedio con cuenta atrás; puedes ir a defenderla hundiendo a los atacantes, y aguanta según su arsenal, su granero y sus murallas. Si cae, pierde sus existencias, tu almacén y un tamaño; si resiste, te da influencia según lo que le llevaste.
 - Barcos de otras facciones (trirreme griega, barco egipcio).
 - Ampliar el mapa: Biblos y Dor, después Chipre, Egipto y Grecia, con las ciudades de cada civilización.
 - Misiones de escolta y contra piratas cuando haya combate; que la influencia permita construir más o desbloquee encargos mejores.
@@ -536,6 +551,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | 2026-12-19 | Refactorización (el juego se ve y funciona igual): código más fácil de leer y cambiar; arreglado un fallo de la flota (lo que se pedía para un barco hundido le pasaba al tuyo) |
 | 2026-12-20 | **Las ciudades crecen**: empiezan siendo pueblos (solo lo básico; Tiro y Sidón no producen nada) y pasan a villa, ciudad y metrópolis con lo que les vendes de lo que necesitan; con cada tamaño producen y necesitan más cosas y se dibujan más grandes. El **bronce** (con el cobre de Berito) sustituye a la plata |
 | 2026-12-20 | En la pestaña Ciudad, los edificios de lo que la ciudad producirá al crecer salen desactivados, con un candado y el tamaño que le falta |
+| 2026-12-20 | **Pestaña Defensa**: armero (metal y madera o cuero → armas de la ciudad), granero (comida para los asedios) y murallas, torre y guarnición; cuanto más grande la ciudad, más necesita |
 | 2026-12-13 | **Batallas 1**: aviso «¡Van a embestir!» con flecha (de proa o de popa solo te rozan), romper los remos pasando pegado a su costado, «¡Cortad los cabos!» al engancharte, órdenes en el abordaje (defender la carga, al ataque o rendirse) y «Agua» para apagar el fuego, que crece si no lo apagas |
 | 2026-12-13 | Vino y aceite con comprador (Tiro, Sidón y Berito) y comprobación de que todo lo que se produce se necesita en otra ciudad; el forro de plomo pide 10 herramientas; el nombre del barco bajo su icono y la barra del casco como botón con el resumen del barco (bodega, armamento y defensas); con la vela izada se recogen los remos |
 | 2026-12-13 | Espadas para el abordaje, «Flechas» (antes Arcos) con las flechas de fuego al lado; contrabando de armas, fardos sin marcar y pasajeros; moral por encima de 100 (entusiasmados); la influencia mejora misiones, edificios y precios; las ciudades grandes necesitan más; comprar al almacén; barra del casco junto a Reparar; sin 8 marineros no se zarpa; lista de la bodega encima de las casillas; fallo arreglado: la carga de un contrabando que fallaba se quedaba para siempre en la bodega |

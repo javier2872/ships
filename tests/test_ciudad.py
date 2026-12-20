@@ -39,7 +39,7 @@ def test_ciudad(b):
     pg.click('#enterCity'); pg.wait_for_timeout(300)
     st = pg.evaluate(WIN)
     check('«Entrar en Tiro» abre la ventana de Tiro con Muelle, Astillero, Tripulación, Mercado, Ciudad, Misiones y Bajos fondos (empieza en Muelle)',
-          st['on'] and st['title'] == 'Tiro' and st['tabs'] == ['Muelle', 'Astillero', 'Tripulación', 'Mercado', 'Ciudad', 'Misiones', 'Bajos fondos'] and st['tab'] == 'muelle', st)
+          st['on'] and st['title'] == 'Tiro' and st['tabs'] == ['Muelle', 'Astillero', 'Tripulación', 'Mercado', 'Ciudad', 'Defensa', 'Misiones', 'Bajos fondos'] and st['tab'] == 'muelle', st)
     r = pg.evaluate("() => document.querySelector('#cityWin .body .intro').textContent")
     check('cada pestaña dice para qué sirve en su primera línea («Muelle: carga y descarga tu barco»)', r == 'Muelle: carga y descarga tu barco', r)
     pg.click('#cityWin .x'); pg.wait_for_timeout(200)
@@ -300,19 +300,20 @@ def test_ciudad(b):
         pg.evaluate("() => { const s = window.__demo.state; s.money = 5000; s.buyWarehouse('sidon'); s.cargo = { lana: 3, sal: 2 }; }")
         pg.click('#enterCity'); pg.wait_for_timeout(250)
         bad = []
-        for tab in ['muelle', 'astillero', 'tripulacion', 'mercado', 'ciudad', 'misiones', 'bajos']:
+        for tab in ['muelle', 'astillero', 'tripulacion', 'mercado', 'ciudad', 'defensa', 'misiones', 'bajos']:
             pg.click(f'#cityWin .tabs [data-tab={tab}]'); pg.wait_for_timeout(150)
             r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), q = s => w.querySelector(s).getBoundingClientRect();
-              const x = q('.x'), tabs = [...w.querySelectorAll('.tabs [data-tab]')].map(b => b.getBoundingClientRect()), body = q('.body');
+              const x = q('.x'), bar = q('.tabs'), on = q('.tabs .on'), body = q('.body');
               const btns = [...w.querySelectorAll('.body button')].map(b => b.getBoundingClientRect()).filter(r => r.width);
-              return { x: x.right <= innerWidth && x.top >= 0 && x.height >= 40, tabs: tabs.every(t => t.right <= innerWidth && t.height >= 36 && t.top >= 4), arriba: w.querySelector('.head').getBoundingClientRect().top <= 12,
+              return { x: x.right <= innerWidth && x.top >= 0 && x.height >= 40, tabs: bar.right <= innerWidth && on.left >= bar.left - 1 && on.right <= bar.right + 1 && on.height >= 36 && on.top >= 4, arriba: w.querySelector('.head').getBoundingClientRect().top <= 12,
                        body: body.bottom <= innerHeight && body.height > 80, botones: btns.every(r => r.height >= 38 && r.right <= innerWidth + 1),
                        ancho: w.scrollWidth <= innerWidth }; }""")
             if not all(r.values()): bad.append({tab: r})
-        check(f'[{tag}] la ventana cabe: ✕, pestañas y botones grandes dentro de la pantalla en las 5 pestañas', not bad, bad)
+        check(f'[{tag}] la ventana cabe: ✕, la pestaña elegida entera (la fila se desliza si no caben las 8) y botones grandes dentro de la pantalla', not bad, bad)
         check(f'[{tag}] sin errores de JavaScript', not pg.errors, pg.errors)
         pg.close()
     test_crecer(b)
+    test_defensa(b)
 
 
 def test_crecer(b):
@@ -367,5 +368,37 @@ def test_crecer(b):
     pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(400)
     r = pg.evaluate("() => { const d = window.__demo; return { nivel: d.state.cityLevel('tiro'), casas: d.land.cities.find(c => c.id === 'tiro').buildings.length }; }")
     check('al volver a abrir, Tiro sigue siendo una villa (y se dibuja como tal)', r['nivel'] == 2 and r['casas'] > 9, r)
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+
+
+def test_defensa(b):
+    """Pestaña Defensa: armero, granero y murallas (game/state_defense.js)."""
+    print('\n[ciudad] defensa: armero, granero y murallas')
+    pg = open_page(b, towns=True)
+    pg.evaluate(f"({DOCK})('sidon')")
+    pg.evaluate("() => { const s = window.__demo.state; s.money = 3000; s.cargo = { hierro: 10, madera: 12, trigo: 8 }; s.changed(); }")
+    pg.click('#enterCity'); pg.wait_for_timeout(250)
+    pg.click('#cityWin .tabs [data-tab=defensa]'); pg.wait_for_timeout(150)
+    txt = pg.evaluate("() => document.querySelector('#cityWin .body').textContent.replace(/\\s+/g, ' ')")
+    check('la pestaña Defensa dice para qué sirve y lo que quiere un pueblo (20 armas y 30 raciones)',
+          'aguante un asedio' in txt and 'Arsenal · 5/20 armas' in txt and 'Granero · 7/30 raciones' in txt, txt[:300])
+    pg.click('#cityWin [data-act=give][data-id=hierro]'); pg.wait_for_timeout(120)
+    pg.click('#cityWin [data-act=give][data-id=madera]'); pg.wait_for_timeout(120)
+    pg.click('#cityWin [data-act=give][data-id=trigo]'); pg.wait_for_timeout(120)
+    r = pg.evaluate("() => { const s = window.__demo.state, d = s.defenseOf('sidon'); return { cargo: { ...s.cargo }, mats: { ...d.mats }, food: Math.round(d.food) }; }")
+    check('«Entregar» deja en el armero el hierro y la madera (le faltan 15 armas) y en el granero el trigo',
+          r['mats'] == {'hierro': 10, 'madera': 12} and r['food'] == 8 and r['cargo'] == {}, r)
+    pg.evaluate("() => window.__demo.state.advance(3600)")
+    pg.click('#cityWin .tabs [data-tab=defensa]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("() => { const s = window.__demo.state, i = s.defenseInfo('sidon'); return { arms: Math.round(i.arms), mine: Math.round(i.armsMine * 100), left: { ...s.defenseOf('sidon').mats } }; }")
+    check('en una hora el armero de un pueblo hace 10 armas con hierro y madera (y se gasta un poco)', r['arms'] == 15 and r['left'] == {'madera': 2}, r)
+    pg.click('#cityWin [data-act=work][data-id=guarnicion]'); pg.wait_for_timeout(150)
+    r = pg.evaluate("() => { const s = window.__demo.state; return { built: s.defenseOf('sidon').works, power: s.defensePower('sidon'), up: s.defenseUpkeep(), money: s.money,"
+                    " row: document.querySelector('#cityWin [data-work=guarnicion]').textContent.replace(/\\s+/g, ' ') }; }")
+    check('se construye la guarnición: defensa +25 y sueldo de 10 monedas/hora', r['built'] == {'guarnicion': True} and r['power'] == 25 and r['up'] == 10 and 'Construida' in r['row'], r)
+    pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(300)
+    r = pg.evaluate("() => { const s = window.__demo.state; return { works: s.defenseOf('sidon').works, food: Math.round(s.defenseOf('sidon').food) }; }")
+    check('al volver a abrir siguen la guarnición y el granero', r['works'] == {'guarnicion': True} and r['food'] >= 7, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

@@ -15,6 +15,7 @@
 //   state_news.js       noticias que mueven los precios (qué noticia sale: news.js)
 //   state_ship.js       el barco: nivel (marineros, bodega, largo), nombre, defensas y flechas de fuego
 //   state_fleet.js      la flota: varios barcos, cuál manejas, comprar barcos
+//   state_defense.js    defensa de las ciudades: armero, granero, murallas (pestaña Defensa)
 //   state_city.js       las ciudades crecen: pueblo, villa, ciudad, metrópolis (city_level.js)
 //   save.js             leer, comprobar y escribir la partida guardada
 //   balance.js          todos los números del juego
@@ -39,6 +40,7 @@ import { FleetMethods, defineShipKeys } from './state_fleet.js';
 import { PortMethods } from './state_port.js';
 import { RouteMethods } from './state_route.js';
 import { GrowthMethods } from './state_city.js';
+import { DefenseMethods } from './state_defense.js';
 import { bindCities } from './city_level.js';
 
 export const WEAPONS = B.WEAPONS;
@@ -93,6 +95,7 @@ export class GameState {
       warehouses: s.warehouses, // ciudad -> { mercancía: unidades } (solo si tienes almacén)
       buildings: s.buildings, // ciudad -> { mercancía: nº de edificios }
       ports: s.ports, // ciudad -> nivel del puerto (0 muelle, 1 alargado, 2 dársena; state_port.js)
+      cityDefense: s.cityDefense, // ciudad -> armero, granero y murallas (state_defense.js)
       prog: s.prog, // ciudad -> { mercancía: unidades a medio producir }
       lastReport: {}, // ciudad -> { mercancía: por qué está parado } (se recalcula)
       influence: s.influence, // ciudad -> 0..100
@@ -106,13 +109,7 @@ export class GameState {
       newsSeq: s.newsSeq,
       rumorHeard: s.rumorHeard, // turno del último rumor de piratas que oíste en la taberna (state_news.js)
     });
-    // tamaño de cada ciudad (state_city.js): c.produce y c.needs pasan a ser los de su tamaño
-    this.growth = s.growth || GameState.startGrowth(cities); // ciudad -> puntos de crecimiento
-    this.cityGrew = null; // la última ciudad que ha crecido { city, level, seq } (aviso en app/notices.js)
-    bindCities(cities, id => self.cityLevel(id));
-    this.markets = {};
-    for (const c of cities) this.markets[c.id] = new Market(c, s.markets[c.id]);
-    self.applyNews();
+    this.setupCities(s, cities);
     // lo que pasó con el juego cerrado
     this.away = null;
     if (s.last !== null && s.last !== undefined && this.t - s.last > 1000) {
@@ -122,6 +119,17 @@ export class GameState {
     }
     self.housekeeping();
     if (Missions.slot(this.t) !== self.offerSlot) Missions.refresh(this, cities, this.t);
+  }
+
+  // tamaño de cada ciudad (state_city.js: c.produce y c.needs pasan a ser los de su tamaño) y su mercado
+  setupCities(s, cities) {
+    const self = /** @type {any} */ (this);
+    this.growth = s.growth || GameState.startGrowth(cities); // ciudad -> puntos de crecimiento
+    this.cityGrew = null; // la última ciudad que ha crecido { city, level, seq } (aviso en app/notices.js)
+    bindCities(cities, id => self.cityLevel(id));
+    this.markets = {};
+    for (const c of cities) this.markets[c.id] = new Market(c, s.markets[c.id]);
+    self.applyNews();
   }
 
   // azar (deserciones, viajes del capitán): GameState.rand, que las pruebas pueden fijar
@@ -168,5 +176,6 @@ mixin(
   PortMethods,
   RouteMethods,
   GrowthMethods,
+  DefenseMethods,
 );
 defineShipKeys(GameState); // state.cargo, state.hull… = los del barco que manejas

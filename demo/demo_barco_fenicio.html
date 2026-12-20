@@ -774,6 +774,13 @@ body {
   gap: 6px;
   border-bottom: 2px solid #5a3518;
   padding: 0 4px;
+  /* con 8 pestañas no caben en los móviles estrechos: se deslizan con el dedo */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+#cityWin .tabs::-webkit-scrollbar {
+  display: none;
 }
 #cityWin .tabs button {
   font:
@@ -787,6 +794,16 @@ body {
   padding: 8px 16px;
   min-height: 44px;
   margin-bottom: -2px;
+  flex: none;
+}
+@media (max-width: 760px) {
+  #cityWin .tabs {
+    gap: 4px;
+  }
+  #cityWin .tabs > button {
+    font-size: 14px;
+    padding: 6px 9px;
+  }
 }
 #cityWin .tabs button.on {
   background: #f8efd8;
@@ -910,6 +927,31 @@ body {
   display: block;
   height: 100%;
   background: #c98a4a;
+}
+/* pestaña Defensa: barra con la parte de la ciudad y, encima, la tuya */
+#cityWin .bar.def {
+  position: relative;
+  display: block;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: rgba(90, 53, 24, 0.15);
+  overflow: hidden;
+}
+#cityWin .bar.def em {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+}
+#cityWin .bar.def em.city {
+  background: #b9a37a;
+}
+#cityWin .bar.def em.mine {
+  background: #7b2d8e;
+}
+#cityWin .row.work.done .nm small {
+  color: #4f7a2a;
 }
 /* edificios que se podrán construir cuando la ciudad crezca */
 #cityWin .row.locked > img,
@@ -4872,6 +4914,38 @@ svg.papiro {
         { name: "Dársena propia", berths: 5, coins: 5e3, goods: { madera: 50, herramientas: 25 }, upkeep: 15 }
       ]
     },
+    // ---------------------------------------------------------------- defensa de las ciudades
+    // pestaña Defensa (state_defense.js): el armero hace armas para la ciudad con el metal (hierro o
+    // cobre) y la madera o el cuero que le llevas; el granero guarda comida para aguantar un asedio;
+    // y se construyen murallas, torre y guarnición. Lo que necesita depende de su tamaño (pueblo,
+    // villa, ciudad, metrópolis). No te pagan: si la ciudad gana un asedio, te dará influencia según
+    // la parte del arsenal y del granero que le llevaste tú (los asedios llegarán en otra entrega)
+    DEFENSE: {
+      ARMS: [20, 50, 100, 200],
+      // armas que quiere tener en su arsenal, por tamaño
+      FOOD: [30, 80, 150, 300],
+      // raciones que quiere en su granero
+      START_K: 0.25,
+      // al empezar, cada ciudad tiene una cuarta parte (suya, no tuya)
+      ARMORY_PER_H: [10, 12, 16, 24],
+      // armas que hace el armero por hora, por tamaño
+      METALS: ["hierro", "cobre"],
+      // cada arma gasta 1 de metal…
+      HAFTS: ["madera", "cuero"],
+      // …y 1 de madera o cuero (astil, escudo, correas)
+      FOOD_GOODS: ["trigo", "carne", "vino", "frutas", "pescado"],
+      // cada unidad, una ración
+      ARMS_DECAY_H: 0.02,
+      // el arsenal pierde un 2 % cada hora (las armas se oxidan y se pierden)
+      FOOD_DECAY_H: 0.04,
+      // el granero, un 4 % (el grano se estropea antes que el hierro)
+      WORKS: {
+        muralla: { name: "Muralla", coins: 800, goods: { madera: 40 }, power: 30, upkeep: 0 },
+        torre: { name: "Torre", coins: 600, goods: { madera: 20, hierro: 10 }, power: 20, upkeep: 0 },
+        guarnicion: { name: "Guarnición", coins: 500, goods: {}, power: 25, upkeep: 10 }
+        // sueldo de los soldados, monedas/hora
+      }
+    },
     WAREHOUSE: { name: "Almacén", cost: 400, upkeep: 5, capacity: 150 },
     // mantenimiento en monedas/hora; capacidad en espacio (antes 100 unidades)
     MAX_PER_TYPE: 3,
@@ -5799,11 +5873,11 @@ svg.papiro {
         const x2 = p[0] * cp + z1 * sp, z2 = -p[0] * sp + z1 * cp;
         return [x2 * ch - y1 * sh, x2 * sh + y1 * ch, z2];
       };
-      const D2 = ((st.len || 1) - 1) * L, MID = 10;
+      const D4 = ((st.len || 1) - 1) * L, MID = 10;
       const S4 = (p) => {
         const a = Math.abs(p[0]);
-        if (!D2 || a <= MID) return p;
-        const nx = a >= L ? a + D2 : MID + (a - MID) * (L + D2 - MID) / (L - MID);
+        if (!D4 || a <= MID) return p;
+        const nx = a >= L ? a + D4 : MID + (a - MID) * (L + D4 - MID) / (L - MID);
         return [Math.sign(p[0]) * nx, p[1], p[2]];
       };
       const Ts = (p) => {
@@ -8967,10 +9041,10 @@ svg.papiro {
     },
     // ---------------------------------------------------------------- defensas
     defensePlan(cityId, id) {
-      const D2 = S.DEFENSES[id];
+      const D4 = S.DEFENSES[id];
       if (!Object.hasOwn(S.DEFENSES, id)) return null;
       if (this.defenses[id]) return { ok: false, why: "Ya la tienes.", cost: 0, mats: [] };
-      return this.purchasePlanFor(cityId, D2.goods, D2.price);
+      return this.purchasePlanFor(cityId, D4.goods, D4.price);
     },
     buyDefense(cityId, id) {
       const p = this.defensePlan(cityId, id);
@@ -9652,11 +9726,24 @@ svg.papiro {
     }
     return out;
   }
+  function cityDefenseOf(d) {
+    const D4 = BALANCE.DEFENSE, o = isObj(d) ? d : {};
+    return {
+      mats: counts(o.mats, (id) => D4.METALS.includes(id) || D4.HAFTS.includes(id)),
+      arms: num(o.arms, 0, 0, 1e5),
+      food: num(o.food, 0, 0, 1e5),
+      forge: num(o.forge, 0, 0, 1),
+      works: Object.fromEntries(
+        Object.keys(D4.WORKS).filter((k) => isObj(o.works) && o.works[k] === true).map((k) => [k, true])
+      )
+    };
+  }
   var validPos = (p) => isObj(p) && [p.x, p.y, p.h].every(Number.isFinite) && Math.abs(p.x) < 1e6 && Math.abs(p.y) < 1e6;
   function economyOf(s, { cityIds, good, missions, oldVersion }) {
     return {
       warehouses: perCity(s.warehouses, cityIds, (w) => counts(w, good)),
       ports: portsOf(s.ports, cityIds),
+      cityDefense: perCity(s.cityDefense, cityIds, cityDefenseOf),
       buildings: perCity(s.buildings, cityIds, (b) => {
         const out = counts(b, good);
         for (const id in out) out[id] = Math.min(out[id], BALANCE.MAX_PER_TYPE);
@@ -9725,6 +9812,7 @@ svg.papiro {
       upkeepAcc: st.upkeepAcc,
       warehouses: st.warehouses,
       ports: st.ports,
+      cityDefense: st.cityDefense,
       buildings: st.buildings,
       prog: st.prog,
       influence: st.influence,
@@ -9796,7 +9884,7 @@ svg.papiro {
       this.t = Math.max(this.t, this.now());
       return { sec: s, made, seq: (this.away ? this.away.seq : 0) + 1 };
     },
-    // pasan sec segundos: sueldos (solo jugando), mantenimiento, edificios y mercados.
+    // pasan sec segundos: sueldos (solo jugando), mantenimiento, edificios, defensa de las ciudades y mercados.
     // Devuelve lo producido por ciudad.
     simulate(sec, playing) {
       const made = {};
@@ -9807,6 +9895,7 @@ svg.papiro {
         if (playing) this.fleetCrewStep(d);
         this.upkeepAcc = this.pay(this.upkeepAcc + this.upkeep() * d / 3600);
         this.produce(d, made);
+        this.defenseStep(d);
         for (const m of Object.values(this.markets)) m.tick(d);
       }
       return made;
@@ -9959,7 +10048,7 @@ svg.papiro {
     upkeep() {
       let u = Object.keys(this.warehouses).length * Buildings.WAREHOUSE.upkeep;
       for (const bs of Object.values(this.buildings)) for (const [id, n] of Object.entries(bs)) u += n * Buildings.forGood(id).upkeep;
-      return u + this.portUpkeep();
+      return u + this.portUpkeep() + this.defenseUpkeep();
     },
     // ---------------------------------------------------------------- comprar y construir
     buyWarehouse(cityId) {
@@ -11187,6 +11276,134 @@ svg.papiro {
     }
   };
 
+  // src/game/state_defense.js
+  var D2 = BALANCE.DEFENSE;
+  var isMetal = (id) => D2.METALS.includes(id);
+  var isHaft = (id) => D2.HAFTS.includes(id);
+  var isFood = (id) => D2.FOOD_GOODS.includes(id);
+  var most = (mats, ids) => ids.reduce((a, b) => (mats[b] || 0) > (mats[a] || 0) ? b : a);
+  var sum = (mats, ids) => ids.reduce((n, id) => n + (mats[id] || 0), 0);
+  var DefenseMethods = {
+    // lo de una ciudad (se crea vacío la primera vez)
+    defenseOf(cityId) {
+      return this.cityDefense[cityId] ||= { mats: {}, arms: 0, food: 0, forge: 0, works: {} };
+    },
+    // ¿esta mercancía la acepta el armero o el granero?
+    isDefenseGood(id) {
+      return isMetal(id) || isHaft(id) || isFood(id);
+    },
+    // lo que quiere tener la ciudad según su tamaño y lo que tiene (su parte fija más lo tuyo)
+    defenseInfo(cityId) {
+      const lv = this.cityLevel(cityId) - 1, d = this.defenseOf(cityId);
+      const armsGoal = D2.ARMS[lv], foodGoal = D2.FOOD[lv];
+      const armsBase = armsGoal * D2.START_K, foodBase = foodGoal * D2.START_K;
+      return {
+        armsGoal,
+        foodGoal,
+        arms: armsBase + d.arms,
+        food: foodBase + d.food,
+        armsMine: d.arms / (armsBase + d.arms || 1),
+        // la parte del arsenal que es tuya, 0..1
+        foodMine: d.food / (foodBase + d.food || 1),
+        perHour: D2.ARMORY_PER_H[lv],
+        pending: Math.min(sum(d.mats, D2.METALS), sum(d.mats, D2.HAFTS)),
+        // armas que puede hacer con lo que tiene
+        power: this.defensePower(cityId)
+      };
+    },
+    // cuántas unidades de id le hacen falta aún (para no llenar el armero o el granero de más)
+    defenseWant(cityId, id) {
+      const info = this.defenseInfo(cityId), mats = this.defenseOf(cityId).mats;
+      if (isFood(id)) return Math.max(0, Math.ceil(info.foodGoal - info.food));
+      const need = Math.ceil(info.armsGoal - info.arms);
+      if (isMetal(id)) return Math.max(0, need - sum(mats, D2.METALS));
+      if (isHaft(id)) return Math.max(0, need - sum(mats, D2.HAFTS));
+      return 0;
+    },
+    // lo que puedes darle de id: lo libre de tu bodega (no la carga de un transporte) y lo de tu almacén allí
+    defenseHave(cityId, id) {
+      return (this.voyage ? 0 : this.free(id)) + this.stored(cityId, id);
+    },
+    maxDefenseGive(cityId, id) {
+      return Math.min(this.defenseWant(cityId, id), this.defenseHave(cityId, id));
+    },
+    // le das n de id (primero de la bodega y luego del almacén); devuelve cuántas
+    giveDefense(cityId, id, n) {
+      n = Math.min(Math.floor(n) || 0, this.maxDefenseGive(cityId, id));
+      if (n <= 0) return 0;
+      const fromShip = Math.min(n, this.voyage ? 0 : this.free(id));
+      this.addCargo(id, -fromShip);
+      this.takeStored(cityId, id, n - fromShip);
+      const d = this.defenseOf(cityId);
+      if (isFood(id)) d.food += n;
+      else d.mats[id] = (d.mats[id] || 0) + n;
+      this.changed();
+      return n;
+    },
+    // quita n de id de tu almacén en la ciudad
+    takeStored(cityId, id, n) {
+      if (n <= 0) return;
+      const W = this.warehouses[cityId];
+      W[id] -= n;
+      if (!W[id]) delete W[id];
+    },
+    // ---------------------------------------------------------------- con el tiempo
+    // pasan sec segundos: el armero hace armas y lo tuyo se va gastando poco a poco
+    defenseStep(sec) {
+      for (const [cityId, d] of Object.entries(this.cityDefense)) {
+        this.forgeArms(cityId, d, sec);
+        d.arms *= 1 - D2.ARMS_DECAY_H * sec / 3600;
+        d.food *= 1 - D2.FOOD_DECAY_H * sec / 3600;
+        if (d.arms < 1e-3) d.arms = 0;
+        if (d.food < 1e-3) d.food = 0;
+      }
+    },
+    // el armero: cada arma gasta el metal y la madera o el cuero de los que más tiene
+    forgeArms(cityId, d, sec) {
+      if (!sum(d.mats, D2.METALS) || !sum(d.mats, D2.HAFTS)) {
+        d.forge = 0;
+        return;
+      }
+      d.forge += D2.ARMORY_PER_H[this.cityLevel(cityId) - 1] * sec / 3600;
+      while (d.forge >= 1 && sum(d.mats, D2.METALS) && sum(d.mats, D2.HAFTS)) {
+        for (const id of [most(d.mats, D2.METALS), most(d.mats, D2.HAFTS)]) {
+          d.mats[id] -= 1;
+          if (!d.mats[id]) delete d.mats[id];
+        }
+        d.forge -= 1;
+        d.arms += 1;
+      }
+    },
+    // ---------------------------------------------------------------- murallas, torre y guarnición
+    worksPlan(cityId, kind) {
+      const W = D2.WORKS[kind];
+      if (!Object.hasOwn(D2.WORKS, kind)) return null;
+      if (this.defenseOf(cityId).works[kind]) return { ok: false, why: "Ya está construida.", cost: 0, mats: [] };
+      const p = this.purchasePlanFor(cityId, W.goods, W.coins);
+      return this.money < 0 ? { ...p, ok: false, why: "Con deudas no se puede construir." } : p;
+    },
+    buildWork(cityId, kind) {
+      const p = this.worksPlan(cityId, kind);
+      if (!p || !p.ok) return false;
+      this.payPlan(cityId, p, D2.WORKS[kind].coins);
+      this.defenseOf(cityId).works[kind] = true;
+      this.note(`${this.cityName(cityId)} ya tiene ${D2.WORKS[kind].name.toLowerCase()}.`);
+      this.changed();
+      return true;
+    },
+    // defensa de las obras construidas
+    defensePower(cityId) {
+      const w = (this.cityDefense[cityId] || {}).works || {};
+      return Object.keys(w).reduce((n, k) => n + (D2.WORKS[k] ? D2.WORKS[k].power : 0), 0);
+    },
+    // sueldo de las guarniciones, en monedas por hora (va en upkeep())
+    defenseUpkeep() {
+      let u = 0;
+      for (const d of Object.values(this.cityDefense)) for (const k of Object.keys(d.works)) u += D2.WORKS[k] ? D2.WORKS[k].upkeep : 0;
+      return u;
+    }
+  };
+
   // src/game/state.js
   var WEAPONS = BALANCE.WEAPONS;
   var GameState = class _GameState {
@@ -11253,6 +11470,8 @@ svg.papiro {
         // ciudad -> { mercancía: nº de edificios }
         ports: s.ports,
         // ciudad -> nivel del puerto (0 muelle, 1 alargado, 2 dársena; state_port.js)
+        cityDefense: s.cityDefense,
+        // ciudad -> armero, granero y murallas (state_defense.js)
         prog: s.prog,
         // ciudad -> { mercancía: unidades a medio producir }
         lastReport: {},
@@ -11274,12 +11493,7 @@ svg.papiro {
         rumorHeard: s.rumorHeard
         // turno del último rumor de piratas que oíste en la taberna (state_news.js)
       });
-      this.growth = s.growth || _GameState.startGrowth(cities);
-      this.cityGrew = null;
-      bindCities(cities, (id) => self2.cityLevel(id));
-      this.markets = {};
-      for (const c of cities) this.markets[c.id] = new Market(c, s.markets[c.id]);
-      self2.applyNews();
+      this.setupCities(s, cities);
       this.away = null;
       if (s.last !== null && s.last !== void 0 && this.t - s.last > 1e3) {
         this.t = s.last;
@@ -11288,6 +11502,19 @@ svg.papiro {
       }
       self2.housekeeping();
       if (Missions.slot(this.t) !== self2.offerSlot) Missions.refresh(this, cities, this.t);
+    }
+    // tamaño de cada ciudad (state_city.js: c.produce y c.needs pasan a ser los de su tamaño) y su mercado
+    setupCities(s, cities) {
+      const self2 = (
+        /** @type {any} */
+        this
+      );
+      this.growth = s.growth || _GameState.startGrowth(cities);
+      this.cityGrew = null;
+      bindCities(cities, (id) => self2.cityLevel(id));
+      this.markets = {};
+      for (const c of cities) this.markets[c.id] = new Market(c, s.markets[c.id]);
+      self2.applyNews();
     }
     // azar (deserciones, viajes del capitán): GameState.rand, que las pruebas pueden fijar
     rand() {
@@ -11329,7 +11556,8 @@ svg.papiro {
     FleetMethods,
     PortMethods,
     RouteMethods2,
-    GrowthMethods
+    GrowthMethods,
+    DefenseMethods
   );
   defineShipKeys(GameState);
 
@@ -11472,7 +11700,7 @@ svg.papiro {
     }
     defenses() {
       const s = this.state;
-      return `<div class="g">${Object.entries(BALANCE.SHIP.DEFENSES).map(([id, D2]) => `<span class="it ${s.defenses[id] ? "have" : "no"}">${s.defenses[id] ? "✓" : "·"} ${D2.name}</span>`).join("")}</div>`;
+      return `<div class="g">${Object.entries(BALANCE.SHIP.DEFENSES).map(([id, D4]) => `<span class="it ${s.defenses[id] ? "have" : "no"}">${s.defenses[id] ? "✓" : "·"} ${D4.name}</span>`).join("")}</div>`;
     }
     // ---------------------------------------------------------------- escena
     drawScene() {
@@ -12646,11 +12874,11 @@ svg.papiro {
   }
   function defensesView(w) {
     const s = w.state;
-    return Object.entries(SH.DEFENSES).map(([id, D2]) => {
+    return Object.entries(SH.DEFENSES).map(([id, D4]) => {
       const have = s.defenses[id], p = have ? null : s.defensePlan(w.city.id, id);
-      const how = have ? "" : `<br>${p.ok ? `${D2.price} monedas${p.mats.length ? " + " + matsText(p) : ""}` : `${priceText(D2.price, D2.goods)} · ${p.why}`}`;
+      const how = have ? "" : `<br>${p.ok ? `${D4.price} monedas${p.mats.length ? " + " + matsText(p) : ""}` : `${priceText(D4.price, D4.goods)} · ${p.why}`}`;
       const btn2 = have ? '<span class="have">Instalada</span>' : coinBtn("defense", "Comprar", p, `data-id="${id}"`);
-      return `<div class="row" data-defense="${id}">${ICON[id]}<span class="nm">${D2.name}<small>${D2.what}${how}</small></span>${btn2}</div>`;
+      return `<div class="row" data-defense="${id}">${ICON[id]}<span class="nm">${D4.name}<small>${D4.what}${how}</small></span>${btn2}</div>`;
     }).join("");
   }
   function bundlesRow(w) {
@@ -13195,6 +13423,70 @@ svg.papiro {
     }
   };
 
+  // src/ui/city_window/defense_tab.js
+  var D3 = BALANCE.DEFENSE;
+  var pct2 = (x) => `${Math.round(x * 100)} %`;
+  var WORK_ICONS = {
+    muralla: '<svg class="ic" viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M2 24V9h4v3h3V9h4v3h3V9h4v3h4V9h0v15z" fill="#c9b38a" stroke="#5a3518" stroke-width="1.2"/><path d="M2 17h22M8 17v7M15 17v7M5 20.5h3M11 20.5h4M18 20.5h4" stroke="#5a3518" stroke-width=".8"/></svg>',
+    torre: '<svg class="ic" viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M7 24V9H5V3h3v2h3V3h4v2h3V3h3v6h-2v15z" fill="#c9b38a" stroke="#5a3518" stroke-width="1.2"/><path d="M11 24v-5a2 2 0 0 1 4 0v5M11 11h4v3h-4z" fill="#5a3518"/></svg>',
+    guarnicion: '<svg class="ic" viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M19 2v22" stroke="#6b4422" stroke-width="1.6"/><path d="M19 1l2.5 5h-5z" fill="#9aa1a6" stroke="#4a4f55" stroke-width=".8"/><path d="M5 13a6 6 0 0 1 12 0v2H5z" fill="#c9963e" stroke="#5a3518" stroke-width="1.1"/><path d="M11 7v-3M8 15v5h6v-5" stroke="#5a3518" stroke-width="1.1" fill="#c98a4a"/></svg>'
+  };
+  function stockBar(have, goal, mine) {
+    const full = Math.min(1, have / goal), width = (x) => `${(x * 100).toFixed(1)}%`;
+    return `<i class="bar def"><em class="city" style="width:${width(full)}"></em><em class="mine" style="width:${width(full * mine)}"></em></i>`;
+  }
+  function giveRow(s, c, id) {
+    const want = s.defenseWant(c.id, id), have = s.defenseHave(c.id, id), n = Math.min(want, have);
+    const where = have ? `tienes ${have}` : "no tienes";
+    const left = want ? `le faltan ${want}` : "no le hace falta más";
+    return `<div class="row give" data-give="${id}">${goodImg(id)}<span class="nm">${Goods.name(id)}<small>${where} · ${left}</small></span>
+    <button data-act="give" data-id="${id}" ${n ? "" : "disabled"}>Entregar ${n || ""}</button></div>`;
+  }
+  function armory(s, c, info) {
+    const mats = s.defenseOf(c.id).mats;
+    const waiting = Object.entries(mats).map(([id, n]) => `${n} ${Goods.name(id).toLowerCase()}`);
+    return `<section class="armory"><h3>Armero: armas para la ciudad</h3>
+    <div class="row stock">${goodImg("hierro")}<span class="nm">Arsenal · ${Math.floor(info.arms)}/${info.armsGoal} armas
+      <small>Tuyas: ${pct2(info.armsMine)} · hace ${info.perHour} por hora con 1 de metal y 1 de madera o cuero${waiting.length ? ` · espera: ${waiting.join(", ")}` : ""}</small>
+      ${stockBar(info.arms, info.armsGoal, info.armsMine)}</span></div>
+    ${[...D3.METALS, ...D3.HAFTS].map((id) => giveRow(s, c, id)).join("")}</section>`;
+  }
+  function granary(s, c, info) {
+    return `<section class="granary"><h3>Granero: comida para aguantar un asedio</h3>
+    <div class="row stock">${goodImg("trigo")}<span class="nm">Granero · ${Math.floor(info.food)}/${info.foodGoal} raciones
+      <small>Tuyas: ${pct2(info.foodMine)} · cada unidad es una ración · se estropea un ${decimal(D3.FOOD_DECAY_H * 100)} % cada hora</small>
+      ${stockBar(info.food, info.foodGoal, info.foodMine)}</span></div>
+    ${D3.FOOD_GOODS.map((id) => giveRow(s, c, id)).join("")}</section>`;
+  }
+  function workRow(s, c, kind) {
+    const W = D3.WORKS[kind], built = s.defenseOf(c.id).works[kind], upkeep = W.upkeep ? ` · sueldo ${W.upkeep} monedas/hora` : "";
+    if (built)
+      return `<div class="row work done" data-work="${kind}">${WORK_ICONS[kind]}<span class="nm">${W.name}<small>Construida · defensa +${W.power}${upkeep}</small></span></div>`;
+    const p = s.worksPlan(c.id, kind), how = p.ok ? `${W.coins} monedas${p.mats.length ? " + " + matsText(p) : ""}` : `${priceText(W.coins, W.goods)} · ${p.why}`;
+    return `<div class="row work" data-work="${kind}">${WORK_ICONS[kind]}<span class="nm">${W.name}<small>Defensa +${W.power}${upkeep} · ${how}</small></span>
+    <button data-act="work" data-id="${kind}" ${p.ok ? "" : "disabled"}>Construir ${coin()}${p.cost}</button></div>`;
+  }
+  var DefenseTab = {
+    render(w) {
+      const s = w.state, c = w.city, info = s.defenseInfo(c.id);
+      return `<p class="hint top">Cuanto más grande es ${c.name}, más armas y comida necesita. No te pagan por lo que dejas: si la ciudad resiste un asedio, te lo agradecerá con influencia según lo que le hayas llevado.</p>
+    <div class="build defense">
+      <div class="col">${armory(s, c, info)}
+        <section class="works"><h3>Murallas y soldados · defensa ${info.power}</h3>${Object.keys(D3.WORKS).map((k) => workRow(s, c, k)).join("")}</section></div>
+      <div class="col">${granary(s, c, info)}</div>
+    </div>`;
+    },
+    act(act, d, w) {
+      const s = w.state, c = w.city;
+      if (act === "give") {
+        const n = s.giveDefense(c.id, d.id, Infinity);
+        return n ? `Has dejado ${n} de ${Goods.name(d.id).toLowerCase()} para la defensa de ${c.name}.` : "No puedes dejar nada de eso.";
+      }
+      if (act === "work") return s.buildWork(c.id, d.id) ? `${D3.WORKS[d.id].name} construida en ${c.name}.` : "No se ha podido construir.";
+      return "";
+    }
+  };
+
   // src/ui/city_window/city_window.js
   var CityWindow = class _CityWindow {
     static TABS = [
@@ -13203,6 +13495,7 @@ svg.papiro {
       { id: "tripulacion", name: "Tripulación", tab: CrewTab, intro: "tu capitán y tus marineros" },
       { id: "mercado", name: "Mercado", tab: MarketTab, intro: (w) => `compra lo que produce ${w.city.name} y vende lo que necesita` },
       { id: "ciudad", name: "Ciudad", tab: BuildTab, intro: (w) => `tu almacén y tus edificios en ${w.city.name}` },
+      { id: "defensa", name: "Defensa", tab: DefenseTab, intro: (w) => `arma a ${w.city.name} y llena su granero para que aguante un asedio` },
       { id: "misiones", name: "Misiones", tab: MissionsTab, intro: "encargos de la ciudad e influencia" },
       { id: "bajos", name: "Bajos fondos", tab: UnderworldTab, dark: true, intro: "préstamos, perista, piratas y ronda para la tripulación" }
     ];
@@ -13275,10 +13568,21 @@ svg.papiro {
       this.$(".title").textContent = this.city.name;
       this.$(".info").innerHTML = `<span class="money"><img src="${Icons.dataURL("moneda")}" alt="">${money(s.money)}</span> · ${holdText(s, s.capacity)} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
     }
+    // en pantallas estrechas las pestañas se deslizan: que se vea entera la elegida
+    showTab(tabs) {
+      const on = tabs.querySelector(".on");
+      if (!on) return;
+      if (on.offsetLeft < tabs.scrollLeft) tabs.scrollLeft = on.offsetLeft - 4;
+      else if (on.offsetLeft + on.offsetWidth > tabs.scrollLeft + tabs.clientWidth)
+        tabs.scrollLeft = on.offsetLeft + on.offsetWidth - tabs.clientWidth + 4;
+    }
     render() {
       if (!this.city) return;
       this.renderHead();
-      this.$(".tabs").innerHTML = this.tabs.map((t) => `<button data-tab="${t.id}" class="${t.id === this.tabId ? "on" : ""}${t.dark ? " dark" : ""}">${t.name}</button>`).join("");
+      const tabs = this.$(".tabs"), left = tabs.scrollLeft;
+      tabs.innerHTML = this.tabs.map((t) => `<button data-tab="${t.id}" class="${t.id === this.tabId ? "on" : ""}${t.dark ? " dark" : ""}">${t.name}</button>`).join("");
+      tabs.scrollLeft = left;
+      this.showTab(tabs);
       const body = this.$(".body"), top = body.scrollTop;
       const T = this.tabInfo, intro = typeof T.intro === "function" ? T.intro(this) : T.intro;
       body.innerHTML = `<p class="intro"><b>${T.name}</b>: ${intro}</p>` + this.tab.render(this) + (this.note ? `<div class="note">${this.note}</div>` : "");
@@ -13765,8 +14069,8 @@ svg.papiro {
       this.water.classList.toggle("off", s.waterCool > 0);
     }
     cutView(b) {
-      const pct2 = Math.round(b.left / P3.CUT_S * 100);
-      return `<button data-act="cut" class="cut" style="--p:${pct2}%">¡Cortad los cabos!<small>${b.left.toFixed(1).replace(".", ",")} s</small></button>`;
+      const pct3 = Math.round(b.left / P3.CUT_S * 100);
+      return `<button data-act="cut" class="cut" style="--p:${pct3}%">¡Cortad los cabos!<small>${b.left.toFixed(1).replace(".", ",")} s</small></button>`;
     }
     ordersView(b) {
       const O = P3.ORDERS;
@@ -15346,15 +15650,15 @@ svg.papiro {
     // resumen: fps, ms de cálculo (mediana y percentil 95) y ms de cada parte (mediana y p95)
     stats() {
       const n = this.count;
-      const pct2 = (a, q) => {
+      const pct3 = (a, q) => {
         const s = Array.from(a.subarray(0, n)).sort((x, y) => x - y);
         return n ? s[Math.min(n - 1, Math.floor(q * n))] : 0;
       };
       const gaps = Array.from(this.gaps.subarray(0, n)).filter((g) => g > 0 && g < 250);
       const mean = gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 0;
       const parts = {};
-      for (const [k, a] of Object.entries(this.parts)) parts[k] = { p50: pct2(a, 0.5), p95: pct2(a, 0.95) };
-      return { frames: n, fps: mean ? 1e3 / mean : 0, p50: pct2(this.total, 0.5), p95: pct2(this.total, 0.95), parts, dpr: this.dpr };
+      for (const [k, a] of Object.entries(this.parts)) parts[k] = { p50: pct3(a, 0.5), p95: pct3(a, 0.95) };
+      return { frames: n, fps: mean ? 1e3 / mean : 0, p50: pct3(this.total, 0.5), p95: pct3(this.total, 0.95), parts, dpr: this.dpr };
     }
     // ---------------------------------------------------------------- panel
     // tres toques seguidos (en menos de 0,8 s) en `target` encienden o apagan el panel

@@ -321,6 +321,22 @@ function portsOf(p, cityIds) {
       }
   return out;
 }
+// armero, granero y murallas de una ciudad (state_defense.js)
+function cityDefenseOf(d) {
+  const D = B.DEFENSE,
+    o = isObj(d) ? d : {};
+  return {
+    mats: counts(o.mats, id => D.METALS.includes(id) || D.HAFTS.includes(id)),
+    arms: num(o.arms, 0, 0, 1e5),
+    food: num(o.food, 0, 0, 1e5),
+    forge: num(o.forge, 0, 0, 1),
+    works: Object.fromEntries(
+      Object.keys(D.WORKS)
+        .filter(k => isObj(o.works) && o.works[k] === true)
+        .map(k => [k, true]),
+    ),
+  };
+}
 const validPos = p => isObj(p) && [p.x, p.y, p.h].every(Number.isFinite) && Math.abs(p.x) < 1e6 && Math.abs(p.y) < 1e6;
 
 // almacenes, edificios y lo que tienen a medio producir; influencia; encargos y registro
@@ -328,6 +344,7 @@ function economyOf(s, { cityIds, good, missions, oldVersion }) {
   return {
     warehouses: perCity(s.warehouses, cityIds, w => counts(w, good)),
     ports: portsOf(s.ports, cityIds),
+    cityDefense: perCity(s.cityDefense, cityIds, cityDefenseOf),
     buildings: perCity(s.buildings, cityIds, b => {
       const out = counts(b, good);
       for (const id in out) out[id] = Math.min(out[id], B.MAX_PER_TYPE);
@@ -400,6 +417,7 @@ export function serialize(st) {
     upkeepAcc: st.upkeepAcc,
     warehouses: st.warehouses,
     ports: st.ports,
+    cityDefense: st.cityDefense,
     buildings: st.buildings,
     prog: st.prog,
     influence: st.influence,

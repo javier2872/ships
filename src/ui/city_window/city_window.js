@@ -2,7 +2,7 @@
 // responde a una pregunta y lo dice en su primera línea (intro): Muelle (cargar y descargar: bodega
 // y tu almacén), Astillero (el barco: casco, reparación y armamento), Tripulación (marineros,
 // capitán y paga), Mercado (comprar y vender con la ciudad), Ciudad (almacén y edificios),
-// Misiones (encargos e influencia) y Bajos fondos (prestamista, perista, piratas y ronda).
+// Defensa (armero, granero y murallas), Misiones (encargos e influencia) y Bajos fondos (prestamista, perista, piratas y ronda).
 import { Icons } from '../icons.js';
 import { money, holdText } from '../format.js';
 import { PortTab } from './port_tab.js';
@@ -12,6 +12,7 @@ import { BuildTab } from './build_tab.js';
 import { CrewTab } from './crew_tab.js';
 import { UnderworldTab } from './underworld_tab.js';
 import { MissionsTab } from './missions_tab.js';
+import { DefenseTab } from './defense_tab.js';
 
 export class CityWindow {
   static TABS = [
@@ -20,6 +21,7 @@ export class CityWindow {
     { id: 'tripulacion', name: 'Tripulación', tab: CrewTab, intro: 'tu capitán y tus marineros' },
     { id: 'mercado', name: 'Mercado', tab: MarketTab, intro: w => `compra lo que produce ${w.city.name} y vende lo que necesita` },
     { id: 'ciudad', name: 'Ciudad', tab: BuildTab, intro: w => `tu almacén y tus edificios en ${w.city.name}` },
+    { id: 'defensa', name: 'Defensa', tab: DefenseTab, intro: w => `arma a ${w.city.name} y llena su granero para que aguante un asedio` },
     { id: 'misiones', name: 'Misiones', tab: MissionsTab, intro: 'encargos de la ciudad e influencia' },
     { id: 'bajos', name: 'Bajos fondos', tab: UnderworldTab, dark: true, intro: 'préstamos, perista, piratas y ronda para la tripulación' },
   ];
@@ -101,12 +103,24 @@ export class CityWindow {
     this.$('.info').innerHTML =
       `<span class="money"><img src="${Icons.dataURL('moneda')}" alt="">${money(s.money)}</span> · ${holdText(s, s.capacity)} · Influencia ${Math.floor(s.influenceAt(this.city.id))}`;
   }
+  // en pantallas estrechas las pestañas se deslizan: que se vea entera la elegida
+  showTab(tabs) {
+    const on = tabs.querySelector('.on');
+    if (!on) return;
+    if (on.offsetLeft < tabs.scrollLeft) tabs.scrollLeft = on.offsetLeft - 4;
+    else if (on.offsetLeft + on.offsetWidth > tabs.scrollLeft + tabs.clientWidth)
+      tabs.scrollLeft = on.offsetLeft + on.offsetWidth - tabs.clientWidth + 4;
+  }
   render() {
     if (!this.city) return;
     this.renderHead();
-    this.$('.tabs').innerHTML = this.tabs
+    const tabs = this.$('.tabs'),
+      left = tabs.scrollLeft;
+    tabs.innerHTML = this.tabs
       .map(t => `<button data-tab="${t.id}" class="${t.id === this.tabId ? 'on' : ''}${t.dark ? ' dark' : ''}">${t.name}</button>`)
       .join('');
+    tabs.scrollLeft = left;
+    this.showTab(tabs);
     const body = this.$('.body'),
       top = body.scrollTop;
     const T = this.tabInfo,

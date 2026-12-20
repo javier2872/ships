@@ -38,7 +38,19 @@ function check(s) {
     if (f.route && (f.at || f.voyage || f.follow || f === s.ship))
       bad.push(`barco ${f.id} en ruta y además atracado, de viaje, siguiéndote o manejado`);
   for (const [id, l] of Object.entries(s.ports)) if (!B.PORT.LEVELS[l] || !l) bad.push(`puerto ${id} = ${l}`);
-  bad.push(...checkCities(s));
+  bad.push(...checkCities(s), ...checkDefense(s));
+  return bad;
+}
+// armero, granero y obras: números finitos y no negativos, solo materias del armero y obras que existen
+function checkDefense(s) {
+  const bad = [],
+    D = B.DEFENSE;
+  for (const [cid, d] of Object.entries(s.cityDefense)) {
+    if (![d.arms, d.food, d.forge].every(x => Number.isFinite(x) && x >= 0)) bad.push(`${cid}: defensa rara ${JSON.stringify(d)}`);
+    for (const [id, n] of Object.entries(d.mats))
+      if (!(D.METALS.includes(id) || D.HAFTS.includes(id)) || !(n > 0)) bad.push(`${cid}: armero con ${n} ${id}`);
+    for (const k of Object.keys(d.works)) if (!D.WORKS[k]) bad.push(`${cid}: obra ${k}`);
+  }
   return bad;
 }
 // cada ciudad: tamaño 1..4 y su mercado solo con lo de su tamaño (y todo lo de su tamaño)
@@ -142,6 +154,19 @@ function game(seed) {
           n = 1 + Math.floor(r() * 12);
         const k = s.buy(here, id, n);
         return { expect: k ? { [id]: k } : {}, what: `${id} ×${n} → ${k}` };
+      },
+    ],
+    [
+      'defensa',
+      () => {
+        const D = B.DEFENSE,
+          ids = [...D.METALS, ...D.HAFTS, ...D.FOOD_GOODS];
+        if (r() < 0.3) {
+          const k = pick(Object.keys(D.WORKS));
+          return { what: `construir ${k} en ${here}: ${s.buildWork(here, k)}` };
+        }
+        const id = pick(ids);
+        return { what: `defensa de ${here}: ${s.giveDefense(here, id, Math.floor(r() * 30))} ${id}` };
       },
     ],
     [

@@ -542,6 +542,28 @@ export const BALANCE = {
       { name: 'Dársena propia', berths: 5, coins: 5000, goods: { madera: 50, herramientas: 25 }, upkeep: 15 },
     ],
   },
+  // ---------------------------------------------------------------- defensa de las ciudades
+  // pestaña Defensa (state_defense.js): el armero hace armas para la ciudad con el metal (hierro o
+  // cobre) y la madera o el cuero que le llevas; el granero guarda comida para aguantar un asedio;
+  // y se construyen murallas, torre y guarnición. Lo que necesita depende de su tamaño (pueblo,
+  // villa, ciudad, metrópolis). No te pagan: si la ciudad gana un asedio, te dará influencia según
+  // la parte del arsenal y del granero que le llevaste tú (los asedios llegarán en otra entrega)
+  DEFENSE: {
+    ARMS: [20, 50, 100, 200], // armas que quiere tener en su arsenal, por tamaño
+    FOOD: [30, 80, 150, 300], // raciones que quiere en su granero
+    START_K: 0.25, // al empezar, cada ciudad tiene una cuarta parte (suya, no tuya)
+    ARMORY_PER_H: [10, 12, 16, 24], // armas que hace el armero por hora, por tamaño
+    METALS: ['hierro', 'cobre'], // cada arma gasta 1 de metal…
+    HAFTS: ['madera', 'cuero'], // …y 1 de madera o cuero (astil, escudo, correas)
+    FOOD_GOODS: ['trigo', 'carne', 'vino', 'frutas', 'pescado'], // cada unidad, una ración
+    ARMS_DECAY_H: 0.02, // el arsenal pierde un 2 % cada hora (las armas se oxidan y se pierden)
+    FOOD_DECAY_H: 0.04, // el granero, un 4 % (el grano se estropea antes que el hierro)
+    WORKS: {
+      muralla: { name: 'Muralla', coins: 800, goods: { madera: 40 }, power: 30, upkeep: 0 },
+      torre: { name: 'Torre', coins: 600, goods: { madera: 20, hierro: 10 }, power: 20, upkeep: 0 },
+      guarnicion: { name: 'Guarnición', coins: 500, goods: {}, power: 25, upkeep: 10 }, // sueldo de los soldados, monedas/hora
+    },
+  },
   WAREHOUSE: { name: 'Almacén', cost: 400, upkeep: 5, capacity: 150 }, // mantenimiento en monedas/hora; capacidad en espacio (antes 100 unidades)
   MAX_PER_TYPE: 3, // como mucho 3 edificios iguales por ciudad
   RAW_COST: [20, 150], // coste de una granja, mina…: 20 × precio base + 150
