@@ -13,6 +13,9 @@ const pct = x => `${Math.round(x * 100)} %`;
 
 // iconos de las obras (SVG de 26×26, en el color de la piedra y la madera)
 const WORK_ICONS = {
+  // arsenal: escudo redondo de bronce con dos lanzas cruzadas detrás y una espada delante
+  arsenal:
+    '<svg class="ic" viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M3 23L22 4M23 23L4 4" stroke="#6b4422" stroke-width="1.6"/><path d="M22 4l1.8-2.6-.8 3.1zM4 4L2.2 1.4l.8 3.1z" fill="#9aa1a6" stroke="#4a4f55" stroke-width=".8"/><circle cx="13" cy="14" r="7.2" fill="#c9963e" stroke="#5a3518" stroke-width="1.2"/><circle cx="13" cy="14" r="4.6" fill="none" stroke="#8a5f22" stroke-width=".8"/><path d="M13 5.5v13.5" stroke="#cfd5d9" stroke-width="2" stroke-linecap="round"/><path d="M13 5.5v13.5" stroke="#4a4f55" stroke-width=".5"/><path d="M10 19.5h6M13 19.5v3.5" stroke="#5a3518" stroke-width="1.6" stroke-linecap="round"/></svg>',
   muralla:
     '<svg class="ic" viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M2 24V9h4v3h3V9h4v3h3V9h4v3h4V9h0v15z" fill="#c9b38a" stroke="#5a3518" stroke-width="1.2"/><path d="M2 17h22M8 17v7M15 17v7M5 20.5h3M11 20.5h4M18 20.5h4" stroke="#5a3518" stroke-width=".8"/></svg>',
   torre:
@@ -41,7 +44,7 @@ function armory(s, c, info) {
   const mats = s.defenseOf(c.id).mats;
   const waiting = Object.entries(mats).map(([id, n]) => `${n} ${Goods.name(id).toLowerCase()}`);
   return `<section class="armory"><h3>Armero: armas para la ciudad</h3>
-    <div class="row stock">${gi('hierro')}<span class="nm">Arsenal · ${Math.floor(info.arms)}/${info.armsGoal} armas
+    <div class="row stock">${WORK_ICONS.arsenal}<span class="nm">Arsenal · ${Math.floor(info.arms)}/${info.armsGoal} armas
       <small>Tuyas: ${pct(info.armsMine)} · hace ${info.perHour} por hora con 1 de metal y 1 de madera o cuero${waiting.length ? ` · espera: ${waiting.join(', ')}` : ''}</small>
       ${stockBar(info.arms, info.armsGoal, info.armsMine)}</span></div>
     ${[...D.METALS, ...D.HAFTS].map(id => giveRow(s, c, id)).join('')}</section>`;

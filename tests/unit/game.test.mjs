@@ -155,6 +155,20 @@ test('el reloj hacia atrás no hace retroceder la partida', () => {
   tick(3600e3);
 });
 
+test('vela con el viento de proa: con viento fuerte remando se va más rápido (2026-12-21)', async () => {
+  const { Ship } = await import('../../src/ship/physics.js');
+  const s = new Ship(0, 0);
+  s.oars = 8; // el gaulo pequeño
+  const sail = (w, c) => (Ship.BASE * Ship.sailFactor(w, c)) / 11,
+    row = (w, c) => s.rowSpeed(w, Math.acos(c)) / 11;
+  assert.equal(Ship.sailFactor(1, 0), 1, 'de través no cambia');
+  assert.equal(Ship.sailFactor(1, 1), 2, 'a favor no cambia');
+  assert.equal(Ship.sailFactor(1, -0.5), 0.5, 'a 60° de la proa no cambia');
+  assert.ok(Math.abs(Ship.sailFactor(0.6, -1) - 0.04) < 1e-9, 'viento máximo de proa junto a la costa: casi parado');
+  assert.ok(row(0.6, -1) > 1.8 && sail(0.6, -1) < 0.25, 'junto a la costa: remando ~1,9 nudos, a vela ~0,2');
+  assert.ok(row(1, -1) > sail(1, -1) && row(0.4, -1) > sail(0.4, -1), 'con viento de proa moderado o fuerte, remar gana');
+});
+
 test('remar: velocidad según los remos (raíz cuadrada) y el viento, solo con la vela arriada', async () => {
   const { Ship } = await import('../../src/ship/physics.js');
   const s = new Ship(0, 0);

@@ -1,5 +1,4 @@
-// Avisos en la pantalla del mar, a la izquierda bajo la barra del casco (o a su derecha si no cabe
-// encima del joystick): un desplegable con tus misiones y las noticias de la costa. Cerrado, una
+// Avisos en la pantalla del mar, debajo de las fichas de la flota (o de la barra del casco): un desplegable con tus misiones y las noticias de la costa. Cerrado, una
 // cabecera con cuántas hay de cada (la de misiones en naranja si a alguna le quedan menos de 3 min);
 // abierto, una línea por misión y por noticia. Se abre y se cierra tocando la cabecera, se cierra
 // al tocar fuera o a los AUTO_CLOSE s, y se recuerda si lo dejaste abierto. Tocar una línea abre
@@ -117,8 +116,8 @@ export class NoticeBar {
   }
 
   // ---------------------------------------------------------------- dónde va
-  // bajo la barra del casco (o bajo las fichas de la flota si van ahí); si encima del joystick no
-  // cabe con su lista abierta, a la derecha de la barra (y de las fichas). Solo se recalcula si cambia la pantalla o la flota
+  // debajo de las fichas de la flota (o, sin flota, debajo de la barra del casco). Si ahí la lista
+  // abierta taparía el joystick, a la derecha de la barra del casco. Solo se recalcula si cambia la pantalla o la flota
   place() {
     const fleet = document.getElementById('fleet'),
       sig = `${innerWidth}x${innerHeight}|${fleet.className}|${fleet.style.left}|${fleet.style.top}|${fleet.childElementCount}`;
@@ -128,16 +127,16 @@ export class NoticeBar {
       R = id => document.getElementById(id).getBoundingClientRect(),
       hull = R('hull'),
       stick = R('stick'),
-      fl = fleet.classList.contains('on') ? fleet.getBoundingClientRect() : null,
-      flBelow = !!fl && fl.top >= hull.bottom - 1;
-    const below = (flBelow ? fl.bottom : hull.bottom) + G,
-      fits = below + 44 + NoticeBar.LIST_MIN + G <= stick.top,
+      over = fleet.classList.contains('on') ? fleet.getBoundingClientRect() : hull; // lo que tiene encima
+    const below = over.bottom + G,
+      clearOfStick = over.left > stick.right + G, // ya está a la derecha del joystick
+      fits = clearOfStick || below + 44 + NoticeBar.LIST_MIN + G <= stick.top,
       top = fits ? below : hull.top,
-      left = fits ? hull.left : Math.max(hull.right, fl && !flBelow ? fl.right : 0) + G;
+      left = fits ? over.left : Math.max(hull.right, over.right) + G;
     this.el.style.left = `${left}px`;
     this.el.style.top = `${top}px`;
-    // la lista no baja más que la pantalla (y, debajo del casco, no tapa el joystick)
-    const bottom = fits ? stick.top - G : innerHeight - 90;
+    // la lista no baja más que la pantalla (y, encima del joystick, no lo tapa)
+    const bottom = fits && !clearOfStick ? stick.top - G : innerHeight - 90;
     this.list.style.maxHeight = `${Math.max(80, bottom - top - 44 - G)}px`;
   }
 }

@@ -164,6 +164,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 - Se abre **tocando el minimapa** (ya no hay botón «Mapa»).
 - El mapa está **limpio**: sin título ni leyenda. Empieza arriba del todo.
 - El mapa ocupa **toda la pantalla**, sin leyenda: todo lo de cada ciudad está en su ficha.
+- **Se desliza con el dedo** (desde el 2026-12-21): se ven unos 100 km de costa de norte a sur y, arrastrando el dedo arriba o abajo, el resto. Al abrirlo sale centrado en tu barco; una barrita a la derecha indica qué parte estás viendo.
 - En pantallas anchas muestra algo más de tierra adentro y de mar; en las estrechas, más costa al sur. En una tableta u ordenador las etiquetas de las ciudades se ven más grandes.
 - Bajo el mapa, en una franja de pergamino dentro de su marco y en negrita: «Toca una ciudad para ver su ficha» (no tapa ninguna ciudad). Ninguna etiqueta tapa el punto de otra ciudad.
 - Muestra toda la costa con las ciudades **dibujadas encima**: cada una con su punto y, al lado, su nombre y los iconos de ▲ produce y ▼ necesita. Las etiquetas se alternan a izquierda (mar) y derecha (tierra) para que no se pisen, unidas con una línea a su ciudad. La flecha amarilla es tu barco.
@@ -292,6 +293,7 @@ Pestaña **Defensa** de la ciudad (2026-12-20): prepara la ciudad para aguantar 
 - **Remar** ✅: con la vela arriada se puede avanzar a remo con el botón **«Remar»** (a la izquierda de la vela; icono del casco de un *hippos* con los remos en el agua). Es un pulsador: **cada toque es una palada** de todos los remeros a la vez, para que el jugador sienta que rema él también (en el ordenador, tecla **R**).
   - **Cuanto más deprisa tocas, más rápido va**: cada toque es una palada, también a mitad de la anterior, y el ritmo de los últimos toques marca la velocidad. Un toque cada **1,2 s** = velocidad normal; cada **0,5 s** o menos = **×1,4**; cada **2 s** o más = ×0,6. **Los marineros cuentan mucho**: a ritmo normal 8 dan ~2,2 nudos, 12 ~2,7 y 20 ~3,5 (a ritmo rápido 3,1, 3,8 y 4,9), así que 8 remando rápido no alcanzan a 20 remando normal. Las paladas se ven más rápidas al acelerar el ritmo. Dos toques casi a la vez (menos de 0,35 s) cuentan como uno. Al dejar de remar, el barco sigue por inercia y se frena en unos segundos.
   - **Los remeros se cansan**, pero poco a poco: cada palada gasta algo de fuerza, mucho más cuanto más rápida. Remando muy deprisa (un toque cada 0,5 s) la barra baja visiblemente cada ~10 paladas y se vacía en unos 25 s. **Descanso activo**: mientras reman también se recuperan un poco, así que a un toque cada ~0,8 s la barra se mantiene y a ritmo normal (cada 1,2 s) o más despacio **sube** aunque sigas remando. Sin tocar «Remar» se recuperan antes (de agotados a descansados en ~11 s). Cansados reman más despacio (agotados, a la mitad), y **con la barra vacía dejan de remar**: el botón se apaga y los toques no cuentan hasta que recuperan el 30 % (~4 s parados). El botón muestra la **barra de fuerza**, que baja y pasa de **oliva** (descansados) a **bronce** y **óxido rojizo** (agotados).
+  - **Con el viento fuerte de proa, remando se va más rápido que a vela** (desde el 2026-12-21): una vela cuadra no ciñe, así que con el viento a menos de 60° de la proa empuja mucho menos; con el viento máximo de proa junto a la costa, a vela ~0,2 nudos y remando ~1,9.
   - **Remando se gobierna mejor**: durante 2 s tras cada palada el barco gira hasta **~32° por segundo** aunque vaya despacio, y el viento no lo desplaza de lado.
   - Con la vela izada el botón está apagado; si izas la vela, se deja de remar y **los remeros recogen los remos** a lo largo de la borda (al arriarla los vuelven a sacar). Con la vela izada el barco gira peor que a remo: de ~9°/s casi parado a ~23°/s a buena velocidad. Atracado no se ve. En móviles estrechos solo se ve el icono.
   - **Un remo por marinero, siempre par** (la mitad en cada banda): 8 marineros = 8 remos, 9 = 8, 12 = 12, 20 = 20. El barco **dibuja todos sus remos**.
@@ -443,7 +445,7 @@ Pestaña **Defensa** de la ciudad (2026-12-20): prepara la ciudad para aguantar 
 | Arriba centro | **Aviso de puerto** («Puerto de …» con ancla clásica, «Atracando en …» y «Atracado en …» con el noray, «Zarpando de …» con el cabo suelto) |
 | Abajo centro | Botón grande **Atracar** (noray con cabo, junto a un puerto) / **Zarpar** (atracado); atracado, también **«Entrar en …»** (ventana de la ciudad) |
 | Arriba izquierda | Debajo de la brújula, la **barra de vida del casco**. **Brújula** (más pequeña): silueta de **tu barco** apuntando hacia su rumbo y **flecha del viento** que indica hacia dónde sopla donde está el barco (más grande y más roja cuanto más fuerte). Debajo, la **velocidad real en nudos** |
-| Arriba derecha | **Minimapa** con la costa, las ciudades, el viento del mar, el barco y la zona que estás viendo. Al tocarlo se abre el **mapa de la región** |
+| Arriba derecha | **Minimapa** con un trozo de la costa (unos 133 km de norte a sur), las ciudades, el viento del mar, el barco y la zona que estás viendo. **Sigue al barco**: cuando se acerca al borde de arriba o de abajo, el trozo se desliza. Al tocarlo se abre el **mapa de la región** |
 | (sin botones) | El **zoom** se hace pellizcando con los dedos (o con la rueda del ratón) y el **sonido** se enciende y apaga en **Ajustes**, en el mapa de la región |
 | Izquierda, bajo la brújula | **Barra del casco**: icono y nombre del barco y, debajo, la vida con los números dentro (no es un botón) |
 | Abajo izquierda | **Joystick** para el rumbo |
@@ -481,7 +483,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | Ver la ficha de una ciudad | Tocar la ciudad en el mapa de la región o el panel de recursos bajo el aviso del puerto (el nombre de la ciudad en el mar es solo un nombre) | Clic |
 | Mapa de la región | Tocar el minimapa | Clic en el minimapa |
 | Entrar en la ciudad (atracado) | Solo el botón «Entrar en …» | Clic |
-| Ver tus misiones y las noticias de la costa | Tocar el desplegable de la izquierda, bajo la barra del casco (con cuántas hay); cada línea abre su sección del mapa | Clic |
+| Ver tus misiones y las noticias de la costa | Tocar el desplegable de debajo de las fichas de tus barcos (o de la barra del casco), con cuántas hay; cada línea abre su sección del mapa | Clic |
 
 ## 11. Probar en el móvil ✅
 
@@ -497,7 +499,7 @@ Desde el 2026-12-20 una ciudad solo fabrica un producto elaborado (aceite, vino,
 
 ### 4.4.1.1 Asedios ✅
 
-Desde el 2026-12-20, cada 30-45 minutos **piratas** (o, de villa para arriba, a veces **trirremes griegas**) atacan una ciudad cualquiera, también con el juego cerrado.
+Desde el 2026-12-20, cada 30-45 minutos **jugando** **piratas** (o, de villa para arriba, a veces **trirremes griegas**) atacan una ciudad cualquiera. Desde el 2026-12-21 solo cuenta el tiempo que estás jugando: con el juego cerrado o en segundo plano, el reloj del asedio se para.
 
 - **Aviso**: «¡Piratas van hacia Sidón!» con sus barcos y cuándo llegan (10 min). Sale también en los avisos del mar, en Noticias del mapa y con unas espadas cruzadas rojas sobre la ciudad en el mapa de la región.
 - **Los barcos según el tamaño**: un pueblo, un lembos; una villa, un lembos y una hemiolia (o una trirreme griega); una ciudad, dos hemiolias (o dos trirremes); una metrópolis, una gran hemiolia y dos hemiolias (o tres trirremes).
@@ -623,3 +625,4 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 | 2026-12-20 | **Palacio: cartas del rey**: con influencia 100 el rey te da cartas selladas cada vez más difíciles y mejor pagadas; te persiguen piratas y **trirremes griegas**; si fallas, pierdes su favor e influencia y vas a prisión (se puede sobornar al carcelero) |
 | 2026-12-20 | **Asedios**: piratas o trirremes griegas atacan una ciudad cada 30-45 min; aviso 10 min antes, sus barcos frente al puerto 8 min para hundirlos; resiste o cae según su defensa (si resiste, influencia; si cae, pierde su mercado, tu almacén y un tamaño) |
 | 2026-12-20 | **Biblos y Dor** en el mapa (de Biblos a Dor, 112 × 200 km); las ciudades **dejan de fabricar** un producto si les faltan sus materias; **escoltar a un mercante** hasta otra ciudad defendiéndolo de los piratas |
+| 2026-12-21 | **Mapa de la región que se desliza** con el dedo, **minimapa que sigue al barco** (más grande), avisos debajo de las fichas de la flota, iconos nuevos del cobre y del arsenal, **asedios solo con el tiempo jugado** y, con viento fuerte de proa, **remar es más rápido que la vela** |

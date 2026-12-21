@@ -54,7 +54,7 @@ export class Convoy {
     const f = this.ships.get(rec.id);
     if (f) return f.sh;
     if (rec.pos) return rec.pos;
-    const c = rec.at && this.land.cities.find(x => x.id === rec.at);
+    const c = rec.at && this.land.city(rec.at);
     return c ? { x: c.port[0], y: c.port[1] } : null;
   }
   // ¿por qué no puede unirse el barco id a tu grupo? ('' si puede)
@@ -125,7 +125,7 @@ export class Convoy {
   take(r, leader) {
     const wait = this.ships.size * C.UNDOCK_GAP_S;
     if (r.at) {
-      const c = this.land.cities.find(x => x.id === r.at),
+      const c = this.land.city(r.at),
         d = c && this.fleetView.docked(c.id, leader).find(x => x.rec === r);
       if (!d) return;
       const sh = new Ship(d.berth.x, d.berth.y);

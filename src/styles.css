@@ -184,8 +184,9 @@ body {
 }
 #minimap {
   position: absolute;
-  right: max(12px, env(safe-area-inset-right));
-  top: max(12px, env(safe-area-inset-top));
+  /* algo más separado del borde: en los móviles con las esquinas redondeadas no se corta */
+  right: max(18px, calc(env(safe-area-inset-right) + 6px));
+  top: max(14px, calc(env(safe-area-inset-top) + 4px));
   border: 2px solid rgba(246, 236, 212, 0.6);
   border-radius: 8px;
   touch-action: none;
@@ -411,6 +412,7 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
+  touch-action: none; /* deslizar el dedo mueve el mapa (region_map.js) */
 }
 /* perfil del jugador («Tu casa comercial») a la izquierda del mapa de la región */
 #regionMap .profile {

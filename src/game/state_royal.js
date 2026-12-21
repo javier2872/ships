@@ -37,7 +37,7 @@ export const RoyalMethods = {
     if (!this.royalAccess(cityId)) return null;
     const level = Math.min(R.LETTERS.length - 1, this.royalOf(cityId).favor),
       L = R.LETTERS[level],
-      from = this.cities.find(c => c.id === cityId);
+      from = this.cityById(cityId);
     const others = this.cities
       .filter(c => c.id !== cityId && c.port)
       .map(c => ({ c, km: Missions.km(from, c) }))

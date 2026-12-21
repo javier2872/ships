@@ -51,9 +51,11 @@ export const TimeMethods = {
   // tiempo sin jugar (juego cerrado o en segundo plano), como mucho MAX_AWAY_H. Devuelve lo que
   // produjeron los edificios ({ sec, made: { ciudad: { mercancía: n } }, seq }) o null
   simulateAway(sec) {
-    const s = Math.min(sec, B.MAX_AWAY_H * 3600);
+    const s = Math.min(sec, B.MAX_AWAY_H * 3600),
+      t0 = this.t;
     const made = this.simulate(s, false);
     this.t = Math.max(this.t, this.now()); // lo que pasó de más de 3 días no cuenta
+    this.siegePause(this.t - t0); // los asedios solo cuentan el tiempo jugado
     return { sec: s, made, seq: (this.away ? this.away.seq : 0) + 1 };
   },
 

@@ -5,7 +5,8 @@
 // (pestaña Defensa, state_defense.js) contra los barcos que queden. Si resiste te da influencia
 // según tu parte del arsenal y del granero y los barcos que hundiste; si cae, pierde sus
 // existencias, tu almacén allí, lo tuyo del arsenal y del granero, y baja un tamaño.
-// También con el juego cerrado (se resuelve solo). Solo un asedio a la vez.
+// Solo cuenta el tiempo jugado: con el juego cerrado o en segundo plano su reloj se para
+// (siegePause, desde state_time.js simulateAway). Solo un asedio a la vez.
 // state.siege: { city, faction, ships: [{ id, type, arms }], start, arrive, end, sunk, seq } | null
 // state.siegeResult: { city, won, attack, defense, text, seq } (aviso en app/notices.js).
 // Números en balance.js (SIEGE).
@@ -28,6 +29,13 @@ export const SiegeMethods = {
       this.siegeNext = at + minutes(S.EVERY_MIN[0] + this.rand() * (S.EVERY_MIN[1] - S.EVERY_MIN[0]));
       if (this.t >= this.siege.end) this.resolveSiege(); // ya pasó entero con el juego cerrado
     }
+  },
+  // el juego ha estado cerrado o en segundo plano ms milisegundos: el asedio (y el próximo) esperan
+  siegePause(ms) {
+    if (!(ms > 0)) return;
+    if (Number.isFinite(this.siegeNext)) this.siegeNext += ms;
+    const g = this.siege;
+    if (g) for (const k of ['start', 'arrive', 'end']) g[k] += ms;
   },
   // cualquier ciudad, al azar
   pickSiegeCity() {

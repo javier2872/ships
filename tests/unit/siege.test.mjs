@@ -1,6 +1,6 @@
 // Pruebas unitarias de los asedios (game/state_siege.js) y de sus barcos frente al puerto
 // (world/pirates.js `besiege`): cuándo llegan, qué barcos, fuerzas con números exactos, resistir
-// (influencia y gasto), caer (mercado, almacén, defensa y tamaño), juego cerrado y guardado.
+// (influencia y gasto), caer (mercado, almacén, defensa y tamaño), reloj parado con el juego cerrado y guardado.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
@@ -120,15 +120,20 @@ test('si cae: sin existencias, tu almacén vacío, sin lo tuyo y un tamaño meno
     assert.doesNotMatch(s.siegeResult.text, /Ahora es/);
   }));
 
-test('con el juego cerrado se anuncia, llega y se resuelve solo', () =>
+test('con el juego cerrado el reloj del asedio se para: ni se anuncia ni avanza', () =>
   sieges(() => {
     const s = town();
+    s.startSiege('aco', 'piratas');
     const saved = JSON.parse(JSON.stringify(serialize(s)));
-    saved.siegeNext = saved.last + MIN;
+    const left = saved.siege.arrive - saved.last,
+      next = saved.siegeNext - saved.last;
     tick(2 * 3600 * 1000); // dos horas sin jugar
     const again = withRand(0.3, () => town(saved));
-    assert.ok(again.siegeSeq >= 1, 'ha habido algún asedio');
-    assert.ok(!again.siege || again.siege.start > saved.last + 30 * MIN, 'el primero ya se resolvió');
+    assert.equal(again.siegeSeq, saved.siegeSeq, 'no hay asedios nuevos');
+    assert.equal(again.siege.city, 'aco');
+    assert.ok(Math.abs(again.siege.arrive - again.t - left) < 2000, 'le queda lo mismo para llegar');
+    assert.ok(Math.abs(again.siegeNext - again.t - next) < 2000, 'y lo mismo para el próximo');
+    assert.equal(again.cityLevel('aco'), 1);
   }));
 
 test('guardado: el asedio sigue; uno raro se descarta', () => {

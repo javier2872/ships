@@ -277,31 +277,46 @@ export const Goods = (() => {
       g.stroke();
     },
     cobre(g) {
-      // lingote de cobre con forma de piel de buey (así viajaba el cobre de Chipre por el mar)
-      const hide = (dx, dy, c) => {
-        g.beginPath();
-        g.moveTo(3 + dx, 9 + dy);
-        g.quadraticCurveTo(8 + dx, 11 + dy, 12 + dx, 9.5 + dy);
-        g.quadraticCurveTo(16 + dx, 11 + dy, 21 + dx, 9 + dy);
-        g.quadraticCurveTo(18.5 + dx, 13.5 + dy, 21 + dx, 18 + dy);
-        g.quadraticCurveTo(16 + dx, 16 + dy, 12 + dx, 17.5 + dy);
-        g.quadraticCurveTo(8 + dx, 16 + dy, 3 + dx, 18 + dy);
-        g.quadraticCurveTo(5.5 + dx, 13.5 + dy, 3 + dx, 9 + dy);
-        g.closePath();
-        fillStroke(g, c);
+      // barras de cobre apiladas (el mismo dibujo que tenía la plata, en color cobre)
+      const bar = (x, y) => {
+        P(g, [
+          [x, y],
+          [x + 9, y],
+          [x + 11, y + 4],
+          [x - 2, y + 4],
+        ]);
+        fillStroke(g, '#d98a52', 1);
+        P(g, [
+          [x + 0.6, y + 0.6],
+          [x + 8.4, y + 0.6],
+          [x + 9, y + 1.8],
+          [x, y + 1.8],
+        ]);
+        g.fillStyle = 'rgba(255,215,180,.75)';
+        g.fill();
       };
-      hide(0, 2.5, '#8e4a26');
-      hide(0, -2.5, '#c8733e');
-      g.fillStyle = 'rgba(255,220,180,.55)';
-      g.beginPath();
-      g.ellipse(9.5, 9.6, 3.2, 0.9, 0, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = 'rgba(70,150,120,.7)'; // verdín
-      for (const [x, y] of [
-        [15.5, 12],
-        [6.5, 12.6],
-      ])
-        g.fillRect(x, y, 1.3, 1.3);
+      const base = x => {
+        P(g, [
+          [x, 15],
+          [x + 9, 15],
+          [x + 10.5, 19.5],
+          [x - 1.5, 19.5],
+        ]);
+        fillStroke(g, '#b8642f');
+      };
+      base(3);
+      base(12.5);
+      bar(7.5, 10.5);
+      g.fillStyle = 'rgba(255,210,170,.7)'; // brillo de las barras de abajo
+      for (const x of [4, 13.5]) {
+        P(g, [
+          [x, 15.6],
+          [x + 7.5, 15.6],
+          [x + 8, 16.8],
+          [x - 0.4, 16.8],
+        ]);
+        g.fill();
+      }
     },
     bronce(g) {
       // cuenco de bronce fenicio (pátera) con el ombligo en el centro y un friso grabado

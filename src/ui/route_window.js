@@ -101,7 +101,7 @@ export class RouteWindow {
   }
   stopView(st, i) {
     const s = this.state,
-      c = s.cities.find(x => x.id === st.city),
+      c = s.cityById(st.city),
       icons = ids => ids.map(g => goodImg(g)).join('');
     const opts = s.cities.map(x => `<option value="${x.id}" ${x.id === st.city ? 'selected' : ''}>${escapeHTML(x.name)}</option>`).join('');
     const orders = st.orders.map((o, k) => this.orderView(c, o, i, k)).join('');
@@ -172,7 +172,7 @@ export class RouteWindow {
     else if (s.startRoute(this.id, this.draft)) this.msg = 'Ruta en marcha.';
   }
   defaultOrder(cityId) {
-    const c = this.state.cities.find(x => x.id === cityId);
+    const c = this.state.cityById(cityId);
     return { kind: 'buy', good: c.produce[0] || Goods.ids[0], n: 0 };
   }
   change(e) {
@@ -199,10 +199,7 @@ export class RouteWindow {
     for (const o of st.orders) this.fixGood(cityId, o);
   }
   fixGood(cityId, o) {
-    const ok = goodsFor(
-      this.state.cities.find(c => c.id === cityId),
-      o.kind,
-    );
+    const ok = goodsFor(this.state.cityById(cityId), o.kind);
     if (!ok.includes(o.good)) o.good = ok[0] || o.good;
   }
 }

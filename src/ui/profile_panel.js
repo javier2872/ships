@@ -162,7 +162,7 @@ export class ProfilePanel {
       if (this.onBlank) this.onBlank();
       return;
     }
-    const c = this.land.cities.find(x => x.id === b.dataset.city);
+    const c = this.land.city(b.dataset.city);
     if (c) this.onCity(c);
   }
 

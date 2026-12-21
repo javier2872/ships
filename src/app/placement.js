@@ -10,7 +10,7 @@ export class Placement {
   }
 
   city(id) {
-    return this.app.land.cities.find(c => c.id === id);
+    return this.app.land.city(id);
   }
 
   // los muelles y amarraderos de cada puerto según lo que lo hayas ampliado (state_port.js); si

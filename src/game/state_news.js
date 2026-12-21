@@ -71,7 +71,7 @@ export const NewsMethods = {
   // (world/pirates.js la usa la hayas oído o no)
   pirateZone() {
     const r = rumorNow(this.t, this.cities);
-    const c = r.real && this.cities.find(x => x.id === r.city);
+    const c = r.real && this.cityById(r.city);
     return c ? { x: c.port[0], y: c.port[1], r: B.RUMORS.R, arms: r.arms, city: c.id } : null;
   },
 };

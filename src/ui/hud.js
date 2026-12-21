@@ -194,7 +194,7 @@ export class UI {
     this.regionMap.siegeCity = () => (state.siege ? { city: state.siege.city, arrived: state.siegeArrived } : null);
     this.regionMap.rumorZone = () => {
       const r = state.heardRumor,
-        c = r && this.land.cities.find(x => x.id === r.city);
+        c = r && this.land.city(r.city);
       return c ? { x: c.port[0], y: c.port[1], r: BALANCE.RUMORS.R } : null;
     };
   }

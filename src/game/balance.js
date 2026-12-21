@@ -467,6 +467,9 @@ export const BALANCE = {
   ROW_ACCEL_TAU: 2, // remando a buen ritmo se llega a la velocidad en ~5 paladas
   ROW_GLIDE_TAU: 3, // sin remar, el barco se frena en unos segundos (inercia)
   ROW_WIND_K: 0.25, // viento de proa: hasta −25 %; de popa: hasta +25 %
+  // la vela con el viento por la proa (a menos de 60° de cada lado) pierde hasta SAIL_HEAD_K veces más:
+  // viento máximo de proa junto a la costa (abrigo, fuerza 0,6) ×0,04 ≈ 0,2 nudos; remando ≈ 1,9 nudos
+  SAIL_HEAD_K: 0.6,
 
   // ---------------------------------------------------------------- puertos
   PORT_NOTICE_R: 300, // a menos de 300 u (~3 km) del puerto sale «⚓ Puerto de …» y el botón Atracar

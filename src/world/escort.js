@@ -26,7 +26,7 @@ export class Escort {
   }
   // el punto de aproximación del primer amarradero de la ciudad (fuera del muelle, en el mar)
   approach(cityId) {
-    const c = this.land.cities.find(x => x.id === cityId),
+    const c = this.land.city(cityId),
       b = c.berths[0];
     return b ? { x: b.ax, y: b.ay } : { x: c.port[0], y: c.port[1] };
   }

@@ -56,7 +56,7 @@ export class FleetView {
   // los demás barcos atracados en la ciudad cityId, cada uno en su amarradero (los que no usa el
   // barco que manejas) → [{ rec, berth }]. Los que no caben los fondea settle()
   docked(cityId, ship = this.ship) {
-    const c = this.land.cities.find(x => x.id === cityId);
+    const c = this.land.city(cityId);
     if (!c) return [];
     const mine = ship && ship.mode !== 'sail' && ship.port === c ? ship.berth : null;
     const free = c.berths.filter(b => !mine || Math.hypot(b.x - mine.x, b.y - mine.y) > 1);
@@ -125,15 +125,14 @@ export class FleetView {
   // un barco que no está atracado: de viaje con el capitán, en su ruta comercial o fondeado (o null)
   awayPlace(r) {
     if (r.voyage) return { rec: r, voyage: true, ...this.voyagePos(r) };
-    if (r.route)
-      return { rec: r, voyage: true, route: true, ...this.state.routePos(r, id => this.land.cities.find(c => c.id === id).port) };
+    if (r.route) return { rec: r, voyage: true, route: true, ...this.state.routePos(r, id => this.land.city(id).port) };
     return r.pos ? { rec: r, ...r.pos } : null;
   }
   // de viaje con el capitán: entre el puerto de salida y el de llegada, según lo que lleva
   voyagePos(r) {
     const v = r.voyage,
-      a = this.land.cities.find(c => c.id === v.from).port,
-      b = this.land.cities.find(c => c.id === v.to).port;
+      a = this.land.city(v.from).port,
+      b = this.land.city(v.to).port;
     const k = Math.min(1, Math.max(0, (this.state.t - v.start) / (v.end - v.start)));
     return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
   }

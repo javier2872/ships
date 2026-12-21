@@ -157,9 +157,17 @@ export class Ship {
     return sailEff;
   }
 
+  // empuje de la vela (×0..×2) con viento de fuerza s y c = cos(ángulo entre viento y proa). Una
+  // vela cuadra no ciñe: con el viento por la proa (los 60° de cada lado) empuja hasta
+  // 1 + SAIL_HEAD_K veces menos, así que con viento fuerte de proa remar es más rápido
+  static sailFactor(s, c) {
+    const head = 1 + B.SAIL_HEAD_K * MathX.smoothstep(-0.5, -1, c);
+    return Math.max(Ship.MIN_FACTOR, 1 + s * c * (c < 0 ? head : 1));
+  }
+
   // velocidad: x0 (viento máximo en contra) ... x2 (viento máximo a favor), sin cambios bruscos
   updateSpeed(dt, w, { rel, c, sailEff, furled }) {
-    this.factor = Math.max(Ship.MIN_FACTOR, 1 + w.s * c);
+    this.factor = Ship.sailFactor(w.s, c);
     const sailTarget = Ship.BASE * this.factor * sailEff;
     const rowTarget = this.stroking ? this.rowSpeed(w.s, rel) * this.pace * this.strength * this.crewMul : 0; // remos, ritmo, cansancio y moral
     const target = Math.max(sailTarget, rowTarget) * this.speedMul; // arrecife, bajo o casco dañado: más lento

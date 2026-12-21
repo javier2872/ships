@@ -150,6 +150,11 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 | Ventana de la ciudad y sus pestañas | `ui/city_window/` |
 | Ficha de la ciudad | `ui/city_card.js` |
 | Mapa de la región, columna de iconos y panel por secciones (casa, barcos, ciudades, misiones, noticias, ajustes) | `ui/region_map.js`, `ui/profile_panel.js` |
+| Deslizar el mapa de la región de norte a sur | `ui/region_map.js` (`drag`, `scrollTo`, `centerOnShip`, `drawScrollBar`; `VIEW_SPAN`) |
+| El minimapa que sigue al barco | `ui/minimap.js` (`follow`; `VIEW_H`, `EAST`, `EDGE`) |
+| Dónde van los avisos y las fichas de la flota en la pantalla del mar | `ui/notice_bar.js` (`place`), `ui/fleet_bar.js` (`place`) |
+| Empuje de la vela según el viento (con el viento de proa, menos) | `ship/physics.js` (`Ship.sailFactor`; `SAIL_HEAD_K` en `balance.js`) |
+| Buscar una ciudad por su id | `Land.city(id)` (`world/land/land.js`), `state.cityById(id)` (`game/state_voyage.js`) |
 | Textos comunes (moneda, «13 min», hora, «parado: …») | `ui/format.js` |
 | Iconos de mercancías / de la interfaz | `data/goods.js` (`DRAW`) / `ui/icons.js` |
 | Estilos | `src/styles.css` |
@@ -276,12 +281,12 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `ui/combat_bar.js` | — | `main.js` |
 | `ui/compass.js` | — | `ui/hud.js` |
 | `ui/faces.js` | — | `ui/city_window/crew_tab.js` |
-| `ui/fleet_bar.js` | `ui/format.js` | `main.js` |
+| `ui/fleet_bar.js` | `ui/format.js`, `ui/notice_bar.js` | `main.js` |
 | `ui/format.js` | `data/goods.js`, `ui/icons.js`, `game/news.js`, `game/missions.js`, `game/balance.js` | `app/notices.js`, `ui/city_card.js`, `ui/city_window/build_tab.js`, `ui/city_window/city_window.js`, `ui/city_window/crew_tab.js`, `ui/city_window/defense_tab.js`, `ui/city_window/dock_tab.js`, `ui/city_window/market_tab.js`, `ui/city_window/missions_tab.js`, `ui/city_window/palace_tab.js`, `ui/city_window/port_tab.js`, `ui/city_window/underworld_tab.js`, `ui/city_window/warehouse_tab.js`, `ui/fleet_bar.js`, `ui/hud.js`, `ui/notice_bar.js`, `ui/profile_panel.js`, `ui/route_window.js`, `ui/ship_card.js`, `ui/wreck_dialog.js` |
 | `ui/hud.js` | `ui/compass.js`, `ui/city_card.js`, `ui/minimap.js`, `ui/notice_bar.js`, `ui/region_map.js`, `ui/city_window/city_window.js`, `data/goods.js`, `ui/ship_card.js`, `ui/profile_panel.js`, `ui/button_icons.js`, `ui/format.js`, `game/balance.js` | `main.js` |
 | `ui/icons.js` | `core/icon_canvas.js` | `ui/city_card.js`, `ui/city_window/city_window.js`, `ui/format.js`, `ui/region_map.js`, `world/land/labels.js` |
 | `ui/minimap.js` | `ship/model3d.js` | `ui/hud.js` |
-| `ui/notice_bar.js` | `data/goods.js`, `ui/format.js`, `ui/profile_panel.js`, `core/prefs.js` | `ui/hud.js` |
+| `ui/notice_bar.js` | `data/goods.js`, `ui/format.js`, `ui/profile_panel.js`, `core/prefs.js` | `ui/fleet_bar.js`, `ui/hud.js` |
 | `ui/perf_meter.js` | `core/prefs.js` | `main.js` |
 | `ui/profile_panel.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `game/state.js`, `core/math.js`, `game/balance.js`, `ui/format.js`, `ui/ship_card.js`, `core/prefs.js` | `ui/hud.js`, `ui/notice_bar.js` |
 | `ui/region_map.js` | `data/goods.js`, `core/math.js`, `ui/icons.js` | `ui/hud.js` |

@@ -5,6 +5,18 @@ from test_ciudad import DOCK
 from helpers import check, open_page, SLEEP, VIEWS
 
 
+
+# mapa de la región: lo desliza hasta que la etiqueta de la ciudad id queda en el centro y devuelve su centro
+LABEL_IN_VIEW = """id => { const m = window.__demo.regionMap, h = () => m.hits.find(h => h.label && h.c.id === id);
+  let a = h(); m.scrollTo(m.scroll + (a.y0 + a.y1) / 2 - (m.top + m.mapH / 2)); a = h();
+  return [(a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2]; }"""
+# arriba del todo y abajo del todo: ¿cuántas etiquetas se ven enteras? (y deja el mapa como estaba)
+SEEN_ALL = """() => { const m = window.__demo.regionMap, s0 = m.scroll, seen = new Set(), sh = m.shipAt;
+  const barco = !!sh && Math.abs(sh.y - (m.top + m.mapH / 2)) < 2 || m.scroll === 0 || m.scroll === m.maxScroll;
+  for (const v of [0, m.maxScroll / 2, m.maxScroll]) { m.scrollTo(v);
+    for (const h of m.hits) if (h.label && h.y0 >= m.top && h.y1 <= m.top + m.mapH) seen.add(h.c.id); }
+  m.scrollTo(s0); return { seen: seen.size, max: Math.round(m.maxScroll), barco }; }"""
+
 def test_ui(b):
     print('\n[interfaz] botones, ficha de ciudad y mapa de la región en varios tamaños')
     for W, H, tag in VIEWS:
@@ -65,18 +77,21 @@ def test_ui(b):
             if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) ov.push(a.c.id + '/' + b.c.id); }
           const m = window.__demo.regionMap, X = document.querySelector('#regionMap .close').getBoundingClientRect();
           const pisa = (h, r) => h.x0 < r.x1 && r.x0 < h.x1 && h.y0 < r.y1 && r.y0 < h.y1;
-          return { n: L.length, ov, fuera: L.filter(h => h.x0 < 0 || h.y0 < 4 || h.y1 > innerHeight || h.x1 > innerWidth 
+          const seen = h => h.y1 > m.top && h.y0 < m.top + m.mapH; // se ve (el mapa se desliza de norte a sur)
+          return { n: L.length, ov, fuera: L.filter(seen).filter(h => h.x0 < 0 || h.x1 > innerWidth
                      || pisa(h, { x0: X.left, y0: X.top, x1: X.right, y1: X.bottom })).map(h => h.c.id),
                    pos: L.map(h => ({ id: h.c.id, x: (h.x0 + h.x1) / 2, y: (h.y0 + h.y1) / 2 })) }; }""")
         check(f'[{tag}] las 8 ciudades aparecen en el mapa (con su símbolo fenicio) sin pisarse, sin salirse y sin tapar la ✕', L['n'] == 8 and not L['ov'] and not L['fuera'], L)
+        V = pg.evaluate(f"({SEEN_ALL})()")
+        check(f'[{tag}] el mapa se desliza de norte a sur si no cabe (abre centrado en tu barco) y se ven las 8 etiquetas enteras', V['seen'] == 8 and V['barco'], V)
         G = pg.evaluate("""() => { const m = window.__demo.regionMap, x = document.querySelector('#regionMap .close').getBoundingClientRect();
-          return { titulo: !m.titleRect && m.oy <= 12,
+          return { titulo: !m.titleRect && m.top <= 12,
                    sinLeyenda: !m.legend, aspa: x.right <= innerWidth && x.top >= 0,
                    tapaPunto: m.hits.filter(h => h.label).flatMap(h => m.hits.filter(d => !d.label && d.c !== h.c)
                      .filter(d => { const x = (d.x0 + d.x1) / 2, y = (d.y0 + d.y1) / 2; return x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1; })
                      .map(d => h.c.id + '>' + d.c.id)),
                    llena: { izq: Math.round(m.ox - 12 - m.insets.left - m.panelW - 8), der: Math.round(innerWidth - 12 - m.insets.right - (m.ox + m.mapW)),
-                            abajo: Math.round(innerHeight - 8 - (m.oy + m.mapH + m.constructor.HINT_H)) } }; }""")
+                            abajo: Math.round(innerHeight - 8 - (m.top + m.mapH + m.constructor.HINT_H)) } }; }""")
         check(f'[{tag}] el mapa está limpio (sin leyenda ni título) y empieza arriba del todo', G['titulo'] and G['sinLeyenda'] and G['aspa'], G)
         check(f'[{tag}] ninguna etiqueta tapa el punto de otra ciudad', not G['tapaPunto'], G['tapaPunto'])
         check(f'[{tag}] el mapa (con la franja de «Toca una ciudad…» debajo) ocupa toda la pantalla menos el perfil', all(abs(v) <= 2 for v in G['llena'].values()), G['llena'])
@@ -88,12 +103,12 @@ def test_ui(b):
                    etiquetas: m.hits.filter(h => h.label).every(h => h.x0 >= r.right) }; }""")
         check(f'[{tag}] perfil a la izquierda: columna de 6 iconos (≥ 44 px) y panel con las monedas arriba, sin pisar el mapa ni las etiquetas',
               P['visible'] and P['izquierda'] and P['noPisa'] and P['dentro'] and P['monedas'] and P['iconos'] and P['etiquetas'], P)
-        blank = pg.evaluate("() => { const m = window.__demo.regionMap; return [m.ox + m.mapW - 14, m.oy + m.mapH - 14]; }")  # abajo a la derecha del mapa (tierra, sin ciudades)
+        blank = pg.evaluate("() => { const m = window.__demo.regionMap; return [m.ox + m.mapW - 14, m.top + m.mapH - 14]; }")  # abajo a la derecha del mapa (tierra, sin ciudades)
         pg.mouse.click(*blank); pg.wait_for_timeout(300)
         check(f'[{tag}] el mapa está bloqueado: tocar fuera no lo cierra', pg.evaluate("() => window.__demo.regionMap.isOpen"))
         ok, info = True, {}
         for i, c in enumerate(L['pos']):
-            pg.mouse.click(c['x'], c['y']); pg.wait_for_timeout(300)
+            pg.mouse.click(*pg.evaluate(f"({LABEL_IN_VIEW})('{c['id']}')")); pg.wait_for_timeout(300)
             st = pg.evaluate("""() => { const k = document.getElementById('cityCard'), r = k.getBoundingClientRect();
               return { on: k.classList.contains('on'), id: k.dataset.city, x: !!k.querySelector('.x'), go: !!k.querySelector('.go'),
                        cabe: r.top >= 0 && r.bottom <= innerHeight + 1 }; }""")
@@ -108,7 +123,7 @@ def test_ui(b):
             if st2['ficha'] or not st2['mapa']: ok = False; info[c['id'] + ' cerrar'] = st2
         check(f'[{tag}] cada ciudad abre su ficha (con ✕, sin «Ver en el mar»); tocar dentro no la cierra; '
               f'se cierra con ✕ o tocando el mapa y el mapa sigue abierto', ok, info)
-        pg.mouse.click(L['pos'][0]['x'], L['pos'][0]['y']); pg.wait_for_timeout(300)
+        pg.mouse.click(*pg.evaluate(f"({LABEL_IN_VIEW})('{L['pos'][0]['id']}')")); pg.wait_for_timeout(300)
         pg.click('#regionMap .close'); pg.wait_for_timeout(300)
         st = pg.evaluate("() => ({ mapa: window.__demo.regionMap.isOpen, ficha: document.getElementById('cityCard').classList.contains('on') })")
         check(f'[{tag}] la ✕ del mapa lo cierra (y también la ficha)', not st['mapa'] and not st['ficha'], st)

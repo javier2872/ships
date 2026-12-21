@@ -55,6 +55,10 @@ export class Land {
   }
 
   // ---------------------------------------------------------------- geometría
+  // la ciudad de id (o undefined)
+  city(id) {
+    return this.cities.find(c => c.id === id);
+  }
   inside(x, y) {
     for (const p of this.polys) if (x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1 && MathX.pip(x, y, p.pts)) return true;
     return false;
