@@ -168,7 +168,7 @@ def test_ciudad(b):
     check('invitar a un vino al viejo marinero (5 monedas): cuenta el rumor de piratas de este turno',
           r['money'] == m0 - 5 and r['heard'] and r['heard'] in r['row'] and not r['btn'], r)
     m0 = pg.evaluate('() => window.__demo.state.money')
-    pg.click('#cityWin [data-act=loan][data-id=pequeno]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin [data-act=loan][data-id=pequeno]'); pg.wait_for_timeout(750)
     r = pg.evaluate("""() => { const s = window.__demo.state, w = document.getElementById('cityWin');
       return { money: s.money, owe: s.loan && s.loan.owe, repay: !!w.querySelector('[data-act=repay]'), loan: !!w.querySelector('[data-act=loan]') }; }""")
     check('pedir el préstamo pequeño: +200 monedas, debes 240 y solo queda «Devolver»',
@@ -189,7 +189,7 @@ def test_ciudad(b):
       return { ...a, moral: s.sailors[0].morale, otra: document.querySelector('#cityWin [data-act=round]').disabled }; }""")
     check('el perista se queda la lana al 60 % y la ronda de vino sube +15 la moral (y espera una hora)',
           r['cobro'] == 2 * r['precio'] and r['lana'] == 0 and 54.9 < r['moral'] < 55.5 and r['otra'], r)
-    pg.click('#cityWin [data-act=smuggle]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin [data-act=smuggle]'); pg.wait_for_timeout(750)
     pg.click('#cityWin [data-tab=misiones]'); pg.wait_for_timeout(150)
     r = pg.evaluate("() => ({ activa: window.__demo.state.active.some(m => m.smuggle), marca: !!document.querySelector('#cityWin .smug') })")
     check('aceptar el contrabando de los piratas: sale en Misiones marcado «Contrabando»', r == {'activa': True, 'marca': True}, r)
@@ -420,7 +420,7 @@ def test_palacio(b):
     pg.wait_for_timeout(150)
     txt = pg.evaluate(body)
     check('con influencia 100 te ofrece una carta para Sarepta, perseguida por un lembos', 'Carta sellada para Eshmunazar de Sarepta' in txt and 'lembos' in txt, txt[:300])
-    pg.click('#cityWin [data-act=letter]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin [data-act=letter]'); pg.wait_for_timeout(750)
     r = pg.evaluate("() => { const s = window.__demo.state, m = s.letter(); return { to: m && m.to, carta: s.cargo.carta, used: s.cargoUsed }; }")
     check('al aceptarla, la carta va en la bodega sin ocupar sitio', r == {'to': 'sarepta', 'carta': 1, 'used': 0}, r)
     pg.click('#cityWin .x'); pg.wait_for_timeout(150)
@@ -447,7 +447,7 @@ def test_palacio(b):
           and pg.evaluate("() => window.__demo.state.maxBuy('tiro', window.__demo.state.markets.tiro && Object.keys(window.__demo.state.markets.tiro.goods)[0]) === 0"))
     pg.click('#cityWin .tabs [data-tab=bajos]'); pg.wait_for_timeout(150)
     m0 = pg.evaluate("() => { const s = window.__demo.state; s.constructor.rand = () => 0; return s.money; }")
-    pg.click('#cityWin [data-act=bribe]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin [data-act=bribe]'); pg.wait_for_timeout(750)
     r = pg.evaluate("() => { const s = window.__demo.state; s.constructor.rand = Math.random; return { jailed: s.jailed, money: s.money }; }")
     check('sobornando al carcelero (150 monedas) sales de prisión', not r['jailed'] and m0 - r['money'] == 150, (m0, r))
     check('sin errores de JavaScript', not pg.errors, pg.errors)

@@ -28,12 +28,12 @@ def test_misiones(b):
     pg.click('#cityWin .tabs [data-tab=misiones]'); pg.wait_for_timeout(200)
     r = pg.evaluate("() => ({ offers: [...document.querySelectorAll('#cityWin [data-offer]')].map(e => +e.dataset.offer), infl: document.querySelector('#cityWin .infl').textContent })")
     check('la pestaña Misiones muestra los encargos y tu influencia', 900 in r['offers'] and 'influencia en Tiro: 0' in r['infl'], r)
-    pg.click('#cityWin [data-act=accept][data-id="900"]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin [data-act=accept][data-id="900"]'); pg.wait_for_timeout(750)
     r = pg.evaluate("""() => { const s = window.__demo.state; return { activas: s.active.map(m => m.id), telas: s.have('telas'), ofertas: s.offers.tiro.map(m => m.id),
       entregar: document.querySelector('#cityWin [data-act=deliver][data-id="900"]').disabled }; }""")
     check('al aceptar el transporte te dan 10 telas y pasa a «Tus misiones» (no se entrega en Tiro)',
           r['activas'] == [900] and r['telas'] == 10 and 900 not in r['ofertas'] and r['entregar'], r)
-    pg.click('#cityWin [data-act=accept][data-id="901"]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin [data-act=accept][data-id="901"]'); pg.wait_for_timeout(750)
     r = pg.evaluate("() => { const s = window.__demo.state; s.offers.tiro.push({ id: 902, type: 'deliver', from: 'tiro', to: 'tiro', good: 'sal', qty: 5, offered: s.t, mins: 30, due: 0, reward: 60, infl: 6 });"
                     " s.offers.tiro.push({ id: 903, type: 'deliver', from: 'tiro', to: 'tiro', good: 'trigo', qty: 5, offered: s.t, mins: 30, due: 0, reward: 60, infl: 6 });"
                     " const a = s.accept('tiro', 902), b = s.accept('tiro', 903); return { a, b, n: s.active.length }; }")
@@ -75,9 +75,10 @@ def test_misiones(b):
       const row = document.querySelector('#cityWin [data-good=purpura]');
       const out = { maxSell: s.maxSell('aczib', 'purpura'), txt: row.textContent, lock: !!row.querySelector('.lock') };
       d.cityWin.open(d.land.cities.find(c => c.id === 'tiro'), 'muelle');
-      out.slots = document.querySelectorAll('#cityWin .slot.locked').length; return out; }""")
-    check('la carga de un transporte va bloqueada: solo se venden las 2 libres, con candado en el mercado y 3 huecos con candado en la bodega (5 de púrpura ocupan 2,5)',
-          r['maxSell'] == 2 and '5 de misión' in r['txt'] and r['lock'] and r['slots'] == 3, r)
+      out.slots = document.querySelectorAll('#cityWin .slot.locked').length;
+      out.hold = document.querySelector('#cityWin .ld').textContent; return out; }""")
+    check('la carga de un transporte va bloqueada: solo se venden las 2 libres, con candado en el mercado («del encargo de Tiro») y 3 huecos con candado en la bodega (5 de púrpura ocupan 2,5)',
+          r['maxSell'] == 2 and '5 del encargo de Tiro' in r['txt'] and r['lock'] and r['slots'] == 3 and '5 del encargo de Tiro · 2,5 huecos' in r['hold'], r)
     pg.evaluate("() => { const d = window.__demo, s = d.state; s.active = []; s.cargo = {}; s.money = 1000; d.cityWin.open(d.land.cities.find(c => c.id === 'aco'), 'misiones'); }")
 
     # influencia y precios
@@ -115,7 +116,7 @@ def test_capitan(b):
       const btn = document.querySelector('#cityWin [data-act=captain][data-id="990"]');
       return { btn: !!btn && !btn.disabled, info: btn ? btn.previousElementSibling.textContent : '' }; }""")
     check('con capitán, cada misión tiene «Pedírselo al capitán» con lo que tarda y su éxito', r['btn'] and 'éxito 92 %' in r['info'], r)
-    pg.click('#cityWin [data-act=captain][data-id="990"]'); pg.wait_for_timeout(200)
+    pg.click('#cityWin [data-act=captain][data-id="990"]'); pg.wait_for_timeout(750)
     pg.evaluate("() => window.__demo.cityWin.close()"); pg.wait_for_timeout(600)
     r = pg.evaluate("""() => { const s = window.__demo.state;
       return { viaje: !!s.voyage, panel: document.getElementById('voyage').classList.contains('on'),
@@ -202,6 +203,7 @@ def test_fecha_y_panel(b):
     pg.close()
     test_avisos_del_mar(b)
     test_escolta(b)
+    test_doble_toque_y_registro(b)
 
 
 def test_avisos_del_mar(b):
@@ -245,7 +247,7 @@ def test_escolta(b):
     pg.click('#cityWin .tabs [data-tab=misiones]'); pg.wait_for_timeout(150)
     txt = pg.evaluate("() => document.querySelector('#cityWin .row.escort').textContent.replace(/\\s+/g, ' ')")
     check('Misiones ofrece escoltar a un mercante, con su destino, el premio y la deuda si lo pierdes', 'Escoltar a «' in txt and 'debes' in txt, txt)
-    pg.click('#cityWin [data-act=escort]'); pg.wait_for_timeout(150)
+    pg.click('#cityWin [data-act=escort]'); pg.wait_for_timeout(750)
     r = pg.evaluate("() => { const s = window.__demo.state; return s.escort && { phase: s.escort.phase, to: s.escort.to }; }")
     check('al aceptarla, el mercante espera en Tiro', r and r['phase'] == 'wait', r)
     pg.click('#cityWin .x'); pg.wait_for_timeout(150)
@@ -269,5 +271,51 @@ def test_escolta(b):
     pg.wait_for_timeout(500)
     r = pg.evaluate("() => { const s = window.__demo.state; return { e: s.escort, ok: s.escortResult && s.escortResult.ok, money: s.money, aviso: document.getElementById('away').textContent }; }")
     check('llega a su destino: «Escolta cumplida» y el premio', r['e'] is None and r['ok'] and r['money'] > m0 and 'Escolta cumplida' in r['aviso'], (m0, r))
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+
+
+def test_doble_toque_y_registro(b):
+    """Dos toques seguidos en «Aceptar» solo aceptan una misión (la aceptada se queda un momento en su
+    sitio) y el registro de Ajustes apunta los toques y las acciones (fallo visto por Javier el 2026-12-23)."""
+    print('\n— Doble toque al aceptar y registro —')
+    pg = open_page(b, 858, 396, towns=True)
+    pg.evaluate(f"({DOCK})('tiro')")
+    pg.evaluate("() => { const d = window.__demo; d.cityWin.open(d.land.city('tiro'), 'misiones'); }")
+    pg.wait_for_timeout(200)
+    n0 = pg.evaluate("() => window.__demo.state.offers.tiro.length")
+    btn = pg.locator('#cityWin [data-act=accept]:not([disabled])').first
+    box = btn.bounding_box()
+    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    pg.touchscreen.tap(x, y)
+    pg.wait_for_timeout(120)
+    pg.touchscreen.tap(x, y)  # el segundo toque, en el mismo sitio
+    pg.wait_for_timeout(200)
+    r = pg.evaluate("""() => { const s = window.__demo.state; return { activas: s.active.length, ofertas: s.offers.tiro.length,
+      fila: [...document.querySelectorAll('#cityWin .row.done')].map(e => e.textContent).join(' ') }; }""")
+    check('dos toques seguidos en «Aceptar» aceptan una sola misión y la aceptada se queda en su sitio («✓ Aceptada»)',
+          r['activas'] == 1 and r['ofertas'] == n0 - 1 and 'Aceptada' in r['fila'], r)
+    pg.wait_for_timeout(1800)
+    r = pg.evaluate("() => document.querySelectorAll('#cityWin .row.done').length")
+    check('al momento desaparece la fila «✓ Aceptada»', r == 0, r)
+    pg.wait_for_timeout(500)
+    pg.touchscreen.tap(x, y)  # pasado el bloqueo, se puede aceptar otra
+    pg.wait_for_timeout(200)
+    r = pg.evaluate("() => window.__demo.state.active.length")
+    check('pasado el bloqueo (0,7 s) se puede aceptar otra', r == 2, r)
+    log = pg.evaluate("() => localStorage.getItem('ships.registro') || ''")
+    check('el registro apunta los toques, las acciones de la partida (con lo que salió y la bodega) y los cambios del barco',
+          'tiro/misiones: accept' in log and 'partida: accept(tiro' in log and 'barco:' in log and 'misiones [' in log, log[-600:])
+    r = pg.evaluate("""() => { const d = window.__demo, w = d.cityWin, b = document.querySelector('#cityWin [data-act=accept]:not([disabled])');
+      w.oneShotAt = performance.now(); const n = d.state.active.length; b.click(); return [n, d.state.active.length]; }""")
+    check('un toque en otro «Aceptar» justo después de aceptar no cuenta (bloqueo de 0,7 s)', r[0] == r[1], r)
+    pg.evaluate("() => { const d = window.__demo; d.cityWin.close(); d.ui.openMap('ajustes'); }")
+    pg.wait_for_timeout(500)
+    r = pg.evaluate("() => { const b = document.querySelector('[data-act=traceCopy]'); return !!b && b.offsetParent !== null; }")
+    check('en Ajustes está «Copiar registro»', r, r)
+    pg.evaluate("() => document.querySelector('[data-act=traceClear]').click()")
+    pg.wait_for_timeout(400)
+    r = pg.evaluate("() => JSON.parse(localStorage.getItem('ships.registro') || '{}').lines")
+    check('«Borrar» vacía el registro', r == [], r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

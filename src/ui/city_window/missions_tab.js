@@ -113,12 +113,44 @@ export const MissionsTab = {
         <span class="bar"><i style="width:${inf}%"></i></span>
         <small>Ahora: misiones con un +${Math.round(inf * B.INFLUENCE_REWARD * 100)} % de premio, edificios que producen un +${Math.round(inf * B.INFLUENCE_PROD * 100)} % y precios un ${Math.round(inf * B.INFLUENCE_BONUS * 100)} % mejores (con 100: +${Math.round(100 * B.INFLUENCE_REWARD * 100)} %, +${Math.round(100 * B.INFLUENCE_PROD * 100)} % y ${Math.round(100 * B.INFLUENCE_BONUS * 100)} %). Sube cumpliendo misiones y vendiendo lo que la ciudad necesita.</small></div>
       <div class="market">
-        <section class="buy"><h3>Encargos de ${c.name}</h3>${full}${offers.map(offer).join('') || '<p class="hint">No hay encargos ahora: vuelve en unos minutos.</p>'}
+        <section class="buy"><h3>Encargos de ${c.name}</h3>${full}${offerRows(w, offers, offer) || '<p class="hint">No hay encargos ahora: vuelve en unos minutos.</p>'}
           <h3>Escoltar un mercante</h3>${escortView(s, c)}</section>
         <section class="sell"><h3>Tus misiones (${s.active.length}/${Missions.MAX_ACTIVE})</h3>${s.active.map(active).join('') || '<p class="hint">No tienes misiones en curso.</p>'}${log}</section>
       </div>`;
   },
   act(act, d, w) {
+    if (act === 'accept') return acceptKeepingRow(w, +d.id);
     return ACTIONS[act] ? ACTIONS[act](w.state, +d.id, w.city.id) : '';
   },
 };
+
+// la misión recién aceptada se queda ACCEPTED_MS en su sitio, en gris y con «✓ Aceptada», para que
+// las de debajo no suban bajo el dedo (con un doble toque se aceptaba también la siguiente)
+const ACCEPTED_MS = 1500;
+function acceptKeepingRow(w, id) {
+  const s = w.state,
+    cid = w.city.id,
+    offers = s.offers[cid] || [],
+    i = offers.findIndex(o => o.id === id),
+    m = offers[i];
+  const note = ACTIONS.accept(s, id, cid);
+  if (m && !offers.includes(m)) {
+    w.accepted = { city: cid, i, t: performance.now(), good: m.good, text: Missions.text(m, c => s.cityName(c)) };
+    setTimeout(() => {
+      if (w.isOpen && w.tabId === 'misiones') w.render();
+    }, ACCEPTED_MS + 50);
+  }
+  return note;
+}
+function offerRows(w, offers, row) {
+  const rows = offers.map(row),
+    a = w.accepted;
+  if (a && a.city === w.city.id && performance.now() - a.t < ACCEPTED_MS)
+    rows.splice(
+      Math.min(a.i, rows.length),
+      0,
+      `<div class="row done"><img src="${Goods.dataURL(a.good)}" alt=""><span class="nm">${a.text}<small>ya está en «Tus misiones»</small></span>
+        <span class="pr"></span><button disabled>✓ Aceptada</button></div>`,
+    );
+  return rows.join('');
+}

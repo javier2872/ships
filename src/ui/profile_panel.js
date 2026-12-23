@@ -14,6 +14,7 @@ import { BALANCE } from '../game/balance.js';
 import { goodImg, timeLeft, stopReason, money, decimal, escapeHTML, newsTag, NEWS_ICON, siegeLine } from './format.js';
 import { shipWhere } from './ship_card.js';
 import { PREFS, readJSON, writeJSON } from '../core/prefs.js';
+import { TRACE } from '../core/trace.js';
 
 const RAIL = 62; // ancho de la columna de iconos (px)
 const GAP = 6;
@@ -103,6 +104,8 @@ export class ProfilePanel {
     this.html = '';
     this.railHtml = '';
     this.t = 1;
+    this.traceNote = ''; // «Copiado…» en Ajustes
+    this.traceShown = ''; // el registro en un cuadro de texto, si no se pudo copiar
     for (const e of [el, this.rail]) e.addEventListener('pointerdown', ev => ev.stopPropagation());
     el.addEventListener('click', e => this.click(e));
     this.rail.addEventListener('click', e => {
@@ -150,6 +153,7 @@ export class ProfilePanel {
   click(e) {
     const t = /** @type {HTMLElement} */ (e.target);
     if (this.shipAct(t)) return;
+    if (this.traceAct(t)) return;
     if (t.closest('[data-act="sound"]')) {
       if (this.sound) this.sound.toggle();
       this.t = 1;
@@ -308,7 +312,49 @@ export class ProfilePanel {
       <div class="kv">Sonido, música y voces <button class="setBtn" data-act="sound">${on ? 'Apagar' : 'Encender'}</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${typeof SHIPS_BUILT === 'string' ? SHIPS_BUILT.replace(',', '') : '—'}</span></div>`;
+      <div class="kv">Versión <span>${typeof SHIPS_BUILT === 'string' ? SHIPS_BUILT.replace(',', '') : '—'}</span></div>
+      <h3>Registro</h3>
+      <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
+      <div class="kv"><button class="setBtn" data-act="traceCopy">Copiar registro</button> <button class="setBtn" data-act="traceClear">Borrar</button></div>
+      ${this.traceNote ? `<p class="none">${this.traceNote}</p>` : ''}
+      ${this.traceShown ? `<textarea class="traceBox" readonly>${escapeHTML(this.traceShown)}</textarea>` : ''}`;
+  }
+  // botones del registro en Ajustes → true si era uno de ellos
+  traceAct(t) {
+    if (t.closest('[data-act="traceCopy"]')) this.copyTrace();
+    else if (t.closest('[data-act="traceClear"]')) {
+      TRACE.clear();
+      this.traceNote = 'Registro borrado.';
+      this.traceShown = '';
+      this.t = 1;
+      this.update(0);
+    } else return false;
+    return true;
+  }
+  // «Copiar registro»: al portapapeles; si el móvil no deja, en un cuadro de texto para copiarlo a mano
+  copyTrace() {
+    const text = TRACE.text() || '(registro vacío)',
+      done = ok => {
+        this.traceNote = ok
+          ? `Copiado (${TRACE.lines.length} líneas). Pégalo en el chat.`
+          : 'No se ha podido copiar: mantén el dedo en el texto de abajo y cópialo.';
+        if (!ok) this.showTrace(text);
+        this.t = 1;
+        this.update(0);
+      };
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(
+        () => done(true),
+        () => done(false),
+      );
+    else done(false);
+  }
+  showTrace(text) {
+    this.traceShown = text; // ajustes() lo pinta en un cuadro de texto
+    setTimeout(() => {
+      const box = /** @type {HTMLTextAreaElement | null} */ (this.el.querySelector('.traceBox'));
+      if (box) box.select();
+    }, 50);
   }
 
   // cada fotograma con el mapa abierto: se repinta (como mucho 4 veces por segundo) si algo cambió

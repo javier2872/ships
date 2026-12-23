@@ -5,6 +5,7 @@
 // Defensa (armero, granero y murallas), Misiones, Palacio (el rey y sus cartas) (encargos e influencia) y Bajos fondos (prestamista, perista, piratas y ronda).
 import { Icons } from '../icons.js';
 import { money, holdText } from '../format.js';
+import { TRACE, brief } from '../../core/trace.js';
 import { PortTab } from './port_tab.js';
 import { DockTab } from './dock_tab.js';
 import { MarketTab } from './market_tab.js';
@@ -16,6 +17,9 @@ import { DefenseTab } from './defense_tab.js';
 import { PalaceTab } from './palace_tab.js';
 
 export class CityWindow {
+  // botones de aceptar algo: tras uno, los demás no responden ONE_SHOT_MS (act)
+  static ONE_SHOT = new Set(['accept', 'escort', 'letter', 'captain', 'smuggle', 'loan', 'bribe']);
+  static ONE_SHOT_MS = 700;
   static TABS = [
     { id: 'muelle', name: 'Muelle', tab: PortTab, intro: 'carga y descarga tu barco' },
     { id: 'astillero', name: 'Astillero', tab: DockTab, intro: 'construye, repara y arma tus barcos' },
@@ -40,6 +44,7 @@ export class CityWindow {
     /** @type {((text: string, who?: string) => void) | null} */
     this.say = null;
     this.note = '';
+    this.oneShotAt = -1e9; // cuándo se aceptó algo por última vez (act)
     el.innerHTML = `<div class="head"><b class="title"></b><span class="info"></span><button class="x" aria-label="Cerrar">✕</button></div>
       <div class="tabs"></div>
       <div class="body"></div>`;
@@ -52,19 +57,32 @@ export class CityWindow {
       }
       const t = e.target.closest('[data-tab]');
       if (t) {
+        TRACE.add('toque', `${this.city.id}: pestaña ${t.dataset.tab}`);
         this.show(t.dataset.tab);
         return;
       }
       const a = e.target.closest('[data-act]');
-      if (a && !a.disabled) {
-        this.note = this.tab.act(a.dataset.act, a.dataset, this) || '';
-        if (this.say && this.note) this.say(this.note, this.city.id + this.tabId); // la voz del que habla
-        this.render();
-      }
+      if (a && !a.disabled) this.act(a);
     });
     state.onChange(() => {
       if (this.isOpen) this.renderHead();
     });
+  }
+
+  // un botón de la pestaña: hace lo suyo, apunta el toque y vuelve a pintar. Los de aceptar algo no
+  // responden ONE_SHOT_MS después de otro (un doble toque aceptaba también la fila que subía al
+  // quitarse la aceptada: fallo visto por Javier el 2026-12-23)
+  act(a) {
+    const { act, ...data } = a.dataset,
+      now = performance.now();
+    const twice = CityWindow.ONE_SHOT.has(act) && now - this.oneShotAt < CityWindow.ONE_SHOT_MS;
+    TRACE.add('toque', `${this.city.id}/${this.tabId}: ${act} ${brief(data)}${twice ? ' (doble toque: no cuenta)' : ''}`);
+    if (twice) return;
+    if (CityWindow.ONE_SHOT.has(act)) this.oneShotAt = now;
+    this.note = this.tab.act(act, a.dataset, this) || '';
+    if (this.note) TRACE.add('ciudad', this.note);
+    if (this.say && this.note) this.say(this.note, this.city.id + this.tabId); // la voz del que habla
+    this.render();
   }
 
   get isOpen() {

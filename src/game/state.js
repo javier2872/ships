@@ -40,6 +40,7 @@ import { ShipMethods } from './state_ship.js';
 import { CombatMethods } from './state_combat.js';
 import { NewsMethods } from './state_news.js';
 import { FleetMethods, defineShipKeys } from './state_fleet.js';
+import { traceMethods, brief } from '../core/trace.js';
 import { PortMethods } from './state_port.js';
 import { RouteMethods } from './state_route.js';
 import { GrowthMethods } from './state_city.js';
@@ -203,3 +204,31 @@ mixin(
   EscortMethods,
 );
 defineShipKeys(GameState); // state.cargo, state.hull… = los del barco que manejas
+
+// registro (core/trace.js, «Copiar registro» en Ajustes): las acciones de la partida, con lo que se
+// pidió, lo que salió y cómo queda (barco que manejas, dónde está, monedas y misiones aceptadas)
+const TRACED = [
+  ...['accept', 'deliver', 'failMission', 'acceptSmuggle', 'acceptEscort', 'acceptLetter', 'escortDone', 'escortLost', 'escortAttack'],
+  ...['buy', 'sell', 'toShip', 'toWarehouse', 'buyWarehouse', 'build', 'fence', 'giveDefense', 'buildWork', 'upgradePort'],
+  ...['repair', 'upgradeShip', 'buyShip', 'selectShip', 'renameShip', 'buyDefense', 'buyArrows', 'buyBundles', 'buyWeapon', 'sellWeapon'],
+  ...[
+    'hire',
+    'fire',
+    'hireCaptain',
+    'fireCaptain',
+    'startVoyage',
+    'startRoute',
+    'stopRoute',
+    'setFollow',
+    'removeShip',
+    'arrive',
+    'mutiny',
+  ],
+  ...['takeLoan', 'repayLoan', 'bribe', 'buyRound', 'playDice', 'hearRumor', 'jail', 'royalDone', 'royalFailed', 'takeLetter'],
+  ...['startWreck', 'resolveWreck', 'board', 'surrender', 'pirateSunk', 'rammed', 'startSiege', 'siegeWon', 'siegeLost'],
+];
+traceMethods(GameState.prototype, TRACED, s => {
+  const sh = s.ship || {},
+    act = (s.active || []).map(m => `${m.id}:${m.type}:${m.good}:${m.from}>${m.to}`).join(' ');
+  return `barco ${sh.id} en ${sh.at || 'el mar'} · bodega ${brief(sh.cargo)} · ${Math.round(s.money)} monedas · misiones [${act}]`;
+});

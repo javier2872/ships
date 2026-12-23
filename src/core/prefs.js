@@ -7,6 +7,7 @@ export const PREFS = {
   fps: 'ships.fps', // '1' = panel de fps visible
   mapPanel: 'ships.mapa.panel', // { section, open }
   notices: 'ships.avisos.abierto', // '1' = desplegable de avisos abierto
+  trace: 'ships.registro', // { lines }: registro de lo que pasa (core/trace.js)
 };
 
 function store() {

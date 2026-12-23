@@ -2,6 +2,7 @@
 // la región), botones (vela y remar; el zoom se hace pellizcando), aviso de puerto con los botones Atracar / Zarpar y «Entrar en …», ficha de ciudad,
 // ventana de la ciudad (cuando estás atracado) y mapa de la región.
 // main.js la crea y la llama en cada fotograma con ui.update().
+import { TRACE } from '../core/trace.js';
 import { Compass } from './compass.js';
 import { CityCard } from './city_card.js';
 import { Minimap } from './minimap.js';
@@ -18,8 +19,12 @@ import { BALANCE } from '../game/balance.js';
 // botón que responde al apretar (pointerdown), no al soltar: así funciona aunque otro dedo esté en
 // el joystick (con dos dedos en la pantalla, Android no genera «click»). Un click sin pointerdown
 // (teclado, pruebas) también vale; el click que sigue a un pointerdown se ignora.
-export function press(el, fn) {
+export function press(el, raw) {
   let downT = -1e9;
+  const fn = () => {
+    if (el.id !== 'row') TRACE.add('toque', `botón ${el.id || el.className} «${(el.textContent || '').trim().slice(0, 30)}»`); // remar no: serían cientos
+    raw();
+  };
   el.addEventListener('pointerdown', e => {
     e.preventDefault();
     e.stopPropagation();
@@ -408,6 +413,7 @@ export class UI {
   }
   // aviso de arriba (#away) con un título y un texto; se cierra al tocarlo o a los 7 s
   notice(title, text) {
+    TRACE.add('aviso', `${title} ${String(text).replace(/<[^>]*>/g, '')}`); // registro (core/trace.js)
     this.awayEl.innerHTML = `<b>${escapeHTML(title)}</b>${escapeHTML(text)}`;
     this.awayEl.classList.add('on');
     const hide = () => this.awayEl.classList.remove('on');

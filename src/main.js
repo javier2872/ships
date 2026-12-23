@@ -3,6 +3,7 @@
 // Lo que antes vivía aquí está ahora en src/app/: dónde está tu barco y cambiar de barco
 // (placement.js), el hundimiento (sinking.js), los avisos (notices.js) y el sonido
 // (sound_director.js). Todas las piezas se reúnen en `app`, que esas clases reciben.
+import { TRACE } from './core/trace.js';
 import { MathX } from './core/math.js';
 import { Camera } from './core/camera.js';
 import { Input } from './core/input.js';
@@ -178,6 +179,16 @@ function stepGame() {
 }
 // el barco: lo que pone la partida (remos, largo, defensas, moral), la física, la llegada a
 // puerto y el casco (choques, roces, arrecifes y bajos; el sitio y un casco dañado lo frenan)
+// registro (core/trace.js): cada vez que tu barco pasa a navegar, atracar, quedar atracado o zarpar
+let lastMode = '';
+function traceMode() {
+  if (ship.mode === lastMode) return;
+  TRACE.add(
+    'barco',
+    `${lastMode || 'inicio'} → ${ship.mode}${ship.port ? ' · ' + ship.port.id : ''} · «${state.shipName}» · ${Math.round(state.money)} monedas`,
+  );
+  lastMode = ship.mode;
+}
 function stepShip(dt) {
   ship.hullPct = state.hull; // cuanto más dañado, más roto se ve
   if (sinking.due) sinking.begin(); // por si lo hundió otra cosa (los piratas, el fuego…)
@@ -185,6 +196,7 @@ function stepShip(dt) {
     sinking.step(dt);
     return;
   }
+  traceMode();
   const px = ship.x,
     py = ship.y;
   ship.oars = 2 * Math.floor(state.crew / 2); // un remo por marinero, siempre par

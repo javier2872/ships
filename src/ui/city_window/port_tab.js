@@ -4,7 +4,7 @@
 // El armamento está en el Astillero (dock_tab.js) y los marineros en Tripulación (crew_tab.js).
 import { Goods } from '../../data/goods.js';
 import { ShipModel } from '../../ship/model3d.js';
-import { lock, shipAway, decimal, fireArrowIcon, iconImg } from '../format.js';
+import { lock, lockedOwner, shipAway, decimal, fireArrowIcon, iconImg } from '../format.js';
 import { BALANCE as B } from '../../game/balance.js';
 import { WarehouseView } from './warehouse_tab.js';
 
@@ -40,7 +40,7 @@ function holdList(s) {
   const A = B.SHIP;
   const goods = Object.entries(s.cargo).map(([id, n]) => {
     const k = Math.min(n, s.locked(id));
-    return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} de misión)` : ''}</span>`;
+    return `<span class="ld"><img src="${Goods.dataURL(id)}" alt="">${Goods.name(id)} ${n} <small>(ocupa ${decimal(n * Goods.size(id))})</small>${k ? ` (${lock}${k} ${lockedOwner(s, id)} · ${decimal(k * Goods.size(id))} huecos)` : ''}</span>`;
   });
   if (s.arrows)
     goods.push(
