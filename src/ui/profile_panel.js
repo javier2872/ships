@@ -105,6 +105,8 @@ export class ProfilePanel {
     this.railHtml = '';
     this.t = 1;
     this.traceNote = ''; // «Copiado…» en Ajustes
+    /** @type {(() => void) | null} «Repetir tutorial» (Ajustes; lo pone main.js) */
+    this.onTutorial = null;
     this.traceShown = ''; // el registro en un cuadro de texto, si no se pudo copiar
     for (const e of [el, this.rail]) e.addEventListener('pointerdown', ev => ev.stopPropagation());
     el.addEventListener('click', e => this.click(e));
@@ -310,6 +312,7 @@ export class ProfilePanel {
     const on = this.sound ? this.sound.on() : false;
     return `<h3>Ajustes</h3>
       <div class="kv">Sonido, música y voces <button class="setBtn" data-act="sound">${on ? 'Apagar' : 'Encender'}</button></div>
+      <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
       <div class="kv">Versión <span>${typeof SHIPS_BUILT === 'string' ? SHIPS_BUILT.replace(',', '') : '—'}</span></div>
@@ -319,9 +322,11 @@ export class ProfilePanel {
       ${this.traceNote ? `<p class="none">${this.traceNote}</p>` : ''}
       ${this.traceShown ? `<textarea class="traceBox" readonly>${escapeHTML(this.traceShown)}</textarea>` : ''}`;
   }
-  // botones del registro en Ajustes → true si era uno de ellos
+  // botones del tutorial y del registro en Ajustes → true si era uno de ellos
   traceAct(t) {
-    if (t.closest('[data-act="traceCopy"]')) this.copyTrace();
+    if (t.closest('[data-act="tutorial"]')) {
+      if (this.onTutorial) this.onTutorial();
+    } else if (t.closest('[data-act="traceCopy"]')) this.copyTrace();
     else if (t.closest('[data-act="traceClear"]')) {
       TRACE.clear();
       this.traceNote = 'Registro borrado.';

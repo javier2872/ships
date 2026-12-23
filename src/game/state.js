@@ -121,6 +121,7 @@ export class GameState {
       newsSeq: s.newsSeq,
       rumorHeard: s.rumorHeard, // turno del último rumor de piratas que oíste en la taberna (state_news.js)
     });
+    this.isNew = s.isNew; // no había partida guardada: la primera vez que se juega (tutorial)
     this.setupCities(s, cities);
     // lo que pasó con el juego cerrado
     this.away = null;

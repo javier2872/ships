@@ -153,7 +153,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 - **Columna de iconos** a la izquierda (pensada para cuando haya varios barcos y ciudades): **Casa** (con tus monedas a la vista), **Barcos**, **Ciudades**, **Misiones** (con cuántas llevas), **Noticias** y **Ajustes**. Tocar un icono abre su panel al lado; tocar otra vez el mismo lo **pliega** y el mapa se agranda. Se recuerda la última sección.
   - Arriba del panel, siempre: **monedas** y lo que **ganas** (producción) y **gastas** (mantenimiento y sueldos) **por hora**.
   - **Casa**: el resumen de tu casa comercial. **Barcos**: dónde está cada uno, bodega, marineros, armas y «Ver barco». **Ciudades**: almacenes y edificios de cada ciudad (y si alguno está parado); tocar una abre su ficha. **Misiones**: con el tiempo que queda y el premio. **Noticias**: las que mueven los precios y el rumor de piratas que hayas oído.
-  - **Ajustes**: encender y apagar el sonido e idioma (por ahora español; más idiomas, más adelante).
+  - **Ajustes**: encender y apagar el sonido, **repetir el tutorial** e idioma (por ahora español; más idiomas, más adelante).
 - **Tocar tu barco en el mapa** (lleva un halo amarillo): si está atracado, **entras en esa ciudad** (en el Muelle); si navega o va de viaje con el capitán, se abre su ficha. La **etiqueta** de una ciudad siempre abre su ficha, aunque tu barco esté atracado allí.
   - Si tienes un **préstamo**, arriba del panel se ve cuánto debes, en qué ciudad se devuelve y cuánto tiempo te queda (en rojo si ha vencido).
 - Las ciudades siguen con su etiqueta: nombre y lo que **▲ producen** y **▼ necesitan**.
@@ -467,6 +467,13 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 - **Los personajes hablan en voz alta** ✅, con voz grave de marinero (cada uno con su tono): el vigía al avistar piratas, cada marinero al tocarlo en la pestaña Tripulación, el viejo de la taberna al contarte el rumor y los personajes de la ciudad cuando te responden (el prestamista, los piratas de la taberna…). Usa la voz del navegador o, en el APK, el motor de voz del propio móvil (casi todos los Android traen el de Google con español).
 - Empieza al primer toque (los móviles no dejan sonar antes), se calla con el juego en segundo plano y se apaga en Ajustes del mapa de la región (se recuerda).
 
+### Tutorial de la primera partida ✅
+- Sale solo en una **partida nueva**. Son tarjetas de pergamino; lo que se explica se ilumina con un marco dorado y el resto se oscurece (todo se puede seguir tocando).
+- Unas tarjetas se leen («Siguiente») y otras piden **hacerlo**: entrar en la ciudad, tocar las pestañas, aceptar el encargo, zarpar, abrir el mapa, atracar, comprar y entregar.
+- Recorrido: bienvenida → entrar en Tiro → monedas, bodega e influencia → **Mercado** (▲ lo que produce, ▼ lo que necesita) → **Misiones**: aceptar «Llevar 5 de frutas a Tiro» → **Ciudad**: almacén y edificios → las demás pestañas → zarpar → **timón, viento, vela, remar y casco** → **mapa de la región** → navegar a **Sarepta**, atracar y **comprar 5 frutas** → volver a Tiro y **entregar** → «¡Encargo cumplido!».
+- **«Saltar tutorial»** en todas las tarjetas (con dos toques, para no saltarlo sin querer); **«Repetir tutorial»** en Ajustes del mapa. Si cierras el juego a mitad, sigue por donde ibas.
+- **Consejos sueltos** que salen una sola vez, la primera vez que pasa: un pirata va a por ti, un abordaje, fuego a bordo, un arrecife o un bajo de arena, la primera noticia o asedio y los Bajos fondos.
+
 ## 9. Cámara ✅
 
 - **Siempre fija en el barco**: lo sigue mirando un poco por delante de la proa. No se puede separar de él.
@@ -627,6 +634,7 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 | 2026-12-20 | **Palacio: cartas del rey**: con influencia 100 el rey te da cartas selladas cada vez más difíciles y mejor pagadas; te persiguen piratas y **trirremes griegas**; si fallas, pierdes su favor e influencia y vas a prisión (se puede sobornar al carcelero) |
 | 2026-12-20 | **Asedios**: piratas o trirremes griegas atacan una ciudad cada 30-45 min; aviso 10 min antes, sus barcos frente al puerto 8 min para hundirlos; resiste o cae según su defensa (si resiste, influencia; si cae, pierde su mercado, tu almacén y un tamaño) |
 | 2026-12-20 | **Biblos y Dor** en el mapa (de Biblos a Dor, 112 × 200 km); las ciudades **dejan de fabricar** un producto si les faltan sus materias; **escoltar a un mercante** hasta otra ciudad defendiéndolo de los piratas |
+| 2026-12-23 | **Tutorial de la primera partida** (navegación, comercio, misiones y edificios con un primer viaje guiado de Tiro a Sarepta), **«Saltar tutorial»**, «Repetir tutorial» en Ajustes y consejos sueltos la primera vez que pasa algo |
 | 2026-12-23 | **Registro** de la partida en Ajustes, protección contra el **doble toque** al aceptar misiones y la carga bloqueada dice de qué encargo es («🔒5 del encargo de Aco · 10 huecos») |
 | 2026-12-23 | El mapa de la región **se arrastra con el dedo en cualquier dirección**, los avisos van en un **botón debajo del minimapa** y Ajustes enseña la **versión** |
 | 2026-12-21 | **Mapa de la región que se desliza** con el dedo, **minimapa que sigue al barco** (más grande), avisos debajo de las fichas de la flota, iconos nuevos del cobre y del arsenal, **asedios solo con el tiempo jugado** y, con viento fuerte de proa, **remar es más rápido que la vela** |

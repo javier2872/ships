@@ -8,6 +8,7 @@ export const PREFS = {
   mapPanel: 'ships.mapa.panel', // { section, open }
   notices: 'ships.avisos.abierto', // '1' = desplegable de avisos abierto
   trace: 'ships.registro', // { lines }: registro de lo que pasa (core/trace.js)
+  tutorial: 'ships.tutorial', // { status, step, goal, tips }: tutorial y consejos (ui/tutorial.js)
 };
 
 function store() {

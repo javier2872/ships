@@ -18,16 +18,19 @@ def check(name, cond, info=None):
     print(('  ✔ ' if cond else '  ✘ ') + name + ('' if cond or info is None else f'  →  {info}'), flush=True)
 
 
-def open_page(browser, w=844, h=390, sail=True, ship=2, crew=None, towns=False):
+def open_page(browser, w=844, h=390, sail=True, ship=2, crew=None, towns=False, tutorial=False):
     """Abre la demo. La partida empieza con el barco atracado en Tiro; con sail=True (lo normal en
     las pruebas) se pone en modo navegar mar adentro, delante del puerto de Tiro. Con ship=n el barco
     pasa al nivel n con todos sus bancos llenos (por defecto 2, el gaulo de 12 marineros y bodega 60
     con el que se escribieron la mayoría de las pruebas); ship=None deja la partida nueva tal cual
-    (gaulo pequeño, 8 marineros, bodega 40). crew = marineros (si no, los que caben)."""
+    (gaulo pequeño, 8 marineros, bodega 40). crew = marineros (si no, los que caben). El tutorial
+    (ui/tutorial.js) se da por saltado salvo con tutorial=True."""
     pg = browser.new_page(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
     pg.errors = []
     pg.on('pageerror', lambda e: pg.errors.append(str(e)))
     pg.on('console', lambda m: pg.errors.append(m.text) if m.type == 'error' else None)
+    if not tutorial:
+        pg.add_init_script("localStorage.setItem('ships.tutorial', JSON.stringify({ status: 'skip', step: 0, tips: [] }))")
     pg.goto(URL)
     pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000)
     pg.wait_for_timeout(800)

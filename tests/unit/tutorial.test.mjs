@@ -1,0 +1,38 @@
+// Pruebas unitarias de lo que el tutorial (ui/tutorial.js) pide a la partida: saber si es nueva y
+// poner su primer encargo (state.tutorialOffer, Missions.deliverOf).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Missions } from '../../src/game/missions.js';
+import { fresh, town, city } from './helpers.mjs';
+
+test('tutorial: la partida sabe si es nueva', () => {
+  const s = fresh();
+  assert.equal(s.isNew, true);
+  s.save();
+  assert.equal(fresh({ ...JSON.parse(s.storage.getItem('ships.partida.v1')) }).isNew, false);
+});
+
+test('tutorial: el primer encargo va el primero, no se repite y solo si la ciudad lo necesita', () => {
+  const s = town(); // todas las ciudades, pueblos (la partida de verdad)
+  const n0 = s.offers.tiro.length;
+  const id = s.tutorialOffer('tiro', 'frutas', 5);
+  const m = s.offers.tiro[0];
+  assert.equal(m.id, id);
+  assert.deepEqual([m.type, m.from, m.to, m.good, m.qty], ['deliver', 'tiro', 'tiro', 'frutas', 5]);
+  assert.equal(s.offers.tiro.length, n0 + 1);
+  assert.equal(s.tutorialOffer('tiro', 'frutas', 5), id, 'si ya está, el mismo');
+  assert.ok(s.accept('tiro', id));
+  assert.equal(s.tutorialOffer('tiro', 'frutas', 5), id, 'aceptado, también el mismo');
+  assert.equal(s.tutorialOffer('tiro', 'madera', 5), null, 'Tiro (pueblo) no necesita madera');
+});
+
+test('tutorial: deliverOf calcula plazo y premio como un encargo normal', () => {
+  const c = city('tiro'),
+    others = [city('sarepta'), city('aco')];
+  const m = Missions.deliverOf(c, others, { now: 1000, id: 7, good: 'frutas', qty: 5 });
+  const r = Missions.deliverOffer(c, others, 1000, 7, () => 0); // la misma ciudad, otro azar
+  assert.equal(m.id, 7);
+  assert.equal(m.offered, 1000);
+  assert.ok(m.mins >= 20 && m.reward > 0 && m.infl === 7);
+  assert.deepEqual(Object.keys(m).sort(), Object.keys(r).sort());
+});

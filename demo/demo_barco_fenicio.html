@@ -2582,6 +2582,101 @@ svg.papiro {
   font: 11px/1.3 monospace;
   margin-top: 6px;
 }
+
+/* ---------------------------------------------------------------- tutorial (ui/tutorial.js) */
+#tut {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: none;
+  pointer-events: none;
+}
+#tut.on {
+  display: block;
+}
+#tut.dim {
+  background: rgba(10, 14, 30, 0.58);
+}
+#tut .hole {
+  position: absolute;
+  display: none;
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(10, 14, 30, 0.55);
+  outline: 3px solid #e8c25a;
+  animation: tutGlow 1.2s infinite;
+}
+#tut.hint .hole {
+  box-shadow: none;
+}
+@keyframes tutGlow {
+  50% {
+    outline-color: #fff3c0;
+  }
+}
+#tut .card {
+  position: absolute;
+  width: min(340px, calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 10px 14px;
+  pointer-events: auto;
+  background: #f3e6c4;
+  color: #3b2713;
+  border: 3px solid #b8892e;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  font-family: Georgia, 'Times New Roman', serif;
+}
+#tut .card small {
+  font-size: 12px;
+  color: #8a6a3a;
+}
+#tut .card h3 {
+  margin: 2px 0 4px;
+  font-size: 17px;
+  color: #6d2577;
+}
+#tut .card p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+#tut .bt {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+}
+#tut .bt button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font:
+    600 14px Georgia,
+    serif;
+}
+#tut .skip {
+  background: none;
+  border: 1px solid #9c7a46;
+  color: #6b4a22;
+}
+#tut .next {
+  background: #7b2d8e;
+  color: #fff;
+  border: 0;
+}
+#tut .wait {
+  font-size: 12px;
+  font-style: italic;
+  color: #8a6a3a;
+}
+@media (max-height: 360px) {
+  #tut .card p {
+    font-size: 13px;
+  }
+  #tut .bt button {
+    min-height: 44px;
+  }
+}
 </style>
 </head>
 <body>
@@ -3240,8 +3335,10 @@ svg.papiro {
     // { section, open }
     notices: "ships.avisos.abierto",
     // '1' = desplegable de avisos abierto
-    trace: "ships.registro"
+    trace: "ships.registro",
     // { lines }: registro de lo que pasa (core/trace.js)
+    tutorial: "ships.tutorial"
+    // { status, step, goal, tips }: tutorial y consejos (ui/tutorial.js)
   };
   function store() {
     try {
@@ -8536,6 +8633,10 @@ svg.papiro {
     // llevar N de lo que la ciudad necesita
     deliverOffer(c, others, now, id, r) {
       const good = pickOf(r, c.needs), qty = Math.max(5, Math.round((5 + Math.floor(r() * 4) * 5) * (BALANCE.NEEDS_BY_SIZE[c.size] || 1) / 5) * 5);
+      return Missions.deliverOf(c, others, { now, id, good, qty });
+    },
+    // el encargo de llevar qty de good a la ciudad c (también lo usa el tutorial, ui/tutorial.js)
+    deliverOf(c, others, { now, id, good, qty }) {
       const src = others.filter((o) => (o.produce || []).includes(good));
       const far = src.length ? Math.max(...src.map((o) => Missions.km(c, o))) : 40;
       return {
@@ -11051,6 +11152,20 @@ svg.papiro {
       this.changed();
       return true;
     },
+    // el encargo del tutorial (ui/tutorial.js): llevar qty de good a la ciudad, el primero de su
+    // lista; si ya está (ofrecido o aceptado), su id; si la ciudad no lo necesita, null
+    tutorialOffer(cityId, good, qty = 5) {
+      const same = (m2) => m2.type === "deliver" && m2.to === cityId && m2.good === good;
+      const had = this.active.find(same) || (this.offers[cityId] || []).find(same);
+      if (had) return had.id;
+      const c = this.cityById(cityId);
+      if (!c || !(c.needs || []).includes(good)) return null;
+      const others = this.cities.filter((o) => o !== c && o.port);
+      const m = Missions.deliverOf(c, others, { now: this.t, id: this.nextMissionId++, good, qty });
+      (this.offers[cityId] = this.offers[cityId] || []).unshift(m);
+      this.changed();
+      return m.id;
+    },
     // ¿se puede entregar ya? (en la ciudad de destino y con la mercancía en la bodega)
     // un transporte se entrega con su propia carga; un encargo de llevar, solo con mercancía libre
     canDeliver(m, cityId) {
@@ -12493,6 +12608,7 @@ svg.papiro {
         rumorHeard: s.rumorHeard
         // turno del último rumor de piratas que oíste en la taberna (state_news.js)
       });
+      this.isNew = s.isNew;
       this.setupCities(s, cities);
       this.away = null;
       if (s.last !== null && s.last !== void 0 && this.t - s.last > 1e3) {
@@ -12893,6 +13009,7 @@ svg.papiro {
       this.railHtml = "";
       this.t = 1;
       this.traceNote = "";
+      this.onTutorial = null;
       this.traceShown = "";
       for (const e of [el, this.rail]) e.addEventListener("pointerdown", (ev) => ev.stopPropagation());
       el.addEventListener("click", (e) => this.click(e));
@@ -13083,18 +13200,21 @@ svg.papiro {
       const on = this.sound ? this.sound.on() : false;
       return `<h3>Ajustes</h3>
       <div class="kv">Sonido, música y voces <button class="setBtn" data-act="sound">${on ? "Apagar" : "Encender"}</button></div>
+      <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${true ? "23/12/2026, 09:04".replace(",", "") : "—"}</span></div>
+      <div class="kv">Versión <span>${true ? "23/12/2026, 13:12".replace(",", "") : "—"}</span></div>
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
       <div class="kv"><button class="setBtn" data-act="traceCopy">Copiar registro</button> <button class="setBtn" data-act="traceClear">Borrar</button></div>
       ${this.traceNote ? `<p class="none">${this.traceNote}</p>` : ""}
       ${this.traceShown ? `<textarea class="traceBox" readonly>${escapeHTML(this.traceShown)}</textarea>` : ""}`;
     }
-    // botones del registro en Ajustes → true si era uno de ellos
+    // botones del tutorial y del registro en Ajustes → true si era uno de ellos
     traceAct(t) {
-      if (t.closest('[data-act="traceCopy"]')) this.copyTrace();
+      if (t.closest('[data-act="tutorial"]')) {
+        if (this.onTutorial) this.onTutorial();
+      } else if (t.closest('[data-act="traceCopy"]')) this.copyTrace();
       else if (t.closest('[data-act="traceClear"]')) {
         TRACE.clear();
         this.traceNote = "Registro borrado.";
@@ -14992,8 +15112,8 @@ svg.papiro {
     tapAt() {
       this.closeCard();
     }
-    openCity(tab) {
-      if (this.ship.mode === "docked") this.cityWin.open(this.ship.port, tab);
+    openCity(tab2) {
+      if (this.ship.mode === "docked") this.cityWin.open(this.ship.port, tab2);
     }
     // ---------------------------------------------------------------- botones
     initButtons($) {
@@ -17379,6 +17499,596 @@ svg.papiro {
   var readOn = () => readFlag(PREFS.fps);
   var saveOn = (on) => writeFlag(PREFS.fps, on);
 
+  // src/ui/tutorial_steps.js
+  var tab = (id) => `#cityWin .tabs [data-tab="${id}"]`;
+  var listOf = (ids) => ids.join(", ");
+  var STEPS = [
+    {
+      id: "hola",
+      dim: true,
+      next: "Empezar",
+      title: "Bienvenido, mercader",
+      text: (T) => `Eres un mercader fenicio de Tiro, hacia el 340 a.C. Tienes un gaulo pequeño, ${T.state.crew} marineros y ${T.coins} monedas. En unos minutos aprenderás a navegar, comerciar, cumplir encargos y construir.`
+    },
+    {
+      id: "entrar",
+      sel: "#enterCity",
+      hint: (T) => !T.docked(),
+      title: "Entra en la ciudad",
+      text: (T) => T.docked() ? `Tu barco está atracado en ${T.portName}. Toca «Entrar en ${T.portName}» para ver su mercado, sus encargos y tu tripulación.` : "Navega hasta un puerto, toca «Atracar» y luego «Entrar en …».",
+      done: (T) => T.win.isOpen
+    },
+    {
+      id: "cabecera",
+      inCity: true,
+      sel: "#cityWin .head .info",
+      next: true,
+      title: "Tu casa comercial",
+      text: "Arriba tienes tus monedas, lo que llevas en la bodega y tu influencia en esta ciudad. En el Muelle cargas y descargas el barco."
+    },
+    {
+      id: "tabMercado",
+      inCity: true,
+      sel: tab("mercado"),
+      title: "El mercado",
+      text: "Toca la pestaña «Mercado».",
+      done: (T) => T.win.tabId === "mercado"
+    },
+    {
+      id: "mercado",
+      inCity: true,
+      sel: tab("mercado"),
+      next: true,
+      title: "Comprar y vender",
+      text: (T) => {
+        const c = T.win.city, made = c.produce.length ? `produce ${listOf(T.goodNames(c.produce))}` : "aún es un pueblo y no produce nada";
+        return `Cada ciudad vende lo que produce (▲) y compra lo que necesita (▼); con pocas existencias, más caro. ${c.name} ${made}${c.needs.length ? " y necesita " + listOf(T.goodNames(c.needs)) : ""}. Las ciudades crecen con lo que les vendes de lo que necesitan.`;
+      }
+    },
+    {
+      id: "tabMisiones",
+      inCity: true,
+      sel: tab("misiones"),
+      title: "Encargos",
+      text: "Toca la pestaña «Misiones».",
+      enter: (T) => T.makeGoal(),
+      done: (T) => T.win.tabId === "misiones"
+    },
+    {
+      id: "aceptar",
+      inCity: true,
+      goal: true,
+      sel: (T) => T.offerRow(),
+      title: "Acepta un encargo",
+      text: (T) => `${T.cityName(T.goal.to)} necesita ${T.goodName}. Acepta «${T.goal.text}»: ${T.cityName(T.goal.from)} lo produce, a ${T.goal.km} km al ${T.goal.dir}. Toca «Aceptar».`,
+      done: (T) => T.goalAccepted()
+    },
+    {
+      id: "tabCiudad",
+      inCity: true,
+      sel: tab("ciudad"),
+      title: "Tu almacén y tus edificios",
+      text: "Toca la pestaña «Ciudad».",
+      done: (T) => T.win.tabId === "ciudad"
+    },
+    {
+      id: "ciudad",
+      inCity: true,
+      sel: tab("ciudad"),
+      next: true,
+      title: "Edificios",
+      text: "Con un almacén en la ciudad puedes construir edificios de lo que produce: granjas, minas, talleres… Producen para ti cada hora, también con el juego cerrado, y se pagan solos en unas 4 horas. Constrúyelos cuando te sobren monedas."
+    },
+    {
+      id: "otras",
+      inCity: true,
+      sel: "#cityWin .tabs",
+      next: true,
+      title: "Las demás pestañas",
+      text: "Astillero: repara el casco, amplía y arma tu barco. Tripulación: la moral de tus marineros, su paga y tu capitán. Defensa, Palacio y Bajos fondos los irás descubriendo."
+    },
+    {
+      id: "cerrar",
+      sel: "#cityWin .head .x",
+      title: "Vuelve al barco",
+      text: "Toca la ✕ para salir de la ciudad.",
+      done: (T) => !T.win.isOpen
+    },
+    {
+      id: "zarpar",
+      sel: "#dock",
+      title: "Zarpa",
+      text: (T) => T.ship.mode === "undocking" ? "Zarpando… Tus marineros sacan el barco del puerto a remo." : "Toca «Zarpar».",
+      done: (T) => T.ship.mode === "sail"
+    },
+    {
+      id: "timon",
+      sel: "#stick",
+      next: true,
+      title: "El timón",
+      text: "Arrastra el joystick hacia donde quieras ir. Si lo sueltas, el barco se deja llevar por el viento."
+    },
+    {
+      id: "viento",
+      sel: "#compass",
+      next: true,
+      title: "El viento",
+      text: "La flecha verde de la brújula es el viento: cuanto más larga, más fuerte. Con el viento por la popa vas el doble de rápido; de cara, la vela casi no avanza. Debajo, tu velocidad en nudos."
+    },
+    {
+      id: "vela",
+      sel: "#sail",
+      next: true,
+      title: "La vela",
+      text: "«Izar vela» para navegar con el viento; «Arriar vela» para parar o para remar."
+    },
+    {
+      id: "remar",
+      sel: "#row",
+      next: true,
+      title: "Remar",
+      text: "Con la vela arriada, toca «Remar» a ritmo: cada toque es una palada. Muy deprisa, los remeros se cansan (la barra del botón baja) y se enfadan. Con el viento de cara, remar es más rápido que la vela."
+    },
+    {
+      id: "casco",
+      sel: "#hull",
+      next: true,
+      title: "El casco",
+      text: "Esta barra es la vida de tu barco. Las rocas, los arrecifes, los bajos de arena y rozar la orilla la bajan; si llega a 0, te hundes. Se repara en el Astillero."
+    },
+    {
+      id: "minimapa",
+      sel: "#minimap",
+      title: "El mapa",
+      text: "Toca el minimapa para abrir el mapa de la región.",
+      done: (T) => T.ui.regionMap.isOpen
+    },
+    {
+      id: "region",
+      next: true,
+      title: "El mapa de la región",
+      text: (T) => `A la izquierda, tu casa comercial: monedas, barcos, ciudades, misiones, noticias y Ajustes (ahí puedes repetir este tutorial). Arrastra el mapa para moverlo.${T.goal ? ` ${T.cityName(T.goal.from)} está al ${T.goal.dir} de ${T.cityName(T.goal.to)}.` : ""}`
+    },
+    {
+      id: "cerrarMapa",
+      sel: "#regionMap .close",
+      title: "Vuelve al mar",
+      text: "Toca la ✕ para cerrar el mapa.",
+      done: (T) => !T.ui.regionMap.isOpen
+    },
+    {
+      id: "ir",
+      goal: true,
+      hint: true,
+      sel: (T) => T.near(T.goal.from) ? T.shown("#dock") : null,
+      title: (T) => `Rumbo a ${T.cityName(T.goal.from)}`,
+      text: (T) => `Navega al ${T.goal.dir} hasta ${T.cityName(T.goal.from)}. Cuando estés cerca sale «Atracar»: tócalo y el barco atraca solo.`,
+      done: (T) => T.docked(T.goal.from)
+    },
+    {
+      id: "comprar",
+      goal: true,
+      hint: (T) => !T.buySel(),
+      sel: (T) => T.buySel(),
+      title: (T) => `Compra ${T.goodName}`,
+      text: (T) => `Entra en ${T.cityName(T.goal.from)}, ve al «Mercado» y compra ${T.goal.qty} de ${T.goodName} (te faltan ${T.goalMissing}).`,
+      done: (T) => T.goalMissing === 0
+    },
+    {
+      id: "volver",
+      goal: true,
+      hint: true,
+      sel: (T) => {
+        if (T.win.isOpen) return "#cityWin .head .x";
+        return T.docked() || T.near(T.goal.to) ? T.shown("#dock") : null;
+      },
+      title: (T) => `Vuelve a ${T.cityName(T.goal.to)}`,
+      text: (T) => `Zarpa y vuelve a ${T.cityName(T.goal.to)}. El plazo del encargo corre: lo ves en el botón de avisos, debajo del minimapa.`,
+      done: (T) => T.docked(T.goal.to)
+    },
+    {
+      id: "entregar",
+      goal: true,
+      sel: (T) => T.deliverSel(),
+      title: "Entrega el encargo",
+      text: (T) => `Entra en ${T.cityName(T.goal.to)}, ve a «Misiones» y toca «Entregar».`,
+      done: (T) => !T.goalActive()
+    },
+    {
+      id: "fin",
+      dim: true,
+      next: "Terminar",
+      title: (T) => T.goalDone() ? "¡Encargo cumplido!" : "Ya sabes lo básico",
+      text: (T) => `${T.goalDone() ? `Has ganado monedas e influencia en ${T.cityName(T.goal.to)}. ` : ""}Ahora te toca a ti: compra barato lo que una ciudad produce y véndelo en otra que lo necesite, construye edificios, contrata un capitán y amplía tu barco. Lejos de los puertos hay piratas. El tutorial se repite en Ajustes del mapa.`
+    }
+  ];
+  var TIPS = [
+    {
+      id: "abordaje",
+      sel: "#boardBar",
+      when: (T) => !!T.pirates.boardState,
+      title: "¡Abordaje!",
+      text: "Te han enganchado con garfios. Toca «¡Cortad los cabos!» para soltarte; si no, en la lucha elige defender la carga, atacar o rendirte. Cuentan tus marineros, sus armas y tu capitán."
+    },
+    {
+      id: "fuego",
+      sel: "#water",
+      when: (T) => T.state.burnT > 0,
+      title: "¡Fuego a bordo!",
+      text: "Tu barco arde y el fuego crece. Toca «Agua» una y otra vez hasta apagarlo."
+    },
+    {
+      id: "pirata",
+      sel: "#combat",
+      when: (T) => T.pirates.list.some((p) => (p.mode === "chase" || p.mode === "close") && !p.siegeShip),
+      title: "¡Piratas!",
+      text: "Un barco pirata va a por ti. Dispárale con los botones redondos: Flechas y Fuego (hacen falta arcos) y Lanzas, de cerca; el anillo es la recarga. Si te refugias junto a un puerto, se retiran. Armas y defensas, en el Astillero."
+    },
+    {
+      id: "bajio",
+      when: (T) => !!(T.ship.hazard && T.ship.hazard.zone),
+      title: (T) => T.ship.hazard.zone === "reef" ? "Un arrecife" : "Un bajo de arena",
+      text: "Aquí el agua es poco profunda: el barco va más despacio y el casco se daña mientras avanzas. Sal de la zona clara del mar."
+    },
+    {
+      id: "noticia",
+      sel: "#notes",
+      when: (T) => T.state.news.length > 0 || !!T.state.siege,
+      title: "Noticias de la costa",
+      text: "Una fiesta, una sequía o la flota del Gran Rey suben o bajan los precios de una ciudad un rato; a veces los piratas asedian una. Las ves en este botón, junto a tus encargos."
+    },
+    {
+      id: "bajos",
+      when: (T) => T.win.isOpen && T.win.tabId === "bajos",
+      title: "Los bajos fondos",
+      text: "Préstamos (devuélvelos a tiempo), el perista (compra cualquier cosa, barata), contrabando (más premio, pero te pueden pillar), una ronda de vino para animar a tus marineros y, por un vino, rumores de piratas."
+    }
+  ];
+
+  // src/ui/tutorial.js
+  var shownEl = (el) => el && el.getClientRects().length && el.getBoundingClientRect().width > 0 ? el : null;
+  var valueOf = (v, T) => typeof v === "function" ? v(T) : v;
+  var Tutorial = class _Tutorial {
+    static STEPS = STEPS;
+    static TIPS = TIPS;
+    static TICK = 0.1;
+    // s entre comprobaciones (lee el DOM: no en cada fotograma)
+    static GAP = 12;
+    // px entre la tarjeta y lo iluminado
+    static SKIP_MS = 3e3;
+    // «¿Seguro?»: tiempo para el segundo toque de «Saltar tutorial»
+    static QTY = 5;
+    // unidades del primer encargo
+    /** @param {{ ui: any, state: any, ship: any, pirates: any }} opts */
+    constructor({ ui: ui2, state: state2, ship: ship2, pirates: pirates3 }) {
+      this.ui = ui2;
+      this.state = state2;
+      this.ship = ship2;
+      this.pirates = pirates3;
+      this.t = 0;
+      this.key = "";
+      this.tip = null;
+      this.skipAsk = -1e9;
+      this.data = this.load();
+      this.el = document.createElement("div");
+      this.el.id = "tut";
+      this.el.innerHTML = '<div class="hole"></div><div class="card"></div>';
+      document.body.append(this.el);
+      this.hole = this.el.querySelector(".hole");
+      this.card = this.el.querySelector(".card");
+      let downT = -1e9;
+      this.card.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        if (!/** @type {HTMLElement} */
+        e.target.closest("[data-act]")) return;
+        e.preventDefault();
+        downT = performance.now();
+        this.click(
+          /** @type {HTMLElement} */
+          e.target
+        );
+      });
+      this.card.addEventListener("click", (e) => {
+        if (performance.now() - downT > 700) this.click(
+          /** @type {HTMLElement} */
+          e.target
+        );
+      });
+      if (this.data.status === "run") this.enterStep();
+      this.render();
+    }
+    // ---------------------------------------------------------------- guardado (PREFS.tutorial)
+    load() {
+      const d = readJSON(PREFS.tutorial, null);
+      if (!d) return { status: this.state.isNew ? "run" : "off", step: 0, goal: null, tips: [] };
+      return {
+        status: ["run", "done", "skip"].includes(d.status) ? d.status : "done",
+        step: Math.max(0, Math.min(STEPS.length - 1, d.step | 0)),
+        goal: d.goal && typeof d.goal === "object" ? d.goal : null,
+        tips: Array.isArray(d.tips) ? d.tips.filter((x) => typeof x === "string") : []
+      };
+    }
+    save() {
+      writeJSON(PREFS.tutorial, this.data);
+    }
+    get running() {
+      return this.data.status === "run";
+    }
+    get step() {
+      return STEPS[this.data.step];
+    }
+    // «Repetir tutorial» (Ajustes): desde el principio, con los consejos otra vez
+    restart() {
+      this.data = { status: "run", step: 0, goal: null, tips: [] };
+      this.tip = null;
+      TRACE.add("tutorial", "repetir");
+      this.enterStep();
+    }
+    skip() {
+      this.data.status = "skip";
+      this.tip = null;
+      TRACE.add("tutorial", `saltado en el paso ${this.step.id}`);
+      this.save();
+      this.render();
+    }
+    finish() {
+      this.data.status = "done";
+      TRACE.add("tutorial", "terminado");
+      this.save();
+    }
+    // ---------------------------------------------------------------- avanzar
+    goTo(id) {
+      this.data.step = Math.max(
+        0,
+        STEPS.findIndex((s) => s.id === id)
+      );
+      this.enterStep();
+    }
+    next() {
+      if (this.data.step >= STEPS.length - 1) {
+        this.finish();
+        return;
+      }
+      this.data.step++;
+      this.enterStep();
+    }
+    // al llegar a un paso: lo que prepara, y se salta si es del encargo y no lo hay
+    enterStep() {
+      const s = this.step;
+      if (s.enter) s.enter(this);
+      if (s.goal && !this.goal) {
+        this.next();
+        return;
+      }
+      TRACE.add("tutorial", `paso ${s.id}`);
+      this.save();
+      this.key = "";
+    }
+    // cada fotograma (comprueba cada TICK s)
+    update(dt) {
+      this.t += Math.max(0, dt);
+      if (this.t < _Tutorial.TICK) return;
+      this.t = 0;
+      if (this.data.status === "run" || this.data.status === "done") this.checkTips();
+      if (this.running && !this.tip) this.checkStep();
+      this.render();
+    }
+    checkStep() {
+      const s = this.step;
+      if (s.inCity && !this.win.isOpen) this.goTo("entrar");
+      else if (s.goal && this.data.step > this.stepIndex("aceptar") && !this.goalActive() && s.id !== "entregar") this.goTo("fin");
+      else if (s.done && s.done(this)) this.next();
+      else if (s.id === "aceptar") this.makeGoal();
+    }
+    stepIndex(id) {
+      return STEPS.findIndex((s) => s.id === id);
+    }
+    checkTips() {
+      if (this.tip) return;
+      const tip = TIPS.find((x) => !this.data.tips.includes(x.id) && x.when(this));
+      if (!tip) return;
+      this.tip = tip;
+      this.data.tips.push(tip.id);
+      TRACE.add("tutorial", `consejo ${tip.id}`);
+      this.save();
+    }
+    click(t) {
+      const b = t.closest("[data-act]");
+      if (!b) return;
+      const act = (
+        /** @type {HTMLElement} */
+        b.dataset.act
+      );
+      if (act === "skip") this.askSkip();
+      else if (act === "tip") this.tip = null;
+      else if (act === "next") this.next();
+      this.key = "";
+      this.render();
+    }
+    // «Saltar tutorial»: el primer toque pregunta «¿Seguro?», el segundo lo quita
+    askSkip() {
+      const now = performance.now();
+      if (now - this.skipAsk < _Tutorial.SKIP_MS) this.skip();
+      else this.skipAsk = now;
+    }
+    // ---------------------------------------------------------------- ayudas para los pasos
+    get win() {
+      return this.ui.cityWin;
+    }
+    get coins() {
+      return Math.round(this.state.money).toLocaleString("es-ES");
+    }
+    get goal() {
+      return this.data.goal;
+    }
+    get goodName() {
+      return Goods.name(this.goal.good).toLowerCase();
+    }
+    get portName() {
+      return this.ship.port ? this.ship.port.name : "";
+    }
+    cityName(id) {
+      return this.state.cityName(id);
+    }
+    goodNames(ids) {
+      return ids.map((id) => Goods.name(id).toLowerCase());
+    }
+    docked(cityId = null) {
+      return this.ship.mode === "docked" && !!this.ship.port && (!cityId || this.ship.port.id === cityId);
+    }
+    // navegando cerca del puerto de esa ciudad (donde sale «Atracar»)
+    near(cityId) {
+      const c = this.ship.mode === "sail" ? this.ui.land.portNear(this.ship.x, this.ship.y) : null;
+      return !!c && c.id === cityId;
+    }
+    shown(sel) {
+      return shownEl(document.querySelector(sel));
+    }
+    // el primer encargo: lo que necesita la ciudad donde estás (o Tiro) y produce la más cercana
+    makeGoal() {
+      if (this.goal && this.goal.accepted) return;
+      const s = this.state, here = s.cityById(this.ship.port && this.ship.port.id || "tiro");
+      const best = here ? this.nearestSource(here) : null;
+      if (!best) {
+        this.data.goal = null;
+        return;
+      }
+      const id = s.tutorialOffer(here.id, best.good, _Tutorial.QTY);
+      const m = { id, type: "deliver", good: best.good, qty: _Tutorial.QTY, to: here.id };
+      this.data.goal = {
+        id,
+        good: best.good,
+        qty: _Tutorial.QTY,
+        from: best.city.id,
+        to: here.id,
+        km: Math.round(best.km),
+        dir: best.city.port[1] < here.port[1] ? "norte" : "sur",
+        text: Missions.text(m, (x) => s.cityName(x)),
+        accepted: false
+      };
+      this.save();
+    }
+    nearestSource(here) {
+      let best = null;
+      for (const good of here.needs)
+        for (const c of this.state.cities) {
+          const km = c !== here && c.port && c.produce.includes(good) ? Missions.km(here, c) : Infinity;
+          if (km < (best ? best.km : Infinity)) best = { good, city: c, km };
+        }
+      return best;
+    }
+    goalActive() {
+      return !!this.goal && this.state.active.some((m) => m.id === this.goal.id);
+    }
+    goalAccepted() {
+      if (!this.goalActive()) return false;
+      this.goal.accepted = true;
+      return true;
+    }
+    goalDone() {
+      return !!this.goal && this.state.log.some((l) => l.text.startsWith("Misión cumplida: " + this.goal.text));
+    }
+    get goalMissing() {
+      const m = this.state.active.find((x) => x.id === this.goal.id);
+      return m ? this.state.missing(m) : 0;
+    }
+    // el encargo en la pestaña Misiones (o la pestaña, si estás en otra)
+    offerRow() {
+      if (this.win.tabId !== "misiones") return '#cityWin .tabs [data-tab="misiones"]';
+      const b = document.querySelector(`#cityWin [data-act="accept"][data-id="${this.goal.id}"]`);
+      return b ? b.closest(".row") || b : null;
+    }
+    // dónde comprar: «Entrar», la pestaña Mercado o la fila de la mercancía
+    buySel() {
+      if (!this.docked(this.goal.from)) return null;
+      if (!this.win.isOpen) return "#enterCity";
+      if (this.win.tabId !== "mercado") return '#cityWin .tabs [data-tab="mercado"]';
+      return `#cityWin .row[data-good="${this.goal.good}"]`;
+    }
+    deliverSel() {
+      if (!this.win.isOpen) return "#enterCity";
+      if (this.win.tabId !== "misiones") return '#cityWin .tabs [data-tab="misiones"]';
+      const b = document.querySelector(`#cityWin [data-act="deliver"][data-id="${this.goal.id}"]`);
+      return b ? b.closest(".row") || b : null;
+    }
+    // ---------------------------------------------------------------- dibujo
+    // lo que se ve ahora: un consejo, un paso del tutorial o nada
+    current() {
+      if (this.tip) return { item: this.tip, tip: true };
+      return this.running ? { item: this.step, tip: false } : null;
+    }
+    render() {
+      const cur = this.current();
+      this.el.classList.toggle("on", !!cur);
+      if (!cur) return;
+      const { item, tip } = cur;
+      const target = this.target(item);
+      const hint = tip || !!valueOf(item.hint, this), dim = item.dim && !target;
+      this.el.className = `on${dim ? " dim" : ""}${hint ? " hint" : ""}`;
+      this.fillCard(item, tip);
+      this.placeHole(target);
+      this.placeCard(target, dim);
+    }
+    target(item) {
+      const sel = valueOf(item.sel, this);
+      if (!sel) return null;
+      return shownEl(typeof sel === "string" ? document.querySelector(sel) : sel);
+    }
+    fillCard(item, tip) {
+      const title = valueOf(item.title, this), text = valueOf(item.text, this);
+      const asking = performance.now() - this.skipAsk < _Tutorial.SKIP_MS;
+      const key = [item.id, tip, title, text, asking].join("|");
+      if (key === this.key) return;
+      this.key = key;
+      const last2 = !tip && this.data.step === STEPS.length - 1, skip = last2 ? "" : `<button class="skip" data-act="skip">${asking ? "¿Seguro? Toca otra vez" : "Saltar tutorial"}</button>`;
+      let main;
+      if (tip) main = '<button class="next" data-act="tip">Entendido</button>';
+      else if (item.next) main = `<button class="next" data-act="next">${item.next === true ? "Siguiente" : item.next}</button>`;
+      else main = '<span class="wait">Hazlo para seguir</span>';
+      const counts2 = (s) => !s.goal || !!this.goal || this.data.step < this.stepIndex("aceptar");
+      const n = STEPS.filter(counts2).length, i = STEPS.slice(0, this.data.step + 1).filter(counts2).length;
+      this.card.innerHTML = `<small>${tip ? "Consejo" : `Paso ${i} de ${n}`}</small><h3>${escapeHTML(title)}</h3><p>${escapeHTML(text)}</p><div class="bt">${skip}${main}</div>`;
+    }
+    placeHole(target) {
+      if (!target) {
+        this.hole.style.display = "none";
+        return;
+      }
+      const r = target.getBoundingClientRect(), m = 5;
+      Object.assign(this.hole.style, {
+        display: "block",
+        left: r.left - m + "px",
+        top: r.top - m + "px",
+        width: r.width + 2 * m + "px",
+        height: r.height + 2 * m + "px"
+      });
+    }
+    // la tarjeta, donde no tape lo iluminado: debajo, encima, a la derecha o a la izquierda
+    placeCard(target, center) {
+      const W = innerWidth, H2 = innerHeight, c = this.card, w = c.offsetWidth, h = c.offsetHeight;
+      let x = (W - w) / 2, y = (H2 - h) / 2;
+      if (target) [x, y] = this.besideOf(target.getBoundingClientRect(), w, h);
+      else if (!center) y = H2 - h - 78;
+      c.style.left = Math.round(Math.max(8, Math.min(W - w - 8, x))) + "px";
+      c.style.top = Math.round(Math.max(8, Math.min(H2 - h - 8, y))) + "px";
+    }
+    besideOf(r, w, h) {
+      const G = _Tutorial.GAP, W = innerWidth, H2 = innerHeight, cx = r.left + r.width / 2 - w / 2, cy = r.top + r.height / 2 - h / 2;
+      const tries = [
+        [cx, r.bottom + G],
+        [cx, r.top - G - h],
+        [r.right + G, cy],
+        [r.left - G - w, cy]
+      ];
+      const fits = ([x, y]) => {
+        const X = Math.max(8, Math.min(W - w - 8, x)), Y = Math.max(8, Math.min(H2 - h - 8, y));
+        const free = X + w <= r.left || X >= r.right || Y + h <= r.top || Y >= r.bottom;
+        return y >= 8 && y + h <= H2 - 8 && x + w >= 8 && x <= W - 8 && free;
+      };
+      return tries.find(fits) || [(W - w) / 2, r.top + r.height / 2 > H2 / 2 ? 8 : H2 - h - 8];
+    }
+  };
+
   // src/audio/composer.js
   var MAJOR = [0, 2, 4, 5, 7, 9, 11];
   var PENTA = [0, 2, 4, 7, 9];
@@ -17535,7 +18245,7 @@ svg.papiro {
     return list[(piece % list.length + list.length) % list.length];
   };
   var BEATS = 4;
-  var STEPS = 8;
+  var STEPS2 = 8;
   var hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
   function degreeOf(scale, root, deg) {
     const oct = Math.floor(deg / scale.length), i = (deg % scale.length + scale.length) % scale.length;
@@ -17553,7 +18263,7 @@ svg.papiro {
     return notes;
   }
   function drums(M3, r, notes) {
-    for (let i = 0; i < STEPS; i++) {
+    for (let i = 0; i < STEPS2; i++) {
       const c = M3.drum[i];
       if (c === "D") notes.push({ inst: "dum", step: i, len: 1, midi: 0, vel: i === 0 ? 1 : 0.8 });
       else if (c === "t") notes.push({ inst: "tek", step: i, len: 1, midi: 0, vel: 0.55 + 0.3 * r() });
@@ -17561,7 +18271,7 @@ svg.papiro {
   }
   function strum(M3, n, r, notes, mood) {
     const [a, b, c] = chordOf(M3, n);
-    for (let i = 0; i < STEPS; i += 2) {
+    for (let i = 0; i < STEPS2; i += 2) {
       if (i % 4 === 0) [a, b, c].forEach((m, k) => notes.push({ inst: "lyre", step: i, len: 3, midi: m, vel: 0.55 + 0.1 * k, k }));
       else if (r() < M3.lyre)
         notes.push({ inst: "lyre", step: i + (r() < 0.5 ? 0 : 1), len: 2, midi: [b, c][Math.floor(r() * 2)] + 12, vel: 0.45 });
@@ -17574,7 +18284,7 @@ svg.papiro {
   function motif(key, phrase, seed = 1) {
     const r = Noise.rng(seed * 31 + phrase * 977 + [...key].reduce((h, c) => h * 7 + c.charCodeAt(0), 3) % 100003), out = [];
     let deg = [2, 4, 0][Math.floor(r() * 3)];
-    for (let i = 0; i < STEPS; i++) {
+    for (let i = 0; i < STEPS2; i++) {
       if (i > 0 && r() < 0.22) {
         out.push(null);
         continue;
@@ -17588,16 +18298,16 @@ svg.papiro {
     const phrase = Math.floor(n / 4), pos = n % 4;
     if (Noise.rng(seed + phrase * 7)() > M3.aulos) return;
     const m = motif(key, phrase, seed), shift = pos === 2 ? 2 : 0;
-    for (let i = 0; i < STEPS; i++) {
+    for (let i = 0; i < STEPS2; i++) {
       if (m[i] === null) continue;
       let len = 1;
-      while (i + len < STEPS && m[i + len] === null) len++;
-      const last2 = pos === 3 && i + len >= STEPS;
+      while (i + len < STEPS2 && m[i + len] === null) len++;
+      const last2 = pos === 3 && i + len >= STEPS2;
       notes.push({ inst: "aulos", step: i, len, midi: degreeOf(M3.melody, M3.root + 12, last2 ? 0 : m[i] + shift), vel: i % 2 ? 0.7 : 0.85 });
     }
   }
   var barSeconds = (mood, piece = 0) => BEATS * 60 / pieceOf(mood, piece).bpm;
-  var stepSeconds = (mood, piece = 0) => barSeconds(mood, piece) / STEPS;
+  var stepSeconds = (mood, piece = 0) => barSeconds(mood, piece) / STEPS2;
 
   // src/audio/sfx.js
   var rnd = (a, b) => a + (b - a) * Math.random();
@@ -18790,6 +19500,7 @@ svg.papiro {
   app.wreckDialog = new WreckDialog({ state, press, onChoose: (rescue) => sinking.end(rescue) });
   var fleetBar = new FleetBar(document.getElementById("fleet"), { state, press, onSelect: switchShip });
   var routeWin = new RouteWindow({ state, press });
+  var tutorial = new Tutorial({ ui, state, ship, pirates: pirates2 });
   wireUI();
   var input = new Input({
     canvas: cv,
@@ -18818,6 +19529,10 @@ svg.papiro {
       else state.setFollow(id, on);
     };
     ui.minimap.pirates = pirates2.list;
+    ui.profile.onTutorial = () => {
+      ui.regionMap.close();
+      tutorial.restart();
+    };
   }
   var last = performance.now();
   function frame(t) {
@@ -18916,6 +19631,7 @@ svg.papiro {
     boardBar.update();
     fleetBar.update();
     routeWin.update(dt);
+    tutorial.update(dt);
   }
   notices.onStart();
   sinking.resume();
@@ -18945,7 +19661,8 @@ svg.papiro {
       ShipModel,
       GameState,
       PIRATE_SHOUTS,
-      music
+      music,
+      tutorial
     };
 })();
 </script>

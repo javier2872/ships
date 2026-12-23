@@ -49,6 +49,20 @@ export const MissionMethods = {
     this.changed();
     return true;
   },
+  // el encargo del tutorial (ui/tutorial.js): llevar qty de good a la ciudad, el primero de su
+  // lista; si ya está (ofrecido o aceptado), su id; si la ciudad no lo necesita, null
+  tutorialOffer(cityId, good, qty = 5) {
+    const same = m => m.type === 'deliver' && m.to === cityId && m.good === good;
+    const had = this.active.find(same) || (this.offers[cityId] || []).find(same);
+    if (had) return had.id;
+    const c = this.cityById(cityId);
+    if (!c || !(c.needs || []).includes(good)) return null;
+    const others = this.cities.filter(o => o !== c && o.port);
+    const m = Missions.deliverOf(c, others, { now: this.t, id: this.nextMissionId++, good, qty });
+    (this.offers[cityId] = this.offers[cityId] || []).unshift(m);
+    this.changed();
+    return m.id;
+  },
   // ¿se puede entregar ya? (en la ciudad de destino y con la mercancía en la bodega)
   // un transporte se entrega con su propia carga; un encargo de llevar, solo con mercancía libre
   canDeliver(m, cityId) {

@@ -52,6 +52,10 @@ export const Missions = {
   deliverOffer(c, others, now, id, r) {
     const good = pickOf(r, c.needs),
       qty = Math.max(5, Math.round(((5 + Math.floor(r() * 4) * 5) * (B.NEEDS_BY_SIZE[c.size] || 1)) / 5) * 5); // 5-20, más en las ciudades grandes
+    return Missions.deliverOf(c, others, { now, id, good, qty });
+  },
+  // el encargo de llevar qty de good a la ciudad c (también lo usa el tutorial, ui/tutorial.js)
+  deliverOf(c, others, { now, id, good, qty }) {
     const src = others.filter(o => (o.produce || []).includes(good));
     const far = src.length ? Math.max(...src.map(o => Missions.km(c, o))) : 40;
     return {

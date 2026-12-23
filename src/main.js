@@ -31,6 +31,7 @@ import { BALANCE } from './game/balance.js';
 import { PIRATE_SHOUTS } from './game/sayings.js';
 import { Resolution } from './core/resolution.js';
 import { PerfMeter } from './ui/perf_meter.js';
+import { Tutorial } from './ui/tutorial.js';
 import { Music } from './audio/music.js';
 import { nativeSpeaker } from './audio/native_tts.js';
 import { Buildings } from './data/buildings.js';
@@ -108,6 +109,8 @@ const boardBar = new BoardBar({ state, pirates, press, onEvent: e => notices.pir
 app.wreckDialog = new WreckDialog({ state, press, onChoose: rescue => sinking.end(rescue) });
 const fleetBar = new FleetBar(document.getElementById('fleet'), { state, press, onSelect: switchShip });
 const routeWin = new RouteWindow({ state, press }); // «Ruta» (Barcos del mapa): ui/route_window.js
+// tutorial de la primera partida y consejos sueltos (ui/tutorial.js); se repite en Ajustes del mapa
+const tutorial = new Tutorial({ ui, state, ship, pirates });
 wireUI();
 const input = new Input({
   canvas: cv,
@@ -139,6 +142,10 @@ function wireUI() {
     else state.setFollow(id, on);
   };
   ui.minimap.pirates = pirates.list;
+  ui.profile.onTutorial = () => {
+    ui.regionMap.close();
+    tutorial.restart();
+  };
 }
 
 // ---- bucle principal: cada fotograma, la partida, el barco y los piratas avanzan y se dibuja
@@ -253,6 +260,7 @@ function stepUI(dt) {
   boardBar.update();
   fleetBar.update();
   routeWin.update(dt);
+  tutorial.update(dt);
 }
 
 notices.onStart(); // el viaje con el capitán acabó con el juego cerrado
@@ -287,4 +295,5 @@ if (SHIPS_TESTS)
     GameState,
     PIRATE_SHOUTS,
     music,
+    tutorial,
   };
