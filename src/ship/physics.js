@@ -142,7 +142,9 @@ export class Ship {
   // empuja la vela (0 arriada .. 1 izada)
   trimSail(dt, w, rel, c) {
     const { clamp, smoothstep, approach } = MathX;
-    this.reef = approach(this.reef, this.sailUp ? 1 : 0.12, dt, 1.2);
+    const reefTo = this.sailUp ? 1 : 0.12;
+    this.reef = approach(this.reef, reefTo, dt, 1.2);
+    if (Math.abs(this.reef - reefTo) < 1e-3) this.reef = reefTo; // del todo: arriada no empuja nada (antes quedaban décimas de milésima)
     const sailEff = (this.reef - 0.12) / 0.88;
     // la verga se gira la mitad del ángulo del viento (máx. ±60°), sin saltos de banda
     const yardT = this.sailUp ? Ship.yardFor(rel, this.yard) : 0;

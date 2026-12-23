@@ -307,7 +307,8 @@ export class ProfilePanel {
     return `<h3>Ajustes</h3>
       <div class="kv">Sonido, música y voces <button class="setBtn" data-act="sound">${on ? 'Apagar' : 'Encender'}</button></div>
       <div class="kv">Idioma <span>Español</span></div>
-      <p class="none">Más idiomas, próximamente.</p>`;
+      <p class="none">Más idiomas, próximamente.</p>
+      <div class="kv">Versión <span>${typeof SHIPS_BUILT === 'string' ? SHIPS_BUILT.replace(',', '') : '—'}</span></div>`;
   }
 
   // cada fotograma con el mapa abierto: se repinta (como mucho 4 veces por segundo) si algo cambió

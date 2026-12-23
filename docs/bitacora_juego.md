@@ -164,7 +164,8 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 - Se abre **tocando el minimapa** (ya no hay botón «Mapa»).
 - El mapa está **limpio**: sin título ni leyenda. Empieza arriba del todo.
 - El mapa ocupa **toda la pantalla**, sin leyenda: todo lo de cada ciudad está en su ficha.
-- **Se desliza con el dedo** (desde el 2026-12-21): se ven unos 100 km de costa de norte a sur y, arrastrando el dedo arriba o abajo, el resto. Al abrirlo sale centrado en tu barco; una barrita a la derecha indica qué parte estás viendo.
+- **Se arrastra con el dedo** (desde el 2026-12-21; en cualquier dirección desde el 2026-12-23): se ven unos 85 km de costa de norte a sur y, arrastrando el dedo, el resto. Al abrirlo sale centrado en tu barco; unas barritas a la derecha y abajo indican qué parte estás viendo.
+- En **Ajustes** se ve la **versión** (fecha y hora en que se hizo), para saber si tienes el APK más nuevo.
 - En pantallas anchas muestra algo más de tierra adentro y de mar; en las estrechas, más costa al sur. En una tableta u ordenador las etiquetas de las ciudades se ven más grandes.
 - Bajo el mapa, en una franja de pergamino dentro de su marco y en negrita: «Toca una ciudad para ver su ficha» (no tapa ninguna ciudad). Ninguna etiqueta tapa el punto de otra ciudad.
 - Muestra toda la costa con las ciudades **dibujadas encima**: cada una con su punto y, al lado, su nombre y los iconos de ▲ produce y ▼ necesita. Las etiquetas se alternan a izquierda (mar) y derecha (tierra) para que no se pisen, unidas con una línea a su ciudad. La flecha amarilla es tu barco.
@@ -483,7 +484,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 | Ver la ficha de una ciudad | Tocar la ciudad en el mapa de la región o el panel de recursos bajo el aviso del puerto (el nombre de la ciudad en el mar es solo un nombre) | Clic |
 | Mapa de la región | Tocar el minimapa | Clic en el minimapa |
 | Entrar en la ciudad (atracado) | Solo el botón «Entrar en …» | Clic |
-| Ver tus misiones y las noticias de la costa | Tocar el desplegable de debajo de las fichas de tus barcos (o de la barra del casco), con cuántas hay; cada línea abre su sección del mapa | Clic |
+| Ver tus misiones y las noticias de la costa | Tocar el botón de debajo del minimapa (con cuántas hay); la lista se abre hacia abajo y cada línea abre su sección del mapa | Clic |
 
 ## 11. Probar en el móvil ✅
 
@@ -625,4 +626,5 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 | 2026-12-20 | **Palacio: cartas del rey**: con influencia 100 el rey te da cartas selladas cada vez más difíciles y mejor pagadas; te persiguen piratas y **trirremes griegas**; si fallas, pierdes su favor e influencia y vas a prisión (se puede sobornar al carcelero) |
 | 2026-12-20 | **Asedios**: piratas o trirremes griegas atacan una ciudad cada 30-45 min; aviso 10 min antes, sus barcos frente al puerto 8 min para hundirlos; resiste o cae según su defensa (si resiste, influencia; si cae, pierde su mercado, tu almacén y un tamaño) |
 | 2026-12-20 | **Biblos y Dor** en el mapa (de Biblos a Dor, 112 × 200 km); las ciudades **dejan de fabricar** un producto si les faltan sus materias; **escoltar a un mercante** hasta otra ciudad defendiéndolo de los piratas |
+| 2026-12-23 | El mapa de la región **se arrastra con el dedo en cualquier dirección**, los avisos van en un **botón debajo del minimapa** y Ajustes enseña la **versión** |
 | 2026-12-21 | **Mapa de la región que se desliza** con el dedo, **minimapa que sigue al barco** (más grande), avisos debajo de las fichas de la flota, iconos nuevos del cobre y del arsenal, **asedios solo con el tiempo jugado** y, con viento fuerte de proa, **remar es más rápido que la vela** |

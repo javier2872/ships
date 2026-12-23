@@ -14,7 +14,7 @@ const overlap = (a, b, m) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b
 export class RegionMap {
   // alto de la franja de «Toca una ciudad para ver su ficha», bajo el mapa
   static HINT_H = 30;
-  static VIEW_SPAN = 10000; // de norte a sur se ven unas 10.000 u (100 km); el resto, deslizando el dedo
+  static VIEW_SPAN = 8500; // de norte a sur se ven unas 8.500 u (85 km); el resto, arrastrando el dedo
   static DRAG_MIN = 8; // px que hay que mover el dedo para que sea deslizar y no tocar
   constructor(el, land, getShip, onCity) {
     this.el = el;
@@ -55,12 +55,9 @@ export class RegionMap {
     this.hits = [];
     this.scroll = 0; // px deslizados hacia abajo (0 = norte del todo)
     this.maxScroll = 0;
-    this.cv.addEventListener('pointerdown', e => {
-      this.down = { x: e.clientX, y: e.clientY, scroll: this.scroll, drag: false };
-    });
-    this.cv.addEventListener('pointermove', e => this.drag(e));
-    this.cv.addEventListener('pointercancel', () => (this.down = null));
-    this.cv.addEventListener('wheel', e => this.scrollTo(this.scroll + e.deltaY), { passive: true });
+    this.scrollX = 0; // px deslizados hacia el este (0 = oeste del todo)
+    this.maxScrollX = 0;
+    this.listenDrag();
     this.cv.addEventListener('pointerup', e => {
       const d = this.down;
       this.down = null;
@@ -89,32 +86,57 @@ export class RegionMap {
     this.centerOnShip();
     this.draw(0, true);
   }
-  // deslizar el dedo arriba o abajo mueve el mapa
-  drag(e) {
+  // arrastrar el dedo (o el ratón) mueve el mapa hacia donde va el dedo. Con el dedo se usan los
+  // eventos táctiles (algunos Android no dan bien el movimiento con los de puntero); con el ratón, los de puntero
+  listenDrag() {
+    const cv = this.cv,
+      start = (x, y) => (this.down = { x, y, scroll: this.scroll, scrollX: this.scrollX, drag: false });
+    cv.addEventListener('pointerdown', e => start(e.clientX, e.clientY));
+    cv.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return; // el dedo va por touchmove
+      if (e.buttons) this.drag(e.clientX, e.clientY);
+      else this.down = null; // se soltó fuera del mapa
+    });
+    cv.addEventListener('touchstart', e => {
+      if (!this.down) start(e.touches[0].clientX, e.touches[0].clientY);
+    });
+    cv.addEventListener(
+      'touchmove',
+      e => {
+        e.preventDefault(); // que el navegador no se lleve el gesto
+        this.drag(e.touches[0].clientX, e.touches[0].clientY);
+      },
+      { passive: false },
+    );
+    cv.addEventListener('touchend', () => (this.down = null)); // después de pointerup (el toque ya se ha mirado)
+    cv.addEventListener('wheel', e => this.scrollTo(this.scroll + e.deltaY, this.scrollX + e.deltaX), { passive: true });
+  }
+  drag(x, y) {
     const d = this.down;
     if (!d) return;
-    if (!e.buttons) {
-      this.down = null; // se soltó fuera del mapa
-      return;
-    }
-    const dy = e.clientY - d.y;
-    if (!d.drag && Math.abs(dy) < RegionMap.DRAG_MIN) return;
+    const dx = x - d.x,
+      dy = y - d.y;
+    if (!d.drag && Math.hypot(dx, dy) < RegionMap.DRAG_MIN) return;
     d.drag = true;
-    this.scrollTo(d.scroll - dy);
+    this.scrollTo(d.scroll - dy, d.scrollX - dx);
   }
-  scrollTo(px) {
-    const v = MathX.clamp(px, 0, this.maxScroll);
-    if (v === this.scroll) return;
+  // mueve lo que se ve: y px hacia el sur y x px hacia el este (desde el noroeste del mapa)
+  scrollTo(y, x = this.scrollX) {
+    const v = MathX.clamp(y, 0, this.maxScroll),
+      h = MathX.clamp(x, 0, this.maxScrollX);
+    if (v === this.scroll && h === this.scrollX) return;
     this.scroll = v;
+    this.scrollX = h;
     this.oy = this.top - v;
+    this.ox = this.left - h;
     this.draw(0, true);
   }
-  // al abrirlo, tu barco en el centro (de norte a sur)
+  // al abrirlo, tu barco en el centro
   centerOnShip() {
     const sh = this.getShip();
     if (!sh) return;
     const p = sh.mapPos || sh;
-    this.scrollTo((p.y - this.y0) * this.s - this.mapH / 2);
+    this.scrollTo((p.y - this.y0) * this.s - this.mapH / 2, (p.x - this.x0) * this.s - this.viewW / 2);
   }
   close() {
     this.el.classList.remove('on');
@@ -161,43 +183,42 @@ export class RegionMap {
       left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0),
       right = VW - 12 - I.right;
     if (this.onLayout) this.onLayout(this.panelW, I);
-    // si sobra ancho, el mapa se amplía hacia el oeste (más mar abierto) para que el título y las
-    // etiquetas de la izquierda quepan sobre el mar sin tapar las ciudades
-    const sH = (VH - top - bottom) / Math.min(RegionMap.VIEW_SPAN, this.y1 - this.y0),
+    // escala: se ven VIEW_SPAN u de norte a sur; de oeste a este, todo el mar (desde x = 0) hasta
+    // tierra adentro. Si sobra ancho, más mar al oeste y más tierra al este; si falta, se arrastra
+    const viewH = VH - top - bottom,
+      s = viewH / Math.min(RegionMap.VIEW_SPAN, this.y1 - this.y0),
       availW = right - left;
-    // al este, sitio para las etiquetas de la derecha (sobre tierra; el polígono de tierra llega a x ≈ 13900)
-    this.x1 = Math.min(13900, Math.max(...xs) + Math.max(1600, 175 / sH));
-    let s;
-    if ((this.x1 - this.x0) * sH <= availW) {
-      // sobra ancho: la mitad para tierra adentro y el resto, mar al oeste
-      s = sH;
-      const need = availW / s,
-        extra = need - (this.x1 - this.x0);
-      this.x1 = Math.min(13900, this.x1 + extra / 2);
-      this.x0 = this.x1 - need;
-    } else {
-      // pantalla estrecha: el ancho manda, así que se aprovecha el alto que sobra mostrando más
-      // costa al sur (y, si no hay más mapa, al norte): las etiquetas tienen más sitio
-      s = availW / (this.x1 - this.x0);
-      const want = (VH - top - bottom) / s;
-      this.y1 = Math.min(M.h, this.y0 + want);
-      this.y0 = Math.max(0, this.y1 - want);
+    this.x0 = 0;
+    this.x1 = 13900; // el polígono de tierra llega a x ≈ 13900
+    const extra = availW / s - (this.x1 - this.x0);
+    if (extra > 0) {
+      this.x1 += extra / 2;
+      this.x0 -= extra / 2;
     }
     this.s = s;
-    this.mapW = (this.x1 - this.x0) * s;
-    this.contentH = (this.y1 - this.y0) * s; // todo el mapa, de norte a sur
-    this.mapH = Math.min(this.contentH, VH - top - bottom); // lo que se ve
+    this.contentW = (this.x1 - this.x0) * s; // todo el mapa, de oeste a este
+    this.contentH = (this.y1 - this.y0) * s; // y de norte a sur
+    this.viewW = Math.min(this.contentW, availW); // lo que se ve
+    this.mapW = this.viewW;
+    this.mapH = Math.min(this.contentH, viewH);
     this.maxScroll = Math.max(0, this.contentH - this.mapH);
+    this.maxScrollX = Math.max(0, this.contentW - this.viewW);
     this.scroll = MathX.clamp(this.scroll, 0, this.maxScroll);
-    this.ox = left + (right - left - this.mapW) / 2;
+    this.scrollX = MathX.clamp(this.scrollX, 0, this.maxScrollX);
+    this.left = left + (availW - this.viewW) / 2; // borde izquierdo de lo que se ve
     this.top = top; // pegado arriba: sin hueco
-    this.oy = top - this.scroll; // el norte del mapa (más arriba si se ha deslizado)
+    this.ox = this.left - this.scrollX; // el oeste del mapa (más a la izquierda si se ha arrastrado)
+    this.oy = top - this.scroll; // el norte del mapa (más arriba si se ha arrastrado)
   }
 
   toM(x, y) {
     return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s];
   }
 
+  // ¿(x, y) cae en lo que se ve del mapa?
+  inView(x, y) {
+    return x >= this.left && x <= this.left + this.mapW && y >= this.top && y <= this.top + this.mapH;
+  }
   // ¿has tocado tu barco? (con margen para el dedo)
   shipHit(x, y) {
     return !!this.shipAt && Math.hypot(x - this.shipAt.x, y - this.shipAt.y) < 22;
@@ -205,7 +226,7 @@ export class RegionMap {
   // lo que hay en (x, y): primero las etiquetas, luego tu barco y por último el punto de la ciudad
   // (atracado, el barco está encima del punto: el punto lleva a la ciudad y la etiqueta, a su ficha)
   tap(x, y) {
-    if (y < this.top || y > this.top + this.mapH) return; // fuera de lo que se ve del mapa
+    if (!this.inView(x, y)) return; // fuera de lo que se ve del mapa
     const label = this.hitAt(x, y, true);
     if (label) {
       this.onCity(label);
@@ -264,7 +285,7 @@ export class RegionMap {
     const all = this.layoutLabels(g, IS, K);
     g.save(); // las etiquetas, solo dentro de lo que se ve del mapa
     g.beginPath();
-    g.rect(this.ox, this.top, this.mapW, this.mapH);
+    g.rect(this.left, this.top, this.mapW, this.mapH);
     g.clip();
     this.drawCities(g, all, IS);
     g.restore();
@@ -274,10 +295,10 @@ export class RegionMap {
   drawMap(g) {
     g.save();
     g.beginPath();
-    g.roundRect(this.ox, this.top, this.mapW, this.mapH, [10, 10, 0, 0]);
+    g.roundRect(this.left, this.top, this.mapW, this.mapH, [10, 10, 0, 0]);
     g.clip();
     g.fillStyle = '#2f86ad';
-    g.fillRect(this.ox, this.top, this.mapW, this.mapH);
+    g.fillRect(this.left, this.top, this.mapW, this.mapH);
     g.lineJoin = 'round';
     for (const p of this.land.polys) {
       g.beginPath();
@@ -315,7 +336,7 @@ export class RegionMap {
       const [x, y] = this.toM(L.x, L.y);
       g.fillText(L.text, x, y);
     }
-    this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.mapW / (this.x1 - this.x0 || 1)); // islotes, arrecifes, bajos y rocas
+    this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.s); // islotes, arrecifes, bajos y rocas
     this.drawRumor(g);
     this.drawSiege(g);
     this.drawEscort(g);
@@ -325,7 +346,7 @@ export class RegionMap {
     g.strokeStyle = '#5a3518';
     g.lineWidth = 2;
     g.beginPath();
-    g.roundRect(this.ox, this.top, this.mapW, this.mapH + RegionMap.HINT_H, 10);
+    g.roundRect(this.left, this.top, this.mapW, this.mapH + RegionMap.HINT_H, 10);
     g.stroke();
     this.drawScrollBar(g);
   }
@@ -336,34 +357,43 @@ export class RegionMap {
       y = this.top + this.mapH;
     g.save();
     g.beginPath();
-    g.roundRect(this.ox, y, this.mapW, H, [0, 0, 10, 10]);
+    g.roundRect(this.left, y, this.mapW, H, [0, 0, 10, 10]);
     g.fillStyle = '#f3e6c4';
     g.fill();
     g.strokeStyle = '#8a6a2f';
     g.lineWidth = 1;
     g.beginPath();
-    g.moveTo(this.ox, y + 0.5);
-    g.lineTo(this.ox + this.mapW, y + 0.5);
+    g.moveTo(this.left, y + 0.5);
+    g.lineTo(this.left + this.mapW, y + 0.5);
     g.stroke();
     g.font = 'bold 14px Georgia';
     g.fillStyle = '#3a2414';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    const more = this.maxScroll > 0 ? ' · desliza para ver más costa' : '';
-    g.fillText(`Toca una ciudad para ver su ficha${more}`, this.ox + this.mapW / 2, y + H / 2 + 1, this.mapW - 16);
+    const more = this.maxScroll > 0 || this.maxScrollX > 0 ? ' · arrastra el mapa para moverlo' : '';
+    g.fillText(`Toca una ciudad para ver su ficha${more}`, this.left + this.mapW / 2, y + H / 2 + 1, this.mapW - 16);
     g.restore();
   }
   // el mercante que escoltas: círculo verde con una «M»
   // barra a la derecha del mapa: qué parte de la costa se ve (solo si hay más que deslizar)
   drawScrollBar(g) {
-    if (this.maxScroll <= 0) return;
-    const H = this.mapH - 20,
-      h = Math.max(30, (H * this.mapH) / this.contentH),
-      y = this.top + 10 + ((H - h) * this.scroll) / this.maxScroll;
     g.fillStyle = 'rgba(243, 230, 196, 0.85)';
-    g.beginPath();
-    g.roundRect(this.ox + this.mapW - 9, y, 5, h, 2.5);
-    g.fill();
+    if (this.maxScroll > 0) {
+      const H = this.mapH - 20,
+        h = Math.max(30, (H * this.mapH) / this.contentH),
+        y = this.top + 10 + ((H - h) * this.scroll) / this.maxScroll;
+      g.beginPath();
+      g.roundRect(this.left + this.mapW - 9, y, 5, h, 2.5);
+      g.fill();
+    }
+    if (this.maxScrollX > 0) {
+      const W = this.mapW - 20,
+        w = Math.max(30, (W * this.mapW) / this.contentW),
+        x = this.left + 10 + ((W - w) * this.scrollX) / this.maxScrollX;
+      g.beginPath();
+      g.roundRect(x, this.top + this.mapH - 9, w, 5, 2.5);
+      g.fill();
+    }
   }
   drawEscort(g) {
     const m = this.escortMark ? this.escortMark() : null;
@@ -423,7 +453,7 @@ export class RegionMap {
     const z = this.rumorZone ? this.rumorZone() : null;
     if (!z) return;
     const [x, y] = this.toM(z.x, z.y),
-      r = (z.r * this.mapW) / (this.x1 - this.x0 || 1);
+      r = z.r * this.s;
     g.save();
     g.fillStyle = 'rgba(176, 40, 30, 0.14)';
     g.strokeStyle = 'rgba(176, 40, 30, 0.85)';
@@ -526,7 +556,7 @@ export class RegionMap {
         const [cx, cy] = this.toM(c.x, c.y),
           sz = this.labelSize(g, c, IS, K);
         const side = i % 2 === 0 ? -1 : 1;
-        const x = side < 0 ? Math.max(this.ox + 4, cx - 16 - sz.w) : Math.min(this.ox + this.mapW - 6 - sz.w, cx + 16);
+        const x = side < 0 ? Math.max(this.ox + 4, cx - 16 - sz.w) : Math.min(this.ox + this.contentW - 6 - sz.w, cx + 16);
         return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
       });
     for (const side of [-1, 1])
@@ -566,7 +596,7 @@ export class RegionMap {
   // se baja) a un hueco libre para dejar el punto a la vista
   uncoverDot(a, o, all) {
     if (o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) return;
-    a.x = a.side < 0 ? Math.max(this.ox + 4, o.cx - 10 - a.w) : Math.min(this.ox + this.mapW - 6 - a.w, o.cx + 10);
+    a.x = a.side < 0 ? Math.max(this.ox + 4, o.cx - 10 - a.w) : Math.min(this.ox + this.contentW - 6 - a.w, o.cx + 10);
     if (o.cx <= a.x - 6 || o.cx >= a.x + a.w + 6) return;
     const free = y =>
       y >= this.oy + 4 && y + a.h <= this.oy + this.contentH - 4 && !all.some(q => q !== a && overlap({ x: a.x, y, w: a.w, h: a.h }, q, 4));

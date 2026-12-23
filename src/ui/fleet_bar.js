@@ -1,10 +1,8 @@
 // Fila de barcos de tu flota (solo con más de uno), bajo la barra del casco: un botón por barco con
 // su número, su silueta y la vida del casco; el que manejas va marcado y los que van de viaje con
 // su capitán llevan una vela, y los que te siguen, un cabo que los une (.follow). Tocar uno lo selecciona (onSelect; main.js lo cambia de verdad).
-// Debajo van los avisos (NoticeBar): si bajo la barra del casco no caben las fichas y los avisos
-// abiertos sin pisar el joystick, las fichas van a la derecha de la barra.
+// Si bajo la barra del casco no cabe (pisaría el joystick), va a su derecha.
 import { strengthColor } from './format.js';
-import { NoticeBar } from './notice_bar.js';
 
 const HULL_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h20l-3 6H6z" fill="currentColor"/><path d="M12 3v10M12 4l6 7h-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -49,14 +47,12 @@ export class FleetBar {
       .join('');
     this.el.querySelectorAll('button').forEach(b => this.press(b, () => this.onSelect(+b.dataset.id)));
   }
-  // bajo la barra del casco o, si ahí con los avisos debajo pisaría el joystick, a su derecha
+  // bajo la barra del casco o, si ahí pisaría el joystick, a su derecha
   place() {
     const hull = document.getElementById('hull').getBoundingClientRect(),
       stick = document.getElementById('stick').getBoundingClientRect(),
-      h = this.el.offsetHeight,
-      G = NoticeBar.GAP,
-      notes = G + 44 + NoticeBar.LIST_MIN; // los avisos con su lista abierta
-    const below = hull.bottom + G + h + notes + G <= stick.top;
+      h = this.el.offsetHeight;
+    const below = hull.bottom + 6 + h < stick.top - 4;
     this.el.style.left = `${below ? hull.left : hull.right + 6}px`;
     this.el.style.top = `${below ? hull.bottom + 6 : hull.top}px`;
   }

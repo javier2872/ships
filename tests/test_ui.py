@@ -90,20 +90,20 @@ def test_ui(b):
                    tapaPunto: m.hits.filter(h => h.label).flatMap(h => m.hits.filter(d => !d.label && d.c !== h.c)
                      .filter(d => { const x = (d.x0 + d.x1) / 2, y = (d.y0 + d.y1) / 2; return x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1; })
                      .map(d => h.c.id + '>' + d.c.id)),
-                   llena: { izq: Math.round(m.ox - 12 - m.insets.left - m.panelW - 8), der: Math.round(innerWidth - 12 - m.insets.right - (m.ox + m.mapW)),
+                   llena: { izq: Math.round(m.left - 12 - m.insets.left - m.panelW - 8), der: Math.round(innerWidth - 12 - m.insets.right - (m.left + m.mapW)),
                             abajo: Math.round(innerHeight - 8 - (m.top + m.mapH + m.constructor.HINT_H)) } }; }""")
         check(f'[{tag}] el mapa está limpio (sin leyenda ni título) y empieza arriba del todo', G['titulo'] and G['sinLeyenda'] and G['aspa'], G)
         check(f'[{tag}] ninguna etiqueta tapa el punto de otra ciudad', not G['tapaPunto'], G['tapaPunto'])
         check(f'[{tag}] el mapa (con la franja de «Toca una ciudad…» debajo) ocupa toda la pantalla menos el perfil', all(abs(v) <= 2 for v in G['llena'].values()), G['llena'])
         P = pg.evaluate("""() => { const m = window.__demo.regionMap, e = document.querySelector('#regionMap .profile'), r = e.getBoundingClientRect(),
             rail = document.querySelector('#regionMap .rail').getBoundingClientRect(), b = [...document.querySelectorAll('#regionMap .rail button')].map(x => x.getBoundingClientRect());
-          return { visible: r.width > 150 && r.height > 100, izquierda: rail.left >= 0 && rail.left <= 20 + m.insets.left && rail.right < r.left, noPisa: r.right <= m.ox,
+          return { visible: r.width > 150 && r.height > 100, izquierda: rail.left >= 0 && rail.left <= 20 + m.insets.left && rail.right < r.left, noPisa: r.right <= m.left,
                    dentro: r.top >= 0 && r.bottom <= innerHeight && rail.bottom <= innerHeight, monedas: e.querySelector('.head').textContent.includes('Monedas'),
                    iconos: b.length === 6 && b.every(x => x.height >= 44 && x.bottom <= rail.bottom + 1),
                    etiquetas: m.hits.filter(h => h.label).every(h => h.x0 >= r.right) }; }""")
         check(f'[{tag}] perfil a la izquierda: columna de 6 iconos (≥ 44 px) y panel con las monedas arriba, sin pisar el mapa ni las etiquetas',
               P['visible'] and P['izquierda'] and P['noPisa'] and P['dentro'] and P['monedas'] and P['iconos'] and P['etiquetas'], P)
-        blank = pg.evaluate("() => { const m = window.__demo.regionMap; return [m.ox + m.mapW - 14, m.top + m.mapH - 14]; }")  # abajo a la derecha del mapa (tierra, sin ciudades)
+        blank = pg.evaluate("() => { const m = window.__demo.regionMap; return [m.left + m.mapW - 14, m.top + m.mapH - 14]; }")  # abajo a la derecha del mapa (tierra, sin ciudades)
         pg.mouse.click(*blank); pg.wait_for_timeout(300)
         check(f'[{tag}] el mapa está bloqueado: tocar fuera no lo cierra', pg.evaluate("() => window.__demo.regionMap.isOpen"))
         ok, info = True, {}
@@ -160,11 +160,11 @@ def test_ui(b):
     check('tocar una ciudad del perfil abre su ficha', pg.evaluate("() => document.getElementById('cityCard').classList.contains('on') && document.getElementById('cityCard').dataset.city === 'sidon'"))
     pg.evaluate("() => window.__demo.ui.closeCard()")
     # la columna de iconos: Casa enseña las monedas; tocar el icono abierto pliega el panel y el mapa crece
-    r = pg.evaluate("""() => { const d = window.__demo, m = d.regionMap, w0 = m.mapW, ox0 = m.ox, rail = document.querySelector('#regionMap .rail');
+    r = pg.evaluate("""() => { const d = window.__demo, m = d.regionMap, w0 = m.mapW, ox0 = m.left, rail = document.querySelector('#regionMap .rail');
       document.querySelector('#regionMap .rail [data-sec=ciudades]').click();
-      const out = { coins: rail.querySelector('[data-sec=casa]').textContent.includes(String(Math.round(d.state.money))), hidden: document.querySelector('#regionMap .profile').style.display === 'none', crece: m.ox < ox0 };
+      const out = { coins: rail.querySelector('[data-sec=casa]').textContent.includes(String(Math.round(d.state.money))), hidden: document.querySelector('#regionMap .profile').style.display === 'none', crece: m.left < ox0 };
       document.querySelector('#regionMap .rail [data-sec=ajustes]').click();
-      out.abierto = document.querySelector('#regionMap .profile').style.display !== 'none' && m.ox === ox0;
+      out.abierto = document.querySelector('#regionMap .profile').style.display !== 'none' && m.left === ox0;
       const on = d.music.enabled; document.querySelector('#regionMap .profile [data-act=sound]').click();
       out.sonido = d.music.enabled === !on;
       document.querySelector('#regionMap .profile [data-act=sound]').click();
@@ -228,7 +228,7 @@ def test_ui(b):
     # mapa de la región se aparta de ese borde
     r = pg.evaluate("""() => { const p = document.getElementById('safeProbe'); p.style.paddingLeft = '40px'; p.style.paddingRight = '30px';
       const m = window.__demo.regionMap; m.open(); m.draw();
-      const out = { izq: Math.round(m.ox), der: Math.round(innerWidth - (m.ox + m.mapW)) }; m.close(); p.style.paddingLeft = p.style.paddingRight = ''; return out; }""")
+      const out = { izq: Math.round(m.left), der: Math.round(innerWidth - (m.left + m.mapW)) }; m.close(); p.style.paddingLeft = p.style.paddingRight = ''; return out; }""")
     check('con cámara frontal en un lado, el mapa de la región no se mete debajo', r['izq'] >= 52 and r['der'] >= 40, r)
     # ficha de la ciudad en dos columnas: mercancías (▲ Produce / ▼ Necesita) y la ciudad (tamaño,
     # influencia, edificios, almacén con su ventana)

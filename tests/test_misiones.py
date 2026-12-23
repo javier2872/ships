@@ -216,17 +216,18 @@ def test_avisos_del_mar(b):
         pg.wait_for_timeout(300)
         r = pg.evaluate("() => [...document.querySelectorAll('#notes .head .c b')].map(e => e.textContent)")
         check(f'[{w}x{h}] la cabecera dice cuántas misiones (2) y noticias (1) hay', pg.evaluate(on) and r == ['2', '1'], r)
-        box = pg.evaluate("""() => { const R = id => document.getElementById(id).getBoundingClientRect(), n = R('notes'), hl = R('hull'), st = R('stick');
-          return { izq: n.left < innerWidth / 2, bajoCasco: n.top >= hl.bottom - 1 || n.left >= hl.right, sinJoystick: n.bottom <= st.top || n.left >= st.right }; }""")
-        check(f'[{w}x{h}] va a la izquierda, bajo (o junto a) la barra del casco y sin tapar el joystick', all(box.values()), box)
+        box = pg.evaluate("""() => { const R = id => document.getElementById(id).getBoundingClientRect(), n = R('notes'), mm = R('minimap'), hl = R('hull');
+          return { derecha: n.left > innerWidth / 2, bajoMinimapa: n.top >= mm.bottom - 1 && Math.abs(n.right - mm.right) < 2, lejosDelCasco: n.left > hl.right }; }""")
+        check(f'[{w}x{h}] va a la derecha, debajo del minimapa (la izquierda queda libre)', all(box.values()), box)
         pg.click('#notes .head')
         pg.wait_for_timeout(200)
         r = pg.evaluate("() => [[...document.querySelectorAll('#notes .list h4')].map(e => e.textContent), [...document.querySelectorAll('#notes .list .m')].map(e => e.textContent)]")
         check(f'[{w}x{h}] al tocarla se despliegan las misiones (mercancía → ciudad, tiempo y premio) y las noticias',
               r[0] == ['Misiones', 'Noticias de la costa'] and len(r[1]) == 3 and all('→' in t and 'monedas' in t for t in r[1][:2]) and 'Melqart' in r[1][2], r)
-        box = pg.evaluate("""() => { const n = document.getElementById('notes').getBoundingClientRect(), st = document.getElementById('stick').getBoundingClientRect();
-          return n.bottom <= st.top || n.left >= st.right; }""")
-        check(f'[{w}x{h}] abierto tampoco tapa el joystick', box)
+        box = pg.evaluate("""() => { const l = document.querySelector('#notes .list').getBoundingClientRect(), st = document.getElementById('stick').getBoundingClientRect(),
+          bot = [...document.querySelectorAll('#sailBar, #portBar')].map(e => e.getBoundingClientRect()).filter(r => r.height).map(r => r.top);
+          return { sinBotones: bot.every(t => l.bottom <= t + 1) && l.bottom <= innerHeight - 70, sinJoystick: l.left >= st.right, dentro: l.right <= innerWidth }; }""")
+        check(f'[{w}x{h}] abierto, la lista baja por la derecha sin tapar los botones de abajo ni el joystick', all(box.values()), box)
         pg.click('#notes .list .m >> nth=2')
         pg.wait_for_timeout(500)
         r = pg.evaluate("() => [window.__demo.ui.regionMap.isOpen, window.__demo.ui.profile.section, document.getElementById('notes').classList.contains('open')]")

@@ -39,12 +39,18 @@ function assignBerths(recs, berths, free) {
 }
 
 export class FleetView {
+  static BOX = [340, 330]; // ancho y alto (en u del barco con zoom 1) del lienzo de cada barco quieto
+  static ORIGIN_Y = 0.62; // dónde va la línea de agua del barco en ese lienzo (de arriba abajo)
+  static SPRITE_MS = 200; // cada cuánto se repinta su dibujo (balanceo suave en puerto)
+  static SPRITE_MAX = 1400; // px: con más, se dibuja directamente (zoom muy grande)
   constructor({ state, land }) {
     /** @type {any} GameState con los métodos de sus mixins */
     this.state = state;
     /** @type {any} Land con los métodos de sus mixins */
     this.land = land;
     this.inst = new Map(); // id del barco → Ship (solo para dibujarlo)
+    this.sprites = new Map(); // id del barco → { cv, t, key }: su dibujo guardado (drawCached)
+    this.repainted = false;
     this.convoy = null; // los barcos que te siguen (world/convoy.js): los mueve y dibuja él
   }
 
@@ -167,14 +173,43 @@ export class FleetView {
   // dibuja los barcos que no manejas que se ven en pantalla
   draw(ctx, { cam, VW, VH }) {
     const z = cam.z,
-      pad = 140 * z;
+      pad = 140 * z,
+      now = performance.now();
+    this.repainted = false; // como mucho un barco repintado por fotograma (sin tirones)
     for (const p of this.places()) {
       if (p.voyage) continue;
       const sx = (p.x - cam.x) * z + VW / 2,
         sy = (p.y - cam.y) * SE * z + VH / 2;
       if (sx < -pad || sx > VW + pad || sy < -pad || sy > VH + pad) continue;
-      ShipModel.render(ctx, sx, sy, z, this.shipFor(p).renderState());
+      this.drawCached(ctx, { sx, sy, z, now }, p);
     }
+  }
+  // los barcos quietos (atracados o fondeados) apenas se mueven: su dibujo (~1 ms cada uno) se
+  // guarda en un lienzo y se repinta solo cada SPRITE_MS o si cambia el zoom. Con el zoom muy
+  // grande (lienzo de más de SPRITE_MAX px) se dibujan directamente
+  drawCached(ctx, { sx, sy, z, now }, p) {
+    const st = this.shipFor(p).renderState(),
+      k = ctx.getTransform().a, // px reales por px de la pantalla (devicePixelRatio)
+      W = Math.ceil(FleetView.BOX[0] * z),
+      H = Math.ceil(FleetView.BOX[1] * z);
+    if (W * k > FleetView.SPRITE_MAX || H * k > FleetView.SPRITE_MAX || st.fire) {
+      ShipModel.render(ctx, sx, sy, z, st);
+      return;
+    }
+    const key = `${W}x${H}@${k}|${st.dmg1}${st.dmg2}${st.dmg3}|${st.shields}${st.hides}${st.lead}|${st.len}`;
+    let c = this.sprites.get(p.rec.id);
+    if (!c) this.sprites.set(p.rec.id, (c = { cv: document.createElement('canvas'), t: -1e9, key: '' }));
+    if (c.key !== key || (now - c.t > FleetView.SPRITE_MS && !this.repainted)) {
+      if (c.key === key) this.repainted = true;
+      c.cv.width = W * k;
+      c.cv.height = H * k;
+      const g = c.cv.getContext('2d');
+      g.setTransform(k, 0, 0, k, 0, 0);
+      ShipModel.render(g, W / 2, H * FleetView.ORIGIN_Y, z, st);
+      c.key = key;
+      c.t = now;
+    }
+    ctx.drawImage(c.cv, sx - W / 2, sy - H * FleetView.ORIGIN_Y, W, H);
   }
   // el barco que no manejas más cercano al punto (x, y) del mundo, a menos de r → rec o null
   nearest(x, y, r) {

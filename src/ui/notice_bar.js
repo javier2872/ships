@@ -1,4 +1,4 @@
-// Avisos en la pantalla del mar, debajo de las fichas de la flota (o de la barra del casco): un desplegable con tus misiones y las noticias de la costa. Cerrado, una
+// Avisos en la pantalla del mar, un botón pequeño debajo del minimapa: un desplegable con tus misiones y las noticias de la costa. Cerrado, una
 // cabecera con cuántas hay de cada (la de misiones en naranja si a alguna le quedan menos de 3 min);
 // abierto, una línea por misión y por noticia. Se abre y se cierra tocando la cabecera, se cierra
 // al tocar fuera o a los AUTO_CLOSE s, y se recuerda si lo dejaste abierto. Tocar una línea abre
@@ -10,8 +10,8 @@ import { PREFS, readFlag, writeFlag } from '../core/prefs.js';
 
 export class NoticeBar {
   static AUTO_CLOSE = 8; // segundos abierto antes de cerrarse solo
-  static GAP = 6; // px de separación con la barra del casco, las fichas de la flota y el joystick
-  static LIST_MIN = 140; // alto mínimo para la lista abierta: si debajo del casco no cabe, va a su derecha
+  static GAP = 6; // px de separación con el minimapa y con la lista
+  static BOTTOM = 80; // px de abajo que ocupan los botones grandes (52 px + 18 de margen + separación)
 
   /**
    * @param {HTMLElement} el
@@ -30,6 +30,8 @@ export class NoticeBar {
     this.head = el.querySelector('.head');
     /** @type {HTMLElement} */
     this.list = el.querySelector('.list');
+    /** @type {HTMLElement} los botones de combate (con ellos, la lista no se abre) */
+    this.combat = document.getElementById('combat');
     this.setOpen(readFlag(PREFS.notices), false);
     el.addEventListener('pointerdown', e => e.stopPropagation()); // no mueve el timón ni cierra la ficha
     el.addEventListener('click', e => this.click(/** @type {HTMLElement} */ (e.target)));
@@ -104,6 +106,7 @@ export class NoticeBar {
       nm = s.active.length + (s.escort ? 1 : 0),
       nn = s.news.length + (s.siege ? 1 : 0);
     if (this.isOpen && (this.openT += dt) > NoticeBar.AUTO_CLOSE) this.setOpen(false, false);
+    if (this.isOpen && this.combat.classList.contains('on')) this.setOpen(false, false); // en una batalla taparía los botones de combate
     this.place();
     const late = s.active.some(m => timeLeft(s.left(m)).late);
     const list = this.isOpen ? this.listHTML() : '';
@@ -116,27 +119,21 @@ export class NoticeBar {
   }
 
   // ---------------------------------------------------------------- dónde va
-  // debajo de las fichas de la flota (o, sin flota, debajo de la barra del casco). Si ahí la lista
-  // abierta taparía el joystick, a la derecha de la barra del casco. Solo se recalcula si cambia la pantalla o la flota
+  // debajo del minimapa, a la derecha (opción B elegida por Javier el 2026-12-23: la izquierda y el
+  // centro quedan libres para ver el mar). La lista se abre hacia abajo sin pasar de los botones de
+  // abajo. Solo se recalcula si cambia la pantalla
   place() {
-    const fleet = document.getElementById('fleet'),
-      sig = `${innerWidth}x${innerHeight}|${fleet.className}|${fleet.style.left}|${fleet.style.top}|${fleet.childElementCount}`;
+    const sig = `${innerWidth}x${innerHeight}`;
     if (sig === this.placeKey) return;
     this.placeKey = sig;
     const G = NoticeBar.GAP,
       R = id => document.getElementById(id).getBoundingClientRect(),
-      hull = R('hull'),
-      stick = R('stick'),
-      over = fleet.classList.contains('on') ? fleet.getBoundingClientRect() : hull; // lo que tiene encima
-    const below = over.bottom + G,
-      clearOfStick = over.left > stick.right + G, // ya está a la derecha del joystick
-      fits = clearOfStick || below + 44 + NoticeBar.LIST_MIN + G <= stick.top,
-      top = fits ? below : hull.top,
-      left = fits ? over.left : Math.max(hull.right, over.right) + G;
-    this.el.style.left = `${left}px`;
+      mini = R('minimap'),
+      top = mini.bottom + G;
+    this.el.style.right = `${Math.max(0, innerWidth - mini.right)}px`;
+    this.el.style.left = 'auto';
     this.el.style.top = `${top}px`;
-    // la lista no baja más que la pantalla (y, encima del joystick, no lo tapa)
-    const bottom = fits && !clearOfStick ? stick.top - G : innerHeight - 90;
-    this.list.style.maxHeight = `${Math.max(80, bottom - top - 44 - G)}px`;
+    // la lista, bajo el botón, sin llegar a los botones de abajo (vela, remar, atracar…)
+    this.list.style.maxHeight = `${Math.max(80, innerHeight - NoticeBar.BOTTOM - (top + 44 + G))}px`;
   }
 }

@@ -206,9 +206,9 @@ body {
 /* avisos a la izquierda, bajo la barra del casco: desplegable con las misiones y las noticias de la costa
    (NoticeBar coloca left / top y el alto máximo de la lista) */
 #notes {
+  /* debajo del minimapa, a la derecha (notice_bar.js place) */
   position: absolute;
   display: none;
-  width: 220px;
   z-index: 7;
   font-family: Georgia, serif;
 }
@@ -218,8 +218,8 @@ body {
 #notes .head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
+  gap: 8px;
+  margin-left: auto;
   min-height: 44px;
   padding: 4px 10px;
   border-radius: 10px;
@@ -228,9 +228,7 @@ body {
   color: #f3e6c4;
   cursor: pointer;
 }
-#notes.open .head {
-  border-radius: 10px 10px 0 0;
-}
+
 #notes .head .c {
   display: flex;
   align-items: center;
@@ -253,11 +251,14 @@ body {
 }
 #notes .list {
   display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 270px;
   overflow-y: auto;
   padding: 2px 10px 6px;
   border: 1.5px solid #b08f3c;
-  border-top: none;
-  border-radius: 0 0 10px 10px;
+  border-radius: 10px;
   background: rgba(246, 236, 212, 0.96);
   color: #3a2414;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
@@ -5369,7 +5370,9 @@ svg.papiro {
     // empuja la vela (0 arriada .. 1 izada)
     trimSail(dt, w, rel, c) {
       const { clamp: clamp2, smoothstep, approach } = MathX;
-      this.reef = approach(this.reef, this.sailUp ? 1 : 0.12, dt, 1.2);
+      const reefTo = this.sailUp ? 1 : 0.12;
+      this.reef = approach(this.reef, reefTo, dt, 1.2);
+      if (Math.abs(this.reef - reefTo) < 1e-3) this.reef = reefTo;
       const sailEff = (this.reef - 0.12) / 0.88;
       const yardT = this.sailUp ? _Ship.yardFor(rel, this.yard) : 0;
       this.yard += clamp2(yardT - this.yard, -BALANCE.YARD_RATE * dt, BALANCE.YARD_RATE * dt);
@@ -12961,7 +12964,8 @@ svg.papiro {
       return `<h3>Ajustes</h3>
       <div class="kv">Sonido, música y voces <button class="setBtn" data-act="sound">${on ? "Apagar" : "Encender"}</button></div>
       <div class="kv">Idioma <span>Español</span></div>
-      <p class="none">Más idiomas, próximamente.</p>`;
+      <p class="none">Más idiomas, próximamente.</p>
+      <div class="kv">Versión <span>${true ? "23/12/2026, 01:04".replace(",", "") : "—"}</span></div>`;
     }
     // cada fotograma con el mapa abierto: se repinta (como mucho 4 veces por segundo) si algo cambió
     update(dt) {
@@ -12994,9 +12998,9 @@ svg.papiro {
     static AUTO_CLOSE = 8;
     // segundos abierto antes de cerrarse solo
     static GAP = 6;
-    // px de separación con la barra del casco, las fichas de la flota y el joystick
-    static LIST_MIN = 140;
-    // alto mínimo para la lista abierta: si debajo del casco no cabe, va a su derecha
+    // px de separación con el minimapa y con la lista
+    static BOTTOM = 80;
+    // px de abajo que ocupan los botones grandes (52 px + 18 de margen + separación)
     /**
      * @param {HTMLElement} el
      * @param {{ state: any, openMap: (section: string) => void }} opts
@@ -13011,6 +13015,7 @@ svg.papiro {
       el.innerHTML = '<button class="head" aria-label="Misiones y noticias"></button><div class="list"></div>';
       this.head = el.querySelector(".head");
       this.list = el.querySelector(".list");
+      this.combat = document.getElementById("combat");
       this.setOpen(readFlag(PREFS.notices), false);
       el.addEventListener("pointerdown", (e) => e.stopPropagation());
       el.addEventListener("click", (e) => this.click(
@@ -13078,6 +13083,7 @@ svg.papiro {
     update(dt) {
       const s = this.state, nm = s.active.length + (s.escort ? 1 : 0), nn = s.news.length + (s.siege ? 1 : 0);
       if (this.isOpen && (this.openT += dt) > _NoticeBar.AUTO_CLOSE) this.setOpen(false, false);
+      if (this.isOpen && this.combat.classList.contains("on")) this.setOpen(false, false);
       this.place();
       const late = s.active.some((m) => timeLeft(s.left(m)).late);
       const list = this.isOpen ? this.listHTML() : "";
@@ -13089,18 +13095,18 @@ svg.papiro {
       this.list.innerHTML = list;
     }
     // ---------------------------------------------------------------- dónde va
-    // debajo de las fichas de la flota (o, sin flota, debajo de la barra del casco). Si ahí la lista
-    // abierta taparía el joystick, a la derecha de la barra del casco. Solo se recalcula si cambia la pantalla o la flota
+    // debajo del minimapa, a la derecha (opción B elegida por Javier el 2026-12-23: la izquierda y el
+    // centro quedan libres para ver el mar). La lista se abre hacia abajo sin pasar de los botones de
+    // abajo. Solo se recalcula si cambia la pantalla
     place() {
-      const fleet = document.getElementById("fleet"), sig = `${innerWidth}x${innerHeight}|${fleet.className}|${fleet.style.left}|${fleet.style.top}|${fleet.childElementCount}`;
+      const sig = `${innerWidth}x${innerHeight}`;
       if (sig === this.placeKey) return;
       this.placeKey = sig;
-      const G = _NoticeBar.GAP, R6 = (id) => document.getElementById(id).getBoundingClientRect(), hull = R6("hull"), stick = R6("stick"), over = fleet.classList.contains("on") ? fleet.getBoundingClientRect() : hull;
-      const below = over.bottom + G, clearOfStick = over.left > stick.right + G, fits = clearOfStick || below + 44 + _NoticeBar.LIST_MIN + G <= stick.top, top = fits ? below : hull.top, left = fits ? over.left : Math.max(hull.right, over.right) + G;
-      this.el.style.left = `${left}px`;
+      const G = _NoticeBar.GAP, R6 = (id) => document.getElementById(id).getBoundingClientRect(), mini = R6("minimap"), top = mini.bottom + G;
+      this.el.style.right = `${Math.max(0, innerWidth - mini.right)}px`;
+      this.el.style.left = "auto";
       this.el.style.top = `${top}px`;
-      const bottom = fits && !clearOfStick ? stick.top - G : innerHeight - 90;
-      this.list.style.maxHeight = `${Math.max(80, bottom - top - 44 - G)}px`;
+      this.list.style.maxHeight = `${Math.max(80, innerHeight - _NoticeBar.BOTTOM - (top + 44 + G))}px`;
     }
   };
 
@@ -13109,8 +13115,8 @@ svg.papiro {
   var RegionMap = class _RegionMap {
     // alto de la franja de «Toca una ciudad para ver su ficha», bajo el mapa
     static HINT_H = 30;
-    static VIEW_SPAN = 1e4;
-    // de norte a sur se ven unas 10.000 u (100 km); el resto, deslizando el dedo
+    static VIEW_SPAN = 8500;
+    // de norte a sur se ven unas 8.500 u (85 km); el resto, arrastrando el dedo
     static DRAG_MIN = 8;
     // px que hay que mover el dedo para que sea deslizar y no tocar
     constructor(el, land2, getShip, onCity) {
@@ -13138,12 +13144,9 @@ svg.papiro {
       this.hits = [];
       this.scroll = 0;
       this.maxScroll = 0;
-      this.cv.addEventListener("pointerdown", (e) => {
-        this.down = { x: e.clientX, y: e.clientY, scroll: this.scroll, drag: false };
-      });
-      this.cv.addEventListener("pointermove", (e) => this.drag(e));
-      this.cv.addEventListener("pointercancel", () => this.down = null);
-      this.cv.addEventListener("wheel", (e) => this.scrollTo(this.scroll + e.deltaY), { passive: true });
+      this.scrollX = 0;
+      this.maxScrollX = 0;
+      this.listenDrag();
       this.cv.addEventListener("pointerup", (e) => {
         const d = this.down;
         this.down = null;
@@ -13171,32 +13174,54 @@ svg.papiro {
       this.centerOnShip();
       this.draw(0, true);
     }
-    // deslizar el dedo arriba o abajo mueve el mapa
-    drag(e) {
+    // arrastrar el dedo (o el ratón) mueve el mapa hacia donde va el dedo. Con el dedo se usan los
+    // eventos táctiles (algunos Android no dan bien el movimiento con los de puntero); con el ratón, los de puntero
+    listenDrag() {
+      const cv2 = this.cv, start = (x, y) => this.down = { x, y, scroll: this.scroll, scrollX: this.scrollX, drag: false };
+      cv2.addEventListener("pointerdown", (e) => start(e.clientX, e.clientY));
+      cv2.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse") return;
+        if (e.buttons) this.drag(e.clientX, e.clientY);
+        else this.down = null;
+      });
+      cv2.addEventListener("touchstart", (e) => {
+        if (!this.down) start(e.touches[0].clientX, e.touches[0].clientY);
+      });
+      cv2.addEventListener(
+        "touchmove",
+        (e) => {
+          e.preventDefault();
+          this.drag(e.touches[0].clientX, e.touches[0].clientY);
+        },
+        { passive: false }
+      );
+      cv2.addEventListener("touchend", () => this.down = null);
+      cv2.addEventListener("wheel", (e) => this.scrollTo(this.scroll + e.deltaY, this.scrollX + e.deltaX), { passive: true });
+    }
+    drag(x, y) {
       const d = this.down;
       if (!d) return;
-      if (!e.buttons) {
-        this.down = null;
-        return;
-      }
-      const dy = e.clientY - d.y;
-      if (!d.drag && Math.abs(dy) < _RegionMap.DRAG_MIN) return;
+      const dx = x - d.x, dy = y - d.y;
+      if (!d.drag && Math.hypot(dx, dy) < _RegionMap.DRAG_MIN) return;
       d.drag = true;
-      this.scrollTo(d.scroll - dy);
+      this.scrollTo(d.scroll - dy, d.scrollX - dx);
     }
-    scrollTo(px) {
-      const v = MathX.clamp(px, 0, this.maxScroll);
-      if (v === this.scroll) return;
+    // mueve lo que se ve: y px hacia el sur y x px hacia el este (desde el noroeste del mapa)
+    scrollTo(y, x = this.scrollX) {
+      const v = MathX.clamp(y, 0, this.maxScroll), h = MathX.clamp(x, 0, this.maxScrollX);
+      if (v === this.scroll && h === this.scrollX) return;
       this.scroll = v;
+      this.scrollX = h;
       this.oy = this.top - v;
+      this.ox = this.left - h;
       this.draw(0, true);
     }
-    // al abrirlo, tu barco en el centro (de norte a sur)
+    // al abrirlo, tu barco en el centro
     centerOnShip() {
       const sh = this.getShip();
       if (!sh) return;
       const p = sh.mapPos || sh;
-      this.scrollTo((p.y - this.y0) * this.s - this.mapH / 2);
+      this.scrollTo((p.y - this.y0) * this.s - this.mapH / 2, (p.x - this.x0) * this.s - this.viewW / 2);
     }
     close() {
       this.el.classList.remove("on");
@@ -13227,32 +13252,35 @@ svg.papiro {
       this.panelW = this.hasPanel ? this.panelWidth ? this.panelWidth(VW2) : Math.round(MathX.clamp(VW2 * 0.28, 200, 300)) : 0;
       const I = this.insets, top = 8 + I.top, bottom = 8 + I.bottom + _RegionMap.HINT_H, left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0), right = VW2 - 12 - I.right;
       if (this.onLayout) this.onLayout(this.panelW, I);
-      const sH = (VH2 - top - bottom) / Math.min(_RegionMap.VIEW_SPAN, this.y1 - this.y0), availW = right - left;
-      this.x1 = Math.min(13900, Math.max(...xs) + Math.max(1600, 175 / sH));
-      let s;
-      if ((this.x1 - this.x0) * sH <= availW) {
-        s = sH;
-        const need = availW / s, extra = need - (this.x1 - this.x0);
-        this.x1 = Math.min(13900, this.x1 + extra / 2);
-        this.x0 = this.x1 - need;
-      } else {
-        s = availW / (this.x1 - this.x0);
-        const want = (VH2 - top - bottom) / s;
-        this.y1 = Math.min(M3.h, this.y0 + want);
-        this.y0 = Math.max(0, this.y1 - want);
+      const viewH = VH2 - top - bottom, s = viewH / Math.min(_RegionMap.VIEW_SPAN, this.y1 - this.y0), availW = right - left;
+      this.x0 = 0;
+      this.x1 = 13900;
+      const extra = availW / s - (this.x1 - this.x0);
+      if (extra > 0) {
+        this.x1 += extra / 2;
+        this.x0 -= extra / 2;
       }
       this.s = s;
-      this.mapW = (this.x1 - this.x0) * s;
+      this.contentW = (this.x1 - this.x0) * s;
       this.contentH = (this.y1 - this.y0) * s;
-      this.mapH = Math.min(this.contentH, VH2 - top - bottom);
+      this.viewW = Math.min(this.contentW, availW);
+      this.mapW = this.viewW;
+      this.mapH = Math.min(this.contentH, viewH);
       this.maxScroll = Math.max(0, this.contentH - this.mapH);
+      this.maxScrollX = Math.max(0, this.contentW - this.viewW);
       this.scroll = MathX.clamp(this.scroll, 0, this.maxScroll);
-      this.ox = left + (right - left - this.mapW) / 2;
+      this.scrollX = MathX.clamp(this.scrollX, 0, this.maxScrollX);
+      this.left = left + (availW - this.viewW) / 2;
       this.top = top;
+      this.ox = this.left - this.scrollX;
       this.oy = top - this.scroll;
     }
     toM(x, y) {
       return [this.ox + (x - this.x0) * this.s, this.oy + (y - this.y0) * this.s];
+    }
+    // ¿(x, y) cae en lo que se ve del mapa?
+    inView(x, y) {
+      return x >= this.left && x <= this.left + this.mapW && y >= this.top && y <= this.top + this.mapH;
     }
     // ¿has tocado tu barco? (con margen para el dedo)
     shipHit(x, y) {
@@ -13261,7 +13289,7 @@ svg.papiro {
     // lo que hay en (x, y): primero las etiquetas, luego tu barco y por último el punto de la ciudad
     // (atracado, el barco está encima del punto: el punto lleva a la ciudad y la etiqueta, a su ficha)
     tap(x, y) {
-      if (y < this.top || y > this.top + this.mapH) return;
+      if (!this.inView(x, y)) return;
       const label = this.hitAt(x, y, true);
       if (label) {
         this.onCity(label);
@@ -13312,7 +13340,7 @@ svg.papiro {
       const all = this.layoutLabels(g, IS, K);
       g.save();
       g.beginPath();
-      g.rect(this.ox, this.top, this.mapW, this.mapH);
+      g.rect(this.left, this.top, this.mapW, this.mapH);
       g.clip();
       this.drawCities(g, all, IS);
       g.restore();
@@ -13321,10 +13349,10 @@ svg.papiro {
     drawMap(g) {
       g.save();
       g.beginPath();
-      g.roundRect(this.ox, this.top, this.mapW, this.mapH, [10, 10, 0, 0]);
+      g.roundRect(this.left, this.top, this.mapW, this.mapH, [10, 10, 0, 0]);
       g.clip();
       g.fillStyle = "#2f86ad";
-      g.fillRect(this.ox, this.top, this.mapW, this.mapH);
+      g.fillRect(this.left, this.top, this.mapW, this.mapH);
       g.lineJoin = "round";
       for (const p of this.land.polys) {
         g.beginPath();
@@ -13361,7 +13389,7 @@ svg.papiro {
         const [x, y] = this.toM(L.x, L.y);
         g.fillText(L.text, x, y);
       }
-      this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.mapW / (this.x1 - this.x0 || 1));
+      this.land.hazards.drawMap(g, (x, y) => this.toM(x, y), this.s);
       this.drawRumor(g);
       this.drawSiege(g);
       this.drawEscort(g);
@@ -13371,7 +13399,7 @@ svg.papiro {
       g.strokeStyle = "#5a3518";
       g.lineWidth = 2;
       g.beginPath();
-      g.roundRect(this.ox, this.top, this.mapW, this.mapH + _RegionMap.HINT_H, 10);
+      g.roundRect(this.left, this.top, this.mapW, this.mapH + _RegionMap.HINT_H, 10);
       g.stroke();
       this.drawScrollBar(g);
     }
@@ -13381,32 +13409,39 @@ svg.papiro {
       const H2 = _RegionMap.HINT_H, y = this.top + this.mapH;
       g.save();
       g.beginPath();
-      g.roundRect(this.ox, y, this.mapW, H2, [0, 0, 10, 10]);
+      g.roundRect(this.left, y, this.mapW, H2, [0, 0, 10, 10]);
       g.fillStyle = "#f3e6c4";
       g.fill();
       g.strokeStyle = "#8a6a2f";
       g.lineWidth = 1;
       g.beginPath();
-      g.moveTo(this.ox, y + 0.5);
-      g.lineTo(this.ox + this.mapW, y + 0.5);
+      g.moveTo(this.left, y + 0.5);
+      g.lineTo(this.left + this.mapW, y + 0.5);
       g.stroke();
       g.font = "bold 14px Georgia";
       g.fillStyle = "#3a2414";
       g.textAlign = "center";
       g.textBaseline = "middle";
-      const more = this.maxScroll > 0 ? " · desliza para ver más costa" : "";
-      g.fillText(`Toca una ciudad para ver su ficha${more}`, this.ox + this.mapW / 2, y + H2 / 2 + 1, this.mapW - 16);
+      const more = this.maxScroll > 0 || this.maxScrollX > 0 ? " · arrastra el mapa para moverlo" : "";
+      g.fillText(`Toca una ciudad para ver su ficha${more}`, this.left + this.mapW / 2, y + H2 / 2 + 1, this.mapW - 16);
       g.restore();
     }
     // el mercante que escoltas: círculo verde con una «M»
     // barra a la derecha del mapa: qué parte de la costa se ve (solo si hay más que deslizar)
     drawScrollBar(g) {
-      if (this.maxScroll <= 0) return;
-      const H2 = this.mapH - 20, h = Math.max(30, H2 * this.mapH / this.contentH), y = this.top + 10 + (H2 - h) * this.scroll / this.maxScroll;
       g.fillStyle = "rgba(243, 230, 196, 0.85)";
-      g.beginPath();
-      g.roundRect(this.ox + this.mapW - 9, y, 5, h, 2.5);
-      g.fill();
+      if (this.maxScroll > 0) {
+        const H2 = this.mapH - 20, h = Math.max(30, H2 * this.mapH / this.contentH), y = this.top + 10 + (H2 - h) * this.scroll / this.maxScroll;
+        g.beginPath();
+        g.roundRect(this.left + this.mapW - 9, y, 5, h, 2.5);
+        g.fill();
+      }
+      if (this.maxScrollX > 0) {
+        const W = this.mapW - 20, w = Math.max(30, W * this.mapW / this.contentW), x = this.left + 10 + (W - w) * this.scrollX / this.maxScrollX;
+        g.beginPath();
+        g.roundRect(x, this.top + this.mapH - 9, w, 5, 2.5);
+        g.fill();
+      }
     }
     drawEscort(g) {
       const m = this.escortMark ? this.escortMark() : null;
@@ -13459,7 +13494,7 @@ svg.papiro {
     drawRumor(g) {
       const z = this.rumorZone ? this.rumorZone() : null;
       if (!z) return;
-      const [x, y] = this.toM(z.x, z.y), r = z.r * this.mapW / (this.x1 - this.x0 || 1);
+      const [x, y] = this.toM(z.x, z.y), r = z.r * this.s;
       g.save();
       g.fillStyle = "rgba(176, 40, 30, 0.14)";
       g.strokeStyle = "rgba(176, 40, 30, 0.85)";
@@ -13557,7 +13592,7 @@ svg.papiro {
       const all = [...this.land.cities].sort((a, b) => a.y - b.y).map((c, i) => {
         const [cx, cy] = this.toM(c.x, c.y), sz = this.labelSize(g, c, IS, K);
         const side = i % 2 === 0 ? -1 : 1;
-        const x = side < 0 ? Math.max(this.ox + 4, cx - 16 - sz.w) : Math.min(this.ox + this.mapW - 6 - sz.w, cx + 16);
+        const x = side < 0 ? Math.max(this.ox + 4, cx - 16 - sz.w) : Math.min(this.ox + this.contentW - 6 - sz.w, cx + 16);
         return { c, cx, cy, ...sz, x, y: cy - sz.h / 2, side };
       });
       for (const side of [-1, 1])
@@ -13593,7 +13628,7 @@ svg.papiro {
     // se baja) a un hueco libre para dejar el punto a la vista
     uncoverDot(a, o, all) {
       if (o.cy < a.y - 6 || o.cy > a.y + a.h + 6 || o.cx < a.x - 6 || o.cx > a.x + a.w + 6) return;
-      a.x = a.side < 0 ? Math.max(this.ox + 4, o.cx - 10 - a.w) : Math.min(this.ox + this.mapW - 6 - a.w, o.cx + 10);
+      a.x = a.side < 0 ? Math.max(this.ox + 4, o.cx - 10 - a.w) : Math.min(this.ox + this.contentW - 6 - a.w, o.cx + 10);
       if (o.cx <= a.x - 6 || o.cx >= a.x + a.w + 6) return;
       const free = (y) => y >= this.oy + 4 && y + a.h <= this.oy + this.contentH - 4 && !all.some((q) => q !== a && overlap({ x: a.x, y, w: a.w, h: a.h }, q, 4));
       const up = o.cy - 12 - a.h, below = o.cy + 12;
@@ -15244,10 +15279,10 @@ svg.papiro {
       }).join("");
       this.el.querySelectorAll("button").forEach((b) => this.press(b, () => this.onSelect(+b.dataset.id)));
     }
-    // bajo la barra del casco o, si ahí con los avisos debajo pisaría el joystick, a su derecha
+    // bajo la barra del casco o, si ahí pisaría el joystick, a su derecha
     place() {
-      const hull = document.getElementById("hull").getBoundingClientRect(), stick = document.getElementById("stick").getBoundingClientRect(), h = this.el.offsetHeight, G = NoticeBar.GAP, notes = G + 44 + NoticeBar.LIST_MIN;
-      const below = hull.bottom + G + h + notes + G <= stick.top;
+      const hull = document.getElementById("hull").getBoundingClientRect(), stick = document.getElementById("stick").getBoundingClientRect(), h = this.el.offsetHeight;
+      const below = hull.bottom + 6 + h < stick.top - 4;
       this.el.style.left = `${below ? hull.left : hull.right + 6}px`;
       this.el.style.top = `${below ? hull.bottom + 6 : hull.top}px`;
     }
@@ -15278,11 +15313,21 @@ svg.papiro {
     }
     return out;
   }
-  var FleetView = class {
+  var FleetView = class _FleetView {
+    static BOX = [340, 330];
+    // ancho y alto (en u del barco con zoom 1) del lienzo de cada barco quieto
+    static ORIGIN_Y = 0.62;
+    // dónde va la línea de agua del barco en ese lienzo (de arriba abajo)
+    static SPRITE_MS = 200;
+    // cada cuánto se repinta su dibujo (balanceo suave en puerto)
+    static SPRITE_MAX = 1400;
+    // px: con más, se dibuja directamente (zoom muy grande)
     constructor({ state: state2, land: land2 }) {
       this.state = state2;
       this.land = land2;
       this.inst = /* @__PURE__ */ new Map();
+      this.sprites = /* @__PURE__ */ new Map();
+      this.repainted = false;
       this.convoy = null;
     }
     // amarraderos libres para que atraque el barco que manejas en c (los ocupados por los demás no)
@@ -15392,13 +15437,38 @@ svg.papiro {
     }
     // dibuja los barcos que no manejas que se ven en pantalla
     draw(ctx2, { cam: cam2, VW: VW2, VH: VH2 }) {
-      const z = cam2.z, pad = 140 * z;
+      const z = cam2.z, pad = 140 * z, now = performance.now();
+      this.repainted = false;
       for (const p of this.places()) {
         if (p.voyage) continue;
         const sx = (p.x - cam2.x) * z + VW2 / 2, sy = (p.y - cam2.y) * SE2 * z + VH2 / 2;
         if (sx < -pad || sx > VW2 + pad || sy < -pad || sy > VH2 + pad) continue;
-        ShipModel.render(ctx2, sx, sy, z, this.shipFor(p).renderState());
+        this.drawCached(ctx2, { sx, sy, z, now }, p);
       }
+    }
+    // los barcos quietos (atracados o fondeados) apenas se mueven: su dibujo (~1 ms cada uno) se
+    // guarda en un lienzo y se repinta solo cada SPRITE_MS o si cambia el zoom. Con el zoom muy
+    // grande (lienzo de más de SPRITE_MAX px) se dibujan directamente
+    drawCached(ctx2, { sx, sy, z, now }, p) {
+      const st = this.shipFor(p).renderState(), k = ctx2.getTransform().a, W = Math.ceil(_FleetView.BOX[0] * z), H2 = Math.ceil(_FleetView.BOX[1] * z);
+      if (W * k > _FleetView.SPRITE_MAX || H2 * k > _FleetView.SPRITE_MAX || st.fire) {
+        ShipModel.render(ctx2, sx, sy, z, st);
+        return;
+      }
+      const key = `${W}x${H2}@${k}|${st.dmg1}${st.dmg2}${st.dmg3}|${st.shields}${st.hides}${st.lead}|${st.len}`;
+      let c = this.sprites.get(p.rec.id);
+      if (!c) this.sprites.set(p.rec.id, c = { cv: document.createElement("canvas"), t: -1e9, key: "" });
+      if (c.key !== key || now - c.t > _FleetView.SPRITE_MS && !this.repainted) {
+        if (c.key === key) this.repainted = true;
+        c.cv.width = W * k;
+        c.cv.height = H2 * k;
+        const g = c.cv.getContext("2d");
+        g.setTransform(k, 0, 0, k, 0, 0);
+        ShipModel.render(g, W / 2, H2 * _FleetView.ORIGIN_Y, z, st);
+        c.key = key;
+        c.t = now;
+      }
+      ctx2.drawImage(c.cv, sx - W / 2, sy - H2 * _FleetView.ORIGIN_Y, W, H2);
     }
     // el barco que no manejas más cercano al punto (x, y) del mundo, a menos de r → rec o null
     nearest(x, y, r) {

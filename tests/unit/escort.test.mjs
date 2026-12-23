@@ -123,3 +123,28 @@ test('los piratas de la escolta van a por el mercante y, si ya no está, se van'
   assert.ok(pr.list.every(p => !p.escort && p.mode === 'flee'));
   assert.equal(MIN, 60000);
 });
+
+test('bloqueos de la escolta, ciudades raras y el mercante visto por los piratas (números exactos)', () => {
+  const s = fresh();
+  assert.equal(s.escortOffer('nada'), null, 'una ciudad que no existe no ofrece');
+  assert.equal(s.acceptEscort('nada'), false);
+  s.prison = { city: 'tiro', until: s.t + 10 * MIN };
+  assert.match(s.escortBlock('tiro'), /prisión/);
+  s.prison = null;
+  s.voyage = { id: 'x' };
+  assert.match(s.escortBlock('tiro'), /de viaje/);
+  s.voyage = null;
+  assert.equal(s.acceptEscort('tiro'), true);
+  const e = s.escort,
+    T = s.escortTarget;
+  assert.deepEqual([T.volleySize(), T.shoot(), T.burnStep(), T.shipLevel], [0, null, false, 1], 'el mercante no dispara ni arde');
+  assert.equal(T.takeVolley(10).destroyed, false);
+  assert.ok(Math.abs(e.hull - (E.HULL - 10 * B.PIRATES.HIT_HULL)) < 1e-9, 'las flechas dañan su casco');
+  const m0 = s.money;
+  assert.equal(T.rammed(1000), true, 'un espolón fuerte lo hunde');
+  assert.equal(s.escort, null);
+  assert.equal(s.money, m0 - e.debt, 'y debes su carga');
+  assert.match(s.escortResult.text, /hundido/);
+  assert.match(s.escortBlock('tiro'), /este turno/, 'el de este turno ya lo escoltaste');
+  assert.equal(T.rammed(5), false, 'sin escolta, el golpe no hace nada');
+});

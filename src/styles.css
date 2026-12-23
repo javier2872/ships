@@ -194,9 +194,9 @@ body {
 /* avisos a la izquierda, bajo la barra del casco: desplegable con las misiones y las noticias de la costa
    (NoticeBar coloca left / top y el alto máximo de la lista) */
 #notes {
+  /* debajo del minimapa, a la derecha (notice_bar.js place) */
   position: absolute;
   display: none;
-  width: 220px;
   z-index: 7;
   font-family: Georgia, serif;
 }
@@ -206,8 +206,8 @@ body {
 #notes .head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
+  gap: 8px;
+  margin-left: auto;
   min-height: 44px;
   padding: 4px 10px;
   border-radius: 10px;
@@ -216,9 +216,7 @@ body {
   color: #f3e6c4;
   cursor: pointer;
 }
-#notes.open .head {
-  border-radius: 10px 10px 0 0;
-}
+
 #notes .head .c {
   display: flex;
   align-items: center;
@@ -241,11 +239,14 @@ body {
 }
 #notes .list {
   display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 270px;
   overflow-y: auto;
   padding: 2px 10px 6px;
   border: 1.5px solid #b08f3c;
-  border-top: none;
-  border-radius: 0 0 10px 10px;
+  border-radius: 10px;
   background: rgba(246, 236, 212, 0.96);
   color: #3a2414;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
