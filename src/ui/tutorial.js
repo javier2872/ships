@@ -298,7 +298,7 @@ export class Tutorial {
     this.el.className = `on${dim ? ' dim' : ''}${hint ? ' hint' : ''}`;
     this.fillCard(item, tip);
     this.placeHole(target);
-    this.placeCard(target, dim);
+    this.placeCard(target, { center: dim, hint });
   }
   target(item) {
     const sel = valueOf(item.sel, this);
@@ -341,8 +341,9 @@ export class Tutorial {
       height: r.height + 2 * m + 'px',
     });
   }
-  // la tarjeta, donde no tape lo iluminado: debajo, encima, a la derecha o a la izquierda
-  placeCard(target, center) {
+  // la tarjeta, donde no tape lo iluminado: debajo, encima, a la derecha o a la izquierda;
+  // navegando (hint), pequeña y lejos del barco (que va en el centro de la pantalla)
+  placeCard(target, { center, hint }) {
     const W = innerWidth,
       H = innerHeight,
       c = this.card,
@@ -350,10 +351,19 @@ export class Tutorial {
       h = c.offsetHeight;
     let x = (W - w) / 2,
       y = (H - h) / 2;
-    if (target) [x, y] = this.besideOf(target.getBoundingClientRect(), w, h);
+    if (hint) y = this.hintY(target, h);
+    else if (target) [x, y] = this.besideOf(target.getBoundingClientRect(), w, h);
     else if (!center) y = H - h - 78; // encima de los botones de abajo
     c.style.left = Math.round(Math.max(8, Math.min(W - w - 8, x))) + 'px';
     c.style.top = Math.round(Math.max(8, Math.min(H - h - 8, y))) + 'px';
+  }
+  // navegando: arriba en el centro, entre la brújula y el minimapa; si ahí está el aviso del
+  // puerto, abajo, encima de los botones (o de lo iluminado, que es «Atracar»)
+  hintY(target, h) {
+    const toast = document.getElementById('toast');
+    if (!toast || !toast.classList.contains('on')) return 8;
+    const bottom = target ? target.getBoundingClientRect().top : innerHeight - 70;
+    return bottom - h - 8;
   }
   besideOf(r, w, h) {
     const G = Tutorial.GAP,

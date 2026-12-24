@@ -2652,6 +2652,41 @@ svg.papiro {
   color: #fff;
   border: 0;
 }
+/* navegando: pequeña, con «Saltar» a la derecha, para que se vea el barco */
+#tut.hint .card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 10px;
+  align-items: center;
+  width: min(420px, calc(100vw - 250px));
+  padding: 6px 10px;
+}
+#tut.hint .card small,
+#tut.hint .card .wait {
+  display: none;
+}
+#tut.hint .card h3 {
+  grid-column: 1;
+  margin: 0;
+  font-size: 15px;
+}
+#tut.hint .card p {
+  grid-column: 1;
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.25;
+}
+#tut.hint .bt {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  flex-direction: column;
+  gap: 4px;
+}
+#tut.hint .bt button {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 12px;
+}
 #tut .wait {
   font-size: 12px;
   font-style: italic;

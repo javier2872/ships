@@ -47,6 +47,9 @@ def test_tutorial(b):
           [s['step'] for s in seen] == ['entrar', 'cabecera', 'tabMercado', 'mercado', 'tabMisiones', 'aceptar', 'tabCiudad', 'ciudad', 'otras', 'cerrar',
                                         'zarpar', 'zarpar', 'timon', 'viento', 'vela', 'remar', 'casco', 'minimapa', 'region', 'cerrarMapa', 'ir'],
           [s['step'] for s in seen])
+    r = pg.evaluate("""() => { const c = document.querySelector('#tut .card').getBoundingClientRect(), x = innerWidth / 2, y = innerHeight / 2;
+      return { h: Math.round(c.height), libre: c.bottom < y - 40 || c.top > y + 40 || c.right < x - 40 || c.left > x + 40 }; }""")
+    check('navegando, la tarjeta es pequeña y no tapa el barco (en el centro de la pantalla)', r['h'] < 100 and r['libre'], r)
     walk(pg, [f"js:({DOCK})('sarepta')", '#enterCity', '#cityWin [data-tab=mercado]', "js:window.__demo.state.buy('sarepta', 'frutas', 5)",
               '#cityWin .head .x', f"js:({DOCK})('tiro')", '#enterCity', '#cityWin [data-tab=misiones]',
               f'#cityWin [data-act=deliver][data-id="{g["id"]}"]'], seen)

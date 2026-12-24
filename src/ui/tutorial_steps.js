@@ -194,14 +194,13 @@ export const STEPS = [
     hint: true,
     sel: T => (T.near(T.goal.from) ? T.shown('#dock') : null),
     title: T => `Rumbo a ${T.cityName(T.goal.from)}`,
-    text: T =>
-      `Navega al ${T.goal.dir} hasta ${T.cityName(T.goal.from)}. Cuando estés cerca sale «Atracar»: tócalo y el barco atraca solo.`,
+    text: T => `Navega al ${T.goal.dir} hasta ${T.cityName(T.goal.from)} y, al llegar, toca «Atracar»: el barco atraca solo.`,
     done: T => T.docked(T.goal.from),
   },
   {
     id: 'comprar',
     goal: true,
-    hint: T => !T.buySel(),
+    hint: T => !T.win.isOpen, // fuera de la ciudad, pequeña (que se vea el barco)
     sel: T => T.buySel(),
     title: T => `Compra ${T.goodName}`,
     text: T => `Entra en ${T.cityName(T.goal.from)}, ve al «Mercado» y compra ${T.goal.qty} de ${T.goodName} (te faltan ${T.goalMissing}).`,
@@ -222,6 +221,7 @@ export const STEPS = [
   {
     id: 'entregar',
     goal: true,
+    hint: T => !T.win.isOpen,
     sel: T => T.deliverSel(),
     title: 'Entrega el encargo',
     text: T => `Entra en ${T.cityName(T.goal.to)}, ve a «Misiones» y toca «Entregar».`,

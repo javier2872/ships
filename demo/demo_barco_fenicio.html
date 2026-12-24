@@ -2664,6 +2664,41 @@ svg.papiro {
   color: #fff;
   border: 0;
 }
+/* navegando: pequeña, con «Saltar» a la derecha, para que se vea el barco */
+#tut.hint .card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 10px;
+  align-items: center;
+  width: min(420px, calc(100vw - 250px));
+  padding: 6px 10px;
+}
+#tut.hint .card small,
+#tut.hint .card .wait {
+  display: none;
+}
+#tut.hint .card h3 {
+  grid-column: 1;
+  margin: 0;
+  font-size: 15px;
+}
+#tut.hint .card p {
+  grid-column: 1;
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.25;
+}
+#tut.hint .bt {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  flex-direction: column;
+  gap: 4px;
+}
+#tut.hint .bt button {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 12px;
+}
 #tut .wait {
   font-size: 12px;
   font-style: italic;
@@ -13191,7 +13226,7 @@ svg.papiro {
       <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${true ? "24/12/2026, 01:41".replace(",", "") : "—"}</span></div>
+      <div class="kv">Versión <span>${true ? "24/12/2026, 18:50".replace(",", "") : "—"}</span></div>
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
       <div class="kv"><button class="setBtn" data-act="traceCopy">Copiar registro</button> <button class="setBtn" data-act="traceClear">Borrar</button></div>
@@ -17636,13 +17671,14 @@ svg.papiro {
       hint: true,
       sel: (T) => T.near(T.goal.from) ? T.shown("#dock") : null,
       title: (T) => `Rumbo a ${T.cityName(T.goal.from)}`,
-      text: (T) => `Navega al ${T.goal.dir} hasta ${T.cityName(T.goal.from)}. Cuando estés cerca sale «Atracar»: tócalo y el barco atraca solo.`,
+      text: (T) => `Navega al ${T.goal.dir} hasta ${T.cityName(T.goal.from)} y, al llegar, toca «Atracar»: el barco atraca solo.`,
       done: (T) => T.docked(T.goal.from)
     },
     {
       id: "comprar",
       goal: true,
-      hint: (T) => !T.buySel(),
+      hint: (T) => !T.win.isOpen,
+      // fuera de la ciudad, pequeña (que se vea el barco)
       sel: (T) => T.buySel(),
       title: (T) => `Compra ${T.goodName}`,
       text: (T) => `Entra en ${T.cityName(T.goal.from)}, ve al «Mercado» y compra ${T.goal.qty} de ${T.goodName} (te faltan ${T.goalMissing}).`,
@@ -17663,6 +17699,7 @@ svg.papiro {
     {
       id: "entregar",
       goal: true,
+      hint: (T) => !T.win.isOpen,
       sel: (T) => T.deliverSel(),
       title: "Entrega el encargo",
       text: (T) => `Entra en ${T.cityName(T.goal.to)}, ve a «Misiones» y toca «Entregar».`,
@@ -18001,7 +18038,7 @@ svg.papiro {
       this.el.className = `on${dim ? " dim" : ""}${hint ? " hint" : ""}`;
       this.fillCard(item, tip);
       this.placeHole(target);
-      this.placeCard(target, dim);
+      this.placeCard(target, { center: dim, hint });
     }
     target(item) {
       const sel = valueOf(item.sel, this);
@@ -18037,14 +18074,24 @@ svg.papiro {
         height: r.height + 2 * m + "px"
       });
     }
-    // la tarjeta, donde no tape lo iluminado: debajo, encima, a la derecha o a la izquierda
-    placeCard(target, center) {
+    // la tarjeta, donde no tape lo iluminado: debajo, encima, a la derecha o a la izquierda;
+    // navegando (hint), pequeña y lejos del barco (que va en el centro de la pantalla)
+    placeCard(target, { center, hint }) {
       const W = innerWidth, H2 = innerHeight, c = this.card, w = c.offsetWidth, h = c.offsetHeight;
       let x = (W - w) / 2, y = (H2 - h) / 2;
-      if (target) [x, y] = this.besideOf(target.getBoundingClientRect(), w, h);
+      if (hint) y = this.hintY(target, h);
+      else if (target) [x, y] = this.besideOf(target.getBoundingClientRect(), w, h);
       else if (!center) y = H2 - h - 78;
       c.style.left = Math.round(Math.max(8, Math.min(W - w - 8, x))) + "px";
       c.style.top = Math.round(Math.max(8, Math.min(H2 - h - 8, y))) + "px";
+    }
+    // navegando: arriba en el centro, entre la brújula y el minimapa; si ahí está el aviso del
+    // puerto, abajo, encima de los botones (o de lo iluminado, que es «Atracar»)
+    hintY(target, h) {
+      const toast = document.getElementById("toast");
+      if (!toast || !toast.classList.contains("on")) return 8;
+      const bottom = target ? target.getBoundingClientRect().top : innerHeight - 70;
+      return bottom - h - 8;
     }
     besideOf(r, w, h) {
       const G = _Tutorial.GAP, W = innerWidth, H2 = innerHeight, cx = r.left + r.width / 2 - w / 2, cy = r.top + r.height / 2 - h / 2;

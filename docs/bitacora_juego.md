@@ -475,6 +475,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 - Sale solo en una **partida nueva**. Son tarjetas de pergamino; lo que se explica se ilumina con un marco dorado y el resto se oscurece (todo se puede seguir tocando).
 - Unas tarjetas se leen («Siguiente») y otras piden **hacerlo**: entrar en la ciudad, tocar las pestañas, aceptar el encargo, zarpar, abrir el mapa, atracar, comprar y entregar.
 - Recorrido: bienvenida → entrar en Tiro → monedas, bodega e influencia → **Mercado** (▲ lo que produce, ▼ lo que necesita) → **Misiones**: aceptar «Llevar 5 de frutas a Tiro» → **Ciudad**: almacén y edificios → las demás pestañas → zarpar → **timón, viento, vela, remar y casco** → **mapa de la región** → navegar a **Sarepta**, atracar y **comprar 5 frutas** → volver a Tiro y **entregar** → «¡Encargo cumplido!».
+- Mientras navegas o estás atracado, la tarjeta es pequeña y va arriba (o encima de «Atracar» / «Entrar» junto al puerto) para que se vea el barco.
 - **«Saltar tutorial»** en todas las tarjetas (con dos toques, para no saltarlo sin querer); **«Repetir tutorial»** en Ajustes del mapa. Si cierras el juego a mitad, sigue por donde ibas.
 - **Consejos sueltos** que salen una sola vez, la primera vez que pasa: un pirata va a por ti, un abordaje, fuego a bordo, un arrecife o un bajo de arena, la primera noticia o asedio y los Bajos fondos.
 
@@ -638,6 +639,7 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 | 2026-12-20 | **Palacio: cartas del rey**: con influencia 100 el rey te da cartas selladas cada vez más difíciles y mejor pagadas; te persiguen piratas y **trirremes griegas**; si fallas, pierdes su favor e influencia y vas a prisión (se puede sobornar al carcelero) |
 | 2026-12-20 | **Asedios**: piratas o trirremes griegas atacan una ciudad cada 30-45 min; aviso 10 min antes, sus barcos frente al puerto 8 min para hundirlos; resiste o cae según su defensa (si resiste, influencia; si cae, pierde su mercado, tu almacén y un tamaño) |
 | 2026-12-20 | **Biblos y Dor** en el mapa (de Biblos a Dor, 112 × 200 km); las ciudades **dejan de fabricar** un producto si les faltan sus materias; **escoltar a un mercante** hasta otra ciudad defendiéndolo de los piratas |
+| 2026-12-24 | Tutorial: navegando y atracado la tarjeta es pequeña y no tapa el barco |
 | 2026-12-24 | **Pausa con el juego cerrado**: al cerrar el juego o dejarlo en segundo plano el tiempo de la partida se para (no se pierden misiones; tampoco producen los edificios mientras no juegas) |
 | 2026-12-23 | **Tutorial de la primera partida** (navegación, comercio, misiones y edificios con un primer viaje guiado de Tiro a Sarepta), **«Saltar tutorial»**, «Repetir tutorial» en Ajustes y consejos sueltos la primera vez que pasa algo |
 | 2026-12-23 | **Registro** de la partida en Ajustes, protección contra el **doble toque** al aceptar misiones y la carga bloqueada dice de qué encargo es («🔒5 del encargo de Aco · 10 huecos») |
