@@ -13,6 +13,9 @@ export class Wind {
     this.base = 0.5; // fuerza general 0..1
     /** @type {((x: number, y: number) => number) | null} */
     this.shelter = null; // abrigo de la costa (lo pone main.js: land.shelter)
+    /** @type {((x: number, y: number) => number) | null} */
+    this.storm = null; // cuánto dentro de una tormenta, 0..1 (lo pone main.js: world/storms.js)
+    this.STORM_WIND = 0.75; // en el centro de una tormenta el viento sopla esto más (BALANCE.STORM.WIND)
     this.ox = 0;
     this.oy = 0;
     this.GUST_SCALE = 1300; // tamaño de las rachas pequeñas (unidades de mundo)
@@ -47,7 +50,12 @@ export class Wind {
     let s = MathX.clamp(this.base * (0.12 + 1.05 * zoneS) * (0.8 + 0.5 * gust), 0, 1);
     if (this.shelter) s *= this.shelter(x, y); // cerca de la costa sopla más flojo
     const dev = (Noise.fbm(fx * 0.7 + 50, fy * 0.7, this.seed + 21) - 0.5) * 0.4; // ± ~10°
-    const dir = this.dir + zoneDir + dev;
+    let dir = this.dir + zoneDir + dev;
+    const f = this.storm ? this.storm(x, y) : 0;
+    if (f > 0) {
+      s += f * this.STORM_WIND; // en una tormenta: más fuerte (hasta ~1,7) y cambiando de dirección
+      dir += f * 0.7 * Math.sin(this.t * 0.6 + x * 0.002);
+    }
     return { dir, s, vx: Math.cos(dir) * s, vy: -Math.sin(dir) * s };
   }
 

@@ -467,6 +467,13 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 - **Los personajes hablan en voz alta** ✅, con voz grave de marinero (cada uno con su tono): el vigía al avistar piratas, cada marinero al tocarlo en la pestaña Tripulación, el viejo de la taberna al contarte el rumor y los personajes de la ciudad cuando te responden (el prestamista, los piratas de la taberna…). Usa la voz del navegador o, en el APK, el motor de voz del propio móvil (casi todos los Android traen el de Google con español).
 - Empieza al primer toque (los móviles no dejan sonar antes), se calla con el juego en segundo plano y se apaga en Ajustes del mapa de la región (se recuerda).
 
+### Peligros del mar abierto ✅
+- **Viajes más cortos**: todos los barcos van 1,6 veces más rápido que a escala real (de Tiro a Sarepta, unos 25 s); la brújula sigue enseñando los nudos de verdad.
+- **Islotes y rocas mar adentro**, a 25-70 km de la costa, que hay que esquivar.
+- **Tormentas**: cada 4-7 minutos navegando aparece una por delante, a barlovento, que viaja con el viento y pasa en 2-3 minutos. Dentro, el mar se oscurece, llueve, caen rayos y el viento sopla mucho más fuerte y cambia. Con la vela izada el casco sufre mucho; **arriada, poco**. Se ve en el minimapa y avisa al acercarse.
+- **Remolinos** (3, fijos en alta mar): te arrastran hacia el centro dando vueltas y en el ojo rompen el casco; **remando se sale**. Se ven en el minimapa y en el mapa.
+- Consejos del tutorial la primera vez que te pilla una tormenta o un remolino.
+
 ### Pausa con el juego cerrado ✅
 - **El tiempo solo corre mientras juegas.** Al cerrar el juego o dejarlo en segundo plano, la partida se queda en pausa y al volver sigue exactamente donde estaba: los plazos de las misiones, el préstamo, la escolta, las cartas del rey y la prisión no corren, y tampoco avanzan los viajes y rutas de tus capitanes, las noticias, los asedios, los mercados ni tus edificios (que tampoco cobran mantenimiento). Así no se pierde ninguna misión por cerrar el juego.
 - El registro de la pestaña Misiones dice **cuánto hace** («hace 5 min») en tiempo de juego, en lugar de la hora.
@@ -639,6 +646,7 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 | 2026-12-20 | **Palacio: cartas del rey**: con influencia 100 el rey te da cartas selladas cada vez más difíciles y mejor pagadas; te persiguen piratas y **trirremes griegas**; si fallas, pierdes su favor e influencia y vas a prisión (se puede sobornar al carcelero) |
 | 2026-12-20 | **Asedios**: piratas o trirremes griegas atacan una ciudad cada 30-45 min; aviso 10 min antes, sus barcos frente al puerto 8 min para hundirlos; resiste o cae según su defensa (si resiste, influencia; si cae, pierde su mercado, tu almacén y un tamaño) |
 | 2026-12-20 | **Biblos y Dor** en el mapa (de Biblos a Dor, 112 × 200 km); las ciudades **dejan de fabricar** un producto si les faltan sus materias; **escoltar a un mercante** hasta otra ciudad defendiéndolo de los piratas |
+| 2026-12-24 | **Viajes más cortos** (barcos ×1,6), islotes mar adentro, **tormentas** y **remolinos**; arreglo del toque que pulsaba un botón de la ciudad al entrar |
 | 2026-12-24 | Tutorial: navegando y atracado la tarjeta es pequeña y no tapa el barco |
 | 2026-12-24 | **Pausa con el juego cerrado**: al cerrar el juego o dejarlo en segundo plano el tiempo de la partida se para (no se pierden misiones; tampoco producen los edificios mientras no juegas) |
 | 2026-12-23 | **Tutorial de la primera partida** (navegación, comercio, misiones y edificios con un primer viaje guiado de Tiro a Sarepta), **«Saltar tutorial»**, «Repetir tutorial» en Ajustes y consejos sueltos la primera vez que pasa algo |

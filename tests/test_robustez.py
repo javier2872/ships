@@ -70,7 +70,7 @@ def test_robustez(b):
     # 7. con un dedo en el joystick, el otro puede usar la vela (sin «click»: solo pointerdown)
     pg.set_viewport_size({'width': 844, 'height': 390}); pg.wait_for_timeout(300)
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, s = d.ship;
-      Object.assign(s, {{ mode: 'sail', berth: null, x: 1500, y: 6000, sailUp: true }}); await sleep(200);
+      Object.assign(s, {{ mode: 'sail', berth: null, x: 2200, y: 6500, sailUp: true }}); await sleep(200);
       const ev = (el, type, id) => {{ const b = el.getBoundingClientRect();
         el.dispatchEvent(new PointerEvent(type, {{ bubbles: true, pointerId: id, isPrimary: id === 1, pointerType: 'touch', clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 }})); }};
       const stick = document.getElementById('stick'), sail = document.getElementById('sail');

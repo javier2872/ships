@@ -4,7 +4,14 @@
 //
 // Unidades: el mundo usa 1 u = 10 m; el tiempo es REAL (segundos o minutos del reloj).
 
+// todos los barcos (el tuyo, los piratas, tu flota y los mercantes) van SEA_K veces más rápido que
+// a escala real, para que los viajes no se hagan largos (pedido por Javier el 2026-12-24: «el
+// jugador pasa mucho tiempo navegando»); la costa sigue siendo la real y la brújula enseña los nudos
+// de verdad (velocidad / SEA_K)
+const SEA_K = 1.6;
+
 export const BALANCE = {
+  SEA_K,
   // ---------------------------------------------------------------- partida y barco
   START_MONEY: 1000, // monedas al empezar
   // el barco: niveles que se compran en el Astillero (state_ship.js). Cada nivel da más bancos de
@@ -79,7 +86,7 @@ export const BALANCE = {
         arrows: 60, // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
         len: 0.75,
         oars: 8,
-        speed: 62,
+        speed: 62 * SEA_K,
         sight: 450,
         fire: false,
         loot: 120,
@@ -95,7 +102,7 @@ export const BALANCE = {
         arrows: 100, // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
         len: 1,
         oars: 14,
-        speed: 58,
+        speed: 58 * SEA_K,
         sight: 550,
         fire: false,
         loot: 300,
@@ -111,7 +118,7 @@ export const BALANCE = {
         arrows: 150, // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
         len: 1.25,
         oars: 20,
-        speed: 56,
+        speed: 56 * SEA_K,
         sight: 650,
         fire: true,
         loot: 600,
@@ -130,7 +137,7 @@ export const BALANCE = {
         arrows: 90,
         len: 1.4,
         oars: 40, // se dibujan 20 por banda (eran 170 remeros en tres filas)
-        speed: 74,
+        speed: 74 * SEA_K,
         sight: 900,
         fire: false,
         loot: 500,
@@ -149,7 +156,7 @@ export const BALANCE = {
     PORT_SAFE: 800, // cerca de un puerto no aparecen y los que te persiguen se retiran
     LOSE_K: 2, // te pierden de vista a sight × LOSE_K
     KEEP: 210, // se quedan a esta distancia para disparar (sin abordaje todavía)
-    PATROL_SPEED: 28,
+    PATROL_SPEED: 28 * SEA_K,
     ARROW_RANGE: 280, // alcance de las flechas (las tuyas y las suyas)
     SPEAR_RANGE: 120, // alcance de las lanzas (solo tuyas; cada lanza se usa una vez)
     RELOAD: { flechas: 4, fuego: 5, lanzas: 6, pirate: 5 }, // segundos entre andanadas
@@ -198,7 +205,7 @@ export const BALANCE = {
     // ---- batallas con decisiones (2026-12-13)
     RAM_WARN: 280, // cargando de frente a menos de esto, avisan «¡Van a embestir!»
     RAM_GLANCE: 0.25, // si te pillan de proa o de popa solo te rozan (daño × esto); de costado, el golpe entero
-    OAR_BREAK: { DIST: 80, SPEED: 30, ANGLE: 0.5, S: 20, SLOW: 0.35 }, // pasando pegado a su costado (a menos de DIST, rumbos casi paralelos ± ANGLE rad) a SPEED u/s o más, les partes los remos: van a SLOW de su velocidad durante S s
+    OAR_BREAK: { DIST: 80, SPEED: 30 * SEA_K, ANGLE: 0.5, S: 20, SLOW: 0.35 }, // pasando pegado a su costado (a menos de DIST, rumbos casi paralelos ± ANGLE rad) a SPEED u/s o más, les partes los remos: van a SLOW de su velocidad durante S s
     CUT_S: 2.5, // tras engancharte tienes este rato para cortar los cabos…
     CUT_COOLDOWN: 8, // …y si los cortas tardan esto en volver a intentarlo
     // órdenes en el abordaje: defender la carga (si pierdes, solo se llevan KEEP… la mitad), al ataque
@@ -261,7 +268,7 @@ export const BALANCE = {
   // bien, con un daño al azar entre OK_DAMAGE[0] y OK_DAMAGE[1].
   VOYAGE: {
     BASE_MIN: 3,
-    KM_PER_MIN: 6,
+    KM_PER_MIN: 6 * SEA_K, // los barcos van SEA_K veces más rápido
     SPEED: [0, 1.3, 1, 0.8],
     CHANCE: [0, 0.8, 0.92, 0.99],
     FAIL_DAMAGE: 20,
@@ -506,6 +513,37 @@ export const BALANCE = {
     reefs: { count: 10, r: [70, 120], d: [300, 1800] },
     islets: { count: 6, r: [70, 140], d: [500, 2500] },
     banks: { count: 8, r: [150, 320], d: [200, 1500] }, // bajos de arena
+    // mar adentro (2026-12-24, pedido por Javier: «que hubiera islotes en mitad del mar»): islotes
+    // con rocas alrededor y remolinos, más lejos de la costa
+    seaIslets: { count: 8, r: [80, 160], d: [2600, 6500] },
+    seaRocks: { count: 18, r: [12, 28], d: [2400, 7000] },
+    whirls: { count: 3, r: [230, 300], d: [1800, 5000], clear: 2500 }, // remolinos (clear: lejos de los puertos)
+  },
+  // remolinos (world/whirlpools.js): dentro del círculo el agua te arrastra hacia el centro y te
+  // hace girar; en el ojo (CORE de su radio) daña el casco. Remando (palada en los últimos 2 s) se
+  // sale mejor: el arrastre × ROW_K
+  WHIRL: {
+    PULL: 45, // u/s hacia el centro, en el ojo (en el borde, 0)
+    SWIRL: 70, // u/s alrededor (en sentido contrario a las agujas del reloj)
+    SPIN: 0.7, // rad/s que gira el barco en el ojo
+    CORE: 0.35, // parte del radio que es el ojo
+    CORE_DPS: 4, // daño por segundo en el ojo
+    ROW_K: 0.35,
+  },
+  // tormentas (world/storms.js): aparecen navegando por delante de ti, viajan con el viento y
+  // pasan. Dentro, viento más fuerte, olas, lluvia y rayos; con la vela izada el casco sufre mucho
+  // (SAIL_DPS) y arriada poco (FURLED_DPS), como hacían los marinos: arriar y aguantar
+  STORM: {
+    FIRST_S: 150, // la primera, tras 2,5 min navegando en una partida…
+    EVERY_S: [240, 420], // …y luego cada 4-7 min navegando
+    R: [900, 1400], // radio (u)
+    LIFE_S: [110, 170], // lo que dura
+    AHEAD: 2000, // aparece a esta distancia, por delante y a barlovento
+    DRIFT: 22 * SEA_K, // u/s con el viento
+    WIND: 0.75, // fuerza del viento que suma en el centro
+    SAIL_DPS: 1.6, // daño por segundo con la vela izada (en el centro)
+    FURLED_DPS: 0.25, // arriada
+    WARN: 1.5, // aviso cuando está a menos de WARN radios
   },
 
   // ---------------------------------------------------------------- tiempo
@@ -545,7 +583,7 @@ export const BALANCE = {
     BACK: 190,
     SIDE: 150,
     TRAIL_GAP: 230,
-    MAX_V: 140, // velocidad máxima para alcanzar su sitio (u/s; tu barco va hasta ~110)
+    MAX_V: 140 * SEA_K, // velocidad máxima para alcanzar su sitio (u/s; tu barco va hasta ~110 × SEA_K)
     CATCH_K: 1.2, // cuánto aceleran según lo lejos que estén de su sitio
     ACC_TAU: 1.5, // inercia (s)
     TURN: 1.0, // giro máximo (rad/s)
@@ -652,7 +690,7 @@ export const BALANCE = {
   ESCORT: {
     MIN_KM: 15, // a otra ciudad a 15 km o más
     WAIT_MIN: 3, // espera en el puerto a que zarpes (o 3 min, lo que pase antes)
-    SPEED: 45, // u/s: más despacio que tu barco, para que puedas seguirlo
+    SPEED: 45 * SEA_K, // u/s: más despacio que tu barco, para que puedas seguirlo
     ROUTE_K: 1.35, // el camino por el mar es más largo que la línea recta (solo para calcular cuánto tarda)
     REWARD: [150, 8], // premio: 150 + 8 por km
     INFLUENCE: [6, 3], // influencia al llegar: en la ciudad de salida y en la de llegada

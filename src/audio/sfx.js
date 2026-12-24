@@ -325,6 +325,16 @@ export class Sfx {
     this.m.noiseBurst(t, 0.6, this.m.filter('lowpass', 2600, 0.7, this.env(t, 0.25 * k, 0.003, 0.5)));
     for (let i = 0; i < 4; i++) this.knock(t + 0.05 + i * rnd(0.04, 0.09), 0.9 * k);
   }
+  // trueno de una tormenta (world/storms.js): un estallido y un retumbar grave que se apaga;
+  // k 0..1 = lo cerca que cae el rayo
+  thunder(k = 1) {
+    const t = this.now;
+    const f = this.m.filter('lowpass', 900 + 900 * k, 0.6, this.env(t, 0.32 * k + 0.08, 0.01, 2.6));
+    f.frequency.exponentialRampToValueAtTime(120, t + 2.4);
+    this.m.noiseBurst(t, 2.8, f);
+    const o = this.m.osc('sine', 48, t, 2.2, this.env(t, 0.18 * k, 0.05, 2));
+    o.frequency.exponentialRampToValueAtTime(30, t + 2);
+  }
   // un barco que se hunde: el agua que entra y burbujas
   sink(t) {
     const f = this.m.filter('lowpass', 1400, 0.7, this.env(t, 0.22, 0.1, 2.2));

@@ -7,6 +7,7 @@ import { Noise } from '../core/noise.js';
 import { MathX } from '../core/math.js';
 import { BALANCE } from '../game/balance.js';
 import { ShipModel } from '../ship/model3d.js';
+import { Whirlpools } from './whirlpools.js';
 
 const H = BALANCE.HAZARDS;
 
@@ -35,6 +36,7 @@ export class Hazards {
     this.reefs = [];
     this.islets = [];
     this.banks = [];
+    this.whirls = []; // remolinos { x, y, r, s } (world/whirlpools.js)
     this.generate();
   }
 
@@ -43,12 +45,12 @@ export class Hazards {
     const rnd = Noise.rng(H.seed),
       land = this.land,
       placed = []; // { x, y, r } de todo lo colocado, para que no se solapen
-    const ok = (x, y, r, [d0, d1]) => {
+    const ok = (x, y, r, [d0, d1], clear = H.portClear) => {
       if (x < 300 || y < 300 || x > land.map.w - 300 || y > land.map.h - 300) return false;
       if (land.inside(x, y)) return false;
       const d = land.seaDist(x, y);
       if (d < d0 + r || d > d1) return false;
-      if (land.ports.some(c => Math.hypot(x - c.port[0], y - c.port[1]) < H.portClear + r)) return false;
+      if (land.ports.some(c => Math.hypot(x - c.port[0], y - c.port[1]) < clear + r)) return false;
       return !placed.some(p => Math.hypot(x - p.x, y - p.y) < p.r + r + 150);
     };
     const place = (spec, make) => {
@@ -57,7 +59,7 @@ export class Hazards {
           y = rnd() * land.map.h,
           r = spec.r[0] + (spec.r[1] - spec.r[0]) * rnd();
         const R = make === 'rocks' ? r + 60 : r;
-        if (!ok(x, y, R, spec.d)) continue;
+        if (!ok(x, y, R, spec.d, spec.clear)) continue;
         placed.push({ x, y, r: R });
         n++;
         if (make === 'rocks') {
@@ -67,13 +69,18 @@ export class Hazards {
               dd = i ? 25 + 35 * rnd() : 0;
             this.rocks.push({ x: x + Math.cos(a) * dd, y: y + Math.sin(a) * dd, r: r * (i ? 0.5 + 0.4 * rnd() : 1), s: rnd() });
           }
-        } else this[make].push(Object.assign(blob(x, y, r, 40, rnd), { s: rnd() }));
+        } else if (make === 'whirls') this.whirls.push({ x, y, r, s: rnd() });
+        else this[make].push(Object.assign(blob(x, y, r, 40, rnd), { s: rnd() }));
       }
     };
     place(H.islets, 'islets');
     place(H.banks, 'banks');
     place(H.reefs, 'reefs');
     place(H.rocks, 'rocks');
+    // mar adentro (después, así lo de cerca de la costa sale igual que antes)
+    place(H.seaIslets, 'islets');
+    place(H.seaRocks, 'rocks');
+    place(H.whirls, 'whirls');
   }
 
   // ---------------------------------------------------------------- consultas
@@ -126,7 +133,9 @@ export class Hazards {
   }
   // bajo las olas: bajos de arena (arena clara con ondas) y arrecifes (turquesa con rompiente)
   drawUnder(ctx, cam, VW, VH, t = 0) {
-    const { z, toS, seen } = this.view(cam, VW, VH);
+    const view = this.view(cam, VW, VH),
+      { z, toS, seen } = view;
+    Whirlpools.draw(ctx, this.whirls, view, t);
     for (const o of this.banks) {
       if (!seen(o)) continue;
       Hazards.path(ctx, o.pts, toS);
@@ -236,6 +245,7 @@ export class Hazards {
     for (const o of this.banks) poly(o, 'rgba(225, 205, 140, 0.8)');
     for (const o of this.reefs) poly(o, 'rgba(150, 235, 225, 0.85)');
     for (const o of this.islets) poly(o, '#93ad62');
+    Whirlpools.drawMap(g, this.whirls, toM, k);
     g.fillStyle = '#5d564b';
     for (const o of this.rocks) {
       const [a, b] = toM(o.x, o.y);

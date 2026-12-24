@@ -312,6 +312,7 @@ def test_ciudad(b):
         check(f'[{tag}] la ventana cabe: ✕, la pestaña elegida entera (la fila se desliza si no caben las 9) y botones grandes dentro de la pantalla', not bad, bad)
         check(f'[{tag}] sin errores de JavaScript', not pg.errors, pg.errors)
         pg.close()
+    test_toque_fantasma(b)
     test_crecer(b)
     test_defensa(b)
     test_palacio(b)
@@ -451,4 +452,27 @@ def test_palacio(b):
     r = pg.evaluate("() => { const s = window.__demo.state; s.constructor.rand = Math.random; return { jailed: s.jailed, money: s.money }; }")
     check('sobornando al carcelero (150 monedas) sales de prisión', not r['jailed'] and m0 - r['money'] == 150, (m0, r))
     check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+
+
+def test_toque_fantasma(b):
+    """Al tocar «Entrar en …» la ventana se abre al apoyar el dedo; el «click» que manda el móvil al
+    levantarlo no debe pulsar el botón de la ventana que cae en el mismo sitio (fallo del 2026-12-24)."""
+    print('\n[ciudad] el toque de «Entrar» no pulsa lo que hay debajo')
+    pg = open_page(b, sail=False)
+    pg.evaluate(f"({DOCK})('tiro')")
+    pg.wait_for_timeout(400)
+    r = pg.evaluate("""async () => { const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const btn = document.getElementById('enterCity'), R = btn.getBoundingClientRect(), x = R.left + R.width / 2, y = R.top + R.height / 2;
+      let hits = 0; document.getElementById('cityWin').addEventListener('click', () => hits++);
+      btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y }));
+      await sleep(120);
+      const under = document.elementFromPoint(x, y), open = document.getElementById('cityWin').classList.contains('on');
+      under.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y })); // el «click» de levantar el dedo
+      const ghost = hits;
+      await sleep(800);
+      under.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y })); // un toque de verdad, después
+      return { open, inWin: !!under.closest('#cityWin'), ghost, later: hits }; }""")
+    check('se abre la ciudad y el «click» de levantar el dedo no llega a la ventana; un toque después, sí',
+          r['open'] and r['inWin'] and r['ghost'] == 0 and r['later'] == 1, r)
     pg.close()

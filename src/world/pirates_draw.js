@@ -62,7 +62,7 @@ function shipState(p, t) {
     luff: 0,
     flap: t * 3,
     reef: p.mode === 'patrol' ? 0.4 : 0,
-    speed01: Math.min(1, p.v / 110),
+    speed01: Math.min(1, p.v / (110 * B.SEA_K)),
     rowK: 1,
     rowDir: 1,
     rowMode: 1,

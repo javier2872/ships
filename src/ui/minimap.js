@@ -17,6 +17,8 @@ export class Minimap {
     this.pirates = [];
     this.fleet = null; // los demás barcos de tu flota: () => [{ x, y }] (main.js)
     this.escort = null; // el mercante que escoltas: () => { x, y } | null (main.js)
+    /** @type {any} las tormentas (world/storms.js; las pone main.js) */
+    this.storms = null;
     this.world = world;
     this.wind = wind;
     /** @type {any} Land con los métodos de sus mixins */
@@ -91,6 +93,7 @@ export class Minimap {
     ctx.drawImage(this.field, 0, 0, W.w * kx, W.h * ky);
     ctx.drawImage(this.landMini, 0, 0, this.landMini.width / 2, this.landMini.height / 2);
     this.windArrows(ctx, kx, ky);
+    if (this.storms) this.storms.drawMap(ctx, (x, y) => [x * kx, y * ky], kx);
     const SE = ShipModel.SE,
       vw = VW / cam.z,
       vh = VH / (cam.z * SE); // lo que se ve

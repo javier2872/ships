@@ -50,7 +50,7 @@ def open_page(browser, w=844, h=390, sail=True, ship=2, crew=None, towns=False, 
     pg.goto(URL)
     pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000)
     pg.wait_for_timeout(800)
-    pg.evaluate("() => { const s = window.__demo.state; window.__demo.pirates.next = 1e9; s.newsNext = 1e15; s.siegeNext = 1e15; s.siege = null; }")  # sin piratas, noticias ni asedios que lleguen solos (test_piratas.py y test_ciudad.py los ponen)
+    pg.evaluate("() => { const s = window.__demo.state; window.__demo.pirates.next = 1e9; window.__demo.storms.next = 1e9; s.newsNext = 1e15; s.siegeNext = 1e15; s.siege = null; }")  # sin piratas, noticias ni asedios que lleguen solos (test_piratas.py y test_ciudad.py los ponen)
     if not towns:
         pg.evaluate("""() => { const d = window.__demo, s = d.state;
           s.setGrowth(Object.fromEntries(s.cities.map(c => [c.id, 850])));

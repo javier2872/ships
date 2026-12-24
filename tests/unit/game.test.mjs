@@ -172,8 +172,8 @@ test('vela con el viento de proa: con viento fuerte remando se va más rápido (
   const { Ship } = await import('../../src/ship/physics.js');
   const s = new Ship(0, 0);
   s.oars = 8; // el gaulo pequeño
-  const sail = (w, c) => (Ship.BASE * Ship.sailFactor(w, c)) / 11,
-    row = (w, c) => s.rowSpeed(w, Math.acos(c)) / 11;
+  const sail = (w, c) => (Ship.BASE * Ship.sailFactor(w, c)) / Ship.KNOT,
+    row = (w, c) => s.rowSpeed(w, Math.acos(c)) / Ship.KNOT;
   assert.equal(Ship.sailFactor(1, 0), 1, 'de través no cambia');
   assert.equal(Ship.sailFactor(1, 1), 2, 'a favor no cambia');
   assert.equal(Ship.sailFactor(1, -0.5), 0.5, 'a 60° de la proa no cambia');
@@ -187,7 +187,7 @@ test('remar: velocidad según los remos (raíz cuadrada) y el viento, solo con l
   const s = new Ship(0, 0);
   const kn = n => {
     s.oars = n;
-    return s.rowSpeed(0, 0) / 11;
+    return s.rowSpeed(0, 0) / Ship.KNOT; // nudos de verdad (los barcos van SEA_K veces más rápido)
   };
   assert.ok(Math.abs(kn(20) - B.ROW_MAX_KN) < 1e-9);
   assert.ok(Math.abs(kn(8) - 2.21) < 0.01 && Math.abs(kn(12) - 2.71) < 0.01);

@@ -7,9 +7,10 @@
 import { Goods } from '../data/goods.js';
 import { BALANCE as B } from '../game/balance.js';
 import { ShipModel } from '../ship/model3d.js';
+import { Ship } from '../ship/physics.js';
 import { goodImg, iconImg, lock, decimal, escapeHTML, fireArrowIcon, strengthColor } from './format.js';
 
-const KNOT = 11; // u/s por nudo
+const KNOT = Ship.KNOT; // u/s por nudo
 // rumbo con que se dibuja el barco en la escena: de tres cuartos, hacia arriba a la izquierda (en pantalla,
 // ShipModel pone la proa hacia (cos h, −sen h))
 const VIEW_H = 2.4;

@@ -267,6 +267,20 @@ export const TIPS = [
       'el anillo es la recarga. Si te refugias junto a un puerto, se retiran. Armas y defensas, en el Astillero.',
   },
   {
+    id: 'tormenta',
+    sel: '#sail',
+    when: T => T.ship.storm > 0.15,
+    title: '¡Tormenta!',
+    text: 'El viento sopla fuerte y caen rayos. Arría la vela: con ella izada el casco se rompe deprisa. Sal remando o espera a que pase.',
+  },
+  {
+    id: 'remolino',
+    sel: '#row',
+    when: T => T.ship.whirl > 0.1,
+    title: 'Un remolino',
+    text: 'El agua te arrastra hacia el centro dando vueltas, y en el ojo se rompe el casco. Arría la vela y rema fuerte hacia fuera.',
+  },
+  {
     id: 'bajio',
     when: T => !!(T.ship.hazard && T.ship.hazard.zone),
     title: T => (T.ship.hazard.zone === 'reef' ? 'Un arrecife' : 'Un bajo de arena'),

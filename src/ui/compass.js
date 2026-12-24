@@ -1,5 +1,6 @@
 // Brújula (arriba a la izquierda): silueta de tu barco apuntando hacia su rumbo y flecha que indica
 // hacia dónde sopla el viento donde está el barco (su tamaño y color, la fuerza). Debajo, los nudos.
+import { Ship } from '../ship/physics.js';
 
 export class Compass {
   static SCALE = 0.72; // se dibuja a 150×160 y se muestra al 72 % (108×115 px)
@@ -38,7 +39,7 @@ export class Compass {
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#f6ecd4';
     ctx.font = 'bold 17px Georgia';
-    ctx.fillText((ship.groundSpeed / 11).toFixed(1) + ' nudos', cx, 150);
+    ctx.fillText((ship.groundSpeed / Ship.KNOT).toFixed(1) + ' nudos', cx, 150);
   }
 
   // esfera: fondo, marcas, rosa de los vientos y N / E / S / O

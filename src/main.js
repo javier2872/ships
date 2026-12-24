@@ -26,6 +26,8 @@ import { Escort } from './world/escort.js';
 import { RouteWindow } from './ui/route_window.js';
 import { Pirates } from './world/pirates.js';
 import { drawPirates } from './world/pirates_draw.js';
+import { Storms } from './world/storms.js';
+import { Whirlpools } from './world/whirlpools.js';
 import { GameState } from './game/state.js';
 import { BALANCE } from './game/balance.js';
 import { PIRATE_SHOUTS } from './game/sayings.js';
@@ -98,6 +100,15 @@ document.addEventListener('visibilitychange', () => music.pause(document.hidden)
 const ui = (app.ui = new UI({ ship, land, wind, cam, world: WORLD, state, music }));
 perf.attach(document.getElementById('compass')); // tres toques en la brújula: panel de fps
 const pirates = (app.pirates = new Pirates(land)); // aparecen, te persiguen y disparan (world/pirates.js)
+// tormentas que pasan con el viento (world/storms.js): soplan más fuerte, llueve, caen rayos y dañan
+// el casco (mucho con la vela izada)
+const storms = (app.storms = new Storms(land));
+wind.storm = (x, y) => storms.at(x, y);
+wind.STORM_WIND = BALANCE.STORM.WIND;
+storms.onThunder = k => {
+  if (music.fx) music.fx.thunder(k);
+};
+storms.onNear = () => ui.notice('Se acerca una tormenta', 'Si te alcanza, arría la vela: con la vela izada el casco sufre mucho.');
 const sinking = (app.sinking = new Sinking(app));
 const notices = (app.notices = new Notices(app));
 const sound = new SoundDirector(app);
@@ -131,6 +142,7 @@ function wireUI() {
   ui.minimap.fleet = fleetMarks;
   ui.regionMap.fleetMarks = fleetMarks;
   ui.minimap.escort = () => escort.mark(); // el mercante que escoltas
+  ui.minimap.storms = storms;
   ui.regionMap.escortMark = () => escort.mark();
   ui.regionMap.onFleetTap = switchShip;
   ui.onManage = switchShip;
@@ -159,6 +171,7 @@ function frame(t) {
   stepGame();
   perf.mark('partida');
   wind.update(dt);
+  storms.update(dt, ship, wind);
   stepShip(dt);
   stepFleet(dt);
   perf.mark('barco');
@@ -222,7 +235,10 @@ function stepShip(dt) {
     hit = ship.mode === 'sail' && land.collide(ship, px, py);
   const hz = Hull.step(dt, ship, land, hit, v0);
   ship.hazard = hz;
-  if (state.damageHull(hz.damage)) sinking.begin();
+  // remolinos (te arrastran y, en el ojo, dañan) y tormentas (con la vela izada, mucho)
+  const seaDmg = Whirlpools.step(dt, ship, land.hazards.whirls) + storms.damage(dt, ship);
+  ship.storm = storms.here;
+  if (state.damageHull(hz.damage + seaDmg)) sinking.begin();
   ship.burning = state.burnT > 0;
   ship.speedMul = hz.slow * Hull.speedFactor(state.hull) * state.shipSpeedK; // + forro de plomo
 }
@@ -249,6 +265,7 @@ function draw(t) {
   escort.draw(ctx, { cam, VW, VH }); // el mercante que escoltas
   if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinking.renderState(ship.renderState()));
   drawPirates(ctx, { cam, VW, VH, t, ship }, pirates);
+  storms.draw(ctx, cam, VW, VH, t); // la sombra de las tormentas, la lluvia y los rayos
   perf.mark('dibujo: barcos');
   land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === 'sail' ? null : ship.port, safe: ui.safeRect(VW, VH) });
 }
@@ -283,6 +300,7 @@ if (SHIPS_TESTS)
     regionMap: ui.regionMap,
     cityWin: ui.cityWin,
     pirates,
+    storms,
     fleetView,
     convoy,
     escort,

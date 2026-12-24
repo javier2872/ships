@@ -3,7 +3,8 @@ import { BALANCE as B } from '../game/balance.js';
 import { MathX } from '../core/math.js';
 
 export class Ship {
-  static BASE = 55; // velocidad con viento de través o en calma (unidades/s)
+  static BASE = 55 * B.SEA_K; // velocidad con viento de través o en calma (unidades/s; SEA_K en balance.js)
+  static KNOT = 11 * B.SEA_K; // u/s por nudo (de verdad: 11 u/s, pero los barcos van SEA_K veces más rápido)
   static MIN_FACTOR = 0; // con viento máximo en contra el barco se para (0 = parado, 0.25 = avanza a remo)
   static IDLE_TIME = 3; // segundos sin tocar el timón antes de dejarse llevar por el viento
   static FURLED_MAX_DRIFT = 1.1; // deriva máxima con la vela arriada y temporal (≈ 0,1 nudos)
@@ -58,6 +59,8 @@ export class Ship {
     this.hullPct = 100; // lo pone main.js: vida del casco (cuanto más baja, más roto se ve)
     /** @type {any} lo pone main.js: lo que devuelve Hull.step (zona, roce, daño); lo leen las pruebas */
     this.hazard = null;
+    this.whirl = 0; // cuánto dentro de un remolino, 0..1 (world/whirlpools.js)
+    this.storm = 0; // cuánto dentro de una tormenta, 0..1 (world/storms.js, lo pone main.js)
     this.exhausted = false; // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
     this.mode = 'sail';
     /** @type {any} */
@@ -274,7 +277,7 @@ export class Ship {
   // velocidad a remo (u/s) con los remos que lleva y el viento: de proa frena, de popa ayuda
   rowSpeed(windS = this.wind.s, rel = this.rel || 0) {
     const kn = B.ROW_MAX_KN * Math.pow(Math.max(0, this.oars) / B.ROW_REF_OARS, B.ROW_CREW_EXP);
-    return kn * 11 * (1 + B.ROW_WIND_K * windS * Math.cos(rel)); // 1 nudo = 11 u/s
+    return kn * Ship.KNOT * (1 + B.ROW_WIND_K * windS * Math.cos(rel)); // nudos → u/s
   }
 
   // ---------------------------------------------------------------- atracar / zarpar
@@ -393,7 +396,7 @@ export class Ship {
     const P = this.path,
       left = P.total - this.ps,
       docking = this.mode === 'docking';
-    const target = clamp(left * 0.43, 5.2, docking ? 61 : 34);
+    const target = clamp(left * 0.43 * B.SEA_K, 5.2, (docking ? 61 : 34) * B.SEA_K);
     this.v = approach(Math.abs(this.v), target, dt, 0.8);
     this.ps = Math.min(P.total, this.ps + this.v * dt);
     const q = Ship.pathAt(P, this.ps);

@@ -28,12 +28,12 @@ def test_casco(b):
       return { rocks: h.rocks.length, reefs: h.reefs.length, islets: h.islets.length, banks: h.banks.length,
         enTierra: all.filter(o => L.inside(o.x, o.y)).length,
         cercaPuerto: all.filter(o => L.ports.some(c => Math.hypot(o.x - c.port[0], o.y - c.port[1]) < 1000)).length };""")
-    check('obstáculos: ~30 grupos de rocas, 10 arrecifes, 6 islotes y 8 bajos, en el mar y a más de 10 km de los puertos',
-          r['rocks'] >= 60 and r['reefs'] == 10 and r['islets'] == 6 and r['banks'] == 8 and r['enTierra'] == 0 and r['cercaPuerto'] == 0, r)
+    check('obstáculos: ~70 grupos de rocas, 10 arrecifes, 14 islotes (también mar adentro) y 8 bajos, en el mar y a más de 10 km de los puertos',
+          r['rocks'] >= 60 and r['reefs'] == 10 and r['islets'] == 14 and r['banks'] == 8 and r['enTierra'] == 0 and r['cercaPuerto'] == 0, r)
 
     # 3. chocar con una roca: no la atraviesa y quita ~5 + 15 × velocidad
     r = js("""fix(0, 0); const o = d.land.hazards.rocks.reduce((a, b) => b.r > a.r ? b : a);
-      place(o.x - o.r - 90, o.y, 0, 55, false); d.ship.speedMul = 1;
+      place(o.x - o.r - 90, o.y, 0, d.ship.constructor.BASE, false); d.ship.speedMul = 1;
       await sleep(2500); const s = d.ship;
       return { hull: d.state.hull, pasa: s.x > o.x, dentro: d.land.hazards.solidAt(s.x + 55, s.y) };""")
     check('chocar con una roca a velocidad normal quita unos 20 puntos y no se atraviesa', 70 <= r['hull'] <= 85 and not r['pasa'] and not r['dentro'], r)
