@@ -11334,7 +11334,7 @@ svg.papiro {
     // el encargo del tutorial (ui/tutorial.js): llevar qty de good a la ciudad, el primero de su
     // lista; si ya está (ofrecido o aceptado), su id; si la ciudad no lo necesita, null
     tutorialOffer(cityId, good, qty = 5) {
-      const same = (m2) => m2.type === "deliver" && m2.to === cityId && m2.good === good;
+      const same = (m2) => m2.type === "deliver" && m2.to === cityId && m2.good === good && m2.qty === qty;
       const had = this.active.find(same) || (this.offers[cityId] || []).find(same);
       if (had) return had.id;
       const c = this.cityById(cityId);
@@ -13373,7 +13373,7 @@ svg.papiro {
       <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${true ? "24/12/2026, 19:29".replace(",", "") : "—"}</span></div>
+      <div class="kv">Versión <span>${true ? "24/12/2026, 19:55".replace(",", "") : "—"}</span></div>
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
       <div class="kv"><button class="setBtn" data-act="traceCopy">Copiar registro</button> <button class="setBtn" data-act="traceClear">Borrar</button></div>

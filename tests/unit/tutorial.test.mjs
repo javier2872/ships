@@ -26,6 +26,15 @@ test('tutorial: el primer encargo va el primero, no se repite y solo si la ciuda
   assert.equal(s.tutorialOffer('tiro', 'madera', 5), null, 'Tiro (pueblo) no necesita madera');
 });
 
+test('tutorial: un encargo de frutas a Tiro que ya había, pero de otra cantidad, no vale', () => {
+  const s = town();
+  const other = Missions.deliverOf(city('tiro'), [city('sarepta')], { now: s.t, id: s.nextMissionId++, good: 'frutas', qty: 10 });
+  s.offers.tiro.unshift(other); // salió por azar en la lista (fallo visto en GitHub: el tutorial pedía 5 y el encargo era de 10)
+  const id = s.tutorialOffer('tiro', 'frutas', 5);
+  assert.notEqual(id, other.id);
+  assert.equal(s.offers.tiro[0].qty, 5);
+});
+
 test('tutorial: deliverOf calcula plazo y premio como un encargo normal', () => {
   const c = city('tiro'),
     others = [city('sarepta'), city('aco')];

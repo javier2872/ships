@@ -52,7 +52,7 @@ export const MissionMethods = {
   // el encargo del tutorial (ui/tutorial.js): llevar qty de good a la ciudad, el primero de su
   // lista; si ya está (ofrecido o aceptado), su id; si la ciudad no lo necesita, null
   tutorialOffer(cityId, good, qty = 5) {
-    const same = m => m.type === 'deliver' && m.to === cityId && m.good === good;
+    const same = m => m.type === 'deliver' && m.to === cityId && m.good === good && m.qty === qty; // uno igual (no otro de 10 frutas)
     const had = this.active.find(same) || (this.offers[cityId] || []).find(same);
     if (had) return had.id;
     const c = this.cityById(cityId);
