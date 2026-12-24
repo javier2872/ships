@@ -1,8 +1,9 @@
-// Paso del tiempo REAL de la partida (métodos de GameState, se añaden en game/state.js).
-// La hora de la partida (state.t, ms) sigue al reloj del móvil: en cada fotograma se simula el
-// tiempo que ha pasado de verdad. Si es mucho (la app estuvo en segundo plano o cerrada), se
-// simula como tiempo «sin jugar»: sin sueldos y con el aviso «Mientras no estabas».
-// Los saltos grandes se hacen en pasos de SIM_STEP_S. Los números, en game/balance.js.
+// Paso del tiempo de la partida (métodos de GameState, se añaden en game/state.js).
+// La hora de la partida (state.t, ms) sigue al reloj del móvil MIENTRAS SE JUEGA: en cada
+// fotograma se simula el tiempo que ha pasado de verdad. Con el juego cerrado o en segundo plano
+// la partida se queda en pausa (pedido por Javier el 2026-12-24, para no perder misiones): no
+// pasa nada y al volver sigue donde estaba. state.skew lleva el tiempo en pausa, así now() y t van
+// juntos. Los números, en game/balance.js.
 import { BALANCE as B } from './balance.js';
 import { Missions } from './missions.js';
 
@@ -22,9 +23,11 @@ export const TimeMethods = {
       this.t = Math.max(this.t, this.now());
       return;
     }
-    if (gone > AWAY_S)
-      this.away = this.simulateAway(gone); // vuelve de segundo plano
-    else this.simulate(gone, true);
+    if (gone > AWAY_S) {
+      this.pause(); // vuelve de segundo plano: ese rato no cuenta
+      return;
+    }
+    this.simulate(gone, true);
     this.housekeeping();
     if ((this.saveT += gone) > B.SAVE_EVERY_S) {
       this.saveT = 0;
@@ -48,18 +51,13 @@ export const TimeMethods = {
     }
   },
 
-  // tiempo sin jugar (juego cerrado o en segundo plano), como mucho MAX_AWAY_H. Devuelve lo que
-  // produjeron los edificios ({ sec, made: { ciudad: { mercancía: n } }, seq }) o null
-  simulateAway(sec) {
-    const s = Math.min(sec, B.MAX_AWAY_H * 3600),
-      t0 = this.t;
-    const made = this.simulate(s, false);
-    this.t = Math.max(this.t, this.now()); // lo que pasó de más de 3 días no cuenta
-    this.siegePause(this.t - t0); // los asedios solo cuentan el tiempo jugado
-    return { sec: s, made, seq: (this.away ? this.away.seq : 0) + 1 };
+  // el juego no estaba en pantalla (cerrado o en segundo plano): la partida estuvo en pausa y
+  // el reloj de la partida sigue donde se quedó
+  pause() {
+    this.skew -= this.now() - this.t;
   },
 
-  // pasan sec segundos: sueldos (solo jugando), mantenimiento, edificios, defensa de las ciudades y mercados.
+  // pasan sec segundos: sueldos (playing; si no, solo en las pruebas), mantenimiento, edificios, defensa de las ciudades y mercados.
   // Devuelve lo producido por ciudad.
   simulate(sec, playing) {
     const made = {};

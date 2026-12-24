@@ -5,7 +5,7 @@
 // El tiempo es REAL y la partida no tiene principio ni fin.
 //
 // GameState está repartida por temas (los métodos se añaden a la clase al final):
-//   state_time.js       paso del tiempo real, juego cerrado o en segundo plano
+//   state_time.js       paso del tiempo real mientras se juega; pausa con el juego cerrado o en segundo plano
 //   state_trade.js      bodega, comprar y vender
 //   state_production.js almacenes, edificios y producción
 //   state_crew.js       marineros (moral), capitán, paga y armas
@@ -123,12 +123,10 @@ export class GameState {
     });
     this.isNew = s.isNew; // no había partida guardada: la primera vez que se juega (tutorial)
     this.setupCities(s, cities);
-    // lo que pasó con el juego cerrado
-    this.away = null;
-    if (s.last !== null && s.last !== undefined && this.t - s.last > 1000) {
+    // con el juego cerrado la partida estuvo en pausa: sigue a la hora en que se guardó
+    if (s.last !== null && s.last !== undefined) {
       this.t = s.last;
-      const a = self.simulateAway((self.now() - s.last) / 1000);
-      if (Object.keys(a.made).length) this.away = a;
+      self.pause();
     }
     self.housekeeping();
     if (Missions.slot(this.t) !== self.offerSlot) Missions.refresh(this, cities, this.t);

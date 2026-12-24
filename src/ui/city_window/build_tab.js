@@ -1,5 +1,5 @@
 // Pestaña Ciudad: comprar tu almacén en la ciudad y construir edificios que producen para ti
-// las mercancías de esa ciudad. Lo que producen va a tu almacén en tiempo real (también con el juego cerrado).
+// las mercancías de esa ciudad. Lo que producen va a tu almacén en tiempo real mientras juegas (con el juego cerrado, la partida está en pausa).
 import { Goods } from '../../data/goods.js';
 import { Buildings } from '../../data/buildings.js';
 import { coin, decimal, goodImg as gi, lock, sizeText, stopReason } from '../format.js';
@@ -35,7 +35,7 @@ export const BuildTab = {
       <div class="col"><section><h3>Tamaño de la ciudad</h3>${growthRow(s, c)}</section>
       <section><h3>Almacén</h3>${wh}</section>
       <section><h3>Tu puerto: amarres para tus barcos</h3>${portRow(s, c)}</section></div>
-      <section><h3>Edificios: producen para ti también con el juego cerrado (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${cityBuildings(s, c).map(row).join('')}
+      <section><h3>Edificios: producen para ti mientras juegas (máx. ${Buildings.MAX_PER_TYPE} de cada)</h3>${note}${cityBuildings(s, c).map(row).join('')}
         <p class="hint">Los talleres gastan de tu almacén las materias que necesitan; tráelas en el barco y déjalas en el almacén.</p></section>
     </div>`;
   },

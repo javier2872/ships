@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { Goods } from '../../src/data/goods.js';
 import { serialize, sanitize } from '../../src/game/save.js';
-import { fresh, town, tick, withRand, CITIES } from './helpers.mjs';
+import { fresh, town, tick, elapse, withRand, CITIES } from './helpers.mjs';
 
 const E = B.MORALE.ELATED,
   K = B.UNDERWORLD.SMUGGLE.KINDS,
@@ -33,8 +33,7 @@ test('contrabando: cada tipo con su carga, premio y riesgo; si falla, se llevan 
     o = s.smuggleOffer('tiro');
     seen.add(o.kind);
     if (o.kind === 'gente' && seen.size === 4) break;
-    tick(15 * MIN);
-    s.update();
+    elapse(s, 15 * MIN);
   }
   assert.deepEqual([...seen].sort(), ['armas', 'gente', 'goods', 'paquetes']); // salen los cuatro
   assert.equal(o.good, 'gente');
@@ -50,8 +49,7 @@ test('contrabando: cada tipo con su carga, premio y riesgo; si falla, se llevan 
   // vence el plazo: los pasajeros se bajan y queda la deuda
   const m = s.active[0],
     money = s.money;
-  tick((m.mins + 1) * MIN);
-  s.update();
+  elapse(s, (m.mins + 1) * MIN);
   assert.equal(s.active.length, 0);
   assert.equal(s.cargo.gente || 0, 0);
   assert.equal(s.money, money - Math.round(m.qty * Goods.price('gente') * B.TRANSPORT_DEBT_K));
@@ -92,8 +90,7 @@ test('moral por encima de 100: tope con victoria (que se pierde en una hora), ar
   assert.equal(s.moraleTop, 100 + E.ARMED + E.DEFENDED);
   s.winT = s.t;
   assert.equal(s.moraleTop, 100 + E.ARMED + E.DEFENDED + E.WIN);
-  tick((E.WIN_MIN / 2) * MIN);
-  s.update();
+  elapse(s, (E.WIN_MIN / 2) * MIN);
   assert.equal(Math.round(s.moraleBonus.win), E.WIN / 2); // a la mitad de la hora, la mitad
   // la moral no pasa sola de su tope y cheer no la baja si ya está por encima
   for (const x of s.sailors) x.morale = 100;

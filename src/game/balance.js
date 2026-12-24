@@ -509,7 +509,6 @@ export const BALANCE = {
   },
 
   // ---------------------------------------------------------------- tiempo
-  MAX_AWAY_H: 72, // con el juego cerrado (o en segundo plano) se cuentan como mucho 3 días
   SIM_STEP_S: 60, // los saltos grandes de tiempo se simulan en pasos de 1 min
   SAVE_EVERY_S: 5, // además de en cada cambio, se guarda cada 5 s (la hora)
 

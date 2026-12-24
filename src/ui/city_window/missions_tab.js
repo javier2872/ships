@@ -4,7 +4,7 @@
 import { BALANCE as B } from '../../game/balance.js';
 import { Goods } from '../../data/goods.js';
 import { Missions } from '../../game/missions.js';
-import { coin, clock, timeLeft, escapeHTML } from '../format.js';
+import { coin, ago, timeLeft, escapeHTML } from '../format.js';
 
 // debajo de cada misión, si tienes capitán: «Pedírselo al capitán» con lo que tardará y la
 // probabilidad de cumplirla, o por qué no puede; si ya la está haciendo, cuánto le queda
@@ -106,7 +106,7 @@ export const MissionsTab = {
     const log = s.log.length
       ? `<p class="hint">${s.log
           .slice(0, 3)
-          .map(l => `${clock(l.t)}: ${escapeHTML(l.text)}`)
+          .map(l => `${ago(s.t - l.t)}: ${escapeHTML(l.text)}`)
           .join('<br>')}</p>`
       : '';
     return `<div class="infl"><b>Tu influencia en ${c.name}: ${Math.floor(inf)}</b> · ${Missions.level(inf)}

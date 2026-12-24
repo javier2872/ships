@@ -53,12 +53,13 @@ export function timeLeft(ms) {
     t = Missions.timeText(ms);
   return { late, text: late ? `¡${t}!` : t };
 }
-// hora real «19:32»
 // tamaño de una ciudad con sus puntos: «Villa · 120/350» (o solo «Metrópolis»); g = state.cityInfo
 export const sizeText = g => (g.next ? `${g.name} · ${g.points}/${g.next.at}` : g.name);
-export const clock = t => {
-  const d = new Date(t);
-  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+// cuánto hace, en tiempo de la partida (que se para con el juego cerrado): «hace 12 min»
+export const ago = ms => {
+  const min = Math.floor(Math.max(0, ms) / 60000);
+  if (min < 1) return 'ahora';
+  return min < 60 ? `hace ${min} min` : `hace ${Math.floor(min / 60)} h ${min % 60 ? (min % 60) + ' min' : ''}`.trim();
 };
 
 // por qué está parado un edificio (lastReport de la partida), o '' si produce

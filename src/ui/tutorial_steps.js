@@ -99,7 +99,7 @@ export const STEPS = [
     title: 'Edificios',
     text:
       'Con un almacén en la ciudad puedes construir edificios de lo que produce: granjas, minas, talleres… ' +
-      'Producen para ti cada hora, también con el juego cerrado, y se pagan solos en unas 4 horas. Constrúyelos cuando te sobren monedas.',
+      'Producen para ti cada hora mientras juegas y se pagan solos en unas 4 horas. Constrúyelos cuando te sobren monedas.',
   },
   {
     id: 'otras',

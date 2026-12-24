@@ -31,6 +31,13 @@ let clock = 1.8e12;
 GameState.now = () => clock;
 export const now = () => clock;
 export const tick = ms => (clock += ms);
+// pasa tiempo de juego en la partida s sin cobrar sueldos (con el juego abierto pero sin jugar a
+// nada); el reloj falso va con ella. Con el juego cerrado la partida está en pausa (state_time.js)
+export const elapse = (s, ms) => {
+  clock += ms;
+  s.simulate(ms / 1000, false);
+  s.housekeeping();
+};
 
 // fija el azar del juego mientras dura fn y lo deja como estaba aunque fn falle
 export const withRand = (value, fn) => {

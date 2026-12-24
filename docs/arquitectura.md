@@ -85,7 +85,7 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 | Cómo se calcula el precio en un mercado | `game/market.js` (`priceAt`, `buyPrice`, `sellPrice`) |
 | Comprar y vender, la bodega | `game/state_trade.js` |
 | Producción de los edificios, almacén | `game/state_production.js` (`produce`; sacar mercancía de tu almacén siempre con `takeStored`); coste y ritmo en `data/buildings.js` (`forGood`) |
-| Paso del tiempo real, juego cerrado o en segundo plano | `game/state_time.js` (`update`, `simulate`, `simulateAway`) |
+| Paso del tiempo mientras se juega y pausa con el juego cerrado o en segundo plano | `game/state_time.js` (`update`, `simulate`, `pause`) |
 | Partida guardada (qué se guarda, cómo se comprueba y la copia) | `game/save.js` (`sanitize`, `serialize`, `readSave`, `writeSave`) |
 | Generar encargos, plazos y premios | `game/missions.js` (`make`, `refresh`) |
 | Aceptar, entregar y que venzan las misiones; influencia | `game/state_missions.js` |

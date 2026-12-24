@@ -1,5 +1,5 @@
 // Edificios que puedes construir en una ciudad: uno por cada mercancía que esa ciudad produce.
-// Producen para ti en tiempo real (también con el juego cerrado) y lo dejan en tu almacén de esa ciudad (como en Patrician).
+// Producen para ti en tiempo real mientras juegas (con el juego cerrado la partida está en pausa) y lo dejan en tu almacén de esa ciudad (como en Patrician).
 // Las materias primas salen de la tierra; los talleres gastan de tu almacén las materias de su
 // receta (Goods.RECIPES): una unidad de cada materia por cada unidad que fabrican.
 import { Goods } from './goods.js';

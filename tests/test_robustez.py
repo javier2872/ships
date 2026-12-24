@@ -1,6 +1,6 @@
 """
 Robustez: fallos que no deben romper el juego.
-Partida guardada con datos raros, vuelta desde segundo plano (el tiempo real cuenta), pellizco con
+Partida guardada con datos raros, vuelta desde segundo plano (la partida queda en pausa), pellizco con
 los dos dedos en el mismo punto, teclas al perder el foco, minimapa al cambiar el tamaño de la
 pantalla y barco «atracado» sin amarradero.
 """
@@ -31,16 +31,16 @@ def test_robustez(b):
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 
-    # 2. vuelta desde segundo plano: el tiempo real cuenta (sin sueldos) y sale el aviso
+    # 2. vuelta desde segundo plano: la partida estuvo en pausa (no produce, no cobra, los plazos no corren)
     pg = open_page(b)
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, s = d.state, sleep = {SLEEP}, C = d.land.cities.find(c => c.id === 'tiro');
       s.money = 5000; s.buyWarehouse('tiro'); s.build(C, 'purpura');
-      const m = s.money, up = s.upkeep(), G = d.GameState, real = G.now;
+      const m = s.offers.tiro[0]; s.accept('tiro', m.id);
+      const money = s.money, left = s.left(m), G = d.GameState, real = G.now;
       G.now = () => real() + 3600e3; await sleep(400);        // como si la app hubiera estado 1 h en segundo plano
-      const e = document.getElementById('away');
-      return {{ purpura: s.stored('tiro', 'purpura'), pagado: m - s.money, up, aviso: e.classList.contains('on') ? e.textContent : '' }}; }}""")
-    check('1 h en segundo plano: la pesquería produce (6), se paga 1 h de mantenimiento (sin sueldos) y sale «Mientras no estabas»',
-          r['purpura'] == 6 and abs(r['pagado'] - r['up']) <= 1 and r['aviso'].startswith('Mientras no estabas+6 Púrpura'), r)
+      return {{ purpura: s.stored('tiro', 'purpura'), pagado: money - s.money, activas: s.active.length, perdido: left - s.left(m) }}; }}""")
+    check('1 h en segundo plano: el juego queda en pausa (no produce, no cobra y el plazo de la misión no corre)',
+          r['purpura'] == 0 and r['pagado'] <= 1 and r['activas'] == 1 and r['perdido'] < 2000, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 

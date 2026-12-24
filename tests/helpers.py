@@ -3,10 +3,26 @@ Utilidades comunes de las pruebas automáticas: abrir la demo en Chromium sin pa
 apuntar resultados (check) y fragmentos de JavaScript para controlar el juego.
 Las pruebas controlan el juego a través de window.__demo (lo crea src/main.js).
 """
+import functools
+import http.server
 import os
+import threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-URL = 'file://' + os.path.join(ROOT, 'demo', 'demo_barco_fenicio.html')
+
+
+def _serve_demo():
+    """Sirve la carpeta demo/ por http en un puerto libre. Con file://, Chromium a veces pierde lo
+    guardado en localStorage al recargar la página enseguida (la partida volvía a empezar en las
+    pruebas de guardado); por http no pasa, como en el móvil."""
+    handler = functools.partial(type('Quiet', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None}),
+                                directory=os.path.join(ROOT, 'demo'))
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return f'http://127.0.0.1:{server.server_address[1]}/demo_barco_fenicio.html'
+
+
+URL = _serve_demo()
 VIEWS = [(844, 390, 'móvil'), (740, 360, 'móvil pequeño'), (640, 320, 'móvil muy pequeño'),
          (1280, 720, 'tablet'), (1920, 1080, 'ordenador')]
 

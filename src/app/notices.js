@@ -257,11 +257,6 @@ export class Notices {
         `${l.fire ? 'El fuego' : 'Los piratas'} lo han hundido: se pierden el barco, su tripulación y su carga.`,
       );
   }
-  // al abrir: el viaje con el capitán acabó con el juego cerrado
-  onStart() {
-    const r = this.app.state.voyageResult;
-    if (r) setTimeout(() => this.app.ui.notice('Mientras no estabas', r.text), 500);
-  }
 }
 
 // lo nuevo que produce y necesita una ciudad al llegar al tamaño level

@@ -1,6 +1,6 @@
 // Viajes con el capitán (métodos de GameState, se añaden en game/state.js): le pides una misión
 // aceptada y se lleva tu barco hasta el destino; tú esperas en el puerto de salida. Al llegar (con el
-// reloj real, también con el juego cerrado) la misión se cumple o falla según su experiencia y el
+// reloj de la partida, que se para con el juego cerrado) la misión se cumple o falla según su experiencia y el
 // barco queda atracado en el destino (main.js lo coloca allí). La carga tiene que estar toda en el
 // barco o en tu almacén de la ciudad de salida (el capitán la sube al barco); si falta, no acepta.
 // Qué acepta cada capitán: el aprendiz, solo transportes; el veterano y el maestro, también

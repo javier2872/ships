@@ -10,7 +10,7 @@ import { Missions } from '../../src/game/missions.js';
 import { Market } from '../../src/game/market.js';
 import { Goods } from '../../src/data/goods.js';
 
-import { CITIES, city, memory, now, tick, withRand, fresh } from './helpers.mjs';
+import { CITIES, city, memory, now, tick, elapse, withRand, fresh } from './helpers.mjs';
 
 test('partida nueva: valores de balance.js', () => {
   const s = fresh();
@@ -130,20 +130,33 @@ test('partida guardada con datos raros: valores por defecto, nada de NaN', () =>
   assert.equal(sanitize(null, CITIES, now()).isNew, true);
 });
 
-test('juego cerrado: se simula al abrir (como mucho MAX_AWAY_H)', () => {
+test('juego cerrado o en segundo plano: la partida queda en pausa y no se pierden misiones', () => {
   const s = fresh();
   s.money = 1e5;
   s.buyWarehouse('tiro');
   s.build(city('tiro'), 'purpura');
+  const m = s.offers.tiro[0];
+  assert.ok(s.accept('tiro', m.id));
+  const left = s.left(m),
+    money = s.money;
   s.save();
   const saved = JSON.parse(s.storage.data[SAVE_KEY]);
-  tick(2 * 3600e3);
+  tick(2 * 3600e3); // dos horas cerrado
   const t = new GameState(CITIES, memory({ [SAVE_KEY]: JSON.stringify(saved) }));
-  assert.ok(t.away && t.away.made.tiro.purpura > 0);
-  tick(10 * 24 * 3600e3);
-  t.save();
-  const u = new GameState(CITIES, memory({ [SAVE_KEY]: t.storage.data[SAVE_KEY] }));
-  assert.ok(u.away.sec <= B.MAX_AWAY_H * 3600);
+  assert.equal(t.t, saved.last); // sigue a la hora en que se guardó
+  assert.equal(t.active.length, 1);
+  assert.equal(t.left(t.active[0]), left); // el plazo no ha corrido
+  assert.equal(t.stored('tiro', 'purpura'), 0); // ni los edificios han producido
+  assert.equal(t.money, money); // ni se ha cobrado el mantenimiento
+  // en segundo plano (un salto de más de 3 s con el juego abierto): tampoco cuenta
+  tick(30 * 60e3);
+  t.update();
+  assert.equal(t.t, saved.last);
+  assert.equal(t.left(t.active[0]), left);
+  // y luego, jugando, el tiempo vuelve a correr
+  tick(1000);
+  t.update();
+  assert.equal(t.t, saved.last + 1000);
 });
 
 test('el reloj hacia atrás no hace retroceder la partida', () => {
@@ -739,8 +752,10 @@ test('viaje con el capitán: sube la carga del almacén; se guarda y acaba con e
     s.save();
     const again = new GameState(CITIES, s.storage);
     assert.deepEqual(again.voyage, s.voyage);
-    tick(s.voyage.end - s.t + 120000); // el juego estuvo cerrado hasta después de llegar
+    tick(s.voyage.end - s.t + 120000); // con el juego cerrado el viaje no avanza
     const later = new GameState(CITIES, s.storage);
+    assert.deepEqual(later.voyage, s.voyage);
+    elapse(later, later.voyage.end - later.t + 120000); // el tiempo de juego, sí
     assert.equal(later.voyage, null);
     assert.equal(later.voyageResult.to, 'sidon');
     assert.equal(later.active.length, 0);

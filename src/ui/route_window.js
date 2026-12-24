@@ -69,7 +69,7 @@ export class RouteWindow {
       running = !!r.route;
     this.el.innerHTML = `<div class="box">
       <div class="top"><h2>Ruta del «${escapeHTML(r.shipName)}»</h2><button class="x" data-act="close" aria-label="Cerrar">✕</button></div>
-      <p class="intro">${r.captain ? `El capitán ${escapeHTML(r.captain.name)} recorre estas ciudades en bucle y cumple tus órdenes en cada una (primero descarga y vende, luego carga y compra). También con el juego cerrado.` : 'Este barco necesita un capitán para hacer rutas.'}</p>
+      <p class="intro">${r.captain ? `El capitán ${escapeHTML(r.captain.name)} recorre estas ciudades en bucle y cumple tus órdenes en cada una (primero descarga y vende, luego carga y compra).` : 'Este barco necesita un capitán para hacer rutas.'}</p>
       <div class="live">${running ? this.statusView(r) : ''}</div>
       <div class="limits">
         <label>No bajar de ${coin()}<input type="number" min="0" step="50" data-f="reserve" value="${d.reserve}"></label>

@@ -263,7 +263,6 @@ function stepUI(dt) {
   tutorial.update(dt);
 }
 
-notices.onStart(); // el viaje con el capitán acabó con el juego cerrado
 sinking.resume(); // se cerró el juego hundiéndose: la pregunta del rescate
 requestAnimationFrame(frame);
 

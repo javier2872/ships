@@ -54,7 +54,7 @@ test('noticias: suben lo que la ciudad necesita o abaratan lo que produce, y se 
   });
 });
 
-test('noticias: como mucho MAX a la vez, nunca dos iguales y también con el juego cerrado', () => {
+test('noticias: como mucho MAX a la vez, nunca dos iguales y en pausa con el juego cerrado', () => {
   withRand(0.01, () => {
     const s = fresh();
     s.newsNext = s.t; // que lleguen todas seguidas
@@ -66,14 +66,16 @@ test('noticias: como mucho MAX a la vez, nunca dos iguales y también con el jue
     const keys = s.news.map(n => n.city + n.good);
     assert.equal(new Set(keys).size, keys.length, 'sin repetir ciudad y mercancía');
   });
-  // con el juego cerrado: al volver hay noticias vigentes, ninguna acabada
+  // con el juego cerrado la partida está en pausa: al volver no ha llegado ninguna noticia
   withRand(0.6, () => {
     const s = fresh();
     const saved = serialize(s);
     saved.last = s.t - 3 * 3600 * 1000;
     saved.newsNext = saved.last + MIN;
     const back = fresh(saved);
-    assert.ok(back.news.length >= 1 && back.news.every(n => n.end > back.t));
+    assert.equal(back.t, saved.last);
+    assert.equal(back.news.length, 0);
+    assert.equal(back.newsNext, saved.last + MIN);
   });
 });
 

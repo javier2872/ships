@@ -170,35 +170,28 @@ def test_fecha_y_panel(b):
     # el plazo corre en tiempo real: pasados 2 min la misión de Aco falla
     r = pg.evaluate("() => { const s = window.__demo.state; s.advance(125); return { activas: s.active.map(m => m.id), log: s.log[0] && s.log[0].text }; }")
     check('pasado el plazo (tiempo real) la misión falla', r['activas'] == [991] and 'fallida' in r['log'], r)
-    # ventana de la ciudad: sin fecha; el registro lleva la hora real
+    # ventana de la ciudad: sin fecha; el registro dice cuánto hace («ahora», «hace 2 min»)
     pg.evaluate("""() => { const d = window.__demo; d.cityWin.open(d.land.cities.find(c => c.id === 'tiro'), 'misiones'); }""")
     pg.wait_for_timeout(300)
     r = pg.evaluate("""() => ({ info: document.querySelector('#cityWin .info').textContent, log: ([...document.querySelectorAll('#cityWin .hint')].pop() || {}).textContent || '' })""")
     import re
-    check('la ventana de la ciudad no lleva fecha y el registro empieza por la hora («19:32: …»)',
-          'a.C.' not in r['info'] and 'Día' not in r['info'] and re.match(r'^\d{1,2}:\d{2}: Misión fallida', r['log']), r)
+    check('la ventana de la ciudad no lleva fecha y el registro dice cuánto hace («ahora: Misión fallida…»)',
+          'a.C.' not in r['info'] and 'Día' not in r['info'] and re.match(r'^(ahora|hace \d+ min): Misión fallida', r['log']), r)
     pg.evaluate("() => window.__demo.cityWin.close()")
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 
-    # con el juego cerrado: los edificios producen (hasta llenar el almacén), se cobra el
-    # mantenimiento (no los sueldos) y, al volver, sale el aviso «Mientras no estabas»
+    # con el juego cerrado la partida queda en pausa: al volver todo sigue igual
     pg = open_page(b)
     r = pg.evaluate("""() => { const d = window.__demo, s = d.state, c = d.land.cities.find(c => c.id === 'tiro');
-      s.money = 5000; s.buyWarehouse('tiro'); s.build(c, 'purpura'); s.save();
-      const S = JSON.parse(localStorage.getItem('ships.partida.v1')); S.last -= 2 * 3600e3; localStorage.setItem('ships.partida.v1', JSON.stringify(S));
-      return { money: s.money, up: s.upkeep(), rate: d.Buildings ? 0 : 0 }; }""")
+      s.money = 5000; s.buyWarehouse('tiro'); s.build(c, 'purpura'); const m = s.offers.tiro[0]; s.accept('tiro', m.id); s.save();
+      return { money: s.money, left: s.left(m) }; }""")
+    pg.add_init_script("{ const n = Date.now; Date.now = () => n() + 2 * 3600e3; }")  # al volver a abrir, 2 h después
     pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
-    a = pg.evaluate("""() => { const s = window.__demo.state, e = document.getElementById('away');
-      return { purpura: s.stored('tiro', 'purpura'), money: s.money, aviso: e.classList.contains('on') ? e.textContent : '' }; }""")
-    check('2 h con el juego cerrado: la pesquería de múrice deja 12 de púrpura (6,2/hora) y se pagan 2 h de mantenimiento',
-          a['purpura'] == 12 and abs((r['money'] - a['money']) - 2 * r['up']) <= 1, (r, a))
-    check('al volver sale «Mientras no estabas: +12 Púrpura en Tiro»', a['aviso'] == 'Mientras no estabas+12 Púrpura en Tiro', a)
-    pg.evaluate("""() => { const s = window.__demo.state; s.save(); const S = JSON.parse(localStorage.getItem('ships.partida.v1')); S.last -= 48 * 3600e3;
-      localStorage.setItem('ships.partida.v1', JSON.stringify(S)); }""")
-    pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
-    r = pg.evaluate("() => ({ usado: window.__demo.state.storedUsed('tiro'), lleno: window.__demo.state.lastReport.tiro.purpura.full })")
-    check('2 días cerrado: el almacén se llena (150) y la producción se para', r == {'usado': 150, 'lleno': True}, r)
+    a = pg.evaluate("""() => { const s = window.__demo.state, m = s.active[0];
+      return { purpura: s.stored('tiro', 'purpura'), money: s.money, activas: s.active.length, left: m ? s.left(m) : 0, t: s.t }; }""")
+    check('2 h con el juego cerrado: la partida estaba en pausa (sin producir ni cobrar) y la misión sigue con el mismo plazo',
+          a['purpura'] == 0 and abs(a['money'] - r['money']) <= 1 and a['activas'] == 1 and r['left'] - a['left'] < 3000, (r, a))
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
     test_avisos_del_mar(b)

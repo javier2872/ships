@@ -71,9 +71,7 @@ export class UI {
     this.cityWin.say = (text, who) => this.music && this.music.voice.sayQuotes(text, who);
     this.minimap = new Minimap($('minimap'), { world, wind, land, cam, ship, onTap: () => this.openMap() });
     this.notes = new NoticeBar($('notes'), { state, openMap: sec => this.openMap(sec) }); // misiones y noticias, bajo el minimapa
-    this.awayEl = $('away');
-    this.awaySeq = 0;
-    this.showAway();
+    this.awayEl = $('away'); // avisos de arriba (notice)
     this.initButtons($);
     this.portKey = '';
   }
@@ -393,18 +391,7 @@ export class UI {
     b.classList.toggle('low', h < 25);
   }
 
-  // ---------------------------------------------------------------- al volver al juego
-  // «Mientras no estabas: +24 Trigo en Tiro», unos segundos al abrir el juego
-  showAway() {
-    const a = this.state.away;
-    if (!a || a.seq === this.awaySeq) return;
-    this.awaySeq = a.seq;
-    const parts = Object.entries(a.made).flatMap(([cid, g]) =>
-      Object.entries(g).map(([id, n]) => `+${n} ${Goods.name(id)} en ${this.state.cityName(cid)}`),
-    );
-    if (!parts.length) return;
-    this.notice('Mientras no estabas', parts.join(' · '));
-  }
+  // ---------------------------------------------------------------- avisos de arriba
   // si la partida no se puede guardar (móvil sin espacio), se avisa una vez
   showSaveError() {
     if (!this.state.saveError || this.saveWarned) return;
@@ -424,7 +411,6 @@ export class UI {
 
   // ---------------------------------------------------------------- cada fotograma
   update(dt, VW, VH) {
-    this.showAway(); // también al volver de segundo plano
     this.showSaveError();
     this.syncSailBtn();
     this.syncRowBtn();
