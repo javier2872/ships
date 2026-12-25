@@ -1,0 +1,21 @@
+# Dependabot: cada lunes mira si hay versiones nuevas y abre un pull request con ellas.
+# Las pequeñas (minor y patch) van juntas en uno; las grandes (major), cada una en el suyo.
+# No se mezclan solas: el workflow no prueba los pull requests, así que hay que pasar las pruebas antes.
+version: 2
+updates:
+  - package-ecosystem: npm # package.json: Capacitor, esbuild, ESLint…
+    directory: /
+    schedule: { interval: weekly, day: monday, time: '07:00', timezone: Europe/Madrid }
+    open-pull-requests-limit: 5
+    groups:
+      npm-menores: { update-types: [minor, patch] }
+
+  - package-ecosystem: github-actions # las acciones del workflow, fijadas por SHA
+    directory: /
+    schedule: { interval: weekly, day: monday, time: '07:00', timezone: Europe/Madrid }
+    groups:
+      acciones: { patterns: ['*'] }
+
+  - package-ecosystem: pip # tests/requirements.txt: Playwright
+    directory: /tests
+    schedule: { interval: weekly, day: monday, time: '07:00', timezone: Europe/Madrid }

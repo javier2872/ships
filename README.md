@@ -108,7 +108,7 @@ mobile/debug.keystore       clave de firma de pruebas fija (permite actualizar e
 - Atracado: «Entrar en …» abre la ventana de la ciudad: Muelle (bodega; cargar y descargar con tu almacén), Astillero (casco, reparación y armamento), Tripulación (marineros, capitán y paga), Ciudad (almacén y edificios propios), Mercado (comprar y vender), Misiones (encargos e influencia) y Bajos fondos (préstamos, perista, contrabando y rondas). Cada pestaña dice en su primera línea para qué sirve.
 
 ## Pruebas automáticas
-Requisitos: **Node.js 26** (LTS, la misma versión que usa GitHub) y Python 3 con Playwright (`pip install playwright` y `python -m playwright install chromium`).
+Requisitos: **Node.js 26** (LTS, la misma versión que usa GitHub) y Python 3 con Playwright (`pip install -r tests/requirements.txt` y `python -m playwright install chromium`).
 
 ```bash
 npm install                            # esbuild, ESLint (y Capacitor)
@@ -119,7 +119,7 @@ npm run test:unit                      # lógica del juego, sin navegador (< 1 s
 npm run test:fuzz                      # pruebas exploratorias de misiones y batallas (miles de partidas al azar)
 npm run test:fuzz:quick                # lo mismo, corto (~2 s; lo pasa GitHub)
 npm run test:mutation                  # pruebas de mutación (Stryker): ¿detectan las pruebas un fallo? (minutos)
-pip install playwright && python -m playwright install --with-deps chromium
+pip install -r tests/requirements.txt && python -m playwright install --with-deps chromium
 npm run build                          # src/ -> demo/demo_barco_fenicio.html
 python3 tests/run_all.py               # o solo una parte: datos | fisica | puertos | camara | ui | ciudad | edificios | misiones | robustez | casco | barco | piratas | rendimiento
 ```

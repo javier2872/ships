@@ -1,0 +1,3 @@
+# Lo que usan las pruebas en el navegador (tests/), con la versión exacta: la misma siempre en
+# GitHub y en local. Dependabot propone las nuevas (.github/dependabot.yml).
+playwright==1.66.1
