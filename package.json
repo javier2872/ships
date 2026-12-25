@@ -30,9 +30,9 @@
     "@capacitor/cli": "^9.2.0",
     "@eslint/js": "^9.39.5",
     "@stryker-mutator/core": "^9.6.1",
-    "esbuild": "^0.25.12",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "typescript": "^5.9.3"
   },
