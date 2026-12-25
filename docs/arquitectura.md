@@ -180,7 +180,8 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
   existencias ni carga en negativo (la única excepción son las monedas: una deuda por un
   transporte fallido las deja en negativo). Al final llama a `changed()`, que guarda y avisa.
 - **El texto que va al HTML se escapa** (`escapeHTML` en `ui/format.js`) si viene de la partida
-  guardada; la página lleva una CSP (Content Security Policy) que solo deja ejecutar su propio código.
+  guardada; la página lleva una CSP (Content Security Policy) que solo deja ejecutar su propio código, por su
+  huella SHA-256 (la pone `build.mjs`): nada de `onclick="…"` en el HTML ni de otra etiqueta `<script>`, no funcionarían.
 - **Funciones cortas**: como mucho 10 caminos (complejidad ciclomática; antes 12 y 15), 60 líneas (antes 80), 5 parámetros y 4 niveles de anidación. ESLint lo comprueba en `src/` (`npm run lint`). Si una función crece, se parte en pasos con nombre (como `Compass.draw` → `drawDial` / `drawWind` / `drawShip`, o `voyagePlan` → `voyageBlock` / `purchasePlan` / `voyageMinutes`); si recibe muchos datos, un objeto con nombre (`labelSide(c, L, view)`). Las acciones de una pestaña (`data-act`) van en una tabla `ACTIONS` con una función por acción (Mercado, Misiones) en lugar de una cadena de `if`. Las únicas excepciones, marcadas con su motivo, son el dibujo del barco (`model3d.js`) y los picos (`drawPeaks`), que se ejecutan cientos de veces por fotograma.
 - **Ajustes que se recuerdan en el móvil** (sonido, panel de fps, sección del mapa, desplegable de
   avisos): siempre con `core/prefs.js` (`PREFS`, `readFlag` / `writeFlag`, `readJSON` / `writeJSON`),

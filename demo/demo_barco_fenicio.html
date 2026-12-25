@@ -5,8 +5,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP (Content Security Policy): la página solo ejecuta su propio código; nada de otras webs,
-     ni eval, ni plugins. Los iconos son imágenes data: dibujadas en canvas. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+     ni eval, ni plugins, ni código colado en el HTML: build.mjs cambia script-src por la huella
+     SHA-256 del código del juego. Los iconos son imágenes data: dibujadas en canvas. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-GRIuTBSLPA+FEQy3IV7imawgmMRG0faqa7NMKBBmfjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ships – costa de Fenicia</title>
 <style>
@@ -13452,7 +13453,7 @@ svg.papiro {
       <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${true ? "25/12/2026, 08:20".replace(",", "") : "—"}</span></div>
+      <div class="kv">Versión <span>${true ? "25/12/2026, 13:28".replace(",", "") : "—"}</span></div>
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
       <div class="kv"><button class="setBtn" data-act="traceCopy">Copiar registro</button> <button class="setBtn" data-act="traceClear">Borrar</button></div>

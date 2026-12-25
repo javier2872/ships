@@ -4,6 +4,7 @@
 //   www/index.html                 la web que Capacitor mete en el APK (con --www)
 // Uso: npm run build   (o: node tools/build/build.mjs [--www])
 import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,7 +42,10 @@ async function page(tests) {
     html = html.replace(from, () => to);
   };
   swap('<link rel="stylesheet" href="styles.css">', `<style>\n${css}</style>`);
-  swap('<script type="module" src="main.js"></script>', `<script>\n${js}</script>`);
+  const code = `\n${js}`;
+  swap('<script type="module" src="main.js"></script>', `<script>${code}</script>`);
+  // CSP: el navegador solo ejecuta el script con esta huella (la de todo lo que va entre las etiquetas)
+  swap("script-src 'self';", `script-src 'sha256-${createHash('sha256').update(code).digest('base64')}';`);
   return html;
 }
 

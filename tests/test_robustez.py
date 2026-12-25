@@ -4,7 +4,7 @@ Partida guardada con datos raros, vuelta desde segundo plano (la partida queda e
 los dos dedos en el mismo punto, teclas al perder el foco, minimapa al cambiar el tamaño de la
 pantalla y barco «atracado» sin amarradero.
 """
-from helpers import check, open_page
+from helpers import URL, check, open_page
 
 SLEEP = 'ms => new Promise(f => setTimeout(f, ms))'
 
@@ -81,6 +81,7 @@ def test_robustez(b):
     check('con un dedo en el joystick, el botón de la vela responde al otro dedo', r == {'antes': True, 'despues': False}, r)
     pg.close()
     test_nombres_hostiles(b)
+    test_csp(b)
 
 
 # 8. nombres con comillas o etiquetas (el del barco lo escribe el jugador): en ninguna parte de la
@@ -109,4 +110,32 @@ def test_nombres_hostiles(b):
     check('nombres con «\"» y «<» (barco, capitán, marinero) no se cuelan como HTML en ninguna parte (fichas de la flota, avisos, ciudad, mapa, ficha, ruta)',
           not r['bad'] and r['barcos'] == 2 and r['nombre'] == P, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+
+
+# CSP (política de seguridad de contenido): solo se ejecuta el código del juego (por su huella SHA-256).
+# Si un día se colara HTML en alguna ventana, su código no se ejecutaría
+def test_csp(b):
+    pg = open_page(b, sail=False)
+    r = pg.evaluate(f"""async () => {{ const sleep = {SLEEP}, blocked = [];
+      document.addEventListener('securitypolicyviolation', e => blocked.push(e.effectiveDirective));
+      const box = document.createElement('div');
+      box.innerHTML = '<img src="data:,x" onerror="window.HACK_ATTR = 1">';
+      const s = document.createElement('script'); s.textContent = 'window.HACK_TAG = 1';
+      document.body.append(box, s); await sleep(300); box.remove(); s.remove();
+      return {{ attr: window.HACK_ATTR || 0, tag: window.HACK_TAG || 0, blocked: blocked.sort() }}; }}""")
+    check('la CSP no deja ejecutar código colado (en un atributo o en una etiqueta script)',
+          r == {'attr': 0, 'tag': 0, 'blocked': ['script-src-attr', 'script-src-elem']}, r)
+    pg.close()
+    # En los Android con un WebView antiguo, Capacitor mete su código justo detrás de <head>
+    # (JSInjector.java): tiene que ejecutarse, y el juego también
+    pg = b.new_page()
+    errors = []
+    pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+    pg.route(URL, lambda route: route.fulfill(content_type='text/html; charset=utf-8',
+             body=route.fetch().text().replace('<head>', '<head>\n<script type="text/javascript">window.PUENTE = 1</script>\n', 1)))
+    pg.goto(URL)
+    pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000)
+    check('la CSP deja pasar el puente de Capacitor (WebView antiguo) y el juego arranca',
+          pg.evaluate('() => window.PUENTE') == 1 and not errors, errors)
     pg.close()
