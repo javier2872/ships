@@ -5,6 +5,7 @@
 import { ShipModel } from '../../ship/model3d.js';
 import { Icons, FACTION_EMBLEM } from '../../ui/icons.js';
 import { BUTTON_ICONS } from '../../ui/button_icons.js';
+import { screenOf } from '../../core/view.js';
 
 export const LabelMethods = {
   // Etiquetas de las ciudades: solo el símbolo y el nombre.
@@ -13,9 +14,8 @@ export const LabelMethods = {
   // tamaño de pantalla y zoom): el que, con el barco atracado y la cámara centrada en él, cabe en
   // la zona libre de la pantalla (safe: sin brújula, minimapa, aviso ni botones) sin tapar el barco.
   drawLabels(ctx, cam, VW, VH, { hidePortOf = null, safe = null } = {}) {
-    const z = cam.z,
-      SE = ShipModel.SE;
-    const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
+    const z = cam.z;
+    const toS = screenOf(cam, VW, VH);
     this.labelRects = [];
     const view = { toS, z, VW, VH, safe }; // cómo se ve la pantalla en este fotograma
     ctx.save();

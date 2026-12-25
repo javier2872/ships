@@ -7,6 +7,7 @@
 import { BALANCE } from '../game/balance.js';
 import { MathX } from '../core/math.js';
 import { ShipModel } from '../ship/model3d.js';
+import { screenOf } from '../core/view.js';
 
 const S = BALANCE.STORM;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -29,6 +30,7 @@ export class Storms {
     this.onNear = null;
     this.warned = 0; // la última tormenta avisada (seq)
   }
+  // al cambiar de barco, tras un hundimiento o al llevar el barco a un puerto (app/placement.js)
   reset() {
     this.list = [];
     this.here = 0;
@@ -116,11 +118,11 @@ export class Storms {
   // encima del mar y los barcos: la sombra de la tormenta, la lluvia y el relámpago
   draw(ctx, cam, VW, VH, t) {
     const z = cam.z,
-      SE = ShipModel.SE;
+      SE = ShipModel.SE,
+      toS = screenOf(cam, VW, VH);
     for (const st of this.list) {
       const k = Storms.grow(st),
-        cx = (st.x - cam.x) * z + VW / 2,
-        cy = (st.y - cam.y) * SE * z + VH / 2,
+        [cx, cy] = toS(st.x, st.y),
         R = st.r * z;
       if (cx + R < 0 || cx - R > VW || cy + R * SE < 0 || cy - R * SE > VH) continue;
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);

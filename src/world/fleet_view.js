@@ -6,8 +6,8 @@
 // Lo usa main.js (dibujar, sincronizar la posición del que manejas y los mapas).
 import { Ship } from '../ship/physics.js';
 import { ShipModel } from '../ship/model3d.js';
+import { screenOf } from '../core/view.js';
 
-const SE = ShipModel.SE;
 // dónde fondean junto al puerto los barcos que llegan con todos tus amarres ocupados (un viaje del
 // capitán o una partida de antes): a lo largo del carril de entrada, hacia el mar, y a cada lado
 const ANCHORAGE = [
@@ -174,12 +174,12 @@ export class FleetView {
   draw(ctx, { cam, VW, VH }) {
     const z = cam.z,
       pad = 140 * z,
-      now = performance.now();
+      now = performance.now(),
+      toS = screenOf(cam, VW, VH);
     this.repainted = false; // como mucho un barco repintado por fotograma (sin tirones)
     for (const p of this.places()) {
       if (p.voyage) continue;
-      const sx = (p.x - cam.x) * z + VW / 2,
-        sy = (p.y - cam.y) * SE * z + VH / 2;
+      const [sx, sy] = toS(p.x, p.y);
       if (sx < -pad || sx > VW + pad || sy < -pad || sy > VH + pad) continue;
       this.drawCached(ctx, { sx, sy, z, now }, p);
     }

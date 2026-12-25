@@ -475,4 +475,14 @@ def test_toque_fantasma(b):
       return { open, inWin: !!under.closest('#cityWin'), ghost, later: hits }; }""")
     check('se abre la ciudad y el «click» de levantar el dedo no llega a la ventana; un toque después, sí',
           r['open'] and r['inWin'] and r['ghost'] == 0 and r['later'] == 1, r)
+    # los demás botones (la vela, el combate…) no abren nada encima: tras tocarlos, otro botón responde enseguida
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, s = d.state, sleep = ms => new Promise(r => setTimeout(r, ms));
+      d.cityWin.close(); s.accept('tiro', s.offers.tiro[0].id);
+      Object.assign(d.ship, {{ mode: 'sail', berth: null, x: 2200, y: 6500, sailUp: true }}); await sleep(500);
+      const notes = document.getElementById('notes'), head = notes.querySelector('button') || notes, was = notes.classList.contains('open');
+      document.getElementById('sail').dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true }}));
+      await sleep(250); head.click(); await sleep(100);
+      return {{ was, open: notes.classList.contains('open') }}; }}""")
+    check('tras tocar la vela, el botón de avisos responde enseguida (el bloqueo es solo de los botones que abren una ventana)',
+          not r['was'] and r['open'], r)
     pg.close()

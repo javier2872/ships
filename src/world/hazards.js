@@ -8,6 +8,7 @@ import { MathX } from '../core/math.js';
 import { BALANCE } from '../game/balance.js';
 import { ShipModel } from '../ship/model3d.js';
 import { Whirlpools } from './whirlpools.js';
+import { screenOf } from '../core/view.js';
 
 const H = BALANCE.HAZARDS;
 
@@ -105,6 +106,15 @@ export class Hazards {
   }
   // ¿pasa el camino automático de atraque por (x, y)? Lejos (margin) de rocas e islotes y fuera de
   // arrecifes y bajos
+  // ¿hay un remolino a menos de su radio + margin (por defecto WHIRL.AVOID)? Los caminos por el mar
+  // (world/land/routes.js), los de tu grupo (world/convoy.js) y los piratas los esquivan
+  whirlNear(x, y, margin = BALANCE.WHIRL.AVOID) {
+    return Whirlpools.near(this.whirls, x, y, margin);
+  }
+  // ¿estorba algo en (x, y) para trazar un camino? Rocas, arrecifes, islotes y bajos a margin, y remolinos
+  inTheWay(x, y, margin) {
+    return this.blocks(x, y, margin) || this.whirlNear(x, y);
+  }
   blocks(x, y, margin) {
     for (const o of this.rocks) if (Math.hypot(x - o.x, y - o.y) < o.r + margin) return true;
     for (const list of [this.islets, this.reefs, this.banks])
@@ -125,7 +135,7 @@ export class Hazards {
   view(cam, VW, VH) {
     const z = cam.z,
       SE = ShipModel.SE;
-    const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
+    const toS = screenOf(cam, VW, VH);
     const mx = VW / 2 / z + 200,
       my = VH / 2 / (z * SE) + 200;
     const seen = o => Math.abs(o.x - cam.x) < mx + o.r && Math.abs(o.y - cam.y) < my + o.r;

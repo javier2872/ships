@@ -151,6 +151,11 @@ export const EscortMethods = {
   // ---------------------------------------------------------------- lo que le hacen los piratas
   // el mercante visto por los piratas (world/pirates.js stateFor): no dispara; las flechas y el
   // espolón dañan su casco; si lo abordan, lo pierdes
+  // tormenta sobre el mercante (world/escort.js): le daña el casco, pero no lo hunde (no baja de 1)
+  escortWeather(n) {
+    const e = this.escort;
+    if (e && n > 0) e.hull = Math.max(Math.min(1, e.hull), e.hull - n);
+  },
   get escortTarget() {
     const s = this;
     const hit = dmg => {

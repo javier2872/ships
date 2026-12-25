@@ -3,6 +3,7 @@
 import { MathX } from '../core/math.js';
 import { Ship } from '../ship/physics.js';
 import { ShipModel } from '../ship/model3d.js';
+import { screenOf } from '../core/view.js';
 
 export class Sea {
   constructor(world, wind, land) {
@@ -88,9 +89,8 @@ export class Sea {
   }
 
   draw(ctx, cam, VW, VH) {
-    const z = cam.z,
-      SE = ShipModel.SE;
-    const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
+    const z = cam.z;
+    const toS = screenOf(cam, VW, VH);
     // fondo
     const g = ctx.createLinearGradient(0, 0, 0, VH);
     g.addColorStop(0, '#2b82aa');

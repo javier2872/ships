@@ -9,8 +9,10 @@
 import { Ship } from '../ship/physics.js';
 import { MathX } from '../core/math.js';
 import { BALANCE } from '../game/balance.js';
+import { Whirlpools } from './whirlpools.js';
 
-const C = BALANCE.CONVOY;
+const C = BALANCE.CONVOY,
+  STORM = BALANCE.STORM;
 const TRAIL_STEP = 15, // un punto de la estela cada 15 u
   TRAIL_MAX = 240; // hasta 240 puntos (~3.600 u)
 
@@ -27,6 +29,8 @@ export class Convoy {
     this.trail = [];
     this.held = new Set(); // ids de los barcos que te siguen enganchados por los piratas (main.js)
     this.lost = []; // barcos hundidos para el aviso de main.js: [{ name, fire }]
+    /** @type {any} las tormentas (world/storms.js; las pone main.js) */
+    this.storms = null;
     fleetView.convoy = this;
   }
   has(id) {
@@ -146,6 +150,7 @@ export class Convoy {
     const leaderIn = leader.mode === 'docking' || leader.mode === 'docked';
     if (sh.mode === 'docked' && !f.berth && this.waitToLeave(id, f, leaderIn, dt)) return;
     this.move({ id, f, rec, leader, leaderIn }, { dt, wind });
+    this.weather(id, f, dt);
     if (this.ships.has(id) && sh.mode !== 'docked')
       Object.assign(rec, { at: null, pos: { x: Math.round(sh.x), y: Math.round(sh.y), h: sh.h } });
   }
@@ -155,6 +160,18 @@ export class Convoy {
     else if (f.anchor) this.anchoring(id, f, rec, dt);
     else if (leaderIn) this.enterPort(f, leader);
     else this.follow(f, leader, dt);
+  }
+  // tormentas y remolinos (2026-12-25): su capitán arría la vela en la tormenta y rema para salir
+  // del remolino (los esquiva al buscar camino: open); le dañan el casco, pero no lo hunden
+  weather(id, f, dt) {
+    if (!this.ships.has(id) || f.sh.mode !== 'sail') return;
+    const s = this.state,
+      sh = f.sh,
+      H = this.land.hazards,
+      storm = this.storms ? this.storms.at(sh.x, sh.y) : 0;
+    f.furl = MathX.approach(f.furl || 0, storm > STORM.FURL ? 1 : 0, dt, 1.5);
+    const dmg = (H ? Whirlpools.npc(dt, sh, H.whirls) : 0) + storm * STORM.FURLED_DPS * dt;
+    if (dmg > 0) s.withShipId(id, () => s.weatherHull(dmg));
   }
   // ¿sigue a flote? (apaga su fuego; si se hunde, se pierde)
   afloat(id, rec, dt) {
@@ -217,6 +234,10 @@ export class Convoy {
     if (T) this.steerTo(f, this.aim(f, T, dt), lv, dt, leader.h);
     else this.wait(f.sh, dt); // aún no hay estela por donde ir: espera
     this.copyLook(f.sh, leader);
+    if (f.furl > 0) {
+      f.sh.reef += (0.12 - f.sh.reef) * f.furl; // en la tormenta, con la vela arriada (weather)
+      if (f.furl > 0.5) f.sh.sailUp = false;
+    }
   }
   // hacia dónde va: a T en línea recta si no hay nada en medio; si hay un muelle o la costa, por un
   // camino por el mar (A*, como el de atraque; se rehace cada 1,5 s)
@@ -265,7 +286,7 @@ export class Convoy {
   }
   open(x, y) {
     const L = this.land;
-    return !L.inside(x, y) && L.seaDist(x, y) > C.LAND_MARGIN && !L.nearPier(x, y, 40) && !(L.hazards && L.hazards.blocks(x, y, 30));
+    return !L.inside(x, y) && L.seaDist(x, y) > C.LAND_MARGIN && !L.nearPier(x, y, 40) && !(L.hazards && L.hazards.inTheWay(x, y, 30));
   }
   lineOpen(a, b) {
     const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 50));

@@ -529,6 +529,7 @@ export const BALANCE = {
     CORE: 0.35, // parte del radio que es el ojo
     CORE_DPS: 4, // daño por segundo en el ojo
     ROW_K: 0.35,
+    AVOID: 150, // los demás barcos (piratas, los de tu grupo, el mercante) no pasan a menos de r + AVOID (2026-12-25)
   },
   // tormentas (world/storms.js): aparecen navegando por delante de ti, viajan con el viento y
   // pasan. Dentro, viento más fuerte, olas, lluvia y rayos; con la vela izada el casco sufre mucho
@@ -544,6 +545,11 @@ export const BALANCE = {
     SAIL_DPS: 1.6, // daño por segundo con la vela izada (en el centro)
     FURLED_DPS: 0.25, // arriada
     WARN: 1.5, // aviso cuando está a menos de WARN radios
+    // los demás barcos (2026-12-25, pedido por Javier: «lo notan pero lo intentan evitar»): arrían
+    // la vela donde la tormenta pasa de FURL (y sufren FURLED_DPS), y los piratas no ponen rumbo
+    // hacia donde pasa de AVOID. Ni las tormentas ni los remolinos los hunden: su casco no baja de 1.
+    FURL: 0.15,
+    AVOID: 0.15,
   },
 
   // ---------------------------------------------------------------- tiempo

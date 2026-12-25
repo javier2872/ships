@@ -3555,6 +3555,7 @@ svg.papiro {
   var ELEV = 48 * Math.PI / 180;
   var SE = Math.sin(ELEV);
   var CE = Math.cos(ELEV);
+  var screenOf = (cam2, VW2, VH2) => (x, y) => [(x - cam2.x) * cam2.z + VW2 / 2, (y - cam2.y) * SE * cam2.z + VH2 / 2];
 
   // src/core/input.js
   var Input = class {
@@ -3694,6 +3695,695 @@ svg.papiro {
     };
   }
 
+  // src/data/goods_icons.js
+  var OUT = "#3a2410";
+  var P = (g, pts) => {
+    g.beginPath();
+    pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+    g.closePath();
+  };
+  var fillStroke = (g, fill, lw = 1.2) => {
+    g.fillStyle = fill;
+    g.fill();
+    g.lineWidth = lw;
+    g.strokeStyle = OUT;
+    g.stroke();
+  };
+  var circle = (g, x, y, r) => {
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+  };
+  var DRAW = {
+    armas(g) {
+      g.strokeStyle = OUT;
+      g.lineWidth = 1.3;
+      for (const [x0, y0, x1, y1] of [
+        [7, 11, 4, 3],
+        [12, 11, 12, 2.5]
+      ]) {
+        g.beginPath();
+        g.moveTo(x0, y0);
+        g.lineTo(x1, y1);
+        g.stroke();
+      }
+      P(g, [
+        [2.5, 4.5],
+        [4, 1],
+        [5.5, 4.5]
+      ]);
+      fillStroke(g, "#c9cdd2", 0.8);
+      P(g, [
+        [10.5, 3.5],
+        [12, 0],
+        [13.5, 3.5]
+      ]);
+      fillStroke(g, "#c9cdd2", 0.8);
+      g.beginPath();
+      g.moveTo(17, 11);
+      g.lineTo(18.5, 5);
+      g.lineWidth = 2.4;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(15.5, 6.5);
+      g.lineTo(21, 7.8);
+      g.strokeStyle = "#c8a24a";
+      g.lineWidth = 1.6;
+      g.stroke();
+      g.beginPath();
+      g.rect(2, 10, 20, 11);
+      fillStroke(g, "#a8713c");
+      g.strokeStyle = "rgba(58,36,16,.6)";
+      g.lineWidth = 0.9;
+      for (const y of [13.7, 17.4]) {
+        g.beginPath();
+        g.moveTo(2, y);
+        g.lineTo(22, y);
+        g.stroke();
+      }
+    },
+    paquetes(g) {
+      g.beginPath();
+      g.moveTo(3, 8);
+      g.quadraticCurveTo(12, 4, 21, 8);
+      g.lineTo(21, 19);
+      g.quadraticCurveTo(12, 22, 3, 19);
+      g.closePath();
+      fillStroke(g, "#b9a37a");
+      g.strokeStyle = "#6e4a22";
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(12, 5.3);
+      g.lineTo(12, 20.8);
+      g.moveTo(3, 13.5);
+      g.quadraticCurveTo(12, 11, 21, 13.5);
+      g.stroke();
+      g.fillStyle = "#3a2410";
+      g.font = "bold 8px serif";
+      g.textAlign = "center";
+      g.fillText("?", 7.3, 19);
+    },
+    gente(g) {
+      const person = (x, c) => {
+        circle(g, x, 7, 3);
+        fillStroke(g, "#c99a6e", 1);
+        g.beginPath();
+        g.moveTo(x - 5, 21);
+        g.quadraticCurveTo(x - 4.5, 11, x, 10.5);
+        g.quadraticCurveTo(x + 4.5, 11, x + 5, 21);
+        g.closePath();
+        fillStroke(g, c, 1);
+      };
+      person(15.5, "#6f7f8c");
+      person(8.5, "#8e5a3a");
+    },
+    carta(g) {
+      g.beginPath();
+      g.roundRect(3, 7, 18, 10, 3);
+      fillStroke(g, "#e6d3a1");
+      g.beginPath();
+      g.ellipse(4, 12, 1.8, 5, 0, 0, Math.PI * 2);
+      fillStroke(g, "#d4bd85", 1);
+      g.strokeStyle = "#8a6a3a";
+      g.lineWidth = 0.7;
+      for (const x of [8, 13, 17]) {
+        g.beginPath();
+        g.moveTo(x, 8.5);
+        g.lineTo(x, 15.5);
+        g.stroke();
+      }
+      g.strokeStyle = "#6b3a1a";
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(12, 6);
+      g.lineTo(12, 18);
+      g.stroke();
+      circle(g, 12, 15.5, 3.2);
+      fillStroke(g, "#7b2d8e", 1);
+      g.fillStyle = "rgba(255,220,255,.6)";
+      g.fillRect(11, 14.2, 1.4, 1.4);
+    },
+    telas(g) {
+      const cloth = (y, c, c2) => {
+        g.beginPath();
+        g.moveTo(3, y);
+        g.lineTo(19, y);
+        g.quadraticCurveTo(21, y + 2, 19, y + 4.5);
+        g.lineTo(3, y + 4.5);
+        g.closePath();
+        fillStroke(g, c, 1);
+        g.beginPath();
+        g.moveTo(15, y + 0.3);
+        g.quadraticCurveTo(17.5, y + 2.2, 15, y + 4.2);
+        g.strokeStyle = c2;
+        g.lineWidth = 0.9;
+        g.stroke();
+      };
+      cloth(15.5, "#e8dcc0", "#b8a882");
+      cloth(11, "#b23a3a", "#7e2323");
+      cloth(6.5, "#7b2d8e", "#55196a");
+      g.strokeStyle = "#8c949a";
+      g.lineWidth = 1.3;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(6, 2.5);
+      g.lineTo(15, 5);
+      g.stroke();
+      g.beginPath();
+      g.ellipse(7, 2.8, 1, 0.45, 0.27, 0, Math.PI * 2);
+      g.fillStyle = "#fff";
+      g.fill();
+      g.strokeStyle = "#d4a52c";
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(6, 2.5);
+      g.quadraticCurveTo(2, 3, 3, 6.3);
+      g.stroke();
+    },
+    cobre(g) {
+      const bar2 = (x, y) => {
+        P(g, [
+          [x, y],
+          [x + 9, y],
+          [x + 11, y + 4],
+          [x - 2, y + 4]
+        ]);
+        fillStroke(g, "#d98a52", 1);
+        P(g, [
+          [x + 0.6, y + 0.6],
+          [x + 8.4, y + 0.6],
+          [x + 9, y + 1.8],
+          [x, y + 1.8]
+        ]);
+        g.fillStyle = "rgba(255,215,180,.75)";
+        g.fill();
+      };
+      const base = (x) => {
+        P(g, [
+          [x, 15],
+          [x + 9, 15],
+          [x + 10.5, 19.5],
+          [x - 1.5, 19.5]
+        ]);
+        fillStroke(g, "#b8642f");
+      };
+      base(3);
+      base(12.5);
+      bar2(7.5, 10.5);
+      g.fillStyle = "rgba(255,210,170,.7)";
+      for (const x of [4, 13.5]) {
+        P(g, [
+          [x, 15.6],
+          [x + 7.5, 15.6],
+          [x + 8, 16.8],
+          [x - 0.4, 16.8]
+        ]);
+        g.fill();
+      }
+    },
+    bronce(g) {
+      g.beginPath();
+      g.ellipse(12, 10, 10, 4.2, 0, 0, Math.PI * 2);
+      fillStroke(g, "#c9963e");
+      g.beginPath();
+      g.moveTo(2, 10);
+      g.quadraticCurveTo(3, 19, 12, 19.5);
+      g.quadraticCurveTo(21, 19, 22, 10);
+      g.quadraticCurveTo(12, 15, 2, 10);
+      g.closePath();
+      fillStroke(g, "#9a6a26");
+      g.beginPath();
+      g.ellipse(12, 10, 7, 2.8, 0, 0, Math.PI * 2);
+      g.strokeStyle = "rgba(90,55,15,.7)";
+      g.lineWidth = 0.8;
+      g.setLineDash([1.1, 1]);
+      g.stroke();
+      g.setLineDash([]);
+      g.beginPath();
+      g.ellipse(12, 10, 2.4, 1.1, 0, 0, Math.PI * 2);
+      fillStroke(g, "#e2b45c", 0.8);
+      g.strokeStyle = "rgba(255,235,180,.8)";
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(5, 15);
+      g.quadraticCurveTo(8, 18, 12, 18.2);
+      g.stroke();
+    },
+    ceramica(g) {
+      g.beginPath();
+      g.moveTo(10, 3);
+      g.lineTo(14, 3);
+      g.lineTo(14, 6);
+      g.quadraticCurveTo(19, 9, 17, 16);
+      g.lineTo(12, 22);
+      g.lineTo(7, 16);
+      g.quadraticCurveTo(5, 9, 10, 6);
+      g.closePath();
+      fillStroke(g, "#c0683a");
+      g.strokeStyle = OUT;
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(10, 6);
+      g.quadraticCurveTo(6.5, 6, 7.5, 10);
+      g.moveTo(14, 6);
+      g.quadraticCurveTo(17.5, 6, 16.5, 10);
+      g.stroke();
+      g.strokeStyle = "rgba(40,20,10,.55)";
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(8, 12);
+      g.lineTo(16, 12);
+      g.stroke();
+    },
+    aceite(g) {
+      g.strokeStyle = "#6b4a24";
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(3, 20);
+      g.quadraticCurveTo(10, 12, 21, 4);
+      g.stroke();
+      for (const [x, y, a] of [
+        [8, 12, -0.9],
+        [13, 11, 0.6],
+        [15, 6, -0.9],
+        [18, 8, 0.7]
+      ]) {
+        g.save();
+        g.translate(x, y);
+        g.rotate(a);
+        g.beginPath();
+        g.ellipse(0, 0, 4, 1.4, 0, 0, Math.PI * 2);
+        g.fillStyle = "#7d9a4a";
+        g.fill();
+        g.restore();
+      }
+      for (const [x, y] of [
+        [9, 17],
+        [13, 15.5],
+        [16.5, 12.5]
+      ]) {
+        g.beginPath();
+        g.ellipse(x, y, 2.2, 2.8, 0.4, 0, Math.PI * 2);
+        fillStroke(g, "#4d5a1e", 0.8);
+      }
+    },
+    vino(g) {
+      for (const [x, y] of [
+        [8, 9],
+        [12, 9],
+        [16, 9],
+        [10, 13],
+        [14, 13],
+        [12, 17],
+        [8, 13.5],
+        [16, 13.5]
+      ]) {
+        circle(g, x, y, 2.6);
+        fillStroke(g, "#7a1f33", 0.8);
+      }
+      g.beginPath();
+      g.ellipse(15, 4.5, 4, 2, -0.4, 0, Math.PI * 2);
+      g.fillStyle = "#6f9a42";
+      g.fill();
+      g.strokeStyle = "#6b4a24";
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(12, 6.5);
+      g.lineTo(12, 3);
+      g.stroke();
+    },
+    trigo(g) {
+      g.strokeStyle = "#a87a24";
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(12, 22);
+      g.lineTo(12, 4);
+      g.stroke();
+      for (let k = 0; k < 4; k++)
+        for (const s of [-1, 1]) {
+          g.save();
+          g.translate(12 + s * 1.6, 6.5 + k * 3.3);
+          g.rotate(s * 0.5);
+          g.beginPath();
+          g.ellipse(0, 0, 1.6, 2.6, 0, 0, Math.PI * 2);
+          fillStroke(g, "#e0b44a", 0.7);
+          g.restore();
+        }
+    },
+    madera(g) {
+      for (const [x, y] of [
+        [3, 15.5],
+        [3, 8.5],
+        [7, 12]
+      ].sort((a, b) => a[1] - b[1])) {
+        g.beginPath();
+        g.roundRect(x, y - 3.3, 12, 6.6, 2.5);
+        fillStroke(g, "#7a4f28", 0.9);
+        g.strokeStyle = "#5a3518";
+        g.lineWidth = 0.6;
+        g.beginPath();
+        g.moveTo(x + 2, y - 1);
+        g.lineTo(x + 9, y - 1);
+        g.moveTo(x + 3, y + 1.4);
+        g.lineTo(x + 10, y + 1.4);
+        g.stroke();
+        g.beginPath();
+        g.ellipse(x + 12, y, 3, 3.4, 0, 0, Math.PI * 2);
+        fillStroke(g, "#e2b878", 0.9);
+        g.beginPath();
+        g.ellipse(x + 12, y, 1.7, 2, 0, 0, Math.PI * 2);
+        g.strokeStyle = "#a8763c";
+        g.lineWidth = 0.7;
+        g.stroke();
+        g.fillStyle = "#8a5a2c";
+        g.fillRect(x + 11.6, y - 0.4, 0.8, 0.8);
+      }
+    },
+    lana(g) {
+      for (const [x, y, r] of [
+        [8, 13, 4.5],
+        [12, 10, 5],
+        [16, 13, 4.5],
+        [12, 15, 5]
+      ]) {
+        circle(g, x, y, r);
+        g.fillStyle = "#f3efe4";
+        g.fill();
+      }
+      for (const [x, y, r] of [
+        [8, 13, 4.5],
+        [12, 10, 5],
+        [16, 13, 4.5],
+        [12, 15, 5]
+      ]) {
+        circle(g, x, y, r);
+        g.lineWidth = 1;
+        g.strokeStyle = OUT;
+        g.stroke();
+      }
+      for (const [x, y, r] of [
+        [8, 13, 3.6],
+        [12, 10, 4.1],
+        [16, 13, 3.6],
+        [12, 15, 4.1]
+      ]) {
+        circle(g, x, y, r);
+        g.fillStyle = "#f3efe4";
+        g.fill();
+      }
+    },
+    hierro(g) {
+      P(g, [
+        [3, 16],
+        [5, 9],
+        [10, 5],
+        [16, 6],
+        [21, 11],
+        [20, 18],
+        [12, 21],
+        [6, 20]
+      ]);
+      fillStroke(g, "#5f5a58");
+      P(g, [
+        [5, 9],
+        [10, 5],
+        [16, 6],
+        [13, 10],
+        [8, 11]
+      ]);
+      fillStroke(g, "#7a7472", 0.7);
+      P(g, [
+        [16, 6],
+        [21, 11],
+        [20, 18],
+        [15, 14],
+        [13, 10]
+      ]);
+      fillStroke(g, "#4a4544", 0.7);
+      g.strokeStyle = "#a5472c";
+      g.lineWidth = 1.3;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(6, 15);
+      g.lineTo(9, 13);
+      g.lineTo(11, 16);
+      g.moveTo(14, 17);
+      g.lineTo(17, 15.5);
+      g.stroke();
+      for (const [x, y] of [
+        [8, 17.5],
+        [16, 11],
+        [11, 8.5]
+      ]) {
+        circle(g, x, y, 0.9);
+        g.fillStyle = "#c2683f";
+        g.fill();
+      }
+    },
+    herramientas(g) {
+      g.save();
+      g.translate(12, 12);
+      g.rotate(-0.6);
+      P(g, [
+        [-1.4, -3],
+        [1.4, -3],
+        [1.4, 10],
+        [-1.4, 10]
+      ]);
+      fillStroke(g, "#8a5a2e");
+      P(g, [
+        [-7.5, -8],
+        [6.5, -8],
+        [7.5, -6.5],
+        [7.5, -2.5],
+        [6.5, -1],
+        [-7.5, -1]
+      ]);
+      fillStroke(g, "#8f989e");
+      P(g, [
+        [-7, -7.4],
+        [6.2, -7.4],
+        [6.8, -6.2],
+        [-7, -6.2]
+      ]);
+      g.fillStyle = "rgba(255,255,255,.55)";
+      g.fill();
+      g.restore();
+    },
+    carne(g) {
+      g.beginPath();
+      g.moveTo(3, 11);
+      g.bezierCurveTo(3, 4, 13, 3, 18, 6);
+      g.bezierCurveTo(22, 8.5, 22, 15, 17, 18);
+      g.bezierCurveTo(12, 21, 4, 19, 3, 11);
+      g.closePath();
+      fillStroke(g, "#f1e2c6");
+      g.beginPath();
+      g.moveTo(5, 11);
+      g.bezierCurveTo(5, 6, 13, 5, 17, 7.5);
+      g.bezierCurveTo(20, 9.5, 20, 14.5, 16, 16.5);
+      g.bezierCurveTo(12, 18.5, 6, 17, 5, 11);
+      g.closePath();
+      g.fillStyle = "#b83a32";
+      g.fill();
+      g.strokeStyle = "rgba(240,200,190,.55)";
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(7, 10);
+      g.quadraticCurveTo(10, 8.5, 12, 11);
+      g.moveTo(9, 14.5);
+      g.quadraticCurveTo(12, 13, 15, 14);
+      g.stroke();
+      P(g, [
+        [13.5, 7],
+        [15, 7.5],
+        [13.5, 16.5],
+        [12, 16]
+      ]);
+      fillStroke(g, "#f4efe2", 0.8);
+      P(g, [
+        [9.5, 11.2],
+        [17.5, 10.2],
+        [17.7, 11.6],
+        [9.7, 12.6]
+      ]);
+      fillStroke(g, "#f4efe2", 0.8);
+    },
+    cuero(g) {
+      g.beginPath();
+      g.moveTo(6, 4);
+      g.quadraticCurveTo(12, 6, 18, 4);
+      g.quadraticCurveTo(17, 8, 21, 9);
+      g.quadraticCurveTo(18, 12, 21, 16);
+      g.quadraticCurveTo(17, 16, 18, 21);
+      g.quadraticCurveTo(12, 18, 6, 21);
+      g.quadraticCurveTo(7, 16, 3, 16);
+      g.quadraticCurveTo(6, 12, 3, 9);
+      g.quadraticCurveTo(7, 8, 6, 4);
+      g.closePath();
+      fillStroke(g, "#a8693a");
+      g.beginPath();
+      g.ellipse(12, 12.5, 4.5, 5.5, 0, 0, Math.PI * 2);
+      g.fillStyle = "rgba(210,150,95,.6)";
+      g.fill();
+      g.strokeStyle = "rgba(70,40,15,.5)";
+      g.lineWidth = 0.8;
+      g.setLineDash([1.2, 1.2]);
+      g.beginPath();
+      g.ellipse(12, 12.5, 6.5, 7.5, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.setLineDash([]);
+    },
+    frutas(g) {
+      g.beginPath();
+      g.moveTo(8, 4);
+      g.bezierCurveTo(12, 6, 13, 12, 12.5, 15);
+      g.bezierCurveTo(12, 19, 3, 19, 3.5, 14);
+      g.bezierCurveTo(4, 10, 7, 9, 8, 4);
+      g.closePath();
+      fillStroke(g, "#6e3a6b");
+      g.strokeStyle = "#4c7a2e";
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(8, 4);
+      g.lineTo(9, 2);
+      g.stroke();
+      g.beginPath();
+      g.ellipse(6.5, 13, 1.2, 2.4, 0.3, 0, Math.PI * 2);
+      g.fillStyle = "rgba(255,255,255,.35)";
+      g.fill();
+      circle(g, 15.5, 15, 6);
+      fillStroke(g, "#c94b34");
+      P(g, [
+        [13.5, 9.3],
+        [15.5, 7.6],
+        [17.5, 9.3],
+        [15.5, 10.3]
+      ]);
+      fillStroke(g, "#a53a26", 0.7);
+      circle(g, 13.6, 13, 1.4);
+      g.fillStyle = "rgba(255,255,255,.45)";
+      g.fill();
+    },
+    sal(g) {
+      g.beginPath();
+      g.moveTo(2.5, 19.5);
+      g.quadraticCurveTo(7, 9, 12, 6);
+      g.quadraticCurveTo(17, 9, 21.5, 19.5);
+      g.closePath();
+      fillStroke(g, "#f4f4f0");
+      g.beginPath();
+      g.moveTo(12, 6);
+      g.quadraticCurveTo(17, 9, 21.5, 19.5);
+      g.lineTo(14, 19.5);
+      g.quadraticCurveTo(15, 12, 12, 6);
+      g.fillStyle = "#d9dde0";
+      g.fill();
+      g.fillStyle = "rgba(120,140,160,.55)";
+      for (const [x, y] of [
+        [8, 15],
+        [11, 12],
+        [14, 16],
+        [10, 17.5],
+        [16.5, 13.5]
+      ]) {
+        g.fillRect(x, y, 1.4, 1.4);
+      }
+      g.strokeStyle = "#4a8fb8";
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(1.5, 21.5);
+      g.quadraticCurveTo(6, 20.5, 12, 21.5);
+      g.quadraticCurveTo(18, 22.5, 22.5, 21.5);
+      g.stroke();
+    },
+    purpura(g) {
+      g.beginPath();
+      g.moveTo(4, 5);
+      g.quadraticCurveTo(10, 2.5, 15, 6);
+      g.quadraticCurveTo(19, 10, 16, 14.5);
+      g.quadraticCurveTo(13, 19, 6.5, 21);
+      g.quadraticCurveTo(8, 17, 6.5, 14);
+      g.quadraticCurveTo(2, 10, 4, 5);
+      g.closePath();
+      fillStroke(g, "#e6d3ad");
+      g.strokeStyle = "#a07a4a";
+      g.lineWidth = 0.9;
+      for (const t of [0, 1, 2]) {
+        g.beginPath();
+        g.moveTo(5 + t * 1.2, 7.5 + t * 3.3);
+        g.quadraticCurveTo(10 + t, 6.5 + t * 3.6, 14.5 - t * 0.8, 9 + t * 3.2);
+        g.stroke();
+      }
+      g.fillStyle = "#a07a4a";
+      for (const [x, y, dx, dy] of [
+        [15, 6, 2.5, -2],
+        [17.3, 10.5, 3, 0],
+        [15.8, 14.5, 2.6, 2],
+        [4, 5, -2, -2.2],
+        [3.6, 10, -2.6, 0]
+      ]) {
+        g.beginPath();
+        g.moveTo(x - dy * 0.3, y + dx * 0.3);
+        g.lineTo(x + dx, y + dy);
+        g.lineTo(x + dy * 0.3, y - dx * 0.3);
+        g.fill();
+      }
+      g.beginPath();
+      g.moveTo(18, 14);
+      g.quadraticCurveTo(21.5, 18.5, 18.5, 21.5);
+      g.quadraticCurveTo(15.2, 18.5, 18, 14);
+      fillStroke(g, "#7b2d8e", 1);
+      g.beginPath();
+      g.ellipse(17.6, 18.8, 0.7, 1.2, 0.3, 0, Math.PI * 2);
+      g.fillStyle = "rgba(255,255,255,.6)";
+      g.fill();
+    },
+    pescado(g) {
+      g.beginPath();
+      g.moveTo(3, 12);
+      g.quadraticCurveTo(9, 5, 16, 9);
+      g.lineTo(21, 5.5);
+      g.lineTo(19.5, 12);
+      g.lineTo(21, 18.5);
+      g.lineTo(16, 15);
+      g.quadraticCurveTo(9, 19, 3, 12);
+      g.closePath();
+      fillStroke(g, "#8fa4b0");
+      g.beginPath();
+      g.moveTo(3, 12);
+      g.quadraticCurveTo(9, 5, 16, 9);
+      g.lineTo(16, 12);
+      g.lineTo(3, 12);
+      g.fillStyle = "#6f8794";
+      g.fill();
+      circle(g, 6.8, 11, 1.1);
+      g.fillStyle = "#1a0f06";
+      g.fill();
+      g.strokeStyle = "rgba(40,50,60,.5)";
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(10, 9.5);
+      g.quadraticCurveTo(11.5, 12, 10, 14.5);
+      g.stroke();
+      g.fillStyle = "#ffffff";
+      for (const [x, y] of [
+        [9, 13.5],
+        [12.5, 11],
+        [13.5, 14.5],
+        [15, 10.5],
+        [11, 16]
+      ]) {
+        g.fillRect(x, y, 1.5, 1.5);
+      }
+    }
+  };
+  var goodsIcon = iconMaker(
+    (id, g) => (DRAW[id] || ((gg) => {
+      circle(gg, 12, 12, 8);
+      fillStroke(gg, "#999");
+    }))(g)
+  );
+
   // src/data/goods.js
   var Goods = (() => {
     const LIST = {
@@ -3793,698 +4483,11 @@ svg.papiro {
       carta: { name: "Carta sellada", size: 0, price: 0 }
       // las cartas del rey (state_royal.js): no ocupa ni se vende
     };
-    const OUT2 = "#3a2410";
-    const P8 = (g, pts) => {
-      g.beginPath();
-      pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
-      g.closePath();
-    };
-    const fillStroke = (g, fill, lw = 1.2) => {
-      g.fillStyle = fill;
-      g.fill();
-      g.lineWidth = lw;
-      g.strokeStyle = OUT2;
-      g.stroke();
-    };
-    const circle = (g, x, y, r) => {
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-    };
-    const DRAW2 = {
-      armas(g) {
-        g.strokeStyle = OUT2;
-        g.lineWidth = 1.3;
-        for (const [x0, y0, x1, y1] of [
-          [7, 11, 4, 3],
-          [12, 11, 12, 2.5]
-        ]) {
-          g.beginPath();
-          g.moveTo(x0, y0);
-          g.lineTo(x1, y1);
-          g.stroke();
-        }
-        P8(g, [
-          [2.5, 4.5],
-          [4, 1],
-          [5.5, 4.5]
-        ]);
-        fillStroke(g, "#c9cdd2", 0.8);
-        P8(g, [
-          [10.5, 3.5],
-          [12, 0],
-          [13.5, 3.5]
-        ]);
-        fillStroke(g, "#c9cdd2", 0.8);
-        g.beginPath();
-        g.moveTo(17, 11);
-        g.lineTo(18.5, 5);
-        g.lineWidth = 2.4;
-        g.stroke();
-        g.beginPath();
-        g.moveTo(15.5, 6.5);
-        g.lineTo(21, 7.8);
-        g.strokeStyle = "#c8a24a";
-        g.lineWidth = 1.6;
-        g.stroke();
-        g.beginPath();
-        g.rect(2, 10, 20, 11);
-        fillStroke(g, "#a8713c");
-        g.strokeStyle = "rgba(58,36,16,.6)";
-        g.lineWidth = 0.9;
-        for (const y of [13.7, 17.4]) {
-          g.beginPath();
-          g.moveTo(2, y);
-          g.lineTo(22, y);
-          g.stroke();
-        }
-      },
-      paquetes(g) {
-        g.beginPath();
-        g.moveTo(3, 8);
-        g.quadraticCurveTo(12, 4, 21, 8);
-        g.lineTo(21, 19);
-        g.quadraticCurveTo(12, 22, 3, 19);
-        g.closePath();
-        fillStroke(g, "#b9a37a");
-        g.strokeStyle = "#6e4a22";
-        g.lineWidth = 1.3;
-        g.beginPath();
-        g.moveTo(12, 5.3);
-        g.lineTo(12, 20.8);
-        g.moveTo(3, 13.5);
-        g.quadraticCurveTo(12, 11, 21, 13.5);
-        g.stroke();
-        g.fillStyle = "#3a2410";
-        g.font = "bold 8px serif";
-        g.textAlign = "center";
-        g.fillText("?", 7.3, 19);
-      },
-      gente(g) {
-        const person = (x, c) => {
-          circle(g, x, 7, 3);
-          fillStroke(g, "#c99a6e", 1);
-          g.beginPath();
-          g.moveTo(x - 5, 21);
-          g.quadraticCurveTo(x - 4.5, 11, x, 10.5);
-          g.quadraticCurveTo(x + 4.5, 11, x + 5, 21);
-          g.closePath();
-          fillStroke(g, c, 1);
-        };
-        person(15.5, "#6f7f8c");
-        person(8.5, "#8e5a3a");
-      },
-      carta(g) {
-        g.beginPath();
-        g.roundRect(3, 7, 18, 10, 3);
-        fillStroke(g, "#e6d3a1");
-        g.beginPath();
-        g.ellipse(4, 12, 1.8, 5, 0, 0, Math.PI * 2);
-        fillStroke(g, "#d4bd85", 1);
-        g.strokeStyle = "#8a6a3a";
-        g.lineWidth = 0.7;
-        for (const x of [8, 13, 17]) {
-          g.beginPath();
-          g.moveTo(x, 8.5);
-          g.lineTo(x, 15.5);
-          g.stroke();
-        }
-        g.strokeStyle = "#6b3a1a";
-        g.lineWidth = 1.1;
-        g.beginPath();
-        g.moveTo(12, 6);
-        g.lineTo(12, 18);
-        g.stroke();
-        circle(g, 12, 15.5, 3.2);
-        fillStroke(g, "#7b2d8e", 1);
-        g.fillStyle = "rgba(255,220,255,.6)";
-        g.fillRect(11, 14.2, 1.4, 1.4);
-      },
-      telas(g) {
-        const cloth = (y, c, c2) => {
-          g.beginPath();
-          g.moveTo(3, y);
-          g.lineTo(19, y);
-          g.quadraticCurveTo(21, y + 2, 19, y + 4.5);
-          g.lineTo(3, y + 4.5);
-          g.closePath();
-          fillStroke(g, c, 1);
-          g.beginPath();
-          g.moveTo(15, y + 0.3);
-          g.quadraticCurveTo(17.5, y + 2.2, 15, y + 4.2);
-          g.strokeStyle = c2;
-          g.lineWidth = 0.9;
-          g.stroke();
-        };
-        cloth(15.5, "#e8dcc0", "#b8a882");
-        cloth(11, "#b23a3a", "#7e2323");
-        cloth(6.5, "#7b2d8e", "#55196a");
-        g.strokeStyle = "#8c949a";
-        g.lineWidth = 1.3;
-        g.lineCap = "round";
-        g.beginPath();
-        g.moveTo(6, 2.5);
-        g.lineTo(15, 5);
-        g.stroke();
-        g.beginPath();
-        g.ellipse(7, 2.8, 1, 0.45, 0.27, 0, Math.PI * 2);
-        g.fillStyle = "#fff";
-        g.fill();
-        g.strokeStyle = "#d4a52c";
-        g.lineWidth = 1;
-        g.beginPath();
-        g.moveTo(6, 2.5);
-        g.quadraticCurveTo(2, 3, 3, 6.3);
-        g.stroke();
-      },
-      cobre(g) {
-        const bar2 = (x, y) => {
-          P8(g, [
-            [x, y],
-            [x + 9, y],
-            [x + 11, y + 4],
-            [x - 2, y + 4]
-          ]);
-          fillStroke(g, "#d98a52", 1);
-          P8(g, [
-            [x + 0.6, y + 0.6],
-            [x + 8.4, y + 0.6],
-            [x + 9, y + 1.8],
-            [x, y + 1.8]
-          ]);
-          g.fillStyle = "rgba(255,215,180,.75)";
-          g.fill();
-        };
-        const base = (x) => {
-          P8(g, [
-            [x, 15],
-            [x + 9, 15],
-            [x + 10.5, 19.5],
-            [x - 1.5, 19.5]
-          ]);
-          fillStroke(g, "#b8642f");
-        };
-        base(3);
-        base(12.5);
-        bar2(7.5, 10.5);
-        g.fillStyle = "rgba(255,210,170,.7)";
-        for (const x of [4, 13.5]) {
-          P8(g, [
-            [x, 15.6],
-            [x + 7.5, 15.6],
-            [x + 8, 16.8],
-            [x - 0.4, 16.8]
-          ]);
-          g.fill();
-        }
-      },
-      bronce(g) {
-        g.beginPath();
-        g.ellipse(12, 10, 10, 4.2, 0, 0, Math.PI * 2);
-        fillStroke(g, "#c9963e");
-        g.beginPath();
-        g.moveTo(2, 10);
-        g.quadraticCurveTo(3, 19, 12, 19.5);
-        g.quadraticCurveTo(21, 19, 22, 10);
-        g.quadraticCurveTo(12, 15, 2, 10);
-        g.closePath();
-        fillStroke(g, "#9a6a26");
-        g.beginPath();
-        g.ellipse(12, 10, 7, 2.8, 0, 0, Math.PI * 2);
-        g.strokeStyle = "rgba(90,55,15,.7)";
-        g.lineWidth = 0.8;
-        g.setLineDash([1.1, 1]);
-        g.stroke();
-        g.setLineDash([]);
-        g.beginPath();
-        g.ellipse(12, 10, 2.4, 1.1, 0, 0, Math.PI * 2);
-        fillStroke(g, "#e2b45c", 0.8);
-        g.strokeStyle = "rgba(255,235,180,.8)";
-        g.lineWidth = 1;
-        g.beginPath();
-        g.moveTo(5, 15);
-        g.quadraticCurveTo(8, 18, 12, 18.2);
-        g.stroke();
-      },
-      ceramica(g) {
-        g.beginPath();
-        g.moveTo(10, 3);
-        g.lineTo(14, 3);
-        g.lineTo(14, 6);
-        g.quadraticCurveTo(19, 9, 17, 16);
-        g.lineTo(12, 22);
-        g.lineTo(7, 16);
-        g.quadraticCurveTo(5, 9, 10, 6);
-        g.closePath();
-        fillStroke(g, "#c0683a");
-        g.strokeStyle = OUT2;
-        g.lineWidth = 1.1;
-        g.beginPath();
-        g.moveTo(10, 6);
-        g.quadraticCurveTo(6.5, 6, 7.5, 10);
-        g.moveTo(14, 6);
-        g.quadraticCurveTo(17.5, 6, 16.5, 10);
-        g.stroke();
-        g.strokeStyle = "rgba(40,20,10,.55)";
-        g.lineWidth = 0.9;
-        g.beginPath();
-        g.moveTo(8, 12);
-        g.lineTo(16, 12);
-        g.stroke();
-      },
-      aceite(g) {
-        g.strokeStyle = "#6b4a24";
-        g.lineWidth = 1.3;
-        g.beginPath();
-        g.moveTo(3, 20);
-        g.quadraticCurveTo(10, 12, 21, 4);
-        g.stroke();
-        for (const [x, y, a] of [
-          [8, 12, -0.9],
-          [13, 11, 0.6],
-          [15, 6, -0.9],
-          [18, 8, 0.7]
-        ]) {
-          g.save();
-          g.translate(x, y);
-          g.rotate(a);
-          g.beginPath();
-          g.ellipse(0, 0, 4, 1.4, 0, 0, Math.PI * 2);
-          g.fillStyle = "#7d9a4a";
-          g.fill();
-          g.restore();
-        }
-        for (const [x, y] of [
-          [9, 17],
-          [13, 15.5],
-          [16.5, 12.5]
-        ]) {
-          g.beginPath();
-          g.ellipse(x, y, 2.2, 2.8, 0.4, 0, Math.PI * 2);
-          fillStroke(g, "#4d5a1e", 0.8);
-        }
-      },
-      vino(g) {
-        for (const [x, y] of [
-          [8, 9],
-          [12, 9],
-          [16, 9],
-          [10, 13],
-          [14, 13],
-          [12, 17],
-          [8, 13.5],
-          [16, 13.5]
-        ]) {
-          circle(g, x, y, 2.6);
-          fillStroke(g, "#7a1f33", 0.8);
-        }
-        g.beginPath();
-        g.ellipse(15, 4.5, 4, 2, -0.4, 0, Math.PI * 2);
-        g.fillStyle = "#6f9a42";
-        g.fill();
-        g.strokeStyle = "#6b4a24";
-        g.lineWidth = 1.2;
-        g.beginPath();
-        g.moveTo(12, 6.5);
-        g.lineTo(12, 3);
-        g.stroke();
-      },
-      trigo(g) {
-        g.strokeStyle = "#a87a24";
-        g.lineWidth = 1.3;
-        g.beginPath();
-        g.moveTo(12, 22);
-        g.lineTo(12, 4);
-        g.stroke();
-        for (let k = 0; k < 4; k++)
-          for (const s of [-1, 1]) {
-            g.save();
-            g.translate(12 + s * 1.6, 6.5 + k * 3.3);
-            g.rotate(s * 0.5);
-            g.beginPath();
-            g.ellipse(0, 0, 1.6, 2.6, 0, 0, Math.PI * 2);
-            fillStroke(g, "#e0b44a", 0.7);
-            g.restore();
-          }
-      },
-      madera(g) {
-        for (const [x, y] of [
-          [3, 15.5],
-          [3, 8.5],
-          [7, 12]
-        ].sort((a, b) => a[1] - b[1])) {
-          g.beginPath();
-          g.roundRect(x, y - 3.3, 12, 6.6, 2.5);
-          fillStroke(g, "#7a4f28", 0.9);
-          g.strokeStyle = "#5a3518";
-          g.lineWidth = 0.6;
-          g.beginPath();
-          g.moveTo(x + 2, y - 1);
-          g.lineTo(x + 9, y - 1);
-          g.moveTo(x + 3, y + 1.4);
-          g.lineTo(x + 10, y + 1.4);
-          g.stroke();
-          g.beginPath();
-          g.ellipse(x + 12, y, 3, 3.4, 0, 0, Math.PI * 2);
-          fillStroke(g, "#e2b878", 0.9);
-          g.beginPath();
-          g.ellipse(x + 12, y, 1.7, 2, 0, 0, Math.PI * 2);
-          g.strokeStyle = "#a8763c";
-          g.lineWidth = 0.7;
-          g.stroke();
-          g.fillStyle = "#8a5a2c";
-          g.fillRect(x + 11.6, y - 0.4, 0.8, 0.8);
-        }
-      },
-      lana(g) {
-        for (const [x, y, r] of [
-          [8, 13, 4.5],
-          [12, 10, 5],
-          [16, 13, 4.5],
-          [12, 15, 5]
-        ]) {
-          circle(g, x, y, r);
-          g.fillStyle = "#f3efe4";
-          g.fill();
-        }
-        for (const [x, y, r] of [
-          [8, 13, 4.5],
-          [12, 10, 5],
-          [16, 13, 4.5],
-          [12, 15, 5]
-        ]) {
-          circle(g, x, y, r);
-          g.lineWidth = 1;
-          g.strokeStyle = OUT2;
-          g.stroke();
-        }
-        for (const [x, y, r] of [
-          [8, 13, 3.6],
-          [12, 10, 4.1],
-          [16, 13, 3.6],
-          [12, 15, 4.1]
-        ]) {
-          circle(g, x, y, r);
-          g.fillStyle = "#f3efe4";
-          g.fill();
-        }
-      },
-      hierro(g) {
-        P8(g, [
-          [3, 16],
-          [5, 9],
-          [10, 5],
-          [16, 6],
-          [21, 11],
-          [20, 18],
-          [12, 21],
-          [6, 20]
-        ]);
-        fillStroke(g, "#5f5a58");
-        P8(g, [
-          [5, 9],
-          [10, 5],
-          [16, 6],
-          [13, 10],
-          [8, 11]
-        ]);
-        fillStroke(g, "#7a7472", 0.7);
-        P8(g, [
-          [16, 6],
-          [21, 11],
-          [20, 18],
-          [15, 14],
-          [13, 10]
-        ]);
-        fillStroke(g, "#4a4544", 0.7);
-        g.strokeStyle = "#a5472c";
-        g.lineWidth = 1.3;
-        g.lineCap = "round";
-        g.beginPath();
-        g.moveTo(6, 15);
-        g.lineTo(9, 13);
-        g.lineTo(11, 16);
-        g.moveTo(14, 17);
-        g.lineTo(17, 15.5);
-        g.stroke();
-        for (const [x, y] of [
-          [8, 17.5],
-          [16, 11],
-          [11, 8.5]
-        ]) {
-          circle(g, x, y, 0.9);
-          g.fillStyle = "#c2683f";
-          g.fill();
-        }
-      },
-      herramientas(g) {
-        g.save();
-        g.translate(12, 12);
-        g.rotate(-0.6);
-        P8(g, [
-          [-1.4, -3],
-          [1.4, -3],
-          [1.4, 10],
-          [-1.4, 10]
-        ]);
-        fillStroke(g, "#8a5a2e");
-        P8(g, [
-          [-7.5, -8],
-          [6.5, -8],
-          [7.5, -6.5],
-          [7.5, -2.5],
-          [6.5, -1],
-          [-7.5, -1]
-        ]);
-        fillStroke(g, "#8f989e");
-        P8(g, [
-          [-7, -7.4],
-          [6.2, -7.4],
-          [6.8, -6.2],
-          [-7, -6.2]
-        ]);
-        g.fillStyle = "rgba(255,255,255,.55)";
-        g.fill();
-        g.restore();
-      },
-      carne(g) {
-        g.beginPath();
-        g.moveTo(3, 11);
-        g.bezierCurveTo(3, 4, 13, 3, 18, 6);
-        g.bezierCurveTo(22, 8.5, 22, 15, 17, 18);
-        g.bezierCurveTo(12, 21, 4, 19, 3, 11);
-        g.closePath();
-        fillStroke(g, "#f1e2c6");
-        g.beginPath();
-        g.moveTo(5, 11);
-        g.bezierCurveTo(5, 6, 13, 5, 17, 7.5);
-        g.bezierCurveTo(20, 9.5, 20, 14.5, 16, 16.5);
-        g.bezierCurveTo(12, 18.5, 6, 17, 5, 11);
-        g.closePath();
-        g.fillStyle = "#b83a32";
-        g.fill();
-        g.strokeStyle = "rgba(240,200,190,.55)";
-        g.lineWidth = 0.8;
-        g.beginPath();
-        g.moveTo(7, 10);
-        g.quadraticCurveTo(10, 8.5, 12, 11);
-        g.moveTo(9, 14.5);
-        g.quadraticCurveTo(12, 13, 15, 14);
-        g.stroke();
-        P8(g, [
-          [13.5, 7],
-          [15, 7.5],
-          [13.5, 16.5],
-          [12, 16]
-        ]);
-        fillStroke(g, "#f4efe2", 0.8);
-        P8(g, [
-          [9.5, 11.2],
-          [17.5, 10.2],
-          [17.7, 11.6],
-          [9.7, 12.6]
-        ]);
-        fillStroke(g, "#f4efe2", 0.8);
-      },
-      cuero(g) {
-        g.beginPath();
-        g.moveTo(6, 4);
-        g.quadraticCurveTo(12, 6, 18, 4);
-        g.quadraticCurveTo(17, 8, 21, 9);
-        g.quadraticCurveTo(18, 12, 21, 16);
-        g.quadraticCurveTo(17, 16, 18, 21);
-        g.quadraticCurveTo(12, 18, 6, 21);
-        g.quadraticCurveTo(7, 16, 3, 16);
-        g.quadraticCurveTo(6, 12, 3, 9);
-        g.quadraticCurveTo(7, 8, 6, 4);
-        g.closePath();
-        fillStroke(g, "#a8693a");
-        g.beginPath();
-        g.ellipse(12, 12.5, 4.5, 5.5, 0, 0, Math.PI * 2);
-        g.fillStyle = "rgba(210,150,95,.6)";
-        g.fill();
-        g.strokeStyle = "rgba(70,40,15,.5)";
-        g.lineWidth = 0.8;
-        g.setLineDash([1.2, 1.2]);
-        g.beginPath();
-        g.ellipse(12, 12.5, 6.5, 7.5, 0, 0, Math.PI * 2);
-        g.stroke();
-        g.setLineDash([]);
-      },
-      frutas(g) {
-        g.beginPath();
-        g.moveTo(8, 4);
-        g.bezierCurveTo(12, 6, 13, 12, 12.5, 15);
-        g.bezierCurveTo(12, 19, 3, 19, 3.5, 14);
-        g.bezierCurveTo(4, 10, 7, 9, 8, 4);
-        g.closePath();
-        fillStroke(g, "#6e3a6b");
-        g.strokeStyle = "#4c7a2e";
-        g.lineWidth = 1.3;
-        g.beginPath();
-        g.moveTo(8, 4);
-        g.lineTo(9, 2);
-        g.stroke();
-        g.beginPath();
-        g.ellipse(6.5, 13, 1.2, 2.4, 0.3, 0, Math.PI * 2);
-        g.fillStyle = "rgba(255,255,255,.35)";
-        g.fill();
-        circle(g, 15.5, 15, 6);
-        fillStroke(g, "#c94b34");
-        P8(g, [
-          [13.5, 9.3],
-          [15.5, 7.6],
-          [17.5, 9.3],
-          [15.5, 10.3]
-        ]);
-        fillStroke(g, "#a53a26", 0.7);
-        circle(g, 13.6, 13, 1.4);
-        g.fillStyle = "rgba(255,255,255,.45)";
-        g.fill();
-      },
-      sal(g) {
-        g.beginPath();
-        g.moveTo(2.5, 19.5);
-        g.quadraticCurveTo(7, 9, 12, 6);
-        g.quadraticCurveTo(17, 9, 21.5, 19.5);
-        g.closePath();
-        fillStroke(g, "#f4f4f0");
-        g.beginPath();
-        g.moveTo(12, 6);
-        g.quadraticCurveTo(17, 9, 21.5, 19.5);
-        g.lineTo(14, 19.5);
-        g.quadraticCurveTo(15, 12, 12, 6);
-        g.fillStyle = "#d9dde0";
-        g.fill();
-        g.fillStyle = "rgba(120,140,160,.55)";
-        for (const [x, y] of [
-          [8, 15],
-          [11, 12],
-          [14, 16],
-          [10, 17.5],
-          [16.5, 13.5]
-        ]) {
-          g.fillRect(x, y, 1.4, 1.4);
-        }
-        g.strokeStyle = "#4a8fb8";
-        g.lineWidth = 1.2;
-        g.beginPath();
-        g.moveTo(1.5, 21.5);
-        g.quadraticCurveTo(6, 20.5, 12, 21.5);
-        g.quadraticCurveTo(18, 22.5, 22.5, 21.5);
-        g.stroke();
-      },
-      purpura(g) {
-        g.beginPath();
-        g.moveTo(4, 5);
-        g.quadraticCurveTo(10, 2.5, 15, 6);
-        g.quadraticCurveTo(19, 10, 16, 14.5);
-        g.quadraticCurveTo(13, 19, 6.5, 21);
-        g.quadraticCurveTo(8, 17, 6.5, 14);
-        g.quadraticCurveTo(2, 10, 4, 5);
-        g.closePath();
-        fillStroke(g, "#e6d3ad");
-        g.strokeStyle = "#a07a4a";
-        g.lineWidth = 0.9;
-        for (const t of [0, 1, 2]) {
-          g.beginPath();
-          g.moveTo(5 + t * 1.2, 7.5 + t * 3.3);
-          g.quadraticCurveTo(10 + t, 6.5 + t * 3.6, 14.5 - t * 0.8, 9 + t * 3.2);
-          g.stroke();
-        }
-        g.fillStyle = "#a07a4a";
-        for (const [x, y, dx, dy] of [
-          [15, 6, 2.5, -2],
-          [17.3, 10.5, 3, 0],
-          [15.8, 14.5, 2.6, 2],
-          [4, 5, -2, -2.2],
-          [3.6, 10, -2.6, 0]
-        ]) {
-          g.beginPath();
-          g.moveTo(x - dy * 0.3, y + dx * 0.3);
-          g.lineTo(x + dx, y + dy);
-          g.lineTo(x + dy * 0.3, y - dx * 0.3);
-          g.fill();
-        }
-        g.beginPath();
-        g.moveTo(18, 14);
-        g.quadraticCurveTo(21.5, 18.5, 18.5, 21.5);
-        g.quadraticCurveTo(15.2, 18.5, 18, 14);
-        fillStroke(g, "#7b2d8e", 1);
-        g.beginPath();
-        g.ellipse(17.6, 18.8, 0.7, 1.2, 0.3, 0, Math.PI * 2);
-        g.fillStyle = "rgba(255,255,255,.6)";
-        g.fill();
-      },
-      pescado(g) {
-        g.beginPath();
-        g.moveTo(3, 12);
-        g.quadraticCurveTo(9, 5, 16, 9);
-        g.lineTo(21, 5.5);
-        g.lineTo(19.5, 12);
-        g.lineTo(21, 18.5);
-        g.lineTo(16, 15);
-        g.quadraticCurveTo(9, 19, 3, 12);
-        g.closePath();
-        fillStroke(g, "#8fa4b0");
-        g.beginPath();
-        g.moveTo(3, 12);
-        g.quadraticCurveTo(9, 5, 16, 9);
-        g.lineTo(16, 12);
-        g.lineTo(3, 12);
-        g.fillStyle = "#6f8794";
-        g.fill();
-        circle(g, 6.8, 11, 1.1);
-        g.fillStyle = "#1a0f06";
-        g.fill();
-        g.strokeStyle = "rgba(40,50,60,.5)";
-        g.lineWidth = 0.8;
-        g.beginPath();
-        g.moveTo(10, 9.5);
-        g.quadraticCurveTo(11.5, 12, 10, 14.5);
-        g.stroke();
-        g.fillStyle = "#ffffff";
-        for (const [x, y] of [
-          [9, 13.5],
-          [12.5, 11],
-          [13.5, 14.5],
-          [15, 10.5],
-          [11, 16]
-        ]) {
-          g.fillRect(x, y, 1.5, 1.5);
-        }
-      }
-    };
-    const icon = iconMaker(
-      (id, g) => (DRAW2[id] || ((gg) => {
-        circle(gg, 12, 12, 8);
-        fillStroke(gg, "#999");
-      }))(g)
-    );
     const has = (id) => Object.hasOwn(LIST, id);
     const special = (id) => Object.hasOwn(SPECIAL, id);
     const isCargo = (id) => has(id) || special(id);
     const name = (id) => has(id) ? LIST[id] : special(id) ? SPECIAL[id].name : id;
-    const dataURL = (id) => icon(id).toDataURL();
+    const dataURL = (id) => goodsIcon(id).toDataURL();
     const inputs = (id) => RECIPES[id] || [];
     const isRaw = (id) => !RECIPES[id];
     const price = (id) => special(id) ? SPECIAL[id].price : PRICES[id] || 10;
@@ -4504,7 +4507,7 @@ svg.papiro {
       has,
       special,
       isCargo,
-      icon,
+      icon: goodsIcon,
       name,
       dataURL,
       inputs,
@@ -5234,7 +5237,9 @@ svg.papiro {
       // parte del radio que es el ojo
       CORE_DPS: 4,
       // daño por segundo en el ojo
-      ROW_K: 0.35
+      ROW_K: 0.35,
+      AVOID: 150
+      // los demás barcos (piratas, los de tu grupo, el mercante) no pasan a menos de r + AVOID (2026-12-25)
     },
     // tormentas (world/storms.js): aparecen navegando por delante de ti, viajan con el viento y
     // pasan. Dentro, viento más fuerte, olas, lluvia y rayos; con la vela izada el casco sufre mucho
@@ -5258,8 +5263,13 @@ svg.papiro {
       // daño por segundo con la vela izada (en el centro)
       FURLED_DPS: 0.25,
       // arriada
-      WARN: 1.5
+      WARN: 1.5,
       // aviso cuando está a menos de WARN radios
+      // los demás barcos (2026-12-25, pedido por Javier: «lo notan pero lo intentan evitar»): arrían
+      // la vela donde la tormenta pasa de FURL (y sufren FURLED_DPS), y los piratas no ponen rumbo
+      // hacia donde pasa de AVOID. Ni las tormentas ni los remolinos los hunden: su casco no baja de 1.
+      FURL: 0.15,
+      AVOID: 0.15
     },
     // ---------------------------------------------------------------- tiempo
     SIM_STEP_S: 60,
@@ -5868,10 +5878,10 @@ svg.papiro {
       for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
       return { pts, len, total: len[len.length - 1] };
     }
-    static pathAt(P8, s) {
+    static pathAt(P10, s) {
       let i = 1;
-      while (i < P8.len.length - 1 && P8.len[i] < s) i++;
-      const a = P8.pts[i - 1], b = P8.pts[i], seg = P8.len[i] - P8.len[i - 1] || 1, t = MathX.clamp((s - P8.len[i - 1]) / seg, 0, 1);
+      while (i < P10.len.length - 1 && P10.len[i] < s) i++;
+      const a = P10.pts[i - 1], b = P10.pts[i], seg = P10.len[i] - P10.len[i - 1] || 1, t = MathX.clamp((s - P10.len[i - 1]) / seg, 0, 1);
       return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, h: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
     }
     maneuver(dt, w) {
@@ -5911,11 +5921,11 @@ svg.papiro {
     // hacia delante (atracar) o -1 si cía (zarpar, con la proa hacia tierra)
     followPath(dt, berth) {
       const { clamp: clamp2, wrap, approach } = MathX;
-      const P8 = this.path, left = P8.total - this.ps, docking = this.mode === "docking";
+      const P10 = this.path, left = P10.total - this.ps, docking = this.mode === "docking";
       const target = clamp2(left * 0.43 * BALANCE.SEA_K, 5.2, (docking ? 61 : 34) * BALANCE.SEA_K);
       this.v = approach(Math.abs(this.v), target, dt, 0.8);
-      this.ps = Math.min(P8.total, this.ps + this.v * dt);
-      const q = _Ship.pathAt(P8, this.ps);
+      this.ps = Math.min(P10.total, this.ps + this.v * dt);
+      const q = _Ship.pathAt(P10, this.ps);
       this.x = q.x;
       this.y = q.y;
       this.h = wrap(this.h + clamp2(wrap((docking ? q.h : berth.h) - this.h), -1.2 * dt, 1.2 * dt));
@@ -6002,10 +6012,10 @@ svg.papiro {
     };
     const zg = (x) => 12 + 7 * Math.pow(Math.abs(x) / L, 3);
     const MX = 4;
-    const P8 = [], SUB = [];
+    const P10 = [], SUB = [];
     let TAG = null;
-    const poly = (p, c, o = {}) => P8.push(Object.assign({ k: "poly", p, c }, TAG ? { gear: TAG } : {}, o));
-    const line = (a, b, col, w, o = {}) => P8.push(Object.assign({ k: "line", a, b, col, w }, TAG ? { gear: TAG } : {}, o));
+    const poly = (p, c, o = {}) => P10.push(Object.assign({ k: "poly", p, c }, TAG ? { gear: TAG } : {}, o));
+    const line = (a, b, col, w, o = {}) => P10.push(Object.assign({ k: "line", a, b, col, w }, TAG ? { gear: TAG } : {}, o));
     const polyline = (pts, col, w, o) => {
       for (let i = 0; i < pts.length - 1; i++) line(pts[i], pts[i + 1], col, w, o);
     };
@@ -6344,7 +6354,7 @@ svg.papiro {
     }
     function addHull(F) {
       const { st } = F, pal = st.pal || NO_PAL;
-      for (const q of P8) {
+      for (const q of P10) {
         if (q.gear && !st[q.gear]) continue;
         if (q.k === "poly") {
           const c = pal[q.c.join()];
@@ -6753,8 +6763,8 @@ svg.papiro {
       return this.land ? this.land.onLand(x, y) : false;
     }
     update(dt, cam2, VW2, VH2, ship2) {
-      const z = cam2.z, SE5 = ShipModel.SE;
-      const hw = VW2 / 2 / z + 120, hh = VH2 / 2 / (z * SE5) + 120;
+      const z = cam2.z, SE2 = ShipModel.SE;
+      const hw = VW2 / 2 / z + 120, hh = VH2 / 2 / (z * SE2) + 120;
       const inView = (p) => Math.abs(p.x - cam2.x) < hw && Math.abs(p.y - cam2.y) < hh;
       const spawn = (p) => {
         p.x = cam2.x + (Math.random() * 2 - 1) * hw;
@@ -6809,8 +6819,8 @@ svg.papiro {
       while (this.trail.length && this.trail[0].age > 7) this.trail.shift();
     }
     draw(ctx2, cam2, VW2, VH2) {
-      const z = cam2.z, SE5 = ShipModel.SE;
-      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE5 * z + VH2 / 2];
+      const z = cam2.z;
+      const toS = screenOf(cam2, VW2, VH2);
       const g = ctx2.createLinearGradient(0, 0, 0, VH2);
       g.addColorStop(0, "#2b82aa");
       g.addColorStop(1, "#1a6187");
@@ -6832,7 +6842,7 @@ svg.papiro {
     // GUST_STEPS fotogramas (con su propia posición de cámara) mientras se sigue viendo la anterior;
     // solo al cambiar el zoom o el tamaño de la pantalla se calcula entera de golpe
     drawGusts(ctx2, cam2, VW2, VH2) {
-      const z = cam2.z, SE5 = ShipModel.SE, CELL = GUST_CELL;
+      const z = cam2.z, SE2 = ShipModel.SE, CELL = GUST_CELL;
       const gw = Math.ceil(VW2 / CELL) + 4, gh = Math.ceil(VH2 / CELL) + 4;
       const G = this.gustAt;
       if (!G || G.z !== z || G.gw !== gw || G.gh !== gh) {
@@ -6843,7 +6853,7 @@ svg.papiro {
         this.gustRows(job, Math.ceil(gh / GUST_STEPS));
         if (job.row >= gh) this.finishGust(job);
       }
-      const A = this.gustAt, offX = (A.x - cam2.x) * z - 2 * CELL, offY = (A.y - cam2.y) * SE5 * z - 2 * CELL;
+      const A = this.gustAt, offX = (A.x - cam2.x) * z - 2 * CELL, offY = (A.y - cam2.y) * SE2 * z - 2 * CELL;
       ctx2.imageSmoothingEnabled = true;
       ctx2.drawImage(this.gust, 0, 0, gw, gh, offX, offY, gw * CELL, gh * CELL);
     }
@@ -6853,9 +6863,9 @@ svg.papiro {
     }
     // calcula hasta n filas más de la rejilla
     gustRows(job, n) {
-      const { x, y, z, VW: VW2, VH: VH2, gw, gh } = job, SE5 = ShipModel.SE, d = job.img.data;
+      const { x, y, z, VW: VW2, VH: VH2, gw, gh } = job, SE2 = ShipModel.SE, d = job.img.data;
       for (const end = Math.min(gh, job.row + n); job.row < end; job.row++) {
-        const j = job.row, wy = y + ((j - 2) * GUST_CELL - VH2 / 2) / (z * SE5);
+        const j = job.row, wy = y + ((j - 2) * GUST_CELL - VH2 / 2) / (z * SE2);
         for (let i = 0; i < gw; i++) gustPixel(d, (j * gw + i) * 4, this.wind.sample(x + ((i - 2) * GUST_CELL - VW2 / 2) / z, wy).s);
       }
       return job;
@@ -6889,7 +6899,7 @@ svg.papiro {
     }
     // una ola: cresta perpendicular al viento, más grande y con espuma cuanto más sopla
     drawWave(ctx2, toS, z, p) {
-      const SE5 = ShipModel.SE, w = p.w;
+      const SE2 = ShipModel.SE, w = p.w;
       const a = Math.sin(Math.PI * Math.min(1, p.age / p.life));
       const len = (10 + 38 * w.s) * p.k;
       const ux = Math.cos(w.dir), uy = -Math.sin(w.dir), vx = -uy, vy = ux;
@@ -6910,7 +6920,7 @@ svg.papiro {
       if (p.white && w.s > 0.55) {
         ctx2.fillStyle = `rgba(255,255,255,${(w.s - 0.55) * 1.6 * a})`;
         ctx2.beginPath();
-        ctx2.ellipse(sc[0], sc[1], len * 0.18 * z, len * 0.08 * z * SE5 + 0.5, 0, 0, Math.PI * 2);
+        ctx2.ellipse(sc[0], sc[1], len * 0.18 * z, len * 0.08 * z * SE2 + 0.5, 0, 0, Math.PI * 2);
         ctx2.fill();
       }
     }
@@ -7106,9 +7116,9 @@ svg.papiro {
       this.peaks = out;
     },
     drawShallows(ctx2, cam2, VW2, VH2) {
-      const z = cam2.z, SE5 = ShipModel.SE, o = [(0 - cam2.x) * z + VW2 / 2, (0 - cam2.y) * SE5 * z + VH2 / 2];
+      const z = cam2.z, SE2 = ShipModel.SE, o = screenOf(cam2, VW2, VH2)(0, 0);
       ctx2.imageSmoothingEnabled = true;
-      ctx2.drawImage(this.shallow, o[0], o[1], this.shallow.width * 40 * z, this.shallow.height * 40 * SE5 * z);
+      ctx2.drawImage(this.shallow, o[0], o[1], this.shallow.width * 40 * z, this.shallow.height * 40 * SE2 * z);
     },
     // eslint-disable-next-line max-params, max-lines-per-function -- ~300 picos por fotograma: se evita crear objetos
     drawPeaks(ctx2, toS, cam2, VW2, VH2, z) {
@@ -7329,11 +7339,11 @@ svg.papiro {
     // pone el puerto de la ciudad c en el nivel l (muelles que se dibujan y chocan, y amarraderos)
     setPortLevel(c, l) {
       if (!c.harbor || c.portLevel === l) return false;
-      const P8 = c.harbor, lv = Math.max(0, Math.min(l, 2));
+      const P10 = c.harbor, lv = Math.max(0, Math.min(l, 2));
       c.portLevel = lv;
-      c.pier = lv >= 1 && P8.ext ? P8.ext : P8.base;
-      c.piers = lv >= 2 && P8.dock ? [c.pier, P8.dock] : [c.pier];
-      c.berths = P8.levels[lv];
+      c.pier = lv >= 1 && P10.ext ? P10.ext : P10.base;
+      c.piers = lv >= 2 && P10.dock ? [c.pier, P10.dock] : [c.pier];
+      c.berths = P10.levels[lv];
       return true;
     },
     // amarraderos a cada lado del muelle: el barco queda paralelo, con la proa hacia tierra
@@ -7423,9 +7433,9 @@ svg.papiro {
       ctx2.stroke();
       ctx2.restore();
     },
-    drawBuilding(ctx2, q, toS, z, SE5) {
+    drawBuilding(ctx2, q, toS, z, SE2) {
       const CE2 = ShipModel.CE, [sx, sy] = toS(q.x, q.y);
-      const w = q.w * z, d = q.d * SE5 * z, h = q.h * CE2 * z;
+      const w = q.w * z, d = q.d * SE2 * z, h = q.h * CE2 * z;
       const x0 = sx - w / 2, yTop = sy - d / 2 - h, yFront = sy + d / 2 - h;
       ctx2.fillStyle = "rgba(30,40,20,.22)";
       ctx2.fillRect(x0 + h * 0.35, sy - d / 2 + h * 0.15, w, d);
@@ -7490,15 +7500,15 @@ svg.papiro {
   }
 
   // src/ui/icons.js
-  var OUT = "#3a2410";
+  var OUT2 = "#3a2410";
   var fs = (g, fill, lw = 1.2) => {
     g.fillStyle = fill;
     g.fill();
     g.lineWidth = lw;
-    g.strokeStyle = OUT;
+    g.strokeStyle = OUT2;
     g.stroke();
   };
-  var DRAW = {
+  var DRAW2 = {
     moneda(g) {
       g.beginPath();
       g.arc(12, 12, 9, 0, Math.PI * 2);
@@ -7558,7 +7568,7 @@ svg.papiro {
       g.beginPath();
       g.moveTo(8, 11);
       g.lineTo(13, 16);
-      g.strokeStyle = OUT;
+      g.strokeStyle = OUT2;
       g.lineWidth = 3;
       g.stroke();
       g.beginPath();
@@ -7570,7 +7580,7 @@ svg.papiro {
       g.beginPath();
       g.moveTo(10.5, 15.5);
       g.lineTo(5.5, 20.5);
-      g.strokeStyle = OUT;
+      g.strokeStyle = OUT2;
       g.lineWidth = 3;
       g.stroke();
       g.beginPath();
@@ -7587,7 +7597,7 @@ svg.papiro {
       g.beginPath();
       g.moveTo(4, 21);
       g.lineTo(17, 8);
-      g.strokeStyle = OUT;
+      g.strokeStyle = OUT2;
       g.lineWidth = 2.4;
       g.stroke();
       g.beginPath();
@@ -7607,7 +7617,7 @@ svg.papiro {
       g.beginPath();
       g.moveTo(6, 3);
       g.quadraticCurveTo(20, 12, 6, 21);
-      g.strokeStyle = OUT;
+      g.strokeStyle = OUT2;
       g.lineWidth = 2.6;
       g.stroke();
       g.beginPath();
@@ -7625,7 +7635,7 @@ svg.papiro {
       g.beginPath();
       g.moveTo(3, 12);
       g.lineTo(19, 12);
-      g.strokeStyle = OUT;
+      g.strokeStyle = OUT2;
       g.lineWidth = 1.2;
       g.stroke();
       g.beginPath();
@@ -7677,7 +7687,7 @@ svg.papiro {
   };
   var FACTION_EMBLEM = { fenicios: "alef" };
   var Icons = {
-    icon: iconMaker((id, g) => DRAW[id](g), { lineCap: "round" }),
+    icon: iconMaker((id, g) => DRAW2[id](g), { lineCap: "round" }),
     dataURL(id) {
       return Icons.icon(id).toDataURL();
     }
@@ -7729,8 +7739,8 @@ svg.papiro {
     // tamaño de pantalla y zoom): el que, con el barco atracado y la cámara centrada en él, cabe en
     // la zona libre de la pantalla (safe: sin brújula, minimapa, aviso ni botones) sin tapar el barco.
     drawLabels(ctx2, cam2, VW2, VH2, { hidePortOf = null, safe = null } = {}) {
-      const z = cam2.z, SE5 = ShipModel.SE;
-      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE5 * z + VH2 / 2];
+      const z = cam2.z;
+      const toS = screenOf(cam2, VW2, VH2);
       this.labelRects = [];
       const view = { toS, z, VW: VW2, VH: VH2, safe };
       ctx2.save();
@@ -7826,11 +7836,11 @@ svg.papiro {
     return cands;
   }
   function bestLabel(c, cands, { bw, bh }, { z, VW: VW2, VH: VH2, safe }) {
-    const SE5 = ShipModel.SE, p = c.pier;
+    const SE2 = ShipModel.SE, p = c.pier;
     const ship2 = { x0: VW2 / 2 - 75 * z, y0: VH2 / 2 - 105 * z, x1: VW2 / 2 + 75 * z, y1: VH2 / 2 + 45 * z };
     const score = ([ox, oy]) => Math.max(
       ...c.berths.map((B) => {
-        const x = (p.x1 - B.x) * z + VW2 / 2 + ox, y = (p.y1 - B.y) * SE5 * z + VH2 / 2 + oy;
+        const x = (p.x1 - B.x) * z + VW2 / 2 + ox, y = (p.y1 - B.y) * SE2 * z + VH2 / 2 + oy;
         return labelCost({ x0: x - bw / 2, y0: y - bh / 2, x1: x + bw / 2, y1: y + bh / 2 }, safe, ship2);
       })
     );
@@ -7950,7 +7960,7 @@ svg.papiro {
       if (this.inside(x, y)) return false;
       const nearStart = start && Math.hypot(x - start[0], y - start[1]) < 120;
       if (!nearStart && this.seaDist(x, y) < BALANCE.DOCK_CLEARANCE) return false;
-      if (this.hazards && this.hazards.blocks(x, y, BALANCE.DOCK_CLEARANCE)) return false;
+      if (this.hazards && this.hazards.inTheWay(x, y, BALANCE.DOCK_CLEARANCE)) return false;
       if (!nearStart && this.nearBerth(x, y)) return false;
       return !this.nearPier(x, y, 30);
     },
@@ -8101,25 +8111,39 @@ svg.papiro {
       }
       return null;
     },
+    // ¿(x, y) está a menos de r + margin de algún remolino? (para esquivarlos: los caminos por el mar
+    // de world/land/routes.js y el rumbo de los piratas)
+    near(whirls, x, y, margin) {
+      for (const o of whirls) if (Math.hypot(x - o.x, y - o.y) < o.r + margin) return true;
+      return false;
+    },
     // mueve el barco (navegando) y devuelve el daño de este fotograma
     step(dt, ship2, whirls) {
       const w = ship2.mode === "sail" ? Whirlpools.at(whirls, ship2.x, ship2.y) : null;
       ship2.whirl = w ? w.f : 0;
       if (!w) return 0;
-      const { o, d, f } = w, k = ship2.rowing ? W.ROW_K : 1;
+      return Whirlpools.drag(dt, ship2, w, ship2.rowing ? W.ROW_K : 1);
+    },
+    // los demás barcos (piratas, los de tu grupo): reman para salir → daño de este fotograma
+    npc(dt, o, whirls) {
+      const w = Whirlpools.at(whirls, o.x, o.y);
+      return w ? Whirlpools.drag(dt, o, w, W.ROW_K) : 0;
+    },
+    // arrastra hacia el centro y alrededor (× k); en el ojo hace girar y daña
+    drag(dt, ship2, { o, d, f }, k) {
       const ux = (o.x - ship2.x) / (d || 1), uy = (o.y - ship2.y) / (d || 1);
       const pull = W.PULL * f * k, swirl = W.SWIRL * f * k;
       ship2.x += (ux * pull - uy * swirl) * dt;
       ship2.y += (uy * pull + ux * swirl) * dt;
       const core = f > 1 - W.CORE;
       if (core) {
-        ship2.h += W.SPIN * k * dt;
+        ship2.h = MathX.wrap(ship2.h + W.SPIN * k * dt);
         ship2.desired = ship2.h;
       }
       return core ? W.CORE_DPS * dt : 0;
     },
     // dibujo bajo las olas: agua más oscura con espirales de espuma que giran
-    draw(ctx2, whirls, { toS, seen, z, SE: SE5 }, t) {
+    draw(ctx2, whirls, { toS, seen, z, SE: SE2 }, t) {
       for (const o of whirls) {
         if (!seen(o)) continue;
         const [cx, cy] = toS(o.x, o.y), R6 = o.r * z;
@@ -8129,7 +8153,7 @@ svg.papiro {
         g.addColorStop(1, "rgba(20, 60, 95, 0)");
         ctx2.save();
         ctx2.translate(cx, cy);
-        ctx2.scale(1, SE5);
+        ctx2.scale(1, SE2);
         ctx2.fillStyle = g;
         ctx2.beginPath();
         ctx2.arc(0, 0, R6, 0, Math.PI * 2);
@@ -8250,6 +8274,15 @@ svg.papiro {
     }
     // ¿pasa el camino automático de atraque por (x, y)? Lejos (margin) de rocas e islotes y fuera de
     // arrecifes y bajos
+    // ¿hay un remolino a menos de su radio + margin (por defecto WHIRL.AVOID)? Los caminos por el mar
+    // (world/land/routes.js), los de tu grupo (world/convoy.js) y los piratas los esquivan
+    whirlNear(x, y, margin = BALANCE.WHIRL.AVOID) {
+      return Whirlpools.near(this.whirls, x, y, margin);
+    }
+    // ¿estorba algo en (x, y) para trazar un camino? Rocas, arrecifes, islotes y bajos a margin, y remolinos
+    inTheWay(x, y, margin) {
+      return this.blocks(x, y, margin) || this.whirlNear(x, y);
+    }
     blocks(x, y, margin) {
       for (const o of this.rocks) if (Math.hypot(x - o.x, y - o.y) < o.r + margin) return true;
       for (const list of [this.islets, this.reefs, this.banks])
@@ -8267,11 +8300,11 @@ svg.papiro {
       ctx2.closePath();
     }
     view(cam2, VW2, VH2) {
-      const z = cam2.z, SE5 = ShipModel.SE;
-      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE5 * z + VH2 / 2];
-      const mx = VW2 / 2 / z + 200, my = VH2 / 2 / (z * SE5) + 200;
+      const z = cam2.z, SE2 = ShipModel.SE;
+      const toS = screenOf(cam2, VW2, VH2);
+      const mx = VW2 / 2 / z + 200, my = VH2 / 2 / (z * SE2) + 200;
       const seen = (o) => Math.abs(o.x - cam2.x) < mx + o.r && Math.abs(o.y - cam2.y) < my + o.r;
-      return { z, SE: SE5, toS, seen };
+      return { z, SE: SE2, toS, seen };
     }
     // bajo las olas: bajos de arena (arena clara con ondas) y arrecifes (turquesa con rompiente)
     drawUnder(ctx2, cam2, VW2, VH2, t = 0) {
@@ -8318,7 +8351,7 @@ svg.papiro {
     }
     // sobre las olas: islotes (agua clara, playa, verde con árboles) y rocas (con espuma)
     drawSolid(ctx2, cam2, VW2, VH2) {
-      const { z, SE: SE5, toS, seen } = this.view(cam2, VW2, VH2);
+      const { z, SE: SE2, toS, seen } = this.view(cam2, VW2, VH2);
       for (const o of this.islets) {
         if (!seen(o)) continue;
         const ring2 = (k, col) => {
@@ -8349,7 +8382,7 @@ svg.papiro {
           ctx2.beginPath();
           for (let i = 0; i < 9; i++) {
             const a = i / 9 * Math.PI * 2, kk = k * (0.75 + 0.25 * Math.abs(Math.sin(o.s * 40 + i * 2.7)));
-            ctx2[i ? "lineTo" : "moveTo"](x + dx + Math.cos(a) * r * kk, y + dy + Math.sin(a) * r * kk * SE5);
+            ctx2[i ? "lineTo" : "moveTo"](x + dx + Math.cos(a) * r * kk, y + dy + Math.sin(a) * r * kk * SE2);
           }
           ctx2.closePath();
         };
@@ -8490,8 +8523,8 @@ svg.papiro {
         /** @type {any} */
         this
       );
-      const z = cam2.z, SE5 = ShipModel.SE;
-      const toS = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE5 * z + VH2 / 2];
+      const z = cam2.z, SE2 = ShipModel.SE;
+      const toS = screenOf(cam2, VW2, VH2);
       const path = () => {
         ctx2.beginPath();
         for (const p of this.polys)
@@ -8513,10 +8546,10 @@ svg.papiro {
       ctx2.clip("nonzero");
       const o = toS(0, 0);
       ctx2.imageSmoothingEnabled = true;
-      ctx2.drawImage(self2.tex, o[0], o[1], self2.tex.width * self2.TC * z, self2.tex.height * self2.TC * SE5 * z);
+      ctx2.drawImage(self2.tex, o[0], o[1], self2.tex.width * self2.TC * z, self2.tex.height * self2.TC * SE2 * z);
       if (!this.detailPat) this.detailPat = ctx2.createPattern(self2.detail, "repeat");
       const k = 2.6 * z;
-      this.detailPat.setTransform(new DOMMatrix([k, 0, 0, k * SE5, o[0], o[1]]));
+      this.detailPat.setTransform(new DOMMatrix([k, 0, 0, k * SE2, o[0], o[1]]));
       ctx2.fillStyle = this.detailPat;
       ctx2.fillRect(0, 0, VW2, VH2);
       self2.drawPeaks(ctx2, toS, cam2, VW2, VH2, z);
@@ -8528,12 +8561,12 @@ svg.papiro {
       ctx2.restore();
       this.hazards.drawSolid(ctx2, cam2, VW2, VH2);
       self2.drawMapLabels(ctx2, toS, VW2, VH2);
-      const mx = VW2 / 2 / z + 500, my = VH2 / 2 / (z * SE5) + 500;
+      const mx = VW2 / 2 / z + 500, my = VH2 / 2 / (z * SE2) + 500;
       for (const c of this.cities) {
         if (Math.abs(c.x - cam2.x) > mx || Math.abs(c.y - cam2.y) > my) continue;
         if (c.id === "tiro") self2.drawWalls(ctx2, toS, z);
-        for (const p of c.piers) self2.drawPier(ctx2, p, toS, z, SE5);
-        for (const q of c.buildings) self2.drawBuilding(ctx2, q, toS, z, SE5);
+        for (const p of c.piers) self2.drawPier(ctx2, p, toS, z, SE2);
+        for (const q of c.buildings) self2.drawBuilding(ctx2, q, toS, z, SE2);
       }
     }
     // dibujo para el minimapa (una vez)
@@ -8605,6 +8638,41 @@ svg.papiro {
       return 1;
     }
   };
+
+  // src/ui/press.js
+  var GHOST_MS = 700;
+  var ghost = { until: 0, el: null };
+  if (typeof window !== "undefined")
+    window.addEventListener(
+      "click",
+      (e) => {
+        if (performance.now() > ghost.until || ghost.el && ghost.el.contains(
+          /** @type {Node} */
+          e.target
+        )) return;
+        e.stopPropagation();
+        e.preventDefault();
+        ghost = { until: 0, el: null };
+      },
+      true
+    );
+  function press(el, raw, { swap = false } = {}) {
+    let downT = -1e9;
+    const fn = () => {
+      if (el.id !== "row") TRACE.add("toque", `botón ${el.id || el.className} «${(el.textContent || "").trim().slice(0, 30)}»`);
+      raw();
+    };
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      downT = performance.now();
+      if (swap) ghost = { until: downT + GHOST_MS, el };
+      fn();
+    });
+    el.addEventListener("click", () => {
+      if (performance.now() - downT > 700) fn();
+    });
+  }
 
   // src/ui/compass.js
   var Compass = class _Compass {
@@ -9199,7 +9267,7 @@ svg.papiro {
       ctx2.drawImage(this.landMini, 0, 0, this.landMini.width / 2, this.landMini.height / 2);
       this.windArrows(ctx2, kx, ky);
       if (this.storms) this.storms.drawMap(ctx2, (x, y) => [x * kx, y * ky], kx);
-      const SE5 = ShipModel.SE, vw = VW2 / cam2.z, vh = VH2 / (cam2.z * SE5);
+      const SE2 = ShipModel.SE, vw = VW2 / cam2.z, vh = VH2 / (cam2.z * SE2);
       ctx2.strokeStyle = "#fff";
       ctx2.strokeRect((cam2.x - vw / 2) * kx, (cam2.y - vh / 2) * ky, vw * kx, vh * ky);
       this.dots(
@@ -10685,10 +10753,11 @@ svg.papiro {
     // cada fotograma, con el juego abierto
     update() {
       const gone = (this.now() - this.t) / 1e3;
-      if (gone <= 0) {
-        this.t = Math.max(this.t, this.now());
+      if (gone < 0) {
+        this.pause();
         return;
       }
+      if (gone === 0) return;
       if (gone > AWAY_S) {
         this.pause();
         return;
@@ -10941,15 +11010,15 @@ svg.papiro {
     // Apunta en rep si está parado y por qué; devuelve las unidades hechas
     produceOne(cityId, id, { count, sec, free, rep }) {
       const W2 = this.warehouses[cityId], bld = Buildings.forGood(id);
-      const P8 = this.prog[cityId] || (this.prog[cityId] = {});
+      const P10 = this.prog[cityId] || (this.prog[cityId] = {});
       const short = bld.inputs.filter((inp) => (W2[inp] || 0) <= 0);
       const room = Math.floor((free + 1e-9) / Goods.size(id));
       rep[id] = { short, full: room <= 0, broke: this.money <= 0 };
       if (short.length || room <= 0 || this.money <= 0) return 0;
-      P8[id] = (P8[id] || 0) + count * this.perHourAt(cityId, id) * sec / 3600;
-      if (!Math.floor(P8[id])) return 0;
-      const n = Math.min(Math.floor(P8[id]), room, ...bld.inputs.map((inp) => W2[inp] || 0));
-      P8[id] = Math.min(P8[id] - Math.max(n, 0), 1);
+      P10[id] = (P10[id] || 0) + count * this.perHourAt(cityId, id) * sec / 3600;
+      if (!Math.floor(P10[id])) return 0;
+      const n = Math.min(Math.floor(P10[id]), room, ...bld.inputs.map((inp) => W2[inp] || 0));
+      P10[id] = Math.min(P10[id] - Math.max(n, 0), 1);
       if (n <= 0) return 0;
       this.useInputs(W2, bld.inputs, n);
       W2[id] = (W2[id] || 0) + n;
@@ -11425,6 +11494,15 @@ svg.papiro {
       if (Math.ceil(this.hull) !== before) this.changed();
       return this.hull <= 0;
     },
+    // daño del mar (tormentas y remolinos) a los barcos de tu flota que no manejas (los de tu grupo,
+    // world/convoy.js): como damageHull, pero no los hunde (el casco no baja de 1)
+    weatherHull(n) {
+      if (!(n > 0) || this.hull <= 1) return;
+      const before = Math.ceil(this.hull);
+      this.damageHull(Math.min(n, this.hull - 1));
+      this.hull = Math.max(1, this.hull);
+      if (Math.ceil(this.hull) !== before) this.changed();
+    },
     // ---------------------------------------------------------------- hundimiento y rescate
     // Con el casco a 0 (por la costa, las rocas, los piratas o el fuego) el barco se hunde: main.js
     // lo enseña hundiéndose y después pregunta si pagas el rescate. Mientras no decides, queda
@@ -11784,7 +11862,7 @@ svg.papiro {
   };
 
   // src/game/state_combat.js
-  var P = BALANCE.PIRATES;
+  var P2 = BALANCE.PIRATES;
   var CombatMethods = {
     // cuántos disparan o lanzan en una andanada de cada tipo (0 = no se puede)
     volleySize(kind) {
@@ -11803,14 +11881,14 @@ svg.papiro {
       if (kind === "lanzas") this.weapons.lanzas -= n;
       const fire = kind === "fuego" && this.rand() < BALANCE.SHIP.FIRE_ARROWS.ignite;
       this.changed();
-      return { n, damage: n * P.DAMAGE[kind], kills: this.roll(n * P.KILL[kind]), ignite: fire };
+      return { n, damage: n * P2.DAMAGE[kind], kills: this.roll(n * P2.KILL[kind]), ignite: fire };
     },
     // una andanada de un pirata con `archers` arqueros (fire: flechas de fuego) → { killed, destroyed }
     takeVolley(archers, fire) {
-      const shield = this.defenses.escudos ? P.SHIELDS_K : 1;
-      const killed = this.killSailors(this.roll(archers * P.HIT_KILL * shield));
-      if (fire && !this.defenses.pieles && this.rand() < P.IGNITE) this.burnT = Math.max(this.burnT, P.FIRE.S);
-      const destroyed = this.damageHull(archers * P.HIT_HULL * shield);
+      const shield = this.defenses.escudos ? P2.SHIELDS_K : 1;
+      const killed = this.killSailors(this.roll(archers * P2.HIT_KILL * shield));
+      if (fire && !this.defenses.pieles && this.rand() < P2.IGNITE) this.burnT = Math.max(this.burnT, P2.FIRE.S);
+      const destroyed = this.damageHull(archers * P2.HIT_HULL * shield);
       return { killed, destroyed };
     },
     // tu barco ardiendo: cada segundo quema más (FIRE.GROW) hasta que se apaga solo (FIRE.S) o con
@@ -11819,7 +11897,7 @@ svg.papiro {
       this.waterCool = Math.max(0, this.waterCool - dt);
       this.waterT = Math.max(0, this.waterT - dt);
       if (this.burnT <= 0) return false;
-      const dps = P.FIRE.DPS * (1 + this.burnAge * P.FIRE.GROW);
+      const dps = P2.FIRE.DPS * (1 + this.burnAge * P2.FIRE.GROW);
       this.burnAge += dt;
       this.burnT = Math.max(0, this.burnT - dt);
       if (!this.burnT) this.burnAge = 0;
@@ -11828,15 +11906,15 @@ svg.papiro {
     // «Agua»: los marineros echan cubos al fuego (cada FIRE.COOL s) → true si han podido
     douse() {
       if (this.burnT <= 0 || this.waterCool > 0) return false;
-      this.burnT = Math.max(0, this.burnT - P.FIRE.PUT);
+      this.burnT = Math.max(0, this.burnT - P2.FIRE.PUT);
       if (!this.burnT) this.burnAge = 0;
-      this.waterCool = P.FIRE.COOL;
-      this.waterT = P.FIRE.BUSY;
+      this.waterCool = P2.FIRE.COOL;
+      this.waterT = P2.FIRE.BUSY;
       return true;
     },
     // con los cubos en la mano reman menos (lo usa main.js)
     get waterRowK() {
-      return this.waterT > 0 ? P.FIRE.ROW_K : 1;
+      return this.waterT > 0 ? P2.FIRE.ROW_K : 1;
     },
     // mueren n marineros (al azar; siempre queda uno al timón) → nombres
     killSailors(n) {
@@ -11859,11 +11937,11 @@ svg.papiro {
     },
     // has hundido un pirata de tipo `type` cerca de la ciudad `cityId` → monedas de botín
     pirateSunk(type, cityId) {
-      const T = P.TYPES[type];
+      const T = P2.TYPES[type];
       this.money += T.loot;
-      if (cityId) this.addInfluence(cityId, P.WIN_INFLUENCE);
+      if (cityId) this.addInfluence(cityId, P2.WIN_INFLUENCE);
       this.winT = this.t;
-      this.cheer(P.WIN_MORALE);
+      this.cheer(P2.WIN_MORALE);
       this.note(`Has hundido ${T.un} ${T.name.toLowerCase()}: +${T.loot} monedas de botín.`);
       this.changed();
       return T.loot;
@@ -11874,7 +11952,7 @@ svg.papiro {
     },
     // tu fuerza en un abordaje: marineros + lanzas y escudos que te quedan + capitán
     get boardStrength() {
-      const S7 = P.STRENGTH, c = this.crew;
+      const S7 = P2.STRENGTH, c = this.crew;
       const arms = ["espadas", "lanzas", "escudos"].reduce((t, w) => t + S7[w] * Math.min(this.weapons[w], c), 0);
       return (c + arms + S7.captain * this.captainLevel) * (this.elated ? BALANCE.MORALE.ELATED.BOARD : 1);
     },
@@ -11884,17 +11962,17 @@ svg.papiro {
     // carga (toda; defendiéndola, la mitad) y los transportes que se quedan sin su carga fallan. Los
     // dos bandos pierden marineros (al ataque, tú más).
     board(type, crew, order = null, arms = "armados") {
-      const O = P.ORDERS[order] || { strength: 1, loss: 1, steal: 1, loot: P.REPEL_LOOT_K };
-      const luck = () => 1 + P.LUCK * (2 * this.rand() - 1);
+      const O = P2.ORDERS[order] || { strength: 1, loss: 1, steal: 1, loot: P2.REPEL_LOOT_K };
+      const luck = () => 1 + P2.LUCK * (2 * this.rand() - 1);
       const mine = this.boardStrength * O.strength * luck(), theirs = crew * pirateStrength(arms) * luck(), win = mine >= theirs;
-      const lost = this.killSailors(Math.round(this.crew * P.LOSS[win ? "win" : "lose"] * O.loss));
-      const theirLoss = Math.round(crew * P.LOSS[win ? "lose" : "win"]);
+      const lost = this.killSailors(Math.round(this.crew * P2.LOSS[win ? "win" : "lose"] * O.loss));
+      const theirLoss = Math.round(crew * P2.LOSS[win ? "lose" : "win"]);
       let stolen = {}, loot = 0;
       if (win) {
-        loot = Math.round(P.TYPES[type].loot * O.loot * (P.ARMS[arms] || P.ARMS.armados).loot);
+        loot = Math.round(P2.TYPES[type].loot * O.loot * (P2.ARMS[arms] || P2.ARMS.armados).loot);
         this.money += loot;
         this.winT = this.t;
-        this.cheer(P.WIN_MORALE);
+        this.cheer(P2.WIN_MORALE);
       } else {
         stolen = this.stealPart(O.steal, " (te la robaron los piratas)");
         this.takeLetter(" (te robaron la carta)");
@@ -11907,7 +11985,7 @@ svg.papiro {
     // te rinden la carga: les das ORDERS.surrender.give de lo que llevas libre (no la de las
     // misiones) y de las flechas de fuego; nadie lucha → lo que se han llevado
     surrender() {
-      const k = P.ORDERS.surrender.give;
+      const k = P2.ORDERS.surrender.give;
       const given = this.takeFromHold((id) => Math.floor(this.free(id) * k), k);
       this.takeLetter(" (se la entregaste a los piratas)");
       this.note("Te has rendido a los piratas: les das la mitad de la carga y se van.");
@@ -11951,8 +12029,8 @@ svg.papiro {
     }
   };
   function pirateStrength(arms) {
-    const A = P.ARMS[arms] || P.ARMS.armados;
-    return 1 + ["espadas", "lanzas", "escudos"].reduce((t, w) => t + P.STRENGTH[w] * A[w], 0);
+    const A = P2.ARMS[arms] || P2.ARMS.armados;
+    return 1 + ["espadas", "lanzas", "escudos"].reduce((t, w) => t + P2.STRENGTH[w] * A[w], 0);
   }
 
   // src/game/rumors.js
@@ -12052,14 +12130,14 @@ svg.papiro {
   };
 
   // src/game/state_port.js
-  var P2 = BALANCE.PORT;
+  var P3 = BALANCE.PORT;
   var PortMethods = {
     // nivel del puerto en la ciudad (0 muelle, 1 muelle alargado, 2 dársena propia)
     portLevel(cityId) {
       return this.ports[cityId] || 0;
     },
     portInfo(cityId) {
-      return P2.LEVELS[this.portLevel(cityId)];
+      return P3.LEVELS[this.portLevel(cityId)];
     },
     portBerths(cityId) {
       return this.portInfo(cityId).berths;
@@ -12075,7 +12153,7 @@ svg.papiro {
     // ampliar el puerto: el nivel siguiente y lo que cuesta → { next, level, mats, cost, ok, why } o
     // null si ya está al máximo
     portPlan(cityId) {
-      const level = this.portLevel(cityId) + 1, next = P2.LEVELS[level];
+      const level = this.portLevel(cityId) + 1, next = P3.LEVELS[level];
       if (!next) return null;
       const p = this.purchasePlanFor(cityId, next.goods, next.coins, 1, true);
       let why = p.why;
@@ -12095,7 +12173,7 @@ svg.papiro {
     // mantenimiento de las ampliaciones del puerto, en monedas por hora
     portUpkeep() {
       let u = 0;
-      for (const l of Object.values(this.ports)) u += P2.LEVELS[l] ? P2.LEVELS[l].upkeep : 0;
+      for (const l of Object.values(this.ports)) u += P3.LEVELS[l] ? P3.LEVELS[l].upkeep : 0;
       return u;
     }
   };
@@ -12424,7 +12502,7 @@ svg.papiro {
 
   // src/game/state_siege.js
   var S3 = BALANCE.SIEGE;
-  var P3 = BALANCE.PIRATES;
+  var P4 = BALANCE.PIRATES;
   var minutes = (m) => m * 6e4;
   var SiegeMethods = {
     // tras cada paso de tiempo: se anuncia uno nuevo cuando toca y se resuelve el que acaba
@@ -12480,7 +12558,7 @@ svg.papiro {
     // ---------------------------------------------------------------- fuerzas
     // fuerza de los barcos que quedan
     siegeAttack(s = this.siege) {
-      return s ? s.ships.reduce((n, x) => n + P3.TYPES[x.type].crew * pirateStrength(x.arms), 0) : 0;
+      return s ? s.ships.reduce((n, x) => n + P4.TYPES[x.type].crew * pirateStrength(x.arms), 0) : 0;
     },
     // fuerza de la defensa de la ciudad: soldados, arsenal y obras, por lo lleno del granero
     siegeDefense(cityId) {
@@ -12523,7 +12601,7 @@ svg.papiro {
 
   // src/game/state_escort.js
   var E = BALANCE.ESCORT;
-  var P4 = BALANCE.PIRATES;
+  var P5 = BALANCE.PIRATES;
   var MIN3 = 6e4;
   var EscortMethods = {
     // la escolta que ofrece cityId en este turno de 15 min (con semilla), o null
@@ -12656,6 +12734,11 @@ svg.papiro {
     // ---------------------------------------------------------------- lo que le hacen los piratas
     // el mercante visto por los piratas (world/pirates.js stateFor): no dispara; las flechas y el
     // espolón dañan su casco; si lo abordan, lo pierdes
+    // tormenta sobre el mercante (world/escort.js): le daña el casco, pero no lo hunde (no baja de 1)
+    escortWeather(n) {
+      const e = this.escort;
+      if (e && n > 0) e.hull = Math.max(Math.min(1, e.hull), e.hull - n);
+    },
     get escortTarget() {
       const s = this;
       const hit = (dmg) => {
@@ -12673,7 +12756,7 @@ svg.papiro {
         shoot: () => null,
         burnStep: () => false,
         surrender: () => ({}),
-        takeVolley: (archers) => ({ killed: [], destroyed: hit(archers * P4.HIT_HULL) }),
+        takeVolley: (archers) => ({ killed: [], destroyed: hit(archers * P5.HIT_HULL) }),
         rammed: (dmg) => hit(dmg),
         board: () => {
           s.escortLost("boarded");
@@ -13373,7 +13456,7 @@ svg.papiro {
       <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${true ? "24/12/2026, 19:55".replace(",", "") : "—"}</span></div>
+      <div class="kv">Versión <span>${true ? "25/12/2026, 01:44".replace(",", "") : "—"}</span></div>
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
       <div class="kv"><button class="setBtn" data-act="traceCopy">Copiar registro</button> <button class="setBtn" data-act="traceClear">Borrar</button></div>
@@ -14341,8 +14424,8 @@ svg.papiro {
       ${coinBtn("upgrade", "Ampliar", up)}</div>`;
   }
   function buyShipView(w) {
-    const s = w.state, full = s.fleet.length >= SH.FLEET_MAX, p = s.buyShipPlan(w.city.id), P8 = p.price, L = p.info;
-    const how = p.ok ? `${P8.coins} monedas + ${matsText(p)} + ${P8.hire} por sus ${BALANCE.CREW_MIN} marineros` : `${priceText(P8.coins + P8.hire, P8.goods)} · ${p.why}`;
+    const s = w.state, full = s.fleet.length >= SH.FLEET_MAX, p = s.buyShipPlan(w.city.id), P10 = p.price, L = p.info;
+    const how = p.ok ? `${P10.coins} monedas + ${matsText(p)} + ${P10.hire} por sus ${BALANCE.CREW_MIN} marineros` : `${priceText(P10.coins + P10.hire, P10.goods)} · ${p.why}`;
     const row3 = `<div class="row" data-buyship="1">${ICON.barco}<span class="nm">${L.name}<small>hasta ${L.crew} marineros · bodega ${L.capacity} · luego se amplía como el tuyo<br>${how}</small></span>
       ${coinBtn("buyShip", "Construir", p)}</div>`;
     return `<h3>Construir un barco</h3><p class="hint">Tu flota: ${s.fleet.length} de ${SH.FLEET_MAX} barcos${full ? " (no caben más)" : ""}. Se construye un gaulo pequeño, que queda atracado aquí con ${BALANCE.CREW_MIN} marineros y sin capitán; lo manejas tocándolo en la fila de barcos, bajo la barra del casco.</p>${full ? "" : row3}`;
@@ -14663,7 +14746,7 @@ svg.papiro {
     const cap2 = c ? `<div class="row" data-captain>${faceSVG(c.look, "contento", 30, true)}<span class="nm"><span>${c.name} · ${BALANCE.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${s.voyage ? "de viaje con tu barco · " : ""}${c.years} años de mar · sueldo ${BALANCE.CAPTAINS[c.level].wage} cada 5 min · casco −${pct(1 - BALANCE.CAPTAINS[c.level].hull)} % de daño</small></span>
         <button data-act="captainFire" ${s.voyage ? 'disabled title="Está de viaje con tu barco"' : ""}>Despedir</button></div>` : `<div class="row" data-captain>${iconImg("marinero")}<span class="nm">Sin capitán<small>elige uno según su experiencia</small></span>
         <button data-act="captainPick">Elegir capitán</button></div>`;
-    const pay = Object.entries(BALANCE.PAY_LEVELS).map(([k, P8]) => `<button data-act="pay" data-id="${k}" class="${k === s.payLevel ? "on" : "off"}">${P8.name}</button>`).join("");
+    const pay = Object.entries(BALANCE.PAY_LEVELS).map(([k, P10]) => `<button data-act="pay" data-id="${k}" class="${k === s.payLevel ? "on" : "off"}">${P10.name}</button>`).join("");
     const payText = { baja: "menos contentos", normal: "ni suben ni bajan", generosa: "más contentos" }[s.payLevel];
     return `<h3>Capitán, marineros y paga</h3>${cap2}
     <div class="row" data-crew>${iconImg("marinero")}<span class="nm">${s.crew} marineros<small>de ${BALANCE.CREW_MIN} a ${s.crewMax}${s.crew >= s.crewMax && s.crewMax < BALANCE.CREW_MAX ? " (los bancos de tu barco: amplíalo en el Astillero)" : ""} · se despide al más descontento</small></span>
@@ -14759,8 +14842,8 @@ svg.papiro {
     return Object.entries(U2.LOANS).map(
       ([
         k,
-        P8
-      ]) => `<div class="row">${ICON2.bolsa}<span class="nm">${P8.name} · ${P8.amount} monedas<small>devuelves ${P8.repay} en ${U2.DUE_MIN} min</small></span>
+        P10
+      ]) => `<div class="row">${ICON2.bolsa}<span class="nm">${P10.name} · ${P10.amount} monedas<small>devuelves ${P10.repay} en ${U2.DUE_MIN} min</small></span>
       ${btn("loan", "Pedir", !!cid, `data-id="${k}"`)}</div>`
     ).join("");
   }
@@ -15030,11 +15113,11 @@ svg.papiro {
 
   // src/ui/city_window/palace_tab.js
   var R4 = BALANCE.ROYAL;
-  var P5 = BALANCE.PIRATES;
+  var P6 = BALANCE.PIRATES;
   var CROWN = '<svg class="uw" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 24 L4 10 L11 16 L16 6 L21 16 L28 10 L27 24 Z" fill="#d9b25a" stroke="#5a3518" stroke-width="1.4"/><rect x="5" y="24" width="22" height="4" rx="1" fill="#7b2d8e" stroke="#5a3518" stroke-width="1.2"/><circle cx="16" cy="18" r="2" fill="#7b2d8e"/></svg>';
   var pct3 = (x) => `${Math.round(Math.min(1, x) * 100)}%`;
   function huntersText(hunters) {
-    return hunters.map(([type, arms]) => `${P5.TYPES[type].un} ${P5.TYPES[type].name.toLowerCase()} (${P5.ARMS[arms].name.toLowerCase()})`).join(" y ");
+    return hunters.map(([type, arms]) => `${P6.TYPES[type].un} ${P6.TYPES[type].name.toLowerCase()} (${P6.ARMS[arms].name.toLowerCase()})`).join(" y ");
   }
   function kingRow(s, c) {
     const r = s.royalOf(c.id), king = s.kingName(c.id);
@@ -15208,39 +15291,6 @@ svg.papiro {
   };
 
   // src/ui/hud.js
-  var GHOST_MS = 700;
-  var ghost = { until: 0, el: null };
-  if (typeof window !== "undefined")
-    window.addEventListener(
-      "click",
-      (e) => {
-        if (performance.now() > ghost.until || ghost.el && ghost.el.contains(
-          /** @type {Node} */
-          e.target
-        )) return;
-        e.stopPropagation();
-        e.preventDefault();
-        ghost = { until: 0, el: null };
-      },
-      true
-    );
-  function press(el, raw) {
-    let downT = -1e9;
-    const fn = () => {
-      if (el.id !== "row") TRACE.add("toque", `botón ${el.id || el.className} «${(el.textContent || "").trim().slice(0, 30)}»`);
-      raw();
-    };
-    el.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      downT = performance.now();
-      ghost = { until: downT + GHOST_MS, el };
-      fn();
-    });
-    el.addEventListener("click", () => {
-      if (performance.now() - downT > 700) fn();
-    });
-  }
   var UI = class _UI {
     constructor({ ship: ship2, land: land2, wind: wind2, cam: cam2, world, state: state2, music: music2 = null }) {
       this.ship = ship2;
@@ -15308,11 +15358,15 @@ svg.papiro {
         e.stopPropagation();
         this.stroke();
       });
-      press(this.el.enter, () => this.openCity());
-      press(this.el.res, () => {
-        const s = this.ship, c = s.mode === "sail" ? this.land.portNear(s.x, s.y) : s.port;
-        if (c) this.openCard(c);
-      });
+      press(this.el.enter, () => this.openCity(), { swap: true });
+      press(
+        this.el.res,
+        () => {
+          const s = this.ship, c = s.mode === "sail" ? this.land.portNear(s.x, s.y) : s.port;
+          if (c) this.openCard(c);
+        },
+        { swap: true }
+      );
       press(this.el.dock, () => {
         const s = this.ship;
         if (s.mode === "sail") {
@@ -15652,7 +15706,7 @@ svg.papiro {
   };
 
   // src/ui/board_bar.js
-  var P6 = BALANCE.PIRATES;
+  var P7 = BALANCE.PIRATES;
   var BUCKET = '<svg class="ci" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 10 H25 L22.5 28 H9.5 Z" fill="#a8713c" stroke="#3b2412" stroke-width="2"/><path d="M8 15 H24 M8.6 21 H23.4" stroke="#3b2412" stroke-width="1.4"/><path d="M7 10 Q16 2 25 10" fill="none" stroke="#3b2412" stroke-width="1.8"/><path d="M13 13 Q14 9 16 6 Q18 9 19 13 Q16 15 13 13 Z" fill="#5fb3d9" stroke="#2f6f8f" stroke-width="1"/></svg>';
   var BoardBar = class {
     // onEvent(e): eventos de lo que hace el jugador ('cut', 'surrendered'), para sus avisos (main.js)
@@ -15698,11 +15752,11 @@ svg.papiro {
       this.water.classList.toggle("off", s.waterCool > 0);
     }
     cutView(b) {
-      const pct4 = Math.round(b.left / P6.CUT_S * 100);
+      const pct4 = Math.round(b.left / P7.CUT_S * 100);
       return `<button data-act="cut" class="cut" style="--p:${pct4}%">¡Cortad los cabos!<small>${b.left.toFixed(1).replace(".", ",")} s</small></button>`;
     }
     ordersView(b) {
-      const O = P6.ORDERS;
+      const O = P7.ORDERS;
       const btn2 = (k, sub) => `<button data-order="${k}" class="${b.order === k ? "on" : ""}${k === "surrender" ? " give" : ""}">${O[k].name}<small>${sub}</small></button>`;
       return `<p>¡Lucha en cubierta! ${Math.ceil(b.left)} s · tu orden:</p>
       ${btn2("defend", "si perdéis, solo la mitad de la carga")}${btn2("attack", "más fuerza y todo el botín, más bajas")}${btn2("surrender", "les das la mitad y nadie muere")}`;
@@ -15735,7 +15789,7 @@ svg.papiro {
       <div class="acts"><button data-act="rescue" ${s.canRescue ? "" : "disabled"}>Pagar el rescate · ${coin()}${cost}
         <small>${s.canRescue ? `sigues con tu tripulación en un gaulo pequeño` : "no tienes bastantes monedas"}</small></button>
       <button data-act="none">No pagar<small>${s.fleet.length > 1 ? "se pierden el barco y su tripulación" : "8 marineros nuevos y un gaulo pequeño"}</small></button></div></div>`;
-      this.el.querySelectorAll("button").forEach((b) => this.press(b, () => this.choose(b)));
+      this.el.querySelectorAll("button").forEach((b) => this.press(b, () => this.choose(b), { swap: true }));
       this.el.classList.add("on");
     }
     choose(b) {
@@ -15772,7 +15826,7 @@ svg.papiro {
         return;
       }
       this.el.innerHTML = s.fleet.map((r, i) => {
-        const k = r.hull / 100, tip = `${r.shipName}${r.voyage ? " (de viaje con el capitán)" : r.follow ? " (te sigue)" : ""}`;
+        const k = r.hull / 100, tip = `${escapeHTML(r.shipName)}${r.voyage ? " (de viaje con el capitán)" : r.follow ? " (te sigue)" : ""}`;
         return `<button data-id="${r.id}" class="${i === s.sel ? "sel" : ""}${r.voyage ? " away" : ""}${r.follow ? " follow" : ""}" aria-label="${tip}" title="${tip}">
           ${HULL_ICON}<b>${i + 1}</b><i style="width:${Math.round(k * 100)}%;background:${strengthColor(k)}"></i></button>`;
       }).join("");
@@ -15788,7 +15842,6 @@ svg.papiro {
   };
 
   // src/world/fleet_view.js
-  var SE2 = ShipModel.SE;
   var ANCHORAGE = [
     [120, 160],
     [120, -160],
@@ -15936,11 +15989,11 @@ svg.papiro {
     }
     // dibuja los barcos que no manejas que se ven en pantalla
     draw(ctx2, { cam: cam2, VW: VW2, VH: VH2 }) {
-      const z = cam2.z, pad = 140 * z, now = performance.now();
+      const z = cam2.z, pad = 140 * z, now = performance.now(), toS = screenOf(cam2, VW2, VH2);
       this.repainted = false;
       for (const p of this.places()) {
         if (p.voyage) continue;
-        const sx = (p.x - cam2.x) * z + VW2 / 2, sy = (p.y - cam2.y) * SE2 * z + VH2 / 2;
+        const [sx, sy] = toS(p.x, p.y);
         if (sx < -pad || sx > VW2 + pad || sy < -pad || sy > VH2 + pad) continue;
         this.drawCached(ctx2, { sx, sy, z, now }, p);
       }
@@ -15982,6 +16035,7 @@ svg.papiro {
 
   // src/world/convoy.js
   var C2 = BALANCE.CONVOY;
+  var STORM = BALANCE.STORM;
   var TRAIL_STEP = 15;
   var TRAIL_MAX = 240;
   var Convoy = class {
@@ -15993,6 +16047,7 @@ svg.papiro {
       this.trail = [];
       this.held = /* @__PURE__ */ new Set();
       this.lost = [];
+      this.storms = null;
       fleetView2.convoy = this;
     }
     has(id) {
@@ -16106,6 +16161,7 @@ svg.papiro {
       const leaderIn = leader.mode === "docking" || leader.mode === "docked";
       if (sh.mode === "docked" && !f.berth && this.waitToLeave(id, f, leaderIn, dt)) return;
       this.move({ id, f, rec, leader, leaderIn }, { dt, wind: wind2 });
+      this.weather(id, f, dt);
       if (this.ships.has(id) && sh.mode !== "docked")
         Object.assign(rec, { at: null, pos: { x: Math.round(sh.x), y: Math.round(sh.y), h: sh.h } });
     }
@@ -16115,6 +16171,15 @@ svg.papiro {
       else if (f.anchor) this.anchoring(id, f, rec, dt);
       else if (leaderIn) this.enterPort(f, leader);
       else this.follow(f, leader, dt);
+    }
+    // tormentas y remolinos (2026-12-25): su capitán arría la vela en la tormenta y rema para salir
+    // del remolino (los esquiva al buscar camino: open); le dañan el casco, pero no lo hunden
+    weather(id, f, dt) {
+      if (!this.ships.has(id) || f.sh.mode !== "sail") return;
+      const s = this.state, sh = f.sh, H2 = this.land.hazards, storm = this.storms ? this.storms.at(sh.x, sh.y) : 0;
+      f.furl = MathX.approach(f.furl || 0, storm > STORM.FURL ? 1 : 0, dt, 1.5);
+      const dmg = (H2 ? Whirlpools.npc(dt, sh, H2.whirls) : 0) + storm * STORM.FURLED_DPS * dt;
+      if (dmg > 0) s.withShipId(id, () => s.weatherHull(dmg));
     }
     // ¿sigue a flote? (apaga su fuego; si se hunde, se pierde)
     afloat(id, rec, dt) {
@@ -16175,6 +16240,10 @@ svg.papiro {
       if (T) this.steerTo(f, this.aim(f, T, dt), lv, dt, leader.h);
       else this.wait(f.sh, dt);
       this.copyLook(f.sh, leader);
+      if (f.furl > 0) {
+        f.sh.reef += (0.12 - f.sh.reef) * f.furl;
+        if (f.furl > 0.5) f.sh.sailUp = false;
+      }
     }
     // hacia dónde va: a T en línea recta si no hay nada en medio; si hay un muelle o la costa, por un
     // camino por el mar (A*, como el de atraque; se rehace cada 1,5 s)
@@ -16207,16 +16276,16 @@ svg.papiro {
     slot(f, leader) {
       f.trailT = Math.max(0, f.trailT - 1 / 60);
       const row3 = Math.ceil(f.k / 2), side = f.k % 2 ? 1 : -1, [fx, fy] = leader.fwd;
-      const P8 = {
+      const P10 = {
         x: leader.x - fx * C2.BACK * row3 - fy * C2.SIDE * row3 * side,
         y: leader.y - fy * C2.BACK * row3 + fx * C2.SIDE * row3 * side
       };
-      if (f.trailT <= 0 && this.open(P8.x, P8.y) && this.lineOpen(f.sh, P8)) return P8;
+      if (f.trailT <= 0 && this.open(P10.x, P10.y) && this.lineOpen(f.sh, P10)) return P10;
       return this.trailAt(C2.TRAIL_GAP * f.k, leader);
     }
     open(x, y) {
       const L = this.land;
-      return !L.inside(x, y) && L.seaDist(x, y) > C2.LAND_MARGIN && !L.nearPier(x, y, 40) && !(L.hazards && L.hazards.blocks(x, y, 30));
+      return !L.inside(x, y) && L.seaDist(x, y) > C2.LAND_MARGIN && !L.nearPier(x, y, 40) && !(L.hazards && L.hazards.inTheWay(x, y, 30));
     }
     lineOpen(a, b) {
       const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 50));
@@ -16324,6 +16393,7 @@ svg.papiro {
 
   // src/world/escort.js
   var E2 = BALANCE.ESCORT;
+  var STORM2 = BALANCE.STORM;
   var Escort = class {
     /** @param {{ state: any, land: any }} deps */
     constructor({ state: state2, land: land2 }) {
@@ -16334,6 +16404,7 @@ svg.papiro {
       this.dist = [];
       this.sh = null;
       this.spawnedSeq = null;
+      this.storms = null;
     }
     // el punto de aproximación del primer amarradero de la ciudad (fuera del muelle, en el mar)
     approach(cityId) {
@@ -16384,12 +16455,14 @@ svg.papiro {
       if (e.phase !== "wait") sh.h = p.h;
       sh.v = e.phase === "sail" ? E2.SPEED : 0;
       sh.hullPct = 100 * e.hull / E2.HULL;
-      this.look(sh, ship2, dt);
+      const storm = this.storms && e.phase === "sail" ? this.storms.at(sh.x, sh.y) : 0;
+      if (storm > 0) s.escortWeather(storm * STORM2.FURLED_DPS * dt);
+      this.look(sh, ship2, dt, storm > STORM2.FURL);
       s.escortNear = ship2.mode === "sail" && !s.voyage && Math.hypot(ship2.x - sh.x, ship2.y - sh.y) < E2.NEAR_R;
     }
-    // con la vela izada (o arriada, si espera o lo atacan) y el balanceo de tu barco
-    look(sh, ship2, dt) {
-      const going = this.state.escort.phase === "sail";
+    // con la vela izada (o arriada, si espera, lo atacan o está en una tormenta) y el balanceo de tu barco
+    look(sh, ship2, dt, furl = false) {
+      const going = this.state.escort.phase === "sail" && !furl;
       Object.assign(sh, {
         sailUp: going,
         reef: going ? 1 : 0,
@@ -16428,7 +16501,7 @@ svg.papiro {
     }
     draw(ctx2, { cam: cam2, VW: VW2, VH: VH2 }) {
       if (!this.state.escort || !this.sh) return;
-      const z = cam2.z, sx = (this.sh.x - cam2.x) * z + VW2 / 2, sy = (this.sh.y - cam2.y) * SE * z + VH2 / 2, pad = 140 * z;
+      const z = cam2.z, [sx, sy] = screenOf(cam2, VW2, VH2)(this.sh.x, this.sh.y), pad = 140 * z;
       if (sx < -pad || sx > VW2 + pad || sy < -pad || sy > VH2 + pad) return;
       ShipModel.render(ctx2, sx, sy, z, this.sh.renderState());
       this.drawLabel(ctx2, sx, sy - 70 * z - 18);
@@ -16527,7 +16600,7 @@ svg.papiro {
       this.el.querySelectorAll("[data-act]").forEach((b) => this.press(b, () => this.act(
         /** @type {HTMLElement} */
         b.dataset
-      )));
+      ), { swap: true }));
       return null;
     }
     // cada fotograma (main.js): con la ventana abierta, el estado de la ruta se repinta cada segundo
@@ -16641,14 +16714,182 @@ svg.papiro {
     return Goods.ids;
   }
 
-  // src/world/pirates.js
-  var P7 = BALANCE.PIRATES;
+  // src/world/pirates_spawn.js
+  var P8 = BALANCE.PIRATES;
   var P_ZONE = BALANCE.RUMORS;
   var S5 = BALANCE.SIEGE;
-  var TYPE_IDS = Object.keys(P7.TYPES);
+  var TYPE_IDS = Object.keys(P8.TYPES);
+  var headingTo = (x0, y0, x1, y1) => Math.atan2(-(y1 - y0), x1 - x0);
+  var SpawnMethods = {
+    // tipo de pirata según el nivel de tu barco
+    pickType(level) {
+      const w = P8.BY_LEVEL[Math.min(P8.BY_LEVEL.length, Math.max(1, level)) - 1];
+      let r = this.rand();
+      for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0 && w[i] > 0) return TYPE_IDS[i];
+      return TYPE_IDS[w.findLastIndex((x) => x > 0)];
+    },
+    // cómo van armados los piratas de un barco nuevo de tipo `type` (al azar, ARMS_BY_TYPE)
+    pickArms(type) {
+      const w = P8.ARMS_BY_TYPE[type], ids = Object.keys(P8.ARMS);
+      let r = this.rand();
+      for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ids[i];
+      return ids[w.length - 1];
+    },
+    // la zona del rumor de piratas (state.pirateZone) si estás dentro, o null
+    zoneAt(ship2, state2) {
+      const z = state2.pirateZone ? state2.pirateZone() : null;
+      return z && Math.hypot(ship2.x - z.x, ship2.y - z.y) < z.r ? z : null;
+    },
+    // en la zona del rumor: un barco de un nivel más y armados al menos como dice el rumor
+    spawnInZone(ship2, level, zone) {
+      const type = this.pickType(Math.min(P8.BY_LEVEL.length, level + 1)), ids = Object.keys(P8.ARMS), arms = ids[Math.max(ids.indexOf(this.pickArms(type)), ids.indexOf(zone.arms))];
+      return this.spawn(ship2, level, type, arms);
+    },
+    // un pirata nuevo a SPAWN_DIST de ti, en mar abierto y lejos de los puertos (null si no hay sitio)
+    spawn(ship2, level, type = this.pickType(level), arms = null) {
+      for (let k = 0; k < 16; k++) {
+        const a = this.rand() * Math.PI * 2, x = ship2.x + Math.cos(a) * P8.SPAWN_DIST, y = ship2.y + Math.sin(a) * P8.SPAWN_DIST;
+        if (this.land.inside(x, y) || this.land.seaDist(x, y) < P8.SPAWN_SEA_DIST || this.portDist(x, y) < P8.PORT_SAFE) continue;
+        return this.add(type, x, y, headingTo(x, y, ship2.x, ship2.y), arms || this.pickArms(type));
+      }
+      return null;
+    },
+    // de vez en cuando aparece uno (más a menudo y más fuertes en la zona de un rumor cierto)
+    maybeSpawn(dt, ship2, state2) {
+      const zone = this.zoneAt(ship2, state2);
+      if (this.list.length || (this.next -= dt * (zone ? P_ZONE.SPAWN_K : 1)) > 0) return;
+      if (zone) this.spawnInZone(ship2, state2.shipLevel, zone);
+      else this.spawn(ship2, state2.shipLevel);
+      this.next = this.delay();
+    },
+    // ---------------------------------------------------------------- asedios
+    // los barcos que sitian una ciudad (state.siege, state_siege.js): cuando ya han llegado y navegas
+    // cerca de ese puerto aparecen frente a él (los que quedan) y dan vueltas; si te alejas se quitan
+    // del mar (siguen en el asedio); si el asedio acaba o lo hundes, se retiran
+    besiege(ship2, state2, atSea) {
+      const on = this.siegeOn(state2);
+      this.dropSiege(on);
+      const c = on && this.land.ports.find((x) => x.id === on.city);
+      if (!c) return;
+      const d = Math.hypot(ship2.x - c.port[0], ship2.y - c.port[1]), live = this.list.filter((p) => p.siege === on.seq && p.mode !== "sinking");
+      if (d > S5.DROP_R) {
+        for (const p of live) if (p.mode !== "board") p.gone = true;
+      } else if (!live.length && atSea && d < S5.VIEW_R) this.spawnSiege(on, c);
+    },
+    // el asedio de ahora si sus barcos ya han llegado (o null)
+    siegeOn(state2) {
+      const s = state2.siege;
+      return s && state2.t >= s.arrive ? s : null;
+    },
+    // los que sitiaban una ciudad que ya no está sitiada (o un barco que ya no cuenta) se retiran
+    dropSiege(on) {
+      for (const p of this.list) {
+        if (p.siege === null || p.mode === "sinking") continue;
+        if (on && p.siege === on.seq && on.ships.some((x) => x.id === p.siegeShip)) continue;
+        p.siege = p.siegeShip = null;
+        p.home = null;
+        if (p.mode !== "board") p.mode = "flee";
+      }
+    },
+    // pone frente al puerto c los barcos que quedan del asedio s
+    spawnSiege(s, c) {
+      const [px, py] = c.port;
+      for (const x of s.ships) {
+        const spot = this.seaSpotNear(px, py);
+        if (!spot) continue;
+        const p = this.add(x.type, spot.x, spot.y, this.rand() * Math.PI * 2, x.arms);
+        Object.assign(p, { siege: s.seq, siegeShip: x.id, home: { x: px, y: py } });
+        p.wp = this.siegeWaypoint(p);
+      }
+    },
+    // un sitio en el mar frente al puerto (px, py), a la distancia de SIEGE.RING, o null
+    seaSpotNear(px, py) {
+      for (let k = 0; k < 30; k++) {
+        const a = this.rand() * Math.PI * 2, r = S5.RING[0] + this.rand() * (S5.RING[1] - S5.RING[0]);
+        const x = px + Math.cos(a) * r, y = py + Math.sin(a) * r;
+        if (!this.land.inside(x, y) && this.land.seaDist(x, y) >= P8.SPAWN_SEA_DIST) return { x, y };
+      }
+      return null;
+    },
+    // el siguiente punto de su vuelta frente al puerto que sitia
+    siegeWaypoint(p) {
+      const spot = this.seaSpotNear(p.home.x, p.home.y);
+      return spot || { x: p.x, y: p.y };
+    },
+    // ---------------------------------------------------------------- la carta del rey
+    // los que van a por la carta del rey que llevas (state_royal.js): salen al zarpar con ella, a
+    // HUNT_DIST, y te persiguen aunque pases junto a otros puertos; si ya no llevas la carta, se van.
+    // → huntSafe: ¿estás a salvo de ellos? (atracado o junto al puerto de destino)
+    hunt(ship2, state2, atSea, events) {
+      const mine = this.letterAboard(state2);
+      this.dropHunters(mine);
+      if (!atSea) this.hunted = null;
+      const atDest = mine && this.nearPort(ship2, mine.to);
+      if (atSea && mine && !atDest && this.hunted !== mine.id && this.spawnHunters(ship2, mine)) {
+        this.hunted = mine.id;
+        events.push({ type: "hunt", p: this.list[this.list.length - 1] });
+      }
+      return !atSea || !!atDest;
+    },
+    // la carta del rey que lleva el barco que manejas, o null
+    letterAboard(state2) {
+      const m = state2.letter ? state2.letter() : null;
+      return m && state2.carries(m) && state2.have("carta") ? m : null;
+    },
+    // los que iban a por una carta que ya no llevas se retiran
+    dropHunters(mine) {
+      for (const p of this.list) {
+        if (p.hunter === null || mine && p.hunter === mine.id || p.mode === "sinking") continue;
+        p.hunter = null;
+        if (p.mode !== "board") p.mode = "flee";
+      }
+    },
+    // ¿está el barco junto al puerto de la ciudad cityId?
+    nearPort(ship2, cityId) {
+      const c = this.land.ports.find((x) => x.id === cityId);
+      return !!c && Math.hypot(ship2.x - c.port[0], ship2.y - c.port[1]) < P8.PORT_SAFE;
+    },
+    // los perseguidores de la carta m (ROYAL.LETTERS[m.level].hunters), todos a la vez o ninguno
+    spawnHunters(ship2, m) {
+      const specs = BALANCE.ROYAL.LETTERS[m.level].hunters, spots = [];
+      for (let k = 0; k < 24 && spots.length < specs.length; k++) {
+        const a = this.rand() * Math.PI * 2, x = ship2.x + Math.cos(a) * BALANCE.ROYAL.HUNT_DIST, y = ship2.y + Math.sin(a) * BALANCE.ROYAL.HUNT_DIST;
+        if (!this.land.inside(x, y) && this.land.seaDist(x, y) >= P8.SPAWN_SEA_DIST) spots.push({ x, y });
+      }
+      if (spots.length < specs.length) return false;
+      specs.forEach(([type, arms], i) => {
+        const p = this.add(type, spots[i].x, spots[i].y, headingTo(spots[i].x, spots[i].y, ship2.x, ship2.y), arms);
+        p.hunter = m.id;
+        p.mode = "chase";
+      });
+      return true;
+    },
+    // ---------------------------------------------------------------- escoltas
+    // le salen al paso al mercante que escoltas (world/escort.js), a ESCORT.AMBUSH_DIST de él
+    spawnEscort(sh, specs) {
+      specs.forEach(([type, arms], i) => {
+        const a = this.rand() * Math.PI * 2 + i;
+        let x = sh.x + Math.cos(a) * BALANCE.ESCORT.AMBUSH_DIST, y = sh.y + Math.sin(a) * BALANCE.ESCORT.AMBUSH_DIST;
+        if (this.land.inside(x, y)) [x, y] = [sh.x - Math.cos(a) * BALANCE.ESCORT.AMBUSH_DIST, sh.y - Math.sin(a) * BALANCE.ESCORT.AMBUSH_DIST];
+        const p = this.add(type, x, y, headingTo(x, y, sh.x, sh.y), arms);
+        Object.assign(p, { escort: true, preyId: "escort", mode: "chase" });
+      });
+    },
+    // si ya no hay mercante (ha llegado, lo han hundido o abordado), los que iban a por él se van
+    dropEscort(targets) {
+      if (targets.some((t) => t.id === "escort")) return;
+      for (const p of this.list) {
+        if (!p.escort || p.mode === "sinking") continue;
+        Object.assign(p, { escort: false, preyId: null, mode: "flee" });
+      }
+    }
+  };
+
+  // src/world/pirates.js
+  var P9 = BALANCE.PIRATES;
+  var STORM3 = BALANCE.STORM;
   var angDiff = (a, b) => MathX.wrap(a - b);
   var portPos2 = (c) => c.port;
-  var headingTo = (x0, y0, x1, y1) => Math.atan2(-(y1 - y0), x1 - x0);
   var Pirates = class _Pirates {
     constructor(land2, rand = Math.random) {
       this.land = land2;
@@ -16659,10 +16900,11 @@ svg.papiro {
       this.order = null;
       this.cool = { flechas: 0, fuego: 0, lanzas: 0 };
       this.hunted = null;
+      this.storms = null;
       this.next = this.delay();
     }
     delay() {
-      const [a, b] = P7.SPAWN_EVERY;
+      const [a, b] = P9.SPAWN_EVERY;
       return a + (b - a) * this.rand();
     }
     // distancia al puerto más cercano
@@ -16672,41 +16914,8 @@ svg.papiro {
     nearestPort(x, y) {
       return MathX.nearest(this.land.ports, x, y, portPos2).item;
     }
-    // tipo de pirata según el nivel de tu barco
-    pickType(level) {
-      const w = P7.BY_LEVEL[Math.min(P7.BY_LEVEL.length, Math.max(1, level)) - 1];
-      let r = this.rand();
-      for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0 && w[i] > 0) return TYPE_IDS[i];
-      return TYPE_IDS[w.findLastIndex((x) => x > 0)];
-    }
-    // cómo van armados los piratas de un barco nuevo de tipo `type` (al azar, ARMS_BY_TYPE)
-    pickArms(type) {
-      const w = P7.ARMS_BY_TYPE[type], ids = Object.keys(P7.ARMS);
-      let r = this.rand();
-      for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ids[i];
-      return ids[w.length - 1];
-    }
-    // la zona del rumor de piratas (state.pirateZone) si estás dentro, o null
-    zoneAt(ship2, state2) {
-      const z = state2.pirateZone ? state2.pirateZone() : null;
-      return z && Math.hypot(ship2.x - z.x, ship2.y - z.y) < z.r ? z : null;
-    }
-    // en la zona del rumor: un barco de un nivel más y armados al menos como dice el rumor
-    spawnInZone(ship2, level, zone) {
-      const type = this.pickType(Math.min(P7.BY_LEVEL.length, level + 1)), ids = Object.keys(P7.ARMS), arms = ids[Math.max(ids.indexOf(this.pickArms(type)), ids.indexOf(zone.arms))];
-      return this.spawn(ship2, level, type, arms);
-    }
-    // un pirata nuevo a SPAWN_DIST de ti, en mar abierto y lejos de los puertos (null si no hay sitio)
-    spawn(ship2, level, type = this.pickType(level), arms = null) {
-      for (let k = 0; k < 16; k++) {
-        const a = this.rand() * Math.PI * 2, x = ship2.x + Math.cos(a) * P7.SPAWN_DIST, y = ship2.y + Math.sin(a) * P7.SPAWN_DIST;
-        if (this.land.inside(x, y) || this.land.seaDist(x, y) < P7.SPAWN_SEA_DIST || this.portDist(x, y) < P7.PORT_SAFE) continue;
-        return this.add(type, x, y, headingTo(x, y, ship2.x, ship2.y), arms || this.pickArms(type));
-      }
-      return null;
-    }
     add(type, x, y, h = 0, arms = "armados") {
-      const T = P7.TYPES[type];
+      const T = P9.TYPES[type];
       const p = {
         id: ++this.seq,
         type,
@@ -16722,7 +16931,7 @@ svg.papiro {
         // punto de patrulla
         hull: T.hull,
         crew: T.crew,
-        reload: P7.RELOAD.pirate,
+        reload: P9.RELOAD.pirate,
         // segundos para su próxima andanada
         volleys: 0,
         // andanadas disparadas (la gran hemiolia, una de cada dos con fuego)
@@ -16792,10 +17001,10 @@ svg.papiro {
       return p;
     }
     get T() {
-      return P7.TYPES;
+      return P9.TYPES;
     }
     archers(p) {
-      const T = P7.TYPES[p.type];
+      const T = P9.TYPES[p.type];
       return Math.round(T.archers * p.crew / T.crew);
     }
     // ---------------------------------------------------------------- cada fotograma
@@ -16807,148 +17016,25 @@ svg.papiro {
     // targets: los barcos que te siguen y navegan (world/convoy.js), [{ id, ship }]: los piratas
     // también pueden ir a por ellos (p.preyId; null = tu barco)
     update(dt, ship2, state2, targets = []) {
-      const events = [];
+      const self2 = (
+        /** @type {any} */
+        this
+      ), events = [];
       for (const k in this.cool) this.cool[k] = Math.max(0, this.cool[k] - dt);
       this.shots = this.shots.filter((s) => (s.t += dt) < s.dur);
-      const atSea = ship2.mode === "sail" && !state2.voyage, safe = !atSea || this.portDist(ship2.x, ship2.y) < P7.PORT_SAFE, huntSafe = this.hunt(ship2, state2, atSea, events);
-      this.besiege(ship2, state2, atSea);
-      if (atSea && !safe) this.maybeSpawn(dt, ship2, state2);
+      const atSea = ship2.mode === "sail" && !state2.voyage, safe = !atSea || this.portDist(ship2.x, ship2.y) < P9.PORT_SAFE, huntSafe = self2.hunt(ship2, state2, atSea, events);
+      self2.besiege(ship2, state2, atSea);
+      if (atSea && !safe) self2.maybeSpawn(dt, ship2, state2);
       const ctx2 = { ship: ship2, state: state2, safe, huntSafe, seaSafe: !atSea, events, dt };
-      this.dropEscort(targets);
-      for (const p of this.list) this.step(p, dt, this.preyCtx(p, ctx2, targets));
+      self2.dropEscort(targets);
+      for (const p of this.list) {
+        this.step(p, dt, this.preyCtx(p, ctx2, targets));
+        this.weather(p, dt);
+      }
       this.defend(dt, targets, state2);
       this.list = this.list.filter((p) => !p.gone);
       if (state2.burnStep(dt)) events.push({ type: "destroyed" });
       return events;
-    }
-    // de vez en cuando aparece uno (más a menudo y más fuertes en la zona de un rumor cierto)
-    maybeSpawn(dt, ship2, state2) {
-      const zone = this.zoneAt(ship2, state2);
-      if (this.list.length || (this.next -= dt * (zone ? P_ZONE.SPAWN_K : 1)) > 0) return;
-      if (zone) this.spawnInZone(ship2, state2.shipLevel, zone);
-      else this.spawn(ship2, state2.shipLevel);
-      this.next = this.delay();
-    }
-    // ---------------------------------------------------------------- asedios
-    // los barcos que sitian una ciudad (state.siege, state_siege.js): cuando ya han llegado y navegas
-    // cerca de ese puerto aparecen frente a él (los que quedan) y dan vueltas; si te alejas se quitan
-    // del mar (siguen en el asedio); si el asedio acaba o lo hundes, se retiran
-    besiege(ship2, state2, atSea) {
-      const on = _Pirates.siegeOn(state2);
-      this.dropSiege(on);
-      const c = on && this.land.ports.find((x) => x.id === on.city);
-      if (!c) return;
-      const d = Math.hypot(ship2.x - c.port[0], ship2.y - c.port[1]), live = this.list.filter((p) => p.siege === on.seq && p.mode !== "sinking");
-      if (d > S5.DROP_R) {
-        for (const p of live) if (p.mode !== "board") p.gone = true;
-      } else if (!live.length && atSea && d < S5.VIEW_R) this.spawnSiege(on, c);
-    }
-    // el asedio de ahora si sus barcos ya han llegado (o null)
-    static siegeOn(state2) {
-      const s = state2.siege;
-      return s && state2.t >= s.arrive ? s : null;
-    }
-    // los que sitiaban una ciudad que ya no está sitiada (o un barco que ya no cuenta) se retiran
-    dropSiege(on) {
-      for (const p of this.list) {
-        if (p.siege === null || p.mode === "sinking") continue;
-        if (on && p.siege === on.seq && on.ships.some((x) => x.id === p.siegeShip)) continue;
-        p.siege = p.siegeShip = null;
-        p.home = null;
-        if (p.mode !== "board") p.mode = "flee";
-      }
-    }
-    // pone frente al puerto c los barcos que quedan del asedio s
-    spawnSiege(s, c) {
-      const [px, py] = c.port;
-      for (const x of s.ships) {
-        const spot = this.seaSpotNear(px, py);
-        if (!spot) continue;
-        const p = this.add(x.type, spot.x, spot.y, this.rand() * Math.PI * 2, x.arms);
-        Object.assign(p, { siege: s.seq, siegeShip: x.id, home: { x: px, y: py } });
-        p.wp = this.siegeWaypoint(p);
-      }
-    }
-    // un sitio en el mar frente al puerto (px, py), a la distancia de SIEGE.RING, o null
-    seaSpotNear(px, py) {
-      for (let k = 0; k < 30; k++) {
-        const a = this.rand() * Math.PI * 2, r = S5.RING[0] + this.rand() * (S5.RING[1] - S5.RING[0]);
-        const x = px + Math.cos(a) * r, y = py + Math.sin(a) * r;
-        if (!this.land.inside(x, y) && this.land.seaDist(x, y) >= P7.SPAWN_SEA_DIST) return { x, y };
-      }
-      return null;
-    }
-    // el siguiente punto de su vuelta frente al puerto que sitia
-    siegeWaypoint(p) {
-      const spot = this.seaSpotNear(p.home.x, p.home.y);
-      return spot || { x: p.x, y: p.y };
-    }
-    // ---------------------------------------------------------------- la carta del rey
-    // los que van a por la carta del rey que llevas (state_royal.js): salen al zarpar con ella, a
-    // HUNT_DIST, y te persiguen aunque pases junto a otros puertos; si ya no llevas la carta, se van.
-    // → huntSafe: ¿estás a salvo de ellos? (atracado o junto al puerto de destino)
-    hunt(ship2, state2, atSea, events) {
-      const mine = _Pirates.letterAboard(state2);
-      this.dropHunters(mine);
-      if (!atSea) this.hunted = null;
-      const atDest = mine && this.nearPort(ship2, mine.to);
-      if (atSea && mine && !atDest && this.hunted !== mine.id && this.spawnHunters(ship2, mine)) {
-        this.hunted = mine.id;
-        events.push({ type: "hunt", p: this.list[this.list.length - 1] });
-      }
-      return !atSea || !!atDest;
-    }
-    // la carta del rey que lleva el barco que manejas, o null
-    static letterAboard(state2) {
-      const m = state2.letter ? state2.letter() : null;
-      return m && state2.carries(m) && state2.have("carta") ? m : null;
-    }
-    // los que iban a por una carta que ya no llevas se retiran
-    dropHunters(mine) {
-      for (const p of this.list) {
-        if (p.hunter === null || mine && p.hunter === mine.id || p.mode === "sinking") continue;
-        p.hunter = null;
-        if (p.mode !== "board") p.mode = "flee";
-      }
-    }
-    // ¿está el barco junto al puerto de la ciudad cityId?
-    nearPort(ship2, cityId) {
-      const c = this.land.ports.find((x) => x.id === cityId);
-      return !!c && Math.hypot(ship2.x - c.port[0], ship2.y - c.port[1]) < P7.PORT_SAFE;
-    }
-    // los perseguidores de la carta m (ROYAL.LETTERS[m.level].hunters), todos a la vez o ninguno
-    spawnHunters(ship2, m) {
-      const specs = BALANCE.ROYAL.LETTERS[m.level].hunters, spots = [];
-      for (let k = 0; k < 24 && spots.length < specs.length; k++) {
-        const a = this.rand() * Math.PI * 2, x = ship2.x + Math.cos(a) * BALANCE.ROYAL.HUNT_DIST, y = ship2.y + Math.sin(a) * BALANCE.ROYAL.HUNT_DIST;
-        if (!this.land.inside(x, y) && this.land.seaDist(x, y) >= P7.SPAWN_SEA_DIST) spots.push({ x, y });
-      }
-      if (spots.length < specs.length) return false;
-      specs.forEach(([type, arms], i) => {
-        const p = this.add(type, spots[i].x, spots[i].y, headingTo(spots[i].x, spots[i].y, ship2.x, ship2.y), arms);
-        p.hunter = m.id;
-        p.mode = "chase";
-      });
-      return true;
-    }
-    // ---------------------------------------------------------------- escoltas
-    // le salen al paso al mercante que escoltas (world/escort.js), a ESCORT.AMBUSH_DIST de él
-    spawnEscort(sh, specs) {
-      specs.forEach(([type, arms], i) => {
-        const a = this.rand() * Math.PI * 2 + i;
-        let x = sh.x + Math.cos(a) * BALANCE.ESCORT.AMBUSH_DIST, y = sh.y + Math.sin(a) * BALANCE.ESCORT.AMBUSH_DIST;
-        if (this.land.inside(x, y)) [x, y] = [sh.x - Math.cos(a) * BALANCE.ESCORT.AMBUSH_DIST, sh.y - Math.sin(a) * BALANCE.ESCORT.AMBUSH_DIST];
-        const p = this.add(type, x, y, headingTo(x, y, sh.x, sh.y), arms);
-        Object.assign(p, { escort: true, preyId: "escort", mode: "chase" });
-      });
-    }
-    // si ya no hay mercante (ha llegado, lo han hundido o abordado), los que iban a por él se van
-    dropEscort(targets) {
-      if (targets.some((t) => t.id === "escort")) return;
-      for (const p of this.list) {
-        if (!p.escort || p.mode === "sinking") continue;
-        Object.assign(p, { escort: false, preyId: null, mode: "flee" });
-      }
     }
     // a quién va el pirata p: al que ya perseguía (si sigue navegando) o, patrullando, al más
     // cercano de tu grupo → el contexto con ese barco (y la partida de ese barco)
@@ -16984,18 +17070,18 @@ svg.papiro {
     }
     step(p, dt, ctx2) {
       if (p.mode === "sinking") {
-        if ((p.sinkT += dt) > P7.SINK_S) p.gone = true;
+        if ((p.sinkT += dt) > P9.SINK_S) p.gone = true;
         return;
       }
       if (p.burnT > 0) {
         p.burnT = Math.max(0, p.burnT - dt);
-        p.hull -= P7.BURN_DPS * dt;
+        p.hull -= P9.BURN_DPS * dt;
       }
       if (p.hull <= 0) {
         this.sink(p, ctx2.events);
         return;
       }
-      const d = Math.hypot(ctx2.ship.x - p.x, ctx2.ship.y - p.y), T = P7.TYPES[p.type];
+      const d = Math.hypot(ctx2.ship.x - p.x, ctx2.ship.y - p.y), T = P9.TYPES[p.type];
       p.ramFx = Math.max(0, p.ramFx - dt);
       p.oarsT = Math.max(0, p.oarsT - dt);
       p.cutCool = Math.max(0, p.cutCool - dt);
@@ -17026,22 +17112,23 @@ svg.papiro {
       if (p.mode !== "chase" && p.mode !== "close") return p.mode;
       if (safe) return "flee";
       if (this.lostYou(p, d, T)) return "patrol";
-      if (p.mode === "chase" && (p.chaseT += dt) > P7.CLOSE_AFTER[p.type]) return "close";
+      if (p.mode === "chase" && (p.chaseT += dt) > P9.CLOSE_AFTER[p.type]) return "close";
       return p.mode;
     }
     // te pierden de vista lejos (los de la carta del rey, nunca)
     lostYou(p, d, T) {
-      return p.hunter === null && !p.escort && d > T.sight * P7.LOSE_K;
+      return p.hunter === null && !p.escort && d > T.sight * P9.LOSE_K;
     }
     // patrulla (puntos al azar) y se va si está muy lejos o ya ha huido
     wander(p, d) {
-      if (p.mode === "flee" && d > P7.GONE_FLEE || p.mode === "patrol" && d > P7.GONE_PATROL && p.siege === null) p.gone = true;
-      if (p.mode !== "patrol" || Math.hypot(p.wp.x - p.x, p.wp.y - p.y) >= P7.WAYPOINT_REACHED) return;
+      if (p.mode === "flee" && d > P9.GONE_FLEE || p.mode === "patrol" && d > P9.GONE_PATROL && p.siege === null) p.gone = true;
+      if (p.mode !== "patrol" || Math.hypot(p.wp.x - p.x, p.wp.y - p.y) >= P9.WAYPOINT_REACHED) return;
       if (p.home)
-        p.wp = this.siegeWaypoint(p);
+        p.wp = /** @type {any} */
+        this.siegeWaypoint(p);
       else {
         const a = this.rand() * Math.PI * 2;
-        p.wp = { x: p.x + Math.cos(a) * P7.WAYPOINT_DIST, y: p.y + Math.sin(a) * P7.WAYPOINT_DIST };
+        p.wp = { x: p.x + Math.cos(a) * P9.WAYPOINT_DIST, y: p.y + Math.sin(a) * P9.WAYPOINT_DIST };
       }
     }
     // rumbo y velocidad: hacia el punto de patrulla, hacia ti (y a tu alrededor a tiro de flecha) o lejos
@@ -17050,44 +17137,62 @@ svg.papiro {
         this.stickTo(p, ship2);
         return;
       }
-      const { want, speed } = this.course(p, d, T, ship2), oars = p.oarsT > 0 ? P7.OAR_BREAK.SLOW : 1;
-      const turn = P7.TURN * dt;
+      const { want, speed } = this.course(p, d, T, ship2), oars = p.oarsT > 0 ? P9.OAR_BREAK.SLOW : 1;
+      const turn = P9.TURN * dt;
       p.h += MathX.clamp(angDiff(this.clear(p, want), p.h), -turn, turn);
-      p.v += (speed * oars - p.v) * Math.min(1, dt / P7.ACCEL_TAU);
+      p.v += (speed * oars - p.v) * Math.min(1, dt / P9.ACCEL_TAU);
       const nx = p.x + Math.cos(p.h) * p.v * dt, ny = p.y - Math.sin(p.h) * p.v * dt;
       if (!this.land.inside(nx, ny)) [p.x, p.y] = [nx, ny];
-      else p.v *= P7.LAND_SLOW;
+      else p.v *= P9.LAND_SLOW;
       p.rowT += dt;
     }
     // rumbo y velocidad que quiere según su modo → { want, speed }
     course(p, d, T, ship2) {
       const toYou = headingTo(p.x, p.y, ship2.x, ship2.y);
       if (p.mode === "close") {
-        const near = d < P7.BOARD_DIST * P7.SIDE_K;
-        if (near) return { want: toYou + Math.PI / 2, speed: Math.max(ship2.v || 0, P7.SIDE_SPEED_MIN) };
-        return { want: toYou, speed: T.speed * P7.CLOSE_SPEED_K };
+        const near = d < P9.BOARD_DIST * P9.SIDE_K;
+        if (near) return { want: toYou + Math.PI / 2, speed: Math.max(ship2.v || 0, P9.SIDE_SPEED_MIN) };
+        return { want: toYou, speed: T.speed * P9.CLOSE_SPEED_K };
       }
       if (p.mode === "chase") {
-        const around = d < P7.KEEP * 0.7 ? Math.PI * 0.75 : Math.PI / 2;
-        return { want: d > P7.KEEP ? toYou : toYou + around, speed: T.speed };
+        const around = d < P9.KEEP * 0.7 ? Math.PI * 0.75 : Math.PI / 2;
+        return { want: d > P9.KEEP ? toYou : toYou + around, speed: T.speed };
       }
       if (p.mode === "flee") return { want: toYou + Math.PI, speed: T.speed };
-      return { want: headingTo(p.x, p.y, p.wp.x, p.wp.y), speed: P7.PATROL_SPEED };
+      return { want: headingTo(p.x, p.y, p.wp.x, p.wp.y), speed: P9.PATROL_SPEED };
     }
     // el rumbo más parecido a `want` que no lleva a tierra en los próximos AVOID_LOOK u
+    // sin tierra y, si puede, sin remolinos ni meterse más en una tormenta (2026-12-25); si no hay
+    // ninguno así, al menos sin tierra
     clear(p, want) {
-      for (const da of P7.AVOID_TURNS) {
-        const a = want + da, x = p.x + Math.cos(a) * P7.AVOID_LOOK, y = p.y - Math.sin(a) * P7.AVOID_LOOK;
-        if (!this.land.inside(x, y) && this.land.seaDist(x, y) > P7.AVOID_SEA_DIST) return a;
+      const sea3 = (x, y) => !this.land.inside(x, y) && this.land.seaDist(x, y) > P9.AVOID_SEA_DIST, stormHere = Math.max(STORM3.AVOID, this.stormAt(p.x, p.y)), H2 = this.land.hazards;
+      const calm = (x, y) => sea3(x, y) && !(H2 && H2.whirlNear(x, y)) && this.stormAt(x, y) <= stormHere;
+      return this.heading(p, want, calm) ?? this.heading(p, want, sea3) ?? want;
+    }
+    // el primer rumbo de AVOID_TURNS cuyo punto a AVOID_LOOK cumple ok (o null)
+    heading(p, want, ok) {
+      for (const da of P9.AVOID_TURNS) {
+        const a = want + da;
+        if (ok(p.x + Math.cos(a) * P9.AVOID_LOOK, p.y - Math.sin(a) * P9.AVOID_LOOK)) return a;
       }
-      return want;
+      return null;
+    }
+    stormAt(x, y) {
+      return this.storms ? this.storms.at(x, y) : 0;
+    }
+    // tormentas y remolinos: arrían la vela y reman para salir; les dañan el casco, pero no los
+    // hunden (así no hay botín sin pelear)
+    weather(p, dt) {
+      if (p.mode === "sinking" || p.mode === "board") return;
+      const H2 = this.land.hazards, dmg = (H2 ? Whirlpools.npc(dt, p, H2.whirls) : 0) + this.stormAt(p.x, p.y) * STORM3.FURLED_DPS * dt;
+      if (dmg > 0) p.hull = Math.max(Math.min(1, p.hull), p.hull - dmg);
     }
     // abordando: pegado a tu costado
     stickTo(p, ship2) {
       if (!p.side) p.side = Math.sign(Math.sin(headingTo(ship2.x, ship2.y, p.x, p.y) - ship2.h)) || 1;
-      const a = ship2.h + p.side * Math.PI / 2, k = P7.STICK_K;
-      p.x += (ship2.x + Math.cos(a) * P7.ALONGSIDE - p.x) * k;
-      p.y += (ship2.y - Math.sin(a) * P7.ALONGSIDE - p.y) * k;
+      const a = ship2.h + p.side * Math.PI / 2, k = P9.STICK_K;
+      p.x += (ship2.x + Math.cos(a) * P9.ALONGSIDE - p.x) * k;
+      p.y += (ship2.y - Math.sin(a) * P9.ALONGSIDE - p.y) * k;
       p.h += angDiff(ship2.h, p.h) * k;
       p.v = ship2.v || 0;
     }
@@ -17100,13 +17205,13 @@ svg.papiro {
     // las hemiolias cargan con el espolón: aviso «¡Van a embestir!» (una vez) y, a RAM_DIST, la
     // embestida (de costado entera, de proa o popa un roce) → true si te hunde
     charge(p, d, { ship: ship2, state: state2, events }) {
-      const ram = P7.RAM[p.type], facing = Math.abs(angDiff(headingTo(p.x, p.y, ship2.x, ship2.y), p.h)) < P7.RAM_ANGLE;
-      p.charging = !!ram && !p.rammed && p.oarsT <= 0 && facing && d < P7.RAM_WARN;
+      const ram = P9.RAM[p.type], facing = Math.abs(angDiff(headingTo(p.x, p.y, ship2.x, ship2.y), p.h)) < P9.RAM_ANGLE;
+      p.charging = !!ram && !p.rammed && p.oarsT <= 0 && facing && d < P9.RAM_WARN;
       if (!p.charging) return false;
       if (!p.warned) events.push({ type: "ramWarn", p });
       p.warned = true;
-      if (d >= P7.RAM_DIST) return false;
-      Object.assign(p, { rammed: true, charging: false, ramFx: 1, v: p.v * P7.RAM_SLOW });
+      if (d >= P9.RAM_DIST) return false;
+      Object.assign(p, { rammed: true, charging: false, ramFx: 1, v: p.v * P9.RAM_SLOW });
       const dmg = Math.round(ram * _Pirates.ramFactor(ship2.h || 0, p.h)), sunk = state2.rammed(dmg);
       events.push({ type: "ram", p, dmg, glance: dmg < ram });
       if (sunk) events.push({ type: "destroyed", p });
@@ -17115,19 +17220,19 @@ svg.papiro {
     // pegado a ti BOARD_HOLD s (y sin haberle cortado los cabos hace poco), te engancha; solo uno te
     // aborda a la vez: los demás esperan a tu alrededor
     grapple(p, dt, d, events) {
-      p.hold = d < P7.BOARD_DIST && p.cutCool <= 0 ? p.hold + dt : 0;
-      if (p.hold < P7.BOARD_HOLD || this.grappled) return;
+      p.hold = d < P9.BOARD_DIST && p.cutCool <= 0 ? p.hold + dt : 0;
+      if (p.hold < P9.BOARD_HOLD || this.grappled) return;
       Object.assign(p, { mode: "board", boardT: 0, charging: false });
       events.push({ type: "board", p });
     }
     // parte del golpe del espolón según cómo te pille: de costado (rumbos perpendiculares) el golpe
     // entero; de proa o de popa (rumbos paralelos), solo un roce (RAM_GLANCE)
     static ramFactor(shipH, pirateH) {
-      return P7.RAM_GLANCE + (1 - P7.RAM_GLANCE) * Math.abs(Math.sin(shipH - pirateH));
+      return P9.RAM_GLANCE + (1 - P9.RAM_GLANCE) * Math.abs(Math.sin(shipH - pirateH));
     }
     // pasas pegado a su costado, en paralelo y deprisa: le partes los remos
     breakOars(p, d, { ship: ship2, events }) {
-      const O = P7.OAR_BREAK;
+      const O = P9.OAR_BREAK;
       if (p.oarsT > 0 || p.mode === "board" || d > O.DIST || Math.abs(ship2.v || 0) < O.SPEED) return;
       if (Math.abs(Math.sin((ship2.h || 0) - p.h)) > Math.sin(O.ANGLE)) return;
       p.oarsT = O.S;
@@ -17137,7 +17242,7 @@ svg.papiro {
     // el abordaje: CUT_S s para cortar los cabos (cutLines) y después BOARD_S s de lucha, que se
     // decide con tu orden (state.board) o rindiéndote (order('surrender'))
     boarding(p, dt, { state: state2, events }) {
-      if ((p.boardT += dt) < P7.CUT_S + P7.BOARD_S) return;
+      if ((p.boardT += dt) < P9.CUT_S + P9.BOARD_S) return;
       const mine = p.preyId == null, r = state2.board(p.type, p.crew, mine ? this.order : "defend", p.arms);
       p.crew = Math.max(0, p.crew - r.theirLoss);
       this.endBoarding(p, !r.win);
@@ -17151,20 +17256,20 @@ svg.papiro {
     get boardState() {
       const p = this.list.find((q) => q.mode === "board" && q.preyId == null);
       if (!p) return null;
-      const cut = p.boardT < P7.CUT_S;
-      return { p, phase: cut ? "cut" : "fight", left: cut ? P7.CUT_S - p.boardT : P7.CUT_S + P7.BOARD_S - p.boardT, order: this.order };
+      const cut = p.boardT < P9.CUT_S;
+      return { p, phase: cut ? "cut" : "fight", left: cut ? P9.CUT_S - p.boardT : P9.CUT_S + P9.BOARD_S - p.boardT, order: this.order };
     }
     // «¡Cortad los cabos!»: a tiempo, te sueltas y tardan CUT_COOLDOWN s en volver a intentarlo → evento o null
     cutLines() {
       const b = this.boardState;
       if (!b || b.phase !== "cut") return null;
-      Object.assign(b.p, { mode: "close", hold: 0, side: 0, cutCool: P7.CUT_COOLDOWN, charging: false });
+      Object.assign(b.p, { mode: "close", hold: 0, side: 0, cutCool: P9.CUT_COOLDOWN, charging: false });
       return { type: "cut", p: b.p };
     }
     // tu orden en la lucha: 'defend' o 'attack' (se aplica al decidirse) o 'surrender' (ya) → evento o null
     giveOrder(kind, state2) {
       const b = this.boardState;
-      if (!b || b.phase !== "fight" || !Object.hasOwn(P7.ORDERS, kind)) return null;
+      if (!b || b.phase !== "fight" || !Object.hasOwn(P9.ORDERS, kind)) return null;
       if (kind !== "surrender") {
         this.order = kind;
         return null;
@@ -17183,8 +17288,8 @@ svg.papiro {
     }
     // a tiro de flecha, dispara cada RELOAD.pirate segundos (la gran hemiolia, una de cada dos con fuego)
     fireAt(p, dt, d, T, { ship: ship2, state: state2, events }) {
-      if ((p.reload -= dt) > 0 || d > P7.ARROW_RANGE) return;
-      p.reload = P7.RELOAD.pirate;
+      if ((p.reload -= dt) > 0 || d > P9.ARROW_RANGE) return;
+      p.reload = P9.RELOAD.pirate;
       const fire = T.fire && ++p.volleys % 2 === 0;
       const n = Math.min(this.archers(p), p.arrows);
       if (!n) {
@@ -17192,7 +17297,7 @@ svg.papiro {
         return;
       }
       p.arrows -= n;
-      this.shots.push({ x0: p.x, y0: p.y, x1: ship2.x, y1: ship2.y, t: 0, dur: 0.9, fire, n: Math.min(P7.VOLLEY_SHOWN, n) });
+      this.shots.push({ x0: p.x, y0: p.y, x1: ship2.x, y1: ship2.y, t: 0, dur: 0.9, fire, n: Math.min(P9.VOLLEY_SHOWN, n) });
       const r = state2.takeVolley(n, fire);
       events.push({ type: "hit", p, fire, killed: r.killed });
       if (r.destroyed) events.push({ type: "destroyed", p });
@@ -17222,14 +17327,14 @@ svg.papiro {
     // ¿hay un pirata persiguiéndote? (para enseñar los botones de combate)
     engaged() {
       const fighting = ["chase", "close", "board"];
-      return this.list.some((p) => fighting.includes(p.mode) || p.mode === "sinking" && p.sinkT < P7.SINK_SHOWN_S);
+      return this.list.some((p) => fighting.includes(p.mode) || p.mode === "sinking" && p.sinkT < P9.SINK_SHOWN_S);
     }
     range(kind) {
-      return kind === "lanzas" ? P7.SPEAR_RANGE : P7.ARROW_RANGE;
+      return kind === "lanzas" ? P9.SPEAR_RANGE : P9.ARROW_RANGE;
     }
     // ¿puedes disparar `kind` ahora? → { ok, n, why, cool (0..1 de recarga que falta) }
     canAttack(kind, ship2, state2) {
-      const n = state2.volleySize(kind), tg = this.target(ship2), cool = this.cool[kind] / P7.RELOAD[kind];
+      const n = state2.volleySize(kind), tg = this.target(ship2), cool = this.cool[kind] / P9.RELOAD[kind];
       let why = "";
       const noBows = kind !== "lanzas" && !state2.weapons.arcos;
       if (!n) why = noBows ? "sin arcos" : { flechas: "sin flechas", fuego: "sin flechas de fuego", lanzas: "sin lanzas" }[kind];
@@ -17243,10 +17348,10 @@ svg.papiro {
       if (!this.canAttack(kind, ship2, state2).ok) return null;
       const { p } = this.target(ship2), r = state2.shoot(kind);
       if (!r) return null;
-      this.cool[kind] = P7.RELOAD[kind];
+      this.cool[kind] = P9.RELOAD[kind];
       p.hull -= r.damage;
       p.crew = Math.max(0, p.crew - r.kills);
-      if (r.ignite) p.burnT = P7.BURN_S;
+      if (r.ignite) p.burnT = P9.BURN_S;
       if (p.mode === "patrol") p.mode = "chase";
       this.shots.push({
         x0: ship2.x,
@@ -17257,7 +17362,7 @@ svg.papiro {
         dur: kind === "lanzas" ? 0.6 : 0.9,
         fire: kind === "fuego",
         spear: kind === "lanzas",
-        n: Math.min(P7.VOLLEY_SHOWN, r.n)
+        n: Math.min(P9.VOLLEY_SHOWN, r.n)
       });
       return { ...r, p };
     }
@@ -17270,9 +17375,9 @@ svg.papiro {
         cool.set(id, left);
         if (left > 0) continue;
         const tg = this.target(ship2);
-        if (!tg || !["chase", "close", "board"].includes(tg.p.mode) || tg.d > P7.ARROW_RANGE) continue;
+        if (!tg || !["chase", "close", "board"].includes(tg.p.mode) || tg.d > P9.ARROW_RANGE) continue;
         const kind = this.defendVolley(this.stateFor(state2, id), ship2, tg);
-        if (kind) cool.set(id, P7.RELOAD[kind]);
+        if (kind) cool.set(id, P9.RELOAD[kind]);
       }
     }
     // la andanada de un barco que te sigue al pirata tg: lanzas si está cerca, si no flechas de fuego
@@ -17284,7 +17389,7 @@ svg.papiro {
       const p = tg.p;
       p.hull -= r.damage;
       p.crew = Math.max(0, p.crew - r.kills);
-      if (r.ignite) p.burnT = P7.BURN_S;
+      if (r.ignite) p.burnT = P9.BURN_S;
       this.shots.push({
         x0: ship2.x,
         y0: ship2.y,
@@ -17294,7 +17399,7 @@ svg.papiro {
         dur: kind === "lanzas" ? 0.6 : 0.9,
         fire: kind === "fuego",
         spear: kind === "lanzas",
-        n: Math.min(P7.VOLLEY_SHOWN, r.n)
+        n: Math.min(P9.VOLLEY_SHOWN, r.n)
       });
       return kind;
     }
@@ -17306,9 +17411,9 @@ svg.papiro {
       this.next = this.delay();
     }
   };
+  mixin(Pirates, SpawnMethods);
 
   // src/world/pirates_draw.js
-  var SE3 = ShipModel.SE;
   var PAL = {
     "178,50,42": [38, 30, 26],
     "150,98,52": [84, 60, 42],
@@ -17509,7 +17614,7 @@ svg.papiro {
     if (p.charging && p.mode === "close") drawRamWarn(ctx2, at, scr(ship2.x, ship2.y), t);
   }
   function drawPirates(ctx2, { cam: cam2, VW: VW2, VH: VH2, t, ship: ship2 }, pirates3) {
-    const z = cam2.z, scr = (x, y) => [(x - cam2.x) * z + VW2 / 2, (y - cam2.y) * SE3 * z + VH2 / 2];
+    const z = cam2.z, scr = screenOf(cam2, VW2, VH2);
     for (const p of pirates3.list) {
       const [sx, sy] = scr(p.x, p.y);
       if (sx < -300 || sx > VW2 + 300 || sy < -300 || sy > VH2 + 300) continue;
@@ -17540,6 +17645,7 @@ svg.papiro {
       this.onNear = null;
       this.warned = 0;
     }
+    // al cambiar de barco, tras un hundimiento o al llevar el barco a un puerto (app/placement.js)
     reset() {
       this.list = [];
       this.here = 0;
@@ -17616,17 +17722,17 @@ svg.papiro {
     // ---------------------------------------------------------------- dibujo
     // encima del mar y los barcos: la sombra de la tormenta, la lluvia y el relámpago
     draw(ctx2, cam2, VW2, VH2, t) {
-      const z = cam2.z, SE5 = ShipModel.SE;
+      const z = cam2.z, SE2 = ShipModel.SE, toS = screenOf(cam2, VW2, VH2);
       for (const st of this.list) {
-        const k = _Storms.grow(st), cx = (st.x - cam2.x) * z + VW2 / 2, cy = (st.y - cam2.y) * SE5 * z + VH2 / 2, R6 = st.r * z;
-        if (cx + R6 < 0 || cx - R6 > VW2 || cy + R6 * SE5 < 0 || cy - R6 * SE5 > VH2) continue;
+        const k = _Storms.grow(st), [cx, cy] = toS(st.x, st.y), R6 = st.r * z;
+        if (cx + R6 < 0 || cx - R6 > VW2 || cy + R6 * SE2 < 0 || cy - R6 * SE2 > VH2) continue;
         const g = ctx2.createRadialGradient(cx, cy, 0, cx, cy, R6);
         g.addColorStop(0, `rgba(18, 24, 36, ${0.55 * k})`);
         g.addColorStop(0.55, `rgba(22, 28, 40, ${0.42 * k})`);
         g.addColorStop(1, "rgba(22, 28, 40, 0)");
         ctx2.save();
         ctx2.translate(cx, cy);
-        ctx2.scale(1, SE5);
+        ctx2.scale(1, SE2);
         ctx2.translate(-cx, -cy);
         ctx2.fillStyle = g;
         ctx2.fillRect(cx - R6, cy - R6, 2 * R6, 2 * R6);
@@ -19358,12 +19464,14 @@ svg.papiro {
       this.app.convoy.releaseAll();
       this.dockAt(c);
       this.centerCamera();
+      this.app.storms.reset();
     }
     // pasa a manejar el barco seleccionado de la partida (allí donde lo dejaste) y centra la cámara
     relocateSelected() {
       this.closeCity();
       this.placeSelected();
       this.centerCamera();
+      this.app.storms.reset();
     }
     closeCity() {
       const w = this.app.ui.cityWin;
@@ -19788,7 +19896,6 @@ svg.papiro {
   };
 
   // src/main.js
-  var SE4 = ShipModel.SE;
   var WORLD = { w: MAP.w, h: MAP.h };
   var cv = (
     /** @type {HTMLCanvasElement} */
@@ -19838,6 +19945,7 @@ svg.papiro {
   var pirates2 = app.pirates = new Pirates(land);
   var storms = app.storms = new Storms(land);
   wind.storm = (x, y) => storms.at(x, y);
+  pirates2.storms = convoy.storms = escort.storms = storms;
   wind.STORM_WIND = BALANCE.STORM.WIND;
   storms.onThunder = (k) => {
     if (music.fx) music.fx.thunder(k);
@@ -19972,7 +20080,7 @@ svg.papiro {
     perf.mark("dibujo: mar");
     land.draw(ctx, cam, VW, VH, t);
     perf.mark("dibujo: tierra");
-    const z = cam.z, sx = (ship.x - cam.x) * z + VW / 2, sy = (ship.y - cam.y) * SE4 * z + VH / 2;
+    const z = cam.z, [sx, sy] = screenOf(cam, VW, VH)(ship.x, ship.y);
     fleetView.draw(ctx, { cam, VW, VH });
     escort.draw(ctx, { cam, VW, VH });
     if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinking.renderState(ship.renderState()));
@@ -20019,7 +20127,9 @@ svg.papiro {
       GameState,
       PIRATE_SHOUTS,
       music,
-      tutorial
+      tutorial,
+      drawFrame: draw
+      // dibuja un fotograma sin mover nada (comparar el dibujo píxel a píxel)
     };
 })();
 </script>

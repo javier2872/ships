@@ -65,12 +65,14 @@ export class Placement {
     this.app.convoy.releaseAll();
     this.dockAt(c);
     this.centerCamera();
+    this.app.storms.reset(); // el barco ha saltado a otro sitio: la tormenta de antes ya no está
   }
   // pasa a manejar el barco seleccionado de la partida (allí donde lo dejaste) y centra la cámara
   relocateSelected() {
     this.closeCity();
     this.placeSelected();
     this.centerCamera();
+    this.app.storms.reset();
   }
   closeCity() {
     const w = this.app.ui.cityWin;

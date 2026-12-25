@@ -3,6 +3,7 @@
 // en el ojo lo hace girar y daña el casco. Remando se sale mejor. Los números, en BALANCE.WHIRL.
 // Los usa main.js (cada fotograma, solo navegando) y world/hazards.js (dibujo).
 import { BALANCE } from '../game/balance.js';
+import { MathX } from '../core/math.js';
 
 const W = BALANCE.WHIRL;
 
@@ -15,13 +16,26 @@ export const Whirlpools = {
     }
     return null;
   },
+  // ¿(x, y) está a menos de r + margin de algún remolino? (para esquivarlos: los caminos por el mar
+  // de world/land/routes.js y el rumbo de los piratas)
+  near(whirls, x, y, margin) {
+    for (const o of whirls) if (Math.hypot(x - o.x, y - o.y) < o.r + margin) return true;
+    return false;
+  },
   // mueve el barco (navegando) y devuelve el daño de este fotograma
   step(dt, ship, whirls) {
     const w = ship.mode === 'sail' ? Whirlpools.at(whirls, ship.x, ship.y) : null;
     ship.whirl = w ? w.f : 0;
     if (!w) return 0;
-    const { o, d, f } = w,
-      k = ship.rowing ? W.ROW_K : 1; // remando se sale mejor
+    return Whirlpools.drag(dt, ship, w, ship.rowing ? W.ROW_K : 1); // remando se sale mejor
+  },
+  // los demás barcos (piratas, los de tu grupo): reman para salir → daño de este fotograma
+  npc(dt, o, whirls) {
+    const w = Whirlpools.at(whirls, o.x, o.y);
+    return w ? Whirlpools.drag(dt, o, w, W.ROW_K) : 0;
+  },
+  // arrastra hacia el centro y alrededor (× k); en el ojo hace girar y daña
+  drag(dt, ship, { o, d, f }, k) {
     const ux = (o.x - ship.x) / (d || 1),
       uy = (o.y - ship.y) / (d || 1);
     const pull = W.PULL * f * k,
@@ -30,7 +44,7 @@ export const Whirlpools = {
     ship.y += (uy * pull + ux * swirl) * dt;
     const core = f > 1 - W.CORE;
     if (core) {
-      ship.h += W.SPIN * k * dt; // en el ojo da vueltas
+      ship.h = MathX.wrap(ship.h + W.SPIN * k * dt); // en el ojo da vueltas
       ship.desired = ship.h;
     }
     return core ? W.CORE_DPS * dt : 0;

@@ -13,6 +13,7 @@ import { LabelMethods } from './labels.js';
 import { CollisionMethods } from './collision.js';
 import { RouteMethods } from './routes.js';
 import { Hazards } from '../hazards.js';
+import { screenOf } from '../../core/view.js';
 
 export class Land {
   static SHELTER_MIN = 0.6; // fuerza del viento junto a la costa
@@ -131,7 +132,7 @@ export class Land {
     const self = /** @type {any} */ (this); // métodos y texturas de los otros ficheros de land/
     const z = cam.z,
       SE = ShipModel.SE;
-    const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
+    const toS = screenOf(cam, VW, VH);
     const path = () => {
       ctx.beginPath();
       for (const p of this.polys)

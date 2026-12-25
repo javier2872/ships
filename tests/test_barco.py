@@ -213,6 +213,13 @@ def test_barco(b):
     r = pg.evaluate("() => { const d = window.__demo; return { flechas: d.state.fleet[1].arrows, pirata: d.pirates.list.map(p => [p.preyId, Math.round(p.hull)]) }; }")
     check('si los piratas van a por el que te sigue, su capitán dispara solo', r['flechas'] < 100 and all(p[0] == 2 for p in r['pirata']), r)
     pg.evaluate("() => window.__demo.pirates.reset()")
+    # una tormenta encima del que te sigue: arría la vela, le daña el casco, pero no lo hunde
+    pg.evaluate("""() => { const d = window.__demo, sh = [...d.convoy.ships.values()][0].sh; d.state.fleet[1].hull = 1.6; d.storms.next = 1e9;
+      d.storms.list = [{ x: sh.x, y: sh.y, r: 1400, age: 60, life: 1e6, seq: 99 }]; }""")
+    pg.wait_for_timeout(6000)
+    r = pg.evaluate("() => { const d = window.__demo, f = [...d.convoy.ships.values()][0]; return { vela: f.sh.sailUp, casco: d.state.fleet[1].hull, grupo: d.convoy.ships.size }; }")
+    pg.evaluate("() => { window.__demo.storms.list = []; }")
+    check('en una tormenta, el que te sigue arría la vela y sufre, pero no se hunde (casco 1)', r == {'vela': False, 'casco': 1, 'grupo': 1}, r)
     # de vuelta a Tiro: atracas y él atraca en otro amarre libre
     r = pg.evaluate("""async () => { const d = window.__demo, sleep = ms => new Promise(f => setTimeout(f, ms)), c = d.land.cities.find(c => c.id === 'tiro');
       d.ship.sailUp = false; d.ship.v = 0;

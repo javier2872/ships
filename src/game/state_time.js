@@ -19,10 +19,11 @@ export const TimeMethods = {
   // cada fotograma, con el juego abierto
   update() {
     const gone = (this.now() - this.t) / 1000;
-    if (gone <= 0) {
-      this.t = Math.max(this.t, this.now());
+    if (gone < 0) {
+      this.pause(); // el reloj del móvil ha ido hacia atrás: la partida sigue desde su hora (antes se congelaba hasta que el reloj la alcanzaba)
       return;
     }
+    if (gone === 0) return;
     if (gone > AWAY_S) {
       this.pause(); // vuelve de segundo plano: ese rato no cuenta
       return;

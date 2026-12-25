@@ -6,9 +6,10 @@
 import { BALANCE as B } from '../game/balance.js';
 import { Ship } from '../ship/physics.js';
 import { ShipModel } from '../ship/model3d.js';
-import { SE } from '../core/view.js';
+import { screenOf } from '../core/view.js';
 
-const E = B.ESCORT;
+const E = B.ESCORT,
+  STORM = B.STORM;
 
 export class Escort {
   /** @param {{ state: any, land: any }} deps */
@@ -23,6 +24,8 @@ export class Escort {
     /** @type {Ship | null} */
     this.sh = null; // su barco
     this.spawnedSeq = null; // la escolta cuyos piratas ya están en el mar
+    /** @type {any} las tormentas (world/storms.js; las pone main.js) */
+    this.storms = null;
   }
   // el punto de aproximación del primer amarradero de la ciudad (fuera del muelle, en el mar)
   approach(cityId) {
@@ -82,12 +85,14 @@ export class Escort {
     if (e.phase !== 'wait') sh.h = p.h;
     sh.v = e.phase === 'sail' ? E.SPEED : 0;
     sh.hullPct = (100 * e.hull) / E.HULL;
-    this.look(sh, ship, dt);
+    const storm = this.storms && e.phase === 'sail' ? this.storms.at(sh.x, sh.y) : 0; // su camino ya rodea los remolinos
+    if (storm > 0) s.escortWeather(storm * STORM.FURLED_DPS * dt); // en la tormenta arría la vela: poco daño
+    this.look(sh, ship, dt, storm > STORM.FURL);
     s.escortNear = ship.mode === 'sail' && !s.voyage && Math.hypot(ship.x - sh.x, ship.y - sh.y) < E.NEAR_R;
   }
-  // con la vela izada (o arriada, si espera o lo atacan) y el balanceo de tu barco
-  look(sh, ship, dt) {
-    const going = this.state.escort.phase === 'sail';
+  // con la vela izada (o arriada, si espera, lo atacan o está en una tormenta) y el balanceo de tu barco
+  look(sh, ship, dt, furl = false) {
+    const going = this.state.escort.phase === 'sail' && !furl;
     Object.assign(sh, {
       sailUp: going,
       reef: going ? 1 : 0,
@@ -128,8 +133,7 @@ export class Escort {
   draw(ctx, { cam, VW, VH }) {
     if (!this.state.escort || !this.sh) return;
     const z = cam.z,
-      sx = (this.sh.x - cam.x) * z + VW / 2,
-      sy = (this.sh.y - cam.y) * SE * z + VH / 2,
+      [sx, sy] = screenOf(cam, VW, VH)(this.sh.x, this.sh.y),
       pad = 140 * z;
     if (sx < -pad || sx > VW + pad || sy < -pad || sy > VH + pad) return;
     ShipModel.render(ctx, sx, sy, z, this.sh.renderState());

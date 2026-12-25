@@ -80,3 +80,33 @@ def test_robustez(b):
       return {{ antes, despues }}; }}""")
     check('con un dedo en el joystick, el botón de la vela responde al otro dedo', r == {'antes': True, 'despues': False}, r)
     pg.close()
+    test_nombres_hostiles(b)
+
+
+# 8. nombres con comillas o etiquetas (el del barco lo escribe el jugador): en ninguna parte de la
+# interfaz se cuelan como HTML (fallo de la revisión del 2026-12-24: las fichas de la flota)
+def test_nombres_hostiles(b):
+    pg = open_page(b, sail=False)
+    P = '"><i data-x=1>'
+    r = pg.evaluate(f"""async () => {{ const d = window.__demo, s = d.state, sleep = {SLEEP}, P = {P!r}, bad = [];
+      const look = where => {{ if (document.querySelector('[data-x]')) {{ bad.push(where); document.querySelectorAll('[data-x]').forEach(e => e.remove()); }} }};
+      s.money = 1e6; s.addCargo('madera', 40); s.addCargo('herramientas', 20); s.addCargo('telas', 20);
+      s.buyShip('tiro');
+      s.hireCaptain('tiro', 2); if (s.captain) s.captain.name = P;
+      s.sailors[0].name = P; s.renameShip(P);
+      s.withShip(1, () => {{ s.renameShip(P); s.hireCaptain('tiro', 1); if (s.captain) s.captain.name = P; }});
+      s.changed(); await sleep(400); look('mar');
+      d.ui.notice(P, P); await sleep(100); look('aviso');
+      d.ui.openCity('muelle'); await sleep(200);
+      for (const b of document.querySelectorAll('#cityWin [data-tab]')) {{ b.click(); await sleep(150); look('pestaña ' + b.dataset.tab); }}
+      document.querySelector('#cityWin [data-act=sailor]')?.click(); await sleep(150); look('marinero');
+      d.cityWin.close(); await sleep(100);
+      d.ui.openMap(); await sleep(300);
+      for (const sec of ['casa', 'barcos', 'ciudades', 'misiones', 'noticias']) {{ d.ui.profile.select(sec); if (!d.ui.profile.open) d.ui.profile.select(sec); await sleep(150); look('mapa ' + sec); }}
+      d.ui.shipCard.open(); await sleep(200); look('ficha del barco');
+      d.ui.onRoute(s.fleet[1].id); await sleep(300); look('ruta');
+      return {{ bad, x: window.X || 0, barcos: s.fleet.length, nombre: s.shipName }}; }}""")
+    check('nombres con «\"» y «<» (barco, capitán, marinero) no se cuelan como HTML en ninguna parte (fichas de la flota, avisos, ciudad, mapa, ficha, ruta)',
+          not r['bad'] and r['barcos'] == 2 and r['nombre'] == P, r)
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()

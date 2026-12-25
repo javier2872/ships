@@ -2,7 +2,7 @@
 // su número, su silueta y la vida del casco; el que manejas va marcado y los que van de viaje con
 // su capitán llevan una vela, y los que te siguen, un cabo que los une (.follow). Tocar uno lo selecciona (onSelect; main.js lo cambia de verdad).
 // Si bajo la barra del casco no cabe (pisaría el joystick), va a su derecha.
-import { strengthColor } from './format.js';
+import { strengthColor, escapeHTML } from './format.js';
 
 const HULL_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h20l-3 6H6z" fill="currentColor"/><path d="M12 3v10M12 4l6 7h-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -40,7 +40,7 @@ export class FleetBar {
     this.el.innerHTML = s.fleet
       .map((r, i) => {
         const k = r.hull / 100,
-          tip = `${r.shipName}${r.voyage ? ' (de viaje con el capitán)' : r.follow ? ' (te sigue)' : ''}`;
+          tip = `${escapeHTML(r.shipName)}${r.voyage ? ' (de viaje con el capitán)' : r.follow ? ' (te sigue)' : ''}`;
         return `<button data-id="${r.id}" class="${i === s.sel ? 'sel' : ''}${r.voyage ? ' away' : ''}${r.follow ? ' follow' : ''}" aria-label="${tip}" title="${tip}">
           ${HULL_ICON}<b>${i + 1}</b><i style="width:${Math.round(k * 100)}%;background:${strengthColor(k)}"></i></button>`;
       })

@@ -15,7 +15,8 @@ import { Land } from './world/land/land.js';
 import { Ship } from './ship/physics.js';
 import { ShipModel } from './ship/model3d.js';
 import { Hull } from './ship/hull.js';
-import { UI, press } from './ui/hud.js';
+import { UI } from './ui/hud.js';
+import { press } from './ui/press.js';
 import { CombatBar } from './ui/combat_bar.js';
 import { BoardBar } from './ui/board_bar.js';
 import { WreckDialog } from './ui/wreck_dialog.js';
@@ -41,8 +42,8 @@ import { Placement } from './app/placement.js';
 import { Sinking } from './app/sinking.js';
 import { Notices } from './app/notices.js';
 import { SoundDirector } from './app/sound_director.js';
+import { screenOf } from './core/view.js';
 
-const SE = ShipModel.SE;
 const WORLD = { w: MAP.w, h: MAP.h };
 
 // ---- lienzo
@@ -104,6 +105,7 @@ const pirates = (app.pirates = new Pirates(land)); // aparecen, te persiguen y d
 // el casco (mucho con la vela izada)
 const storms = (app.storms = new Storms(land));
 wind.storm = (x, y) => storms.at(x, y);
+pirates.storms = convoy.storms = escort.storms = storms; // los demás barcos las notan y las esquivan
 wind.STORM_WIND = BALANCE.STORM.WIND;
 storms.onThunder = k => {
   if (music.fx) music.fx.thunder(k);
@@ -259,8 +261,7 @@ function draw(t) {
   land.draw(ctx, cam, VW, VH, t);
   perf.mark('dibujo: tierra');
   const z = cam.z,
-    sx = (ship.x - cam.x) * z + VW / 2,
-    sy = (ship.y - cam.y) * SE * z + VH / 2;
+    [sx, sy] = screenOf(cam, VW, VH)(ship.x, ship.y);
   fleetView.draw(ctx, { cam, VW, VH }); // los demás barcos de tu flota
   escort.draw(ctx, { cam, VW, VH }); // el mercante que escoltas
   if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinking.renderState(ship.renderState()));
@@ -313,4 +314,5 @@ if (SHIPS_TESTS)
     PIRATE_SHOUTS,
     music,
     tutorial,
+    drawFrame: draw, // dibuja un fotograma sin mover nada (comparar el dibujo píxel a píxel)
   };

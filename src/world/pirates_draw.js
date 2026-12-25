@@ -4,8 +4,8 @@
 // del casco, y las flechas y lanzas que vuelan entre los barcos.
 import { ShipModel } from '../ship/model3d.js';
 import { BALANCE as B } from '../game/balance.js';
+import { screenOf } from '../core/view.js';
 
-const SE = ShipModel.SE;
 // colores de los piratas: casco, borda, cubierta y escudos oscuros
 const PAL = {
   '178,50,42': [38, 30, 26],
@@ -236,7 +236,7 @@ function drawWithYou(ctx, p, { at, scr, ship, z, t }) {
 export function drawPirates(ctx, { cam, VW, VH, t, ship }, pirates) {
   const z = cam.z,
     /** @type {(x: number, y: number) => [number, number]} */
-    scr = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * SE * z + VH / 2];
+    scr = screenOf(cam, VW, VH);
   for (const p of pirates.list) {
     const [sx, sy] = scr(p.x, p.y);
     if (sx < -300 || sx > VW + 300 || sy < -300 || sy > VH + 300) continue;

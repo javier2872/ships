@@ -4,6 +4,7 @@
 import { MathX } from '../../core/math.js';
 import { Noise } from '../../core/noise.js';
 import { ShipModel } from '../../ship/model3d.js';
+import { screenOf } from '../../core/view.js';
 export const TerrainMethods = {
   // altura aproximada del terreno (0 = costa, ~1,3 = cumbres): las montañas empiezan a ~8-10 km
   // de la costa (cordillera del Líbano, colinas de Galilea) y se añaden relieves conocidos (Carmelo)
@@ -199,7 +200,7 @@ export const TerrainMethods = {
   drawShallows(ctx, cam, VW, VH) {
     const z = cam.z,
       SE = ShipModel.SE,
-      o = [(0 - cam.x) * z + VW / 2, (0 - cam.y) * SE * z + VH / 2];
+      o = screenOf(cam, VW, VH)(0, 0);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.shallow, o[0], o[1], this.shallow.width * 40 * z, this.shallow.height * 40 * SE * z);
   },

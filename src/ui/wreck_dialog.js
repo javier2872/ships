@@ -34,7 +34,7 @@ export class WreckDialog {
       <div class="acts"><button data-act="rescue" ${s.canRescue ? '' : 'disabled'}>Pagar el rescate · ${coin()}${cost}
         <small>${s.canRescue ? `sigues con tu tripulación en un gaulo pequeño` : 'no tienes bastantes monedas'}</small></button>
       <button data-act="none">No pagar<small>${s.fleet.length > 1 ? 'se pierden el barco y su tripulación' : '8 marineros nuevos y un gaulo pequeño'}</small></button></div></div>`;
-    this.el.querySelectorAll('button').forEach(b => this.press(b, () => this.choose(b)));
+    this.el.querySelectorAll('button').forEach(b => this.press(b, () => this.choose(b), { swap: true })); // cierra la ventana
     this.el.classList.add('on');
   }
   choose(b) {

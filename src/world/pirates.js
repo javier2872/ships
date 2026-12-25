@@ -7,18 +7,19 @@
 // las flechas que vuelan (solo para el dibujo). Lo que toca a tu partida (casco, marineros,
 // munición, botín) lo hace GameState (game/state_combat.js). Se dibujan en pirates_draw.js.
 // Los piratas no se guardan: al volver a abrir el juego, el mar está despejado.
+// Dónde y cuándo aparecen (normales, en la zona de un rumor, los del asedio, los que van a por la
+// carta del rey y los de la emboscada a una escolta), en pirates_spawn.js.
 // Números en game/balance.js (PIRATES).
 import { BALANCE as B } from '../game/balance.js';
 import { MathX } from '../core/math.js';
+import { mixin } from '../core/mixin.js';
+import { Whirlpools } from './whirlpools.js';
+import { SpawnMethods, headingTo } from './pirates_spawn.js';
 
-const P = B.PIRATES;
-const P_ZONE = B.RUMORS; // la zona del rumor de piratas (game/rumors.js)
-const S = B.SIEGE; // asedios (game/state_siege.js)
-const TYPE_IDS = Object.keys(P.TYPES);
+const P = B.PIRATES,
+  STORM = B.STORM;
 const angDiff = (a, b) => MathX.wrap(a - b);
 const portPos = c => c.port;
-// rumbo de (x0, y0) a (x1, y1) (y crece hacia el sur)
-const headingTo = (x0, y0, x1, y1) => Math.atan2(-(y1 - y0), x1 - x0);
 
 export class Pirates {
   constructor(land, rand = Math.random) {
@@ -34,6 +35,8 @@ export class Pirates {
     this.cool = { flechas: 0, fuego: 0, lanzas: 0 }; // recarga de tus andanadas (s)
     /** @type {number | null} */
     this.hunted = null; // id de la carta del rey por la que ya han salido perseguidores en esta salida
+    /** @type {any} las tormentas (world/storms.js; las pone main.js) */
+    this.storms = null;
     this.next = this.delay();
   }
   delay() {
@@ -46,44 +49,6 @@ export class Pirates {
   }
   nearestPort(x, y) {
     return MathX.nearest(this.land.ports, x, y, portPos).item;
-  }
-  // tipo de pirata según el nivel de tu barco
-  pickType(level) {
-    const w = P.BY_LEVEL[Math.min(P.BY_LEVEL.length, Math.max(1, level)) - 1];
-    let r = this.rand();
-    for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0 && w[i] > 0) return TYPE_IDS[i];
-    return TYPE_IDS[w.findLastIndex(x => x > 0)];
-  }
-  // cómo van armados los piratas de un barco nuevo de tipo `type` (al azar, ARMS_BY_TYPE)
-  pickArms(type) {
-    const w = P.ARMS_BY_TYPE[type],
-      ids = Object.keys(P.ARMS);
-    let r = this.rand();
-    for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ids[i];
-    return ids[w.length - 1];
-  }
-  // la zona del rumor de piratas (state.pirateZone) si estás dentro, o null
-  zoneAt(ship, state) {
-    const z = state.pirateZone ? state.pirateZone() : null;
-    return z && Math.hypot(ship.x - z.x, ship.y - z.y) < z.r ? z : null;
-  }
-  // en la zona del rumor: un barco de un nivel más y armados al menos como dice el rumor
-  spawnInZone(ship, level, zone) {
-    const type = this.pickType(Math.min(P.BY_LEVEL.length, level + 1)),
-      ids = Object.keys(P.ARMS),
-      arms = ids[Math.max(ids.indexOf(this.pickArms(type)), ids.indexOf(zone.arms))];
-    return this.spawn(ship, level, type, arms);
-  }
-  // un pirata nuevo a SPAWN_DIST de ti, en mar abierto y lejos de los puertos (null si no hay sitio)
-  spawn(ship, level, type = this.pickType(level), arms = null) {
-    for (let k = 0; k < 16; k++) {
-      const a = this.rand() * Math.PI * 2,
-        x = ship.x + Math.cos(a) * P.SPAWN_DIST,
-        y = ship.y + Math.sin(a) * P.SPAWN_DIST;
-      if (this.land.inside(x, y) || this.land.seaDist(x, y) < P.SPAWN_SEA_DIST || this.portDist(x, y) < P.PORT_SAFE) continue;
-      return this.add(type, x, y, headingTo(x, y, ship.x, ship.y), arms || this.pickArms(type));
-    }
-    return null;
   }
   add(type, x, y, h = 0, arms = 'armados') {
     const T = P.TYPES[type];
@@ -144,158 +109,25 @@ export class Pirates {
   // targets: los barcos que te siguen y navegan (world/convoy.js), [{ id, ship }]: los piratas
   // también pueden ir a por ellos (p.preyId; null = tu barco)
   update(dt, ship, state, targets = []) {
-    const events = [];
+    const self = /** @type {any} */ (this), // los métodos de pirates_spawn.js
+      events = [];
     for (const k in this.cool) this.cool[k] = Math.max(0, this.cool[k] - dt);
     this.shots = this.shots.filter(s => (s.t += dt) < s.dur);
     const atSea = ship.mode === 'sail' && !state.voyage,
       safe = !atSea || this.portDist(ship.x, ship.y) < P.PORT_SAFE,
-      huntSafe = this.hunt(ship, state, atSea, events);
-    this.besiege(ship, state, atSea);
-    if (atSea && !safe) this.maybeSpawn(dt, ship, state);
+      huntSafe = self.hunt(ship, state, atSea, events);
+    self.besiege(ship, state, atSea);
+    if (atSea && !safe) self.maybeSpawn(dt, ship, state);
     const ctx = { ship, state, safe, huntSafe, seaSafe: !atSea, events, dt };
-    this.dropEscort(targets);
-    for (const p of this.list) this.step(p, dt, this.preyCtx(p, ctx, targets));
+    self.dropEscort(targets);
+    for (const p of this.list) {
+      this.step(p, dt, this.preyCtx(p, ctx, targets));
+      this.weather(p, dt);
+    }
     this.defend(dt, targets, state); // los que te siguen disparan a los piratas que tienen cerca
     this.list = this.list.filter(p => !p.gone);
     if (state.burnStep(dt)) events.push({ type: 'destroyed' });
     return events;
-  }
-  // de vez en cuando aparece uno (más a menudo y más fuertes en la zona de un rumor cierto)
-  maybeSpawn(dt, ship, state) {
-    const zone = this.zoneAt(ship, state);
-    if (this.list.length || (this.next -= dt * (zone ? P_ZONE.SPAWN_K : 1)) > 0) return;
-    if (zone) this.spawnInZone(ship, state.shipLevel, zone);
-    else this.spawn(ship, state.shipLevel);
-    this.next = this.delay();
-  }
-  // ---------------------------------------------------------------- asedios
-  // los barcos que sitian una ciudad (state.siege, state_siege.js): cuando ya han llegado y navegas
-  // cerca de ese puerto aparecen frente a él (los que quedan) y dan vueltas; si te alejas se quitan
-  // del mar (siguen en el asedio); si el asedio acaba o lo hundes, se retiran
-  besiege(ship, state, atSea) {
-    const on = Pirates.siegeOn(state);
-    this.dropSiege(on);
-    const c = on && this.land.ports.find(x => x.id === on.city);
-    if (!c) return;
-    const d = Math.hypot(ship.x - c.port[0], ship.y - c.port[1]),
-      live = this.list.filter(p => p.siege === on.seq && p.mode !== 'sinking');
-    if (d > S.DROP_R) {
-      for (const p of live) if (p.mode !== 'board') p.gone = true;
-    } else if (!live.length && atSea && d < S.VIEW_R) this.spawnSiege(on, c);
-  }
-  // el asedio de ahora si sus barcos ya han llegado (o null)
-  static siegeOn(state) {
-    const s = state.siege;
-    return s && state.t >= s.arrive ? s : null;
-  }
-  // los que sitiaban una ciudad que ya no está sitiada (o un barco que ya no cuenta) se retiran
-  dropSiege(on) {
-    for (const p of this.list) {
-      if (p.siege === null || p.mode === 'sinking') continue;
-      if (on && p.siege === on.seq && on.ships.some(x => x.id === p.siegeShip)) continue;
-      p.siege = p.siegeShip = null;
-      p.home = null;
-      if (p.mode !== 'board') p.mode = 'flee';
-    }
-  }
-  // pone frente al puerto c los barcos que quedan del asedio s
-  spawnSiege(s, c) {
-    const [px, py] = c.port;
-    for (const x of s.ships) {
-      const spot = this.seaSpotNear(px, py);
-      if (!spot) continue;
-      const p = this.add(x.type, spot.x, spot.y, this.rand() * Math.PI * 2, x.arms);
-      Object.assign(p, { siege: s.seq, siegeShip: x.id, home: { x: px, y: py } });
-      p.wp = this.siegeWaypoint(p);
-    }
-  }
-  // un sitio en el mar frente al puerto (px, py), a la distancia de SIEGE.RING, o null
-  seaSpotNear(px, py) {
-    for (let k = 0; k < 30; k++) {
-      const a = this.rand() * Math.PI * 2,
-        r = S.RING[0] + this.rand() * (S.RING[1] - S.RING[0]);
-      const x = px + Math.cos(a) * r,
-        y = py + Math.sin(a) * r;
-      if (!this.land.inside(x, y) && this.land.seaDist(x, y) >= P.SPAWN_SEA_DIST) return { x, y };
-    }
-    return null;
-  }
-  // el siguiente punto de su vuelta frente al puerto que sitia
-  siegeWaypoint(p) {
-    const spot = this.seaSpotNear(p.home.x, p.home.y);
-    return spot || { x: p.x, y: p.y };
-  }
-
-  // ---------------------------------------------------------------- la carta del rey
-  // los que van a por la carta del rey que llevas (state_royal.js): salen al zarpar con ella, a
-  // HUNT_DIST, y te persiguen aunque pases junto a otros puertos; si ya no llevas la carta, se van.
-  // → huntSafe: ¿estás a salvo de ellos? (atracado o junto al puerto de destino)
-  hunt(ship, state, atSea, events) {
-    const mine = Pirates.letterAboard(state);
-    this.dropHunters(mine);
-    if (!atSea) this.hunted = null; // al volver a zarpar saldrán otros
-    const atDest = mine && this.nearPort(ship, mine.to);
-    if (atSea && mine && !atDest && this.hunted !== mine.id && this.spawnHunters(ship, mine)) {
-      this.hunted = mine.id;
-      events.push({ type: 'hunt', p: this.list[this.list.length - 1] });
-    }
-    return !atSea || !!atDest;
-  }
-  // la carta del rey que lleva el barco que manejas, o null
-  static letterAboard(state) {
-    const m = state.letter ? state.letter() : null;
-    return m && state.carries(m) && state.have('carta') ? m : null;
-  }
-  // los que iban a por una carta que ya no llevas se retiran
-  dropHunters(mine) {
-    for (const p of this.list) {
-      if (p.hunter === null || (mine && p.hunter === mine.id) || p.mode === 'sinking') continue;
-      p.hunter = null;
-      if (p.mode !== 'board') p.mode = 'flee';
-    }
-  }
-  // ¿está el barco junto al puerto de la ciudad cityId?
-  nearPort(ship, cityId) {
-    const c = this.land.ports.find(x => x.id === cityId);
-    return !!c && Math.hypot(ship.x - c.port[0], ship.y - c.port[1]) < P.PORT_SAFE;
-  }
-  // los perseguidores de la carta m (ROYAL.LETTERS[m.level].hunters), todos a la vez o ninguno
-  spawnHunters(ship, m) {
-    const specs = B.ROYAL.LETTERS[m.level].hunters,
-      spots = [];
-    for (let k = 0; k < 24 && spots.length < specs.length; k++) {
-      const a = this.rand() * Math.PI * 2,
-        x = ship.x + Math.cos(a) * B.ROYAL.HUNT_DIST,
-        y = ship.y + Math.sin(a) * B.ROYAL.HUNT_DIST;
-      if (!this.land.inside(x, y) && this.land.seaDist(x, y) >= P.SPAWN_SEA_DIST) spots.push({ x, y });
-    }
-    if (spots.length < specs.length) return false;
-    specs.forEach(([type, arms], i) => {
-      const p = this.add(type, spots[i].x, spots[i].y, headingTo(spots[i].x, spots[i].y, ship.x, ship.y), arms);
-      p.hunter = m.id;
-      p.mode = 'chase';
-    });
-    return true;
-  }
-  // ---------------------------------------------------------------- escoltas
-  // le salen al paso al mercante que escoltas (world/escort.js), a ESCORT.AMBUSH_DIST de él
-  spawnEscort(sh, specs) {
-    specs.forEach(([type, arms], i) => {
-      const a = this.rand() * Math.PI * 2 + i;
-      let x = sh.x + Math.cos(a) * B.ESCORT.AMBUSH_DIST,
-        y = sh.y + Math.sin(a) * B.ESCORT.AMBUSH_DIST;
-      if (this.land.inside(x, y)) [x, y] = [sh.x - Math.cos(a) * B.ESCORT.AMBUSH_DIST, sh.y - Math.sin(a) * B.ESCORT.AMBUSH_DIST];
-      const p = this.add(type, x, y, headingTo(x, y, sh.x, sh.y), arms);
-      Object.assign(p, { escort: true, preyId: 'escort', mode: 'chase' });
-    });
-  }
-  // si ya no hay mercante (ha llegado, lo han hundido o abordado), los que iban a por él se van
-  dropEscort(targets) {
-    if (targets.some(t => t.id === 'escort')) return;
-    for (const p of this.list) {
-      if (!p.escort || p.mode === 'sinking') continue;
-      Object.assign(p, { escort: false, preyId: null, mode: 'flee' });
-    }
   }
   // a quién va el pirata p: al que ya perseguía (si sigue navegando) o, patrullando, al más
   // cercano de tu grupo → el contexto con ese barco (y la partida de ese barco)
@@ -386,7 +218,7 @@ export class Pirates {
     if ((p.mode === 'flee' && d > P.GONE_FLEE) || (p.mode === 'patrol' && d > P.GONE_PATROL && p.siege === null)) p.gone = true;
     if (p.mode !== 'patrol' || Math.hypot(p.wp.x - p.x, p.wp.y - p.y) >= P.WAYPOINT_REACHED) return;
     if (p.home)
-      p.wp = this.siegeWaypoint(p); // los del asedio, frente al puerto
+      p.wp = /** @type {any} */ (this).siegeWaypoint(p); // los del asedio, frente al puerto (pirates_spawn.js)
     else {
       const a = this.rand() * Math.PI * 2;
       p.wp = { x: p.x + Math.cos(a) * P.WAYPOINT_DIST, y: p.y + Math.sin(a) * P.WAYPOINT_DIST };
@@ -425,14 +257,33 @@ export class Pirates {
     return { want: headingTo(p.x, p.y, p.wp.x, p.wp.y), speed: P.PATROL_SPEED };
   }
   // el rumbo más parecido a `want` que no lleva a tierra en los próximos AVOID_LOOK u
+  // sin tierra y, si puede, sin remolinos ni meterse más en una tormenta (2026-12-25); si no hay
+  // ninguno así, al menos sin tierra
   clear(p, want) {
+    const sea = (x, y) => !this.land.inside(x, y) && this.land.seaDist(x, y) > P.AVOID_SEA_DIST,
+      stormHere = Math.max(STORM.AVOID, this.stormAt(p.x, p.y)),
+      H = this.land.hazards;
+    const calm = (x, y) => sea(x, y) && !(H && H.whirlNear(x, y)) && this.stormAt(x, y) <= stormHere;
+    return this.heading(p, want, calm) ?? this.heading(p, want, sea) ?? want;
+  }
+  // el primer rumbo de AVOID_TURNS cuyo punto a AVOID_LOOK cumple ok (o null)
+  heading(p, want, ok) {
     for (const da of P.AVOID_TURNS) {
-      const a = want + da,
-        x = p.x + Math.cos(a) * P.AVOID_LOOK,
-        y = p.y - Math.sin(a) * P.AVOID_LOOK;
-      if (!this.land.inside(x, y) && this.land.seaDist(x, y) > P.AVOID_SEA_DIST) return a;
+      const a = want + da;
+      if (ok(p.x + Math.cos(a) * P.AVOID_LOOK, p.y - Math.sin(a) * P.AVOID_LOOK)) return a;
     }
-    return want;
+    return null;
+  }
+  stormAt(x, y) {
+    return this.storms ? this.storms.at(x, y) : 0;
+  }
+  // tormentas y remolinos: arrían la vela y reman para salir; les dañan el casco, pero no los
+  // hunden (así no hay botín sin pelear)
+  weather(p, dt) {
+    if (p.mode === 'sinking' || p.mode === 'board') return;
+    const H = this.land.hazards,
+      dmg = (H ? Whirlpools.npc(dt, p, H.whirls) : 0) + this.stormAt(p.x, p.y) * STORM.FURLED_DPS * dt;
+    if (dmg > 0) p.hull = Math.max(Math.min(1, p.hull), p.hull - dmg);
   }
   // abordando: pegado a tu costado
   stickTo(p, ship) {
@@ -666,3 +517,4 @@ export class Pirates {
     this.next = this.delay();
   }
 }
+mixin(Pirates, SpawnMethods);

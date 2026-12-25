@@ -81,7 +81,9 @@ export class RouteWindow {
       ${this.msg ? `<p class="why">${escapeHTML(this.msg)}</p>` : ''}
       <div class="acts">${running ? '<button data-act="save">Guardar cambios</button><button class="stop" data-act="stop">Detener ruta</button>' : '<button data-act="start">Empezar ruta</button>'}</div>
     </div>`;
-    this.el.querySelectorAll('[data-act]').forEach(b => this.press(b, () => this.act(/** @type {HTMLElement} */ (b).dataset)));
+    this.el
+      .querySelectorAll('[data-act]')
+      .forEach(b => this.press(b, () => this.act(/** @type {HTMLElement} */ (b).dataset), { swap: true })); // puede cerrar la ventana
     return null;
   }
   // cada fotograma (main.js): con la ventana abierta, el estado de la ruta se repinta cada segundo

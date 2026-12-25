@@ -19,7 +19,7 @@ export const RouteMethods = {
     if (this.inside(x, y)) return false;
     const nearStart = start && Math.hypot(x - start[0], y - start[1]) < 120;
     if (!nearStart && this.seaDist(x, y) < BALANCE.DOCK_CLEARANCE) return false;
-    if (this.hazards && this.hazards.blocks(x, y, BALANCE.DOCK_CLEARANCE)) return false; // rocas, arrecifes…
+    if (this.hazards && this.hazards.inTheWay(x, y, BALANCE.DOCK_CLEARANCE)) return false; // rocas, arrecifes… y remolinos
     if (!nearStart && this.nearBerth(x, y)) return false; // por encima de un barco amarrado
     return !this.nearPier(x, y, 30); // eje del muelle ± 30 u
   },

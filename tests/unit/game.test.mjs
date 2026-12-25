@@ -168,6 +168,22 @@ test('el reloj hacia atrás no hace retroceder la partida', () => {
   tick(3600e3);
 });
 
+test('tras atrasar el reloj del móvil, la partida sigue corriendo enseguida (no se congela)', () => {
+  const s = fresh();
+  s.update();
+  const t0 = s.t;
+  tick(-3600e3); // el reloj del móvil va 1 h hacia atrás
+  s.update();
+  for (let i = 0; i < 4; i++) {
+    tick(500);
+    s.update();
+  }
+  assert.equal(s.t - t0, 2000, 'pasan los 2 s jugados');
+  tick(3600e3);
+  s.update(); // el reloj vuelve a su hora: ese salto es como volver de segundo plano
+  assert.equal(s.t - t0, 2000);
+});
+
 test('vela con el viento de proa: con viento fuerte remando se va más rápido (2026-12-21)', async () => {
   const { Ship } = await import('../../src/ship/physics.js');
   const s = new Ship(0, 0);

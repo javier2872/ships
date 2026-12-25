@@ -93,4 +93,12 @@ def test_casco(b):
     check('astillero en Tiro sin madera: no se puede reparar y explica por qué', r['tiro']['tab'] and r['tiro']['off'] and 'madera' in r['tiro']['txt'], r['tiro'])
     check('astillero en Berito: se compra la madera y se repara 10 y luego todo (con el dibujo del barco)',
           r['h10'] == 50 and r['hAll'] == 100 and r['money'] < 1000 and r['pic'] and r['bar'] == '100/100', r)
+    # los caminos por el mar (el mercante de una escolta, los de tu grupo) rodean los remolinos
+    r = js("""const L = d.land, w = L.hazards.whirls[0], A = [w.x - 1200, w.y], Bp = [w.x + 1200, w.y];
+      const way = L.shortcut(L.searchSea(A, Bp), A); let min = 1e9;
+      for (let i = 1; i < way.length; i++) for (let k = 0; k <= 40; k++) {
+        const x = way[i - 1][0] + (way[i][0] - way[i - 1][0]) * k / 40, y = way[i - 1][1] + (way[i][1] - way[i - 1][1]) * k / 40;
+        min = Math.min(min, Math.hypot(x - w.x, y - w.y) - w.r); }
+      return { puntos: way.length, margen: Math.round(min), dentro: L.routeFree(w.x, w.y) };""")
+    check('un camino por el mar que cruzaría un remolino lo rodea (a más de 100 u de su borde)', r['puntos'] > 2 and r['margen'] > 100 and r['dentro'] is False, r)
     pg.close()

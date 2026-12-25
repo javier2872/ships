@@ -15,6 +15,15 @@ export const HullMethods = {
     if (Math.ceil(this.hull) !== before) this.changed();
     return this.hull <= 0;
   },
+  // daño del mar (tormentas y remolinos) a los barcos de tu flota que no manejas (los de tu grupo,
+  // world/convoy.js): como damageHull, pero no los hunde (el casco no baja de 1)
+  weatherHull(n) {
+    if (!(n > 0) || this.hull <= 1) return;
+    const before = Math.ceil(this.hull);
+    this.damageHull(Math.min(n, this.hull - 1)); // con capitán o plomo, aún menos
+    this.hull = Math.max(1, this.hull);
+    if (Math.ceil(this.hull) !== before) this.changed();
+  },
 
   // ---------------------------------------------------------------- hundimiento y rescate
   // Con el casco a 0 (por la costa, las rocas, los piratas o el fuego) el barco se hunde: main.js
