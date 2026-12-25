@@ -22,7 +22,7 @@
     "test:fuzz:quick": "node tools/qa/fuzz_missions.mjs 200 200 && node tools/qa/fuzz_combat.mjs 200 400"
   },
   "dependencies": {
-    "@capacitor-community/text-to-speech": "^8.0.2",
+    "@capacitor-community/text-to-speech": "^9.0.0",
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0"
   },
