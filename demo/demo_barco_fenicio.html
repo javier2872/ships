@@ -4059,22 +4059,18 @@ svg.papiro {
       }
     },
     lana(g) {
-      for (const [x, y, r] of [
+      const blobs = [
         [8, 13, 4.5],
         [12, 10, 5],
         [16, 13, 4.5],
         [12, 15, 5]
-      ]) {
+      ];
+      for (const [x, y, r] of blobs) {
         circle(g, x, y, r);
         g.fillStyle = "#f3efe4";
         g.fill();
       }
-      for (const [x, y, r] of [
-        [8, 13, 4.5],
-        [12, 10, 5],
-        [16, 13, 4.5],
-        [12, 15, 5]
-      ]) {
+      for (const [x, y, r] of blobs) {
         circle(g, x, y, r);
         g.lineWidth = 1;
         g.strokeStyle = OUT;
@@ -13456,7 +13452,7 @@ svg.papiro {
       <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${true ? "25/12/2026, 01:44".replace(",", "") : "—"}</span></div>
+      <div class="kv">Versión <span>${true ? "25/12/2026, 08:20".replace(",", "") : "—"}</span></div>
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
       <div class="kv"><button class="setBtn" data-act="traceCopy">Copiar registro</button> <button class="setBtn" data-act="traceClear">Borrar</button></div>
@@ -17349,21 +17345,8 @@ svg.papiro {
       const { p } = this.target(ship2), r = state2.shoot(kind);
       if (!r) return null;
       this.cool[kind] = P9.RELOAD[kind];
-      p.hull -= r.damage;
-      p.crew = Math.max(0, p.crew - r.kills);
-      if (r.ignite) p.burnT = P9.BURN_S;
+      this.hit(p, ship2, kind, r);
       if (p.mode === "patrol") p.mode = "chase";
-      this.shots.push({
-        x0: ship2.x,
-        y0: ship2.y,
-        x1: p.x,
-        y1: p.y,
-        t: 0,
-        dur: kind === "lanzas" ? 0.6 : 0.9,
-        fire: kind === "fuego",
-        spear: kind === "lanzas",
-        n: Math.min(P9.VOLLEY_SHOWN, r.n)
-      });
       return { ...r, p };
     }
     // los barcos que te siguen disparan solos (su capitán): al pirata más cercano que va a por
@@ -17386,7 +17369,11 @@ svg.papiro {
       const kind = ["lanzas", "fuego", "flechas"].find((k) => st.volleySize(k) && tg.d <= this.range(k));
       const r = kind && st.shoot(kind);
       if (!r) return void 0;
-      const p = tg.p;
+      this.hit(tg.p, ship2, kind, r);
+      return kind;
+    }
+    // la andanada r (de state.shoot) de ship con kind llega al pirata p: daño, bajas, fuego y las flechas en vuelo
+    hit(p, ship2, kind, r) {
       p.hull -= r.damage;
       p.crew = Math.max(0, p.crew - r.kills);
       if (r.ignite) p.burnT = P9.BURN_S;
@@ -17401,7 +17388,6 @@ svg.papiro {
         spear: kind === "lanzas",
         n: Math.min(P9.VOLLEY_SHOWN, r.n)
       });
-      return kind;
     }
     // tu barco destruido o atracado en otro sitio: el mar se despeja
     reset() {
@@ -20129,7 +20115,7 @@ svg.papiro {
       music,
       tutorial,
       drawFrame: draw
-      // dibuja un fotograma sin mover nada (comparar el dibujo píxel a píxel)
+      // dibuja un fotograma sin mover nada: tools/qa/pixels.py compara el dibujo píxel a píxel
     };
 })();
 </script>

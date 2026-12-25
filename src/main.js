@@ -314,5 +314,5 @@ if (SHIPS_TESTS)
     PIRATE_SHOUTS,
     music,
     tutorial,
-    drawFrame: draw, // dibuja un fotograma sin mover nada (comparar el dibujo píxel a píxel)
+    drawFrame: draw, // dibuja un fotograma sin mover nada: tools/qa/pixels.py compara el dibujo píxel a píxel
   };

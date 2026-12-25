@@ -455,21 +455,8 @@ export class Pirates {
       r = state.shoot(kind);
     if (!r) return null;
     this.cool[kind] = P.RELOAD[kind];
-    p.hull -= r.damage;
-    p.crew = Math.max(0, p.crew - r.kills);
-    if (r.ignite) p.burnT = P.BURN_S;
+    this.hit(p, ship, kind, r);
     if (p.mode === 'patrol') p.mode = 'chase'; // le has atacado: viene a por ti (si huye tras robarte, sigue huyendo)
-    this.shots.push({
-      x0: ship.x,
-      y0: ship.y,
-      x1: p.x,
-      y1: p.y,
-      t: 0,
-      dur: kind === 'lanzas' ? 0.6 : 0.9,
-      fire: kind === 'fuego',
-      spear: kind === 'lanzas',
-      n: Math.min(P.VOLLEY_SHOWN, r.n),
-    });
     return { ...r, p };
   }
   // los barcos que te siguen disparan solos (su capitán): al pirata más cercano que va a por
@@ -492,7 +479,11 @@ export class Pirates {
     const kind = ['lanzas', 'fuego', 'flechas'].find(k => st.volleySize(k) && tg.d <= this.range(k));
     const r = kind && st.shoot(kind);
     if (!r) return undefined;
-    const p = tg.p;
+    this.hit(tg.p, ship, kind, r);
+    return kind;
+  }
+  // la andanada r (de state.shoot) de ship con kind llega al pirata p: daño, bajas, fuego y las flechas en vuelo
+  hit(p, ship, kind, r) {
     p.hull -= r.damage;
     p.crew = Math.max(0, p.crew - r.kills);
     if (r.ignite) p.burnT = P.BURN_S;
@@ -507,7 +498,6 @@ export class Pirates {
       spear: kind === 'lanzas',
       n: Math.min(P.VOLLEY_SHOWN, r.n),
     });
-    return kind;
   }
   // tu barco destruido o atracado en otro sitio: el mar se despeja
   reset() {

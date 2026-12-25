@@ -19,7 +19,7 @@ def test_fisica(b):
     B = pg.evaluate('() => window.__demo.ship.constructor.BASE')   # 55 × 1,6 (BALANCE.SEA_K)
     check('viento máximo a favor: ×2 (≈2 × BASE)', 1.82 * B < r['favor']['v'] <= 2.02 * B, r['favor'])
     check('aceleración gradual (no salta de golpe)', r['favor']['v1'] < 1.13 * B, r['favor']['v1'])
-    check('viento de través: ×1 (≈55 u/s)', 0.9 * B < r['traves']['v'] < 1.1 * B, r['traves'])
+    check('viento de través: ×1 (≈55 u/s)', 50 / 55 * B < r['traves']['v'] < 60 / 55 * B, r['traves'])
     check('viento máximo en contra mar adentro: se para', r['contra']['v'] < 3, r['contra'])
     # vela arriada
     r = pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, out = {{}};
@@ -74,7 +74,7 @@ def test_fisica(b):
     # (en GitHub el navegador va más lento y los toques salen algo más espaciados: se comprueban
     # sobre todo las proporciones; los números exactos, en las pruebas unitarias)
     check('remando a ritmo normal, sin viento: ~2,2 nudos con 8 remos, ~2,7 con 12 y ~3,5 con 20 (8 y 12 = 63 % y 77 % de 20)',
-          2.7 < r20['kn'] < 3.6 and abs(r8['kn'] / r20['kn'] - 0.632) < 0.05 and abs(r12['kn'] / r20['kn'] - 0.775) < 0.05,
+          2.9 < r20['kn'] < 3.6 and abs(r8['kn'] / r20['kn'] - 0.632) < 0.05 and abs(r12['kn'] / r20['kn'] - 0.775) < 0.05,
           (r8['kn'], r12['kn'], r20['kn']))
     f8 = row(8, 0, 0, taps=24, gap=450)
     check('8 marineros remando rápido no llegan a la velocidad de 20 remando a ritmo normal', f8['kn'] < r20['kn'], (f8['kn'], r20['kn']))

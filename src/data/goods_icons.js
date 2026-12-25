@@ -382,23 +382,19 @@ const DRAW = {
     }
   },
   lana(g) {
-    // ovillo / vellón de lana
-    for (const [x, y, r] of [
+    // ovillo / vellón de lana: cuatro bolas, primero el relleno y luego el borde
+    const blobs = [
       [8, 13, 4.5],
       [12, 10, 5],
       [16, 13, 4.5],
       [12, 15, 5],
-    ]) {
+    ];
+    for (const [x, y, r] of blobs) {
       circle(g, x, y, r);
       g.fillStyle = '#f3efe4';
       g.fill();
     }
-    for (const [x, y, r] of [
-      [8, 13, 4.5],
-      [12, 10, 5],
-      [16, 13, 4.5],
-      [12, 15, 5],
-    ]) {
+    for (const [x, y, r] of blobs) {
       circle(g, x, y, r);
       g.lineWidth = 1;
       g.strokeStyle = OUT;
