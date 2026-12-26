@@ -7,11 +7,14 @@ export const CollisionMethods = {
   // estaba tocando antes (al empezar, tras girar junto a un muelle…), se le deja moverse siempre que
   // se aleje del obstáculo, para que pueda salir en vez de quedarse atrapado (y sin atravesarlo).
   collide(ship, px, py) {
-    const hits = () => {
-      const [fx, fy] = ship.fwd;
-      const h = 55 * (ship.len || 1); // medio largo del barco (según su nivel)
-      return [0, h, -h].some(k => this.inside(ship.x + fx * k, ship.y + fy * k)) || this.hitsPier(ship) || this.hitsHazard(ship);
-    };
+    const hit = this.bump(ship, px, py);
+    ship.x = MathX.clamp(ship.x, 60, this.map.w - 60);
+    ship.y = MathX.clamp(ship.y, 60, this.map.h - 60);
+    return hit;
+  },
+  // el choque, sin el límite del mapa: también lo usan los piratas (world/pirates.js advance)
+  bump(ship, px, py) {
+    const hits = () => this.hullHits(ship);
     let hit = hits();
     if (hit) {
       const nx = ship.x,
@@ -29,9 +32,13 @@ export const CollisionMethods = {
         ship.dvx = ship.dvy = 0;
       } // choca: se queda donde estaba y frena
     }
-    ship.x = MathX.clamp(ship.x, 60, this.map.w - 60);
-    ship.y = MathX.clamp(ship.y, 60, this.map.h - 60);
     return hit;
+  },
+  // ¿el casco (proa, centro, popa y costados) toca tierra, un muelle, una roca o un islote?
+  hullHits(ship) {
+    const [fx, fy] = ship.fwd;
+    const h = 55 * (ship.len || 1); // medio largo del barco (según su nivel)
+    return [0, h, -h].some(k => this.inside(ship.x + fx * k, ship.y + fy * k)) || this.hitsPier(ship) || this.hitsHazard(ship);
   },
 
   // distancia del punto al obstáculo más cercano (costa o eje de un muelle): para saber si el barco

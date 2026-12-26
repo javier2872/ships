@@ -222,6 +222,7 @@ export const BALANCE = {
     TURN: 1.2, // giro máximo (rad/s, radianes por segundo)
     ACCEL_TAU: 2, // inercia de la velocidad (s)
     LAND_SLOW: 0.3, // si van a tocar tierra, frenan a este factor
+    SHIP_GAP: 55, // no se acercan más (de centro a centro) al barco que persiguen, salvo al abordarlo (2026-12-26)
     AVOID_LOOK: 150, // miran este trecho por delante para esquivar tierra
     AVOID_SEA_DIST: 60, // y buscan un rumbo con al menos esta distancia a la costa
     AVOID_TURNS: [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2, Math.PI], // rumbos que prueban (rad)
@@ -493,10 +494,9 @@ export const BALANCE = {
   REEF_SLOW: 0.6, // y el barco va al 60 %
   BANK_DPS: 1.5, // encallado en un bajo de arena: 1,5 puntos/s a velocidad normal (parado, nada)
   BANK_SLOW: 0.35, // y va muy despacio (35 %), pero no se para
-  HULL_SLOW: [
-    [25, 0.7], // casco por debajo de 25: vía de agua grande, 70 % de velocidad
-    [50, 0.85], // por debajo de 50: 85 %
-  ],
+  // cuanto más dañado el casco, más lento, poco a poco: con 100, toda la velocidad; con 0, esta parte
+  // (Hull.speedFactor; pedido por Javier el 2026-12-26: antes, 85 % por debajo de 50 y 70 % por debajo de 25)
+  HULL_SLOW_MIN: 0.5,
   // con el casco a 0 el barco se hunde; el rescate (salvar a la tripulación) cuesta una parte de
   // tus monedas: K = 200 / 3000 (≈ 6,7 %, 200 si tienes 3.000) y al menos MIN; si no lo tienes, no hay
   RESCUE: { K: 200 / 3000, MIN: 50, SINK_S: 4.5 }, // SINK_S: lo que tarda en hundirse (la animación)
@@ -518,10 +518,25 @@ export const BALANCE = {
     seaIslets: { count: 8, r: [80, 160], d: [2600, 6500] },
     seaRocks: { count: 18, r: [12, 28], d: [2400, 7000] },
     whirls: { count: 3, r: [230, 300], d: [1800, 5000], clear: 2500 }, // remolinos (clear: lejos de los puertos)
+    // corrientes traicioneras alrededor de islotes de mar adentro (world/currents.js): cuántas, hasta
+    // dónde llegan desde la orilla del islote y lejos de qué (puertos y remolinos)
+    currents: { count: 3, reach: 380, portClear: 3000, whirlClear: 600 },
   },
   // remolinos (world/whirlpools.js): dentro del círculo el agua te arrastra hacia el centro y te
   // hace girar; en el ojo (CORE de su radio) daña el casco. Remando (palada en los últimos 2 s) se
   // sale mejor: el arrastre × ROW_K
+  // corrientes traicioneras (world/currents.js, 2026-12-26): junto al islote tiran del barco hacia él
+  // (PULL u/s × lo dentro), lo frenan (velocidad × 1 − SLOW × lo dentro) y le tuercen la proa hacia él
+  // (TURN rad/s); a los demás barcos, × NPC_K. Se sale navegando en dirección contraria
+  CURRENT: {
+    PULL: 30,
+    SLOW: 0.3,
+    TURN: 0.25,
+    NPC_K: 0.5,
+    AVOID: 150, // los caminos por el mar y los piratas no pasan a menos de r + AVOID
+    STREAKS: 24, // rayas de espuma del dibujo
+    DRAW_SPEED: 0.00018, // lo que avanzan por milisegundo (de 0 a 1, del borde al islote)
+  },
   WHIRL: {
     PULL: 45, // u/s hacia el centro, en el ojo (en el borde, 0)
     SWIRL: 70, // u/s alrededor (en sentido contrario a las agujas del reloj)
@@ -569,10 +584,14 @@ export const BALANCE = {
   // (Goods.TIER: 1 básicas, 2 medias, 3 altas, 4 de lujo; src/game/city_level.js)
   CITY_LEVELS: [
     { name: 'Pueblo', at: 0 },
-    { name: 'Villa', at: 100 },
-    { name: 'Ciudad', at: 350 }, // 250 más
-    { name: 'Metrópolis', at: 850 }, // 500 más
+    { name: 'Villa', at: 60 },
+    { name: 'Ciudad', at: 210 }, // 150 más
+    { name: 'Metrópolis', at: 510 }, // 300 más (un 40 % menos que antes de 2026-12-26: 100, 350 y 850)
   ],
+  // con qué tamaño empieza cada ciudad en una partida nueva (1 pueblo … 4 metrópolis; las que no
+  // salen, pueblos). Elegido por Javier el 2026-12-26 («más variado»): Sidón, la más rica bajo los
+  // persas; Tiro; Biblos y Aco (base de la flota persa). Las partidas guardadas no cambian
+  CITY_START: { sidon: 4, tiro: 3, biblos: 2, aco: 2 },
   PRODUCE_K: 0.7, // lo que produce sale barato: 0,7 × precio base con existencias normales
   NEED_K: 1.4, // lo que necesita se paga caro: 1,4 × precio base
   RECOVER_S: 900, // en 15 min la ciudad produce (o consume) sus existencias normales

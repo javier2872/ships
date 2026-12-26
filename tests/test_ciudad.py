@@ -319,9 +319,14 @@ def test_ciudad(b):
 
 
 def test_crecer(b):
-    """La partida de verdad: las ciudades empiezan siendo pueblos y crecen con lo que les llevas."""
+    """La partida de verdad: las ciudades empiezan con tamaños distintos y crecen con lo que les llevas."""
     print('\n[ciudad] las ciudades crecen: pueblo, villa, ciudad y metrópolis')
     pg = open_page(b, towns=True)
+    r = pg.evaluate("() => { const s = window.__demo.state; return Object.fromEntries(s.cities.map(c => [c.id, s.cityInfo(c.id).name])); }")
+    check('partida nueva: Sidón metrópolis, Tiro ciudad, Biblos y Aco villas y las demás pueblos',
+          r == {'tiro': 'Ciudad', 'sarepta': 'Pueblo', 'aczib': 'Pueblo', 'sidon': 'Metrópolis', 'aco': 'Villa', 'berito': 'Pueblo', 'biblos': 'Villa', 'dor': 'Pueblo'}, r)
+    # para ver cómo crece, Tiro vuelve a ser un pueblo
+    pg.evaluate("""() => { const d = window.__demo, s = d.state; s.setGrowth({ ...s.growth, tiro: 0 }); d.land.rebuildCity(d.land.cities.find(c => c.id === 'tiro')); }""")
     pg.evaluate(f"({DOCK})('tiro')")
     pg.click('#enterCity'); pg.wait_for_timeout(250)
     pg.click('#cityWin .tabs [data-tab=mercado]'); pg.wait_for_timeout(150)
@@ -330,28 +335,28 @@ def test_crecer(b):
                hint: w.querySelector('.buy .hint').textContent, crece: w.querySelector('.sell .hint').textContent, casas: c.buildings.length,
                templo: c.buildings.some(q => q.temple) }; }""")
     check('Tiro empieza siendo un pueblo: no produce nada y necesita lana, sal, trigo y frutas',
-          r['buy'] == [] and r['sell'] == ['lana', 'sal', 'trigo', 'frutas'] and 'no produce nada' in r['hint'] and 'pueblo · 0/100' in r['crece'], r)
+          r['buy'] == [] and r['sell'] == ['lana', 'sal', 'trigo', 'frutas'] and 'no produce nada' in r['hint'] and 'pueblo · 0/60' in r['crece'], r)
     check('un pueblo se dibuja pequeño (9 casas) y sin templo', r['casas'] <= 9 and not r['templo'], r)
     pg.click('#cityWin .tabs [data-tab=ciudad]'); pg.wait_for_timeout(150)
     t = pg.evaluate("() => document.querySelector('#cityWin [data-growth]').textContent.replace(/\\s+/g, ' ')")
-    check('la pestaña Ciudad dice su tamaño y lo que le falta para crecer', 'Pueblo · 0/100' in t and 'Llévale 100 más' in t, t)
+    check('la pestaña Ciudad dice su tamaño y lo que le falta para crecer', 'Pueblo · 0/60' in t and 'Llévale 60 más' in t, t)
     r = pg.evaluate("""() => [...document.querySelectorAll('#cityWin [data-building]')].map(e => ({ id: e.dataset.building, locked: e.classList.contains('locked'),
       off: e.querySelector('button').disabled, txt: e.querySelector('button').textContent.trim() }))""")
     check('los edificios de lo que Tiro producirá salen desactivados, con el tamaño que le falta (telas y púrpura: metrópolis; pescado: villa)',
           [(b['id'], b['locked'], b['off'], b['txt']) for b in r] == [('pescado', True, True, 'Villa'), ('telas', True, True, 'Metrópolis'), ('purpura', True, True, 'Metrópolis')], r)
 
-    # venderle 100 de lana: pasa a ser una villa
+    # venderle 60 de lana: pasa a ser una villa
     pg.evaluate("() => { const s = window.__demo.state; s.shipLevel = 3; s.cargo = { lana: 40 }; s.changed(); }")
     pg.click('#cityWin .tabs [data-tab=mercado]'); pg.wait_for_timeout(150)
     pg.click('#cityWin .sell [data-act=sell][data-id=lana][data-n="999"]'); pg.wait_for_timeout(150)
-    pg.evaluate("() => { const s = window.__demo.state; s.growCity('tiro', 60); s.changed(); }")
+    pg.evaluate("() => { const s = window.__demo.state; s.growCity('tiro', 20); s.changed(); }")
     pg.wait_for_timeout(500)
     pg.click('#cityWin .tabs [data-tab=mercado]'); pg.wait_for_timeout(150)
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), d = window.__demo, s = d.state, c = d.land.cities.find(c => c.id === 'tiro');
       return { nivel: s.cityInfo('tiro').name, puntos: s.growth.tiro, buy: [...w.querySelectorAll('.buy [data-good]')].map(e => e.dataset.good),
                aviso: document.getElementById('away').textContent, casas: c.buildings.length, templo: c.buildings.some(q => q.temple) }; }""")
-    check('venderle lo que necesita la hace crecer: con 100 Tiro ya es una villa y vende pescado salado',
-          r['nivel'] == 'Villa' and r['puntos'] == 100 and r['buy'] == ['pescado'], r)
+    check('venderle lo que necesita la hace crecer: con 60 Tiro ya es una villa y vende pescado salado',
+          r['nivel'] == 'Villa' and r['puntos'] == 60 and r['buy'] == ['pescado'], r)
     check('al crecer sale el aviso «Tiro ya es una villa» con lo nuevo y se dibuja más grande, con su templo',
           'Tiro ya es una villa' in r['aviso'] and 'pescado salado' in r['aviso'] and r['casas'] > 9 and r['templo'], r)
 
@@ -364,7 +369,7 @@ def test_crecer(b):
     r = pg.evaluate("""async () => { const d = window.__demo, c = d.land.cities.find(c => c.id === 'tiro'); d.cityWin.close(); d.ui.openCard(c);
       await new Promise(r => setTimeout(r, 200)); const k = document.getElementById('cityCard');
       const out = { txt: k.textContent.replace(/\\s+/g, ' '), later: k.querySelectorAll('.later img').length }; d.ui.closeCard(); return out; }""")
-    check('la ficha dice «Villa · 100/350» y enseña lo que producirá y necesitará al crecer', 'Villa · 100/350' in r['txt'] and 'al crecer' in r['txt'] and r['later'] >= 4, r)
+    check('la ficha dice «Villa · 60/210» y enseña lo que producirá y necesitará al crecer', 'Villa · 60/210' in r['txt'] and 'al crecer' in r['txt'] and r['later'] >= 4, r)
 
     # se guarda
     pg.reload(); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(400)
@@ -378,6 +383,8 @@ def test_defensa(b):
     """Pestaña Defensa: armero, granero y murallas (game/state_defense.js)."""
     print('\n[ciudad] defensa: armero, granero y murallas')
     pg = open_page(b, towns=True)
+    # Sidón empieza siendo metrópolis (2026-12-26): para ver lo que quiere un pueblo, la volvemos pueblo
+    pg.evaluate("""() => { const d = window.__demo, s = d.state; s.setGrowth({ ...s.growth, sidon: 0 }); d.land.rebuildCity(d.land.cities.find(c => c.id === 'sidon')); }""")
     pg.evaluate(f"({DOCK})('sidon')")
     pg.evaluate("() => { const s = window.__demo.state; s.money = 3000; s.cargo = { hierro: 10, madera: 12, trigo: 8 }; s.changed(); }")
     pg.click('#enterCity'); pg.wait_for_timeout(250)

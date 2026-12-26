@@ -61,7 +61,7 @@ def test_fisica(b):
     # redondeados a par), el ritmo de los toques y el viento
     # rested=True: los remeros no se cansan (para medir solo la velocidad según los remos y el ritmo)
     row = lambda crew, wdir, ws, taps=10, gap=1230, rested=True: pg.evaluate(f"""async () => {{ const d = window.__demo, sleep = {SLEEP}, fix = {FIX_WIND}, s = d.ship;
-      fix({wdir}, {ws}); d.state.crew = {crew};
+      fix({wdir}, {ws}); d.state.crew = {crew}; d.state.hull = 100; // casco entero: desde el 2026-12-26 cualquier daño frena
       Object.assign(s, {{ mode: 'sail', berth: null, x: 2200, y: 6500, h: Math.PI / 2, desired: Math.PI / 2, v: 0, sailUp: false, reef: 0.12, strokeT: Infinity }});
       await sleep(400);
       const btn = document.getElementById('row'), tap = () => btn.dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true }}));

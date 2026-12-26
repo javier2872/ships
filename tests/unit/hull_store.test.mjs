@@ -30,7 +30,8 @@ test('casco: choque con su pausa, arrecife, bajo de arena, roce con la orilla y 
   assert.equal(Hull.step(1, ship(0), land('reef'), false, 0).damage, 0, 'parado sobre el arrecife no se daña');
   const docking = Object.assign(ship(), { mode: 'docking' });
   assert.equal(Hull.step(1, docking, land('reef'), true, Ship.BASE).damage, 0, 'atracando no se daña');
-  assert.deepEqual([Hull.speedFactor(80), Hull.speedFactor(40), Hull.speedFactor(10)], [1, 0.85, 0.7]);
+  const f = [100, 99, 75, 50, 25, 1].map(Hull.speedFactor); // un poco más lento con cada punto que pierde
+  for (let i = 1; i < f.length; i++) assert.ok(f[i] < f[i - 1], `${f[i]} < ${f[i - 1]}`);
 });
 
 test('almacén: cargar y descargar el barco con sus límites (espacio, carga bloqueada y viaje)', () => {

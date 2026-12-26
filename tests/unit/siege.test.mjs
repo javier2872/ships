@@ -7,7 +7,7 @@ import { BALANCE as B } from '../../src/game/balance.js';
 import { GameState } from '../../src/game/state.js';
 import { Pirates } from '../../src/world/pirates.js';
 import { serialize } from '../../src/game/save.js';
-import { fresh, town, withRand, tick } from './helpers.mjs';
+import { fresh, town, withRand, tick, openSea } from './helpers.mjs';
 
 const S = B.SIEGE,
   MIN = 60000;
@@ -153,7 +153,7 @@ test('guardado: el asedio sigue; uno raro se descarta', () => {
 
 test('barcos frente al puerto: aparecen al llegar si navegas cerca, se quitan si te alejas y se van al acabar', () => {
   const s = fresh();
-  const land = { ports: [{ id: 'aco', port: [0, 0] }], inside: () => false, seaDist: () => 1000 };
+  const land = openSea([{ id: 'aco', port: [0, 0] }]);
   const pr = new Pirates(land, () => 0.3);
   pr.next = 1e9;
   s.startSiege('aco', 'piratas'); // gran hemiolia y dos hemiolias

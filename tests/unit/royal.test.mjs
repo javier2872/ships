@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { Pirates } from '../../src/world/pirates.js';
 import { serialize } from '../../src/game/save.js';
-import { fresh, withRand } from './helpers.mjs';
+import { fresh, withRand, openSea } from './helpers.mjs';
 
 const R = B.ROYAL;
 const MIN = 60000;
@@ -146,7 +146,7 @@ test('guardado: favor, prisión y la carta; una carta rara se descarta', () => {
 test('los que van a por la carta: salen al zarpar, no te pierden y solo paran en el destino', () => {
   const s = royalGame();
   s.acceptLetter('tiro'); // a Sarepta
-  const land = { ports: [{ id: 'sarepta', port: [0, 0] }], inside: () => false, seaDist: () => 1000 };
+  const land = openSea([{ id: 'sarepta', port: [0, 0] }]);
   const pr = new Pirates(land, () => 0.3);
   pr.next = 1e9;
   const ship = { x: 9000, y: 0, h: 0, v: 0, mode: 'sail' };
@@ -177,7 +177,7 @@ test('la trirreme griega: más rápida, más larga y con espolón; no sale sola'
   const T = B.PIRATES.TYPES.trirreme;
   assert.ok(T.speed > Math.max(...['lembos', 'hemiolia', 'gran'].map(k => B.PIRATES.TYPES[k].speed)));
   assert.equal(B.PIRATES.RAM.trirreme, 30);
-  const pr = new Pirates({ ports: [], inside: () => false, seaDist: () => 1000 }, () => 0.999);
+  const pr = new Pirates(openSea(), () => 0.999);
   for (let lv = 1; lv <= 4; lv++) assert.notEqual(pr.pickType(lv), 'trirreme');
   assert.equal(MIN, 60000);
 });

@@ -62,9 +62,10 @@ export class GameState {
   static WAGE_S = B.WAGE_S;
   static now = () => Date.now(); // reloj (las pruebas pueden cambiarlo)
   static rand = () => Math.random(); // azar de las deserciones (las pruebas pueden cambiarlo)
-  // cómo empiezan las ciudades en una partida sin crecimiento guardado: todas pueblos (las pruebas
-  // pueden empezar con metrópolis)
-  static startGrowth = (_cities = []) => ({});
+  // cómo empiezan las ciudades en una partida nueva: cada una con su tamaño de B.CITY_START
+  // (las pruebas pueden empezar con todas metrópolis o todas pueblos)
+  static startGrowth = (cities = []) =>
+    Object.fromEntries(cities.filter(c => B.CITY_START[c.id]).map(c => [c.id, B.CITY_LEVELS[B.CITY_START[c.id] - 1].at]));
   // ¿hay asedios? (las pruebas unitarias los apagan salvo las suyas)
   static siegesOn = true;
 
@@ -145,7 +146,7 @@ export class GameState {
     this.escortTaken = s.escortTaken; // ciudad -> turno de la última escolta aceptada allí
     this.escortNear = false; // ¿estás cerca del mercante? (lo pone world/escort.js cada fotograma)
     this.escortResult = null; // cómo acabó la última escolta (aviso en app/notices.js)
-    this.growth = s.growth || GameState.startGrowth(cities); // ciudad -> puntos de crecimiento
+    this.growth = s.growth || (s.isNew ? GameState.startGrowth(cities) : {}); // ciudad -> puntos de crecimiento (las partidas de antes, sin ellos: pueblos)
     this.cityGrew = null; // la última ciudad que ha crecido { city, level, seq } (aviso en app/notices.js)
     bindCities(cities, id => self.cityLevel(id));
     this.markets = {};

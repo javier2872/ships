@@ -175,7 +175,7 @@ test('misiones: encargos generados con sus números exactos', () => {
         assert.notEqual(m.to, c.id);
         assert.ok(c.produce.includes(m.good));
         assert.ok([5, 10, 15].includes(m.qty));
-        assert.ok(!to.needs.includes(m.good) || CITIES.every(o => o === c || o.needs.includes(m.good)), 'a una ciudad que no lo necesita');
+        assert.ok(to.needs.includes(m.good), `${c.id}: ${m.good} a ${m.to}, que no lo necesita`); // pedido por Javier el 2026-12-26 (antes, al revés)
         const km = Missions.km(c, to);
         assert.equal(m.mins, Missions.transportMin(km));
         assert.equal(m.reward, Math.round(B.TRANSPORT_REWARD[0] + B.TRANSPORT_REWARD[1] * m.qty + (B.TRANSPORT_REWARD[2] * km) / 10));

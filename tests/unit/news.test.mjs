@@ -6,7 +6,7 @@ import { BALANCE as B } from '../../src/game/balance.js';
 import { makeNews, newsText, validNews } from '../../src/game/news.js';
 import { rumorOf, rumorText } from '../../src/game/rumors.js';
 import { serialize } from '../../src/game/save.js';
-import { CITIES, city, fresh, withRand } from './helpers.mjs';
+import { CITIES, city, fresh, withRand, openSea } from './helpers.mjs';
 
 const N = B.NEWS;
 const MIN = 60000;
@@ -159,7 +159,7 @@ test('rumores: uno por turno, se oye por un vino y la zona es la del rumor si es
 
 test('rumores: en la zona salen piratas más a menudo, de un barco más grande y bien armados', async () => {
   const { Pirates } = await import('../../src/world/pirates.js');
-  const land = { ports: [{ id: 'tiro', port: [0, 0] }], inside: () => false, seaDist: () => 1000 };
+  const land = openSea([{ id: 'tiro', port: [0, 0] }]);
   const zone = { x: 5000, y: 0, r: B.RUMORS.R, arms: 'dientes' };
   const at = { x: 5000, y: 0, mode: 'sail' };
   const big = new Pirates(land, () => 0.99).spawnInZone(at, 1, zone);

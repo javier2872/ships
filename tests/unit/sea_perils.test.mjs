@@ -1,12 +1,13 @@
 // Pruebas unitarias de los peligros del mar abierto (2026-12-24): tormentas (world/storms.js) y
-// remolinos (world/whirlpools.js). Fijan cómo funcionan hoy, con números exactos, sin navegador.
+// remolinos (world/whirlpools.js) y, desde el 2026-12-26, corrientes traicioneras (world/currents.js). Fijan cómo funcionan hoy, con números exactos, sin navegador.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Storms } from '../../src/world/storms.js';
 import { Whirlpools } from '../../src/world/whirlpools.js';
+import { Currents } from '../../src/world/currents.js';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { Pirates } from '../../src/world/pirates.js';
-import { fresh } from './helpers.mjs';
+import { fresh, openSea } from './helpers.mjs';
 
 const S = B.STORM,
   W = B.WHIRL;
@@ -128,12 +129,17 @@ test('tormenta: reset quita las tormentas del mar (al cambiar de barco o de siti
 });
 
 // ---------------------------------------------------------------- los demás barcos (2026-12-25)
-const whirlSea = whirls => ({
-  ports: [{ id: 'tiro', port: [-1e5, 0] }],
-  inside: () => false,
-  seaDist: () => 1000,
-  hazards: { whirls, whirlNear: (x, y, m = W.AVOID) => Whirlpools.near(whirls, x, y, m) },
-});
+const whirlSea = whirls =>
+  openSea([{ id: 'tiro', port: [-1e5, 0] }], {
+    hazards: {
+      whirls,
+      whirlNear: (x, y, m = W.AVOID) => Whirlpools.near(whirls, x, y, m),
+      currents: [],
+      currentNear: () => false,
+      clearance: () => 1e9,
+      solidAt: () => false,
+    },
+  });
 
 test('piratas: esquivan un remolino que tienen delante; sin él, siguen recto', () => {
   const pr = new Pirates(whirlSea([{ x: 300, y: 0, r: 200, s: 0 }]), () => 0.5);
@@ -187,4 +193,67 @@ test('remolino: los demás barcos reman (arrastre × ROW_K)', () => {
   assert.ok(near(o.x, 100 - W.PULL * 0.5 * W.ROW_K * 0.1));
   assert.equal(Whirlpools.near([{ x: 0, y: 0, r: 200 }], 340, 0, 150), true);
   assert.equal(Whirlpools.near([{ x: 0, y: 0, r: 200 }], 360, 0, 150), false);
+});
+
+// ---------------------------------------------------------------- corrientes traicioneras (2026-12-26)
+const C = B.CURRENT;
+const islet = { x: 0, y: 0, r: 500, ri: 100, s: 0 }; // corriente de 400 u alrededor de un islote de 100
+
+test('corriente: 1 en la orilla del islote, 0 en su borde, nada fuera', () => {
+  assert.equal(Currents.at([islet], 100, 0).f, 1);
+  assert.equal(Currents.at([islet], 300, 0).f, 0.5);
+  assert.equal(Currents.at([islet], 600, 0), null);
+  assert.equal(Currents.near([islet], 600, 0, 150), true);
+  assert.equal(Currents.near([islet], 700, 0, 150), false);
+});
+
+test('corriente: tira hacia el islote, frena y tuerce la proa hacia él', () => {
+  const b = boat({ x: 300, y: 0, h: Math.PI / 2 }); // a medio camino, con la proa al norte
+  const flow = Currents.step(1, b, [islet]);
+  assert.ok(near(flow, 1 - C.SLOW * 0.5), 'velocidad × 1 − SLOW × lo dentro');
+  assert.ok(near(b.x, 300 - C.PULL * 0.5) && near(b.y, 0), 'arrastra hacia el islote');
+  assert.ok(near(b.h, Math.PI / 2 + C.TURN * 0.5), 'la proa gira hacia el islote (al oeste)');
+  assert.ok(near(b.desired, C.TURN * 0.5), 'y el rumbo que lleva el timón, lo mismo');
+  assert.equal(b.current, 0.5);
+});
+
+test('corriente: fuera, atracado o maniobrando no hace nada', () => {
+  for (const b of [boat({ x: 800 }), boat({ x: 300, mode: 'docked' }), boat({ x: 300, mode: 'docking' })]) {
+    const x0 = b.x;
+    assert.equal(Currents.step(1, b, [islet]), 1);
+    assert.deepEqual([b.x, b.h, b.current], [x0, 0, 0]);
+  }
+});
+
+test('corriente: con la proa ya hacia el islote no la tuerce más; el rumbo sigue entre −π y π', () => {
+  const b = boat({ x: 300, h: Math.PI });
+  Currents.step(1, b, [islet]);
+  assert.ok(near(b.h, Math.PI) || near(b.h, -Math.PI));
+  const c = boat({ x: 300, h: -Math.PI + 0.01 });
+  for (let i = 0; i < 50; i++) Currents.step(0.1, c, [islet]);
+  assert.ok(c.h >= -Math.PI && c.h <= Math.PI);
+});
+
+test('corriente: a los demás barcos los arrastra menos (× NPC_K)', () => {
+  const o = { x: 300, y: 0, h: Math.PI / 2 };
+  Currents.npc(1, o, [islet]);
+  assert.ok(near(o.x, 300 - C.PULL * 0.5 * C.NPC_K));
+});
+
+test('corriente: navegando en dirección contraria se sale', () => {
+  const b = boat({ x: 250, h: 0 }); // proa hacia fuera, al este
+  for (let i = 0; i < 600 && Currents.at([islet], b.x, b.y); i++) {
+    b.x += Math.cos(b.h) * 55 * B.SEA_K * Currents.step(0.05, b, [islet]) * 0.05;
+  }
+  assert.equal(Currents.at([islet], b.x, b.y), null, 'a la velocidad normal de la vela sale de la corriente');
+});
+
+test('piratas: no se meten en una corriente que tienen delante', () => {
+  const zone = [{ x: 400, y: 0, r: 300, ri: 80, s: 0 }];
+  const H = { whirls: [], whirlNear: () => false, currents: zone, currentNear: (x, y) => Currents.near(zone, x, y, C.AVOID) };
+  const pr = new Pirates(
+    openSea([{ id: 'tiro', port: [-1e5, 0] }], { hazards: { ...H, clearance: () => 1e9, solidAt: () => false } }),
+    () => 0.5,
+  );
+  assert.notEqual(pr.clear({ x: 0, y: 0, h: 0 }, 0), 0);
 });

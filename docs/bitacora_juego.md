@@ -120,21 +120,21 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 | Aco | Trigo, Aceite de oliva, Hierro, Carne, Cuero, Sal | Madera, Cerámica, Telas, Herramientas, Púrpura, Bronce |
 | Berito | Madera, Cobre, Vino, Sal, Frutas | Cerámica, Herramientas, Trigo, Púrpura, Aceite de oliva |
 
-**Las ciudades crecen** ✅ (2026-12-20): todas empiezan siendo **pueblos** y crecen con lo que les llevas. Cada mercancía tiene un nivel y una ciudad solo la produce o la necesita desde ese tamaño:
+**Las ciudades crecen** ✅ (2026-12-20): empiezan con tamaños distintos (desde el 2026-12-26: **Sidón metrópolis, Tiro ciudad, Biblos y Aco villas** y las demás pueblos; en las partidas de antes, todas pueblos) y crecen con lo que les llevas. Cada mercancía tiene un nivel y una ciudad solo la produce o la necesita desde ese tamaño:
 
 | Tamaño | Puntos | Mercancías de su nivel |
 |---|---|---|
 | Pueblo | 0 | Básicas: madera, trigo, frutas, lana, sal |
-| Villa | 100 | Medias: hierro, cobre, cerámica, carne, cuero, pescado salado |
-| Ciudad | 350 (250 más) | Altas: aceite, vino, herramientas, bronce |
-| Metrópolis | 850 (500 más) | De lujo: telas, púrpura |
+| Villa | 60 | Medias: hierro, cobre, cerámica, carne, cuero, pescado salado |
+| Ciudad | 210 (150 más) | Altas: aceite, vino, herramientas, bronce |
+| Metrópolis | 510 (300 más) | De lujo: telas, púrpura |
 
-- Cada unidad que le vendes de lo que necesita (también tus capitanes en sus rutas) o que le entregas en un encargo de llevar suma **un punto**. Nunca baja de tamaño.
-- Al principio **Tiro y Sidón no producen nada**: solo necesitan lo básico. Aco necesita madera y Aczib trigo para que, siendo pueblos, puedan crecer.
+- Cada unidad que le vendes de lo que necesita (también tus capitanes en sus rutas), que le entregas en un encargo de llevar o que le llevas en un **transporte** suma **un punto** (desde el 2026-12-26 hace falta un 40 % menos para crecer). Nunca baja de tamaño.
+- Aco necesita madera y Aczib trigo para que, siendo pueblos, puedan crecer.
 - Al crecer produce y necesita más cosas, su mercado mueve más mercancía (necesita ×0,6 de pueblo, ×0,8 de villa, ×1,1 de ciudad y ×1,5 de metrópolis), pide encargos mayores y se dibuja más grande (9, 20, 38 y 60 casas; el templo, desde villa). Sale el aviso «Tiro ya es una villa» con lo nuevo.
 - Se ve en la **ficha** de la ciudad (tamaño, puntos y lo que tendrá al crecer, en gris), en la pestaña **Ciudad** (casitas, barra y cuánto le falta) y en el **Mercado**.
 - Solo se construyen edificios de lo que la ciudad produce ahora; los de lo que producirá al crecer salen **desactivados**, con un candado y el tamaño que le falta. Los que ya tenías siguen produciendo. En las partidas de antes, las ciudades pasan a ser pueblos y la plata pasa a ser bronce.
-- Algunas cosas llegan más tarde: las **herramientas** (ampliar puertos, forro de plomo) cuando Sidón sea ciudad, el **aceite** (flechas de fuego) cuando lo sea Sarepta, Aczib o Aco, y las **telas** (barcos nuevos) cuando haya una metrópolis.
+- Como Sidón ya empieza siendo metrópolis, sus **herramientas** y **telas** (ampliar puertos, forro de plomo, barcos nuevos) se pueden comprar desde el principio; el **aceite** (flechas de fuego) llega cuando Sarepta, Aczib o Aco sean ciudades.
 
 **Todo lo que se produce lo compra alguna otra ciudad, y todo lo que se necesita se produce en otra** ✅ (el generador del mapa no deja crear un mapa que no lo cumpla y una prueba lo vigila). El **vino** y el **aceite** no tenían comprador; ahora los compran las grandes ciudades (Tiro y Sidón) y Berito el aceite, como en Ezequiel 27, donde Tiro recibía aceite de Judá e Israel y vino de Helbón por Damasco.
 
@@ -226,7 +226,7 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
   - Cada ciudad ofrece **3 encargos** que se reponen **cada 15 minutos** (un encargo sin aceptar dura 45 min). Puedes tener **3 misiones** a la vez. Los plazos son en **tiempo real** y empiezan al aceptarla: **transportar**, 10-20 min según la distancia (el viaje dura 1-3 min); **llevar**, 20-40 min, porque antes hay que ir a comprarlo.
   - **Premios** según el valor de la mercancía: llevar = N × precio base × 1,6 + 30; transportar = 40 + 2 × N + 15 por cada 10 km.
   - **Llevar**: la ciudad necesita algo (p. ej. «Llevar 15 de trigo a Tiro»); lo compras donde se produce y se lo entregas antes del plazo.
-  - **Transportar**: la ciudad te da una carga de lo que produce para llevarla a otra ciudad que no la necesita (p. ej. «Transportar 15 de telas de Tiro a Berito»). Hace falta sitio en la bodega. La carga va **bloqueada** mientras dura la misión (con un candado en la bodega, el mercado y el almacén): no se puede vender, ni dejar en el almacén, ni usar para otro encargo. Es de la ciudad que te la dio, así que pone de quién es («🔒5 del encargo de Aco») y, en la bodega, cuántos huecos ocupa. La mercancía de un encargo de **llevar** no se bloquea: es tuya.
+  - **Transportar**: la ciudad te da una carga de lo que produce para llevarla a otra ciudad **que la necesita** (desde el 2026-12-26; antes, a una que no la necesitaba), y al entregarla esa ciudad crece (p. ej. «Transportar 15 de madera de Berito a Sarepta»). Si lo que produce no lo necesita nadie, ofrece encargos de llevar. Hace falta sitio en la bodega. La carga va **bloqueada** mientras dura la misión (con un candado en la bodega, el mercado y el almacén): no se puede vender, ni dejar en el almacén, ni usar para otro encargo. Es de la ciudad que te la dio, así que pone de quién es («🔒5 del encargo de Aco») y, en la bodega, cuántos huecos ocupa. La mercancía de un encargo de **llevar** no se bloquea: es tuya.
   - Se entregan en la pestaña Misiones de la ciudad de destino, con la mercancía en la bodega. Pagan monedas e influencia (en un transporte, también +2 en la ciudad de destino).
   - Si vence el plazo, la misión falla: pierdes 5 de influencia en la ciudad que te la encargó. En los transportes, la carga **se desbloquea** (ya es tuya) y te queda una **deuda** de 2 × su precio base (p. ej. 5 de púrpura: 300 monedas). Así nunca compensa quedársela, porque venderla da menos. Las monedas pueden quedar en **negativo** (en rojo): con deuda no se puede comprar ni construir, y los sueldos no la aumentan ni la perdonan.
 - **Panel de misiones** (quitado el 2026-12-13): las misiones aceptadas se ven en el perfil del mapa de la región («Misiones (n/3)», con el tiempo que queda en naranja si es poco).
@@ -396,6 +396,8 @@ Pestaña **Defensa** de la ciudad (2026-12-20): prepara la ciudad para aguantar 
 - **Se lanzan a por ti** tras disparar un rato (el lembos a los 8 s, la hemiolia a los 14 s, la gran hemiolia a los 20 s): reman más deprisa directos a ti.
 - **Espolón** (hemiolia y gran hemiolia; el lembos no lo tiene): cuando cargan de frente contra ti sale el aviso **«¡Van a embestir!»** con una **flecha roja que late** junto a tu barco, señalando de dónde viene el golpe. Te **embisten** una vez por carga: **de costado**, el golpe entero (−18 la hemiolia, −26 la gran hemiolia); si giras a tiempo y te pillan **de proa o de popa, solo te rozan** (una cuarta parte). Salpicadura en el golpe y aviso «¡Embestida!» o «¡Solo te ha rozado!».
 - **Romper sus remos** (táctica de la época): si pasas **pegado a su costado, en paralelo y deprisa** (a vela o remando rápido), les partes los remos: durante 20 s van a un tercio de su velocidad (se ven sin remos) y no pueden embestir. Es el momento de huir o de rematarlos.
+- **Abordarlos tú** (2026-12-26): con un pirata al lado sale el botón redondo **«Abordar»** (un garfio): tus marineros saltan a su barco y se lucha con lo que llevéis (espadas, lanzas, escudos), con la orden «¡Al ataque!». Así se puede pelear aunque solo tengas espadas.
+- Los piratas **ya no pasan por encima de la costa, los muelles ni tu barco**: chocan como tú.
 - **Abordaje**: si se quedan pegados a ti 2 s, te **enganchan con garfios** (cabos entre los dos barcos, tu barco casi no se mueve). Si te alejas antes de que te enganchen, te libras.
   - **«¡Cortad los cabos!»**: arriba en el centro sale un botón grande con el tiempo que queda (2,5 s). Si lo tocas a tiempo te sueltas, y tardan 8 s en volver a intentarlo: aléjate o dispara.
   - **Lucha en cubierta** (4 s, con la barra «¡Abordaje!»): eliges tu **orden**: **«¡Defended la carga!»** (si perdéis, solo se llevan la mitad), **«¡Al ataque!»** (un 15 % más de fuerza y todo el botín si ganáis, pero más bajas) o **«¡Rendíos!»** (les das la mitad de tu carga libre —no la de las misiones— y se van sin luchar; nadie muere). Sin orden, se lucha como siempre.
@@ -417,7 +419,7 @@ Pestaña **Defensa** de la ciudad (2026-12-20): prepara la ciudad para aguantar 
   - **Arrecifes** (10, agua turquesa con rompiente y corales): se pueden cruzar, pero el barco va al **60 %** y pierde ~3 puntos/s a velocidad normal (parado, aunque lleve la vela izada, no se daña).
   - **Bajos de arena** (8, zonas grandes de agua color arena): el barco **encalla**: va muy despacio (**35 %**) dañándose (~1,5 puntos/s a velocidad normal; parado, nada), pero **no se para**.
   - Se ven también en el minimapa y en el mapa de la región.
-- **Un casco dañado frena**: por debajo de 50 el barco va un 15 % más lento (vía de agua) y por debajo de 25, un 30 %.
+- **Un casco dañado frena**: cuanto más dañado, más lento, poco a poco (desde el 2026-12-26): con 80 va un 10 % más lento, con 40 un 30 % y hundiéndose, la mitad. El Astillero dice cuánto.
 - **El barco se ve dañado** según su casco: por debajo de **75**, manchas y rozaduras en el costado y la cubierta y un desgarrón en la vela; por debajo de **50**, boquetes, tablas rotas, la borda partida, la vela con agujeros, la madera más apagada y algo de escora; por debajo de **25**, boquetes grandes, agua en cubierta, la vela en jirones, más escora y **marineros achicando agua** con cubos por la borda.
 - **Hundimiento y rescate**: si el casco llega a 0 (costa, rocas, piratas o fuego), el barco **se hunde poco a poco** (se escora, mete la proa, se va bajo el agua con burbujas y tablas flotando; si es por el fuego, **se hunde ardiendo** y ennegrecido) y los piratas se van. Después sale la ventana del **rescate**:
   - **Pagar el rescate**: cuesta el **6,7 % de tus monedas** (200 si tienes 3.000) y **al menos 50**; si no las tienes, no hay rescate. Salvas a **tu tripulación**: el capitán y los marineros más leales que caben en un gaulo pequeño (los demás se quedan en tierra).
@@ -472,6 +474,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 - **Islotes y rocas mar adentro**, a 25-70 km de la costa, que hay que esquivar.
 - **Tormentas**: cada 4-7 minutos navegando aparece una por delante, a barlovento, que viaja con el viento y pasa en 2-3 minutos. Dentro, el mar se oscurece, llueve, caen rayos y el viento sopla mucho más fuerte y cambia. Con la vela izada el casco sufre mucho; **arriada, poco**. Se ve en el minimapa y avisa al acercarse.
 - **Remolinos** (3, fijos en alta mar): te arrastran hacia el centro dando vueltas y en el ojo rompen el casco; **remando se sale**. Se ven en el minimapa y en el mapa.
+- **Corrientes traicioneras** (2026-12-26; primero se pensó en sirenas, pero son un mito griego): alrededor de 3 islotes de alta mar el agua tira del barco hacia el islote, lo frena (hasta un 30 %) y le tuerce la proa hacia él. Se ven como agua más verdosa con rayas de espuma que corren hacia el islote y un borde discontinuo, en el mar, el minimapa y el mapa. Al entrar sale el aviso «Corrientes traicioneras»; se sale navegando en dirección contraria. A los demás barcos también los arrastra (menos) y las evitan.
 - Consejos del tutorial la primera vez que te pilla una tormenta o un remolino.
 - **Los demás barcos también los notan y los intentan evitar** (2026-12-25): los piratas no ponen rumbo hacia un remolino ni se meten más en una tormenta (una tormenta puede ser tu refugio), y el mercante que escoltas y los barcos de tu grupo rodean los remolinos. Si les pilla, arrían la vela en la tormenta y reman para salir del remolino; se dañan, pero el mar no los hunde (su casco no baja de 1).
 
@@ -647,6 +650,7 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 | 2026-12-20 | **Palacio: cartas del rey**: con influencia 100 el rey te da cartas selladas cada vez más difíciles y mejor pagadas; te persiguen piratas y **trirremes griegas**; si fallas, pierdes su favor e influencia y vas a prisión (se puede sobornar al carcelero) |
 | 2026-12-20 | **Asedios**: piratas o trirremes griegas atacan una ciudad cada 30-45 min; aviso 10 min antes, sus barcos frente al puerto 8 min para hundirlos; resiste o cae según su defensa (si resiste, influencia; si cae, pierde su mercado, tu almacén y un tamaño) |
 | 2026-12-20 | **Biblos y Dor** en el mapa (de Biblos a Dor, 112 × 200 km); las ciudades **dejan de fabricar** un producto si les faltan sus materias; **escoltar a un mercante** hasta otra ciudad defendiéndolo de los piratas |
+| 2026-12-26 | Cuanto más dañado el barco, más lento; los piratas ya no pasan por encima de los puertos ni de tu barco; botón **«Abordar»** para atacarlos con espadas; los **transportes** van a una ciudad que necesita la carga y la hacen crecer; **ciudades de tamaños distintos** al empezar y crecer cuesta un 40 % menos; **corrientes traicioneras** alrededor de islotes |
 | 2026-12-25 | Revisión del código: arreglos (reloj del móvil atrasado, nombres de barco con comillas, botones que no respondían tras tocar la vela) y **los demás barcos notan y esquivan tormentas y remolinos** |
 | 2026-12-24 | **Viajes más cortos** (barcos ×1,6), islotes mar adentro, **tormentas** y **remolinos**; arreglo del toque que pulsaba un botón de la ciudad al entrar |
 | 2026-12-24 | Tutorial: navegando y atracado la tarjeta es pequeña y no tapa el barco |

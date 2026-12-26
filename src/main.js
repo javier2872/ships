@@ -29,6 +29,7 @@ import { Pirates } from './world/pirates.js';
 import { drawPirates } from './world/pirates_draw.js';
 import { Storms } from './world/storms.js';
 import { Whirlpools } from './world/whirlpools.js';
+import { Currents } from './world/currents.js';
 import { GameState } from './game/state.js';
 import { BALANCE } from './game/balance.js';
 import { PIRATE_SHOUTS } from './game/sayings.js';
@@ -117,7 +118,7 @@ const sound = new SoundDirector(app);
 const switchShip = id => placement.switchShip(id);
 // botones de combate encima de la vela; «Agua», cortar los cabos y órdenes del abordaje; ¿pagas
 // el rescate?; fichas de tus barcos
-const combat = new CombatBar(document.getElementById('combat'), { state, ship, pirates, press });
+const combat = new CombatBar(document.getElementById('combat'), { state, ship, pirates, press, onEvent: e => notices.pirateEvent(e) });
 const boardBar = new BoardBar({ state, pirates, press, onEvent: e => notices.pirateEvent(e) });
 app.wreckDialog = new WreckDialog({ state, press, onChoose: rescue => sinking.end(rescue) });
 const fleetBar = new FleetBar(document.getElementById('fleet'), { state, press, onSelect: switchShip });
@@ -237,12 +238,21 @@ function stepShip(dt) {
     hit = ship.mode === 'sail' && land.collide(ship, px, py);
   const hz = Hull.step(dt, ship, land, hit, v0);
   ship.hazard = hz;
-  // remolinos (te arrastran y, en el ojo, dañan) y tormentas (con la vela izada, mucho)
-  const seaDmg = Whirlpools.step(dt, ship, land.hazards.whirls) + storms.damage(dt, ship);
-  ship.storm = storms.here;
-  if (state.damageHull(hz.damage + seaDmg)) sinking.begin();
+  const perils = seaPerils(dt);
+  if (state.damageHull(hz.damage + perils.damage)) sinking.begin();
   ship.burning = state.burnT > 0;
-  ship.speedMul = hz.slow * Hull.speedFactor(state.hull) * state.shipSpeedK; // + forro de plomo
+  ship.speedMul = hz.slow * perils.flow * Hull.speedFactor(state.hull) * state.shipSpeedK; // + forro de plomo
+}
+// remolinos (te arrastran y, en el ojo, dañan), tormentas (con la vela izada, mucho) y corrientes
+// traicioneras (te llevan hacia su islote y te frenan) → { damage, flow (lo que queda de velocidad) }
+function seaPerils(dt) {
+  const damage = Whirlpools.step(dt, ship, land.hazards.whirls) + storms.damage(dt, ship);
+  ship.storm = storms.here;
+  const was = ship.current,
+    flow = Currents.step(dt, ship, land.hazards.currents);
+  if (!was && ship.current > 0)
+    ui.notice('Corrientes traicioneras', 'El agua te arrastra hacia el islote: gira y navega en dirección contraria.');
+  return { damage, flow };
 }
 // los puertos y los demás barcos de la flota (los que te siguen se mueven con el tuyo)
 function stepFleet(dt) {

@@ -8,6 +8,7 @@ import { MathX } from '../core/math.js';
 import { BALANCE } from '../game/balance.js';
 import { ShipModel } from '../ship/model3d.js';
 import { Whirlpools } from './whirlpools.js';
+import { Currents } from './currents.js';
 import { screenOf } from '../core/view.js';
 
 const H = BALANCE.HAZARDS;
@@ -38,7 +39,9 @@ export class Hazards {
     this.islets = [];
     this.banks = [];
     this.whirls = []; // remolinos { x, y, r, s } (world/whirlpools.js)
+    this.currents = []; // corrientes { x, y, r, ri, s } alrededor de islotes (world/currents.js)
     this.generate();
+    this.pickCurrents();
   }
 
   // ---------------------------------------------------------------- generación
@@ -84,6 +87,25 @@ export class Hazards {
     place(H.whirls, 'whirls');
   }
 
+  // las corrientes, alrededor de islotes de mar adentro lejos de los puertos y de los remolinos; con
+  // su propia semilla y después de todo lo demás, así no mueven nada de lo que ya había
+  pickCurrents() {
+    const C = H.currents,
+      rnd = Noise.rng(H.seed + 1),
+      land = this.land;
+    const fits = o => {
+      const r = o.r + C.reach;
+      if (land.seaDist(o.x, o.y) < r) return false;
+      if (land.ports.some(c => Math.hypot(o.x - c.port[0], o.y - c.port[1]) < C.portClear + r)) return false;
+      return !this.whirls.some(w => Math.hypot(o.x - w.x, o.y - w.y) < w.r + r + C.whirlClear);
+    };
+    const pool = this.islets.filter(fits);
+    while (this.currents.length < C.count && pool.length) {
+      const o = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+      this.currents.push({ x: o.x, y: o.y, r: o.r + C.reach, ri: o.r, s: rnd() });
+    }
+  }
+
   // ---------------------------------------------------------------- consultas
   // ¿hay roca o islote en (x, y)?
   solidAt(x, y) {
@@ -111,9 +133,14 @@ export class Hazards {
   whirlNear(x, y, margin = BALANCE.WHIRL.AVOID) {
     return Whirlpools.near(this.whirls, x, y, margin);
   }
-  // ¿estorba algo en (x, y) para trazar un camino? Rocas, arrecifes, islotes y bajos a margin, y remolinos
+  // ¿hay una corriente traicionera a menos de su radio + margin (por defecto CURRENT.AVOID)?
+  currentNear(x, y, margin = BALANCE.CURRENT.AVOID) {
+    return Currents.near(this.currents, x, y, margin);
+  }
+  // ¿estorba algo en (x, y) para trazar un camino? Rocas, arrecifes, islotes y bajos a margin, remolinos
+  // y corrientes
   inTheWay(x, y, margin) {
-    return this.blocks(x, y, margin) || this.whirlNear(x, y);
+    return this.blocks(x, y, margin) || this.whirlNear(x, y) || this.currentNear(x, y);
   }
   blocks(x, y, margin) {
     for (const o of this.rocks) if (Math.hypot(x - o.x, y - o.y) < o.r + margin) return true;
@@ -146,6 +173,7 @@ export class Hazards {
     const view = this.view(cam, VW, VH),
       { z, toS, seen } = view;
     Whirlpools.draw(ctx, this.whirls, view, t);
+    Currents.draw(ctx, this.currents, view, t);
     for (const o of this.banks) {
       if (!seen(o)) continue;
       Hazards.path(ctx, o.pts, toS);
@@ -256,6 +284,7 @@ export class Hazards {
     for (const o of this.reefs) poly(o, 'rgba(150, 235, 225, 0.85)');
     for (const o of this.islets) poly(o, '#93ad62');
     Whirlpools.drawMap(g, this.whirls, toM, k);
+    Currents.drawMap(g, this.currents, toM, k);
     g.fillStyle = '#5d564b';
     for (const o of this.rocks) {
       const [a, b] = toM(o.x, o.y);

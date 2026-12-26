@@ -63,6 +63,11 @@ export class Notices {
           `Has pasado pegado a ${T.el} ${T.name.toLowerCase()} y le has partido los remos: irá muy despacio un rato.`,
         ),
       board: () => say('¡Abordaje!', 'Los piratas te han enganchado con garfios. ¡Cortad los cabos antes de que salten!'),
+      boardYou: (e, T) =>
+        say(
+          '¡Al abordaje!',
+          `Tus marineros saltan ${T.el === 'la' ? 'a la' : 'al'} ${T.name.toLowerCase()}. Se lucha con lo que llevéis: espadas, lanzas y escudos.`,
+        ),
       cut: () => say('¡Cabos cortados!', 'Os habéis soltado. Volverán a intentarlo en unos segundos: aléjate o dispara.'),
       surrendered: () => say('Te has rendido', 'Les das la mitad de tu carga libre y se van sin luchar. Nadie ha muerto.'),
       boarded: e => say(e.win ? '¡Abordaje rechazado!' : 'Te han abordado', boardText(e)),

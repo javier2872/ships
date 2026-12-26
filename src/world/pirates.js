@@ -14,6 +14,7 @@ import { BALANCE as B } from '../game/balance.js';
 import { MathX } from '../core/math.js';
 import { mixin } from '../core/mixin.js';
 import { Whirlpools } from './whirlpools.js';
+import { Currents } from './currents.js';
 import { SpawnMethods, headingTo } from './pirates_spawn.js';
 
 const P = B.PIRATES,
@@ -235,11 +236,27 @@ export class Pirates {
     const turn = P.TURN * dt;
     p.h += MathX.clamp(angDiff(this.clear(p, want), p.h), -turn, turn);
     p.v += (speed * oars - p.v) * Math.min(1, dt / P.ACCEL_TAU);
-    const nx = p.x + Math.cos(p.h) * p.v * dt,
-      ny = p.y - Math.sin(p.h) * p.v * dt;
-    if (!this.land.inside(nx, ny)) [p.x, p.y] = [nx, ny];
-    else p.v *= P.LAND_SLOW;
+    this.advance(p, dt);
+    this.keepGap(p, ship);
     p.rowT += dt;
+  }
+  // avanza: el casco entero (proa, popa y costados) no entra en tierra, en un muelle ni en una roca,
+  // con los mismos choques que tu barco (Land.bump); antes solo se miraba su centro y pasaba por
+  // encima de los muelles (fallo visto por Javier el 2026-12-26)
+  advance(p, dt) {
+    const fwd = [Math.cos(p.h), -Math.sin(p.h)],
+      hull = { x: p.x + fwd[0] * p.v * dt, y: p.y + fwd[1] * p.v * dt, v: p.v, fwd, len: P.TYPES[p.type].len };
+    if (this.land.bump(hull, p.x, p.y)) p.v *= P.LAND_SLOW;
+    [p.x, p.y] = [hull.x, hull.y];
+  }
+  // no se mete encima del barco que persigue (para eso está el abordaje, que lo pega a su costado)
+  keepGap(p, ship) {
+    const dx = p.x - ship.x,
+      dy = p.y - ship.y,
+      d = Math.hypot(dx, dy);
+    if (d >= P.SHIP_GAP || !(d > 0)) return;
+    p.x = ship.x + (dx / d) * P.SHIP_GAP;
+    p.y = ship.y + (dy / d) * P.SHIP_GAP;
   }
   // rumbo y velocidad que quiere según su modo → { want, speed }
   course(p, d, T, ship) {
@@ -263,7 +280,7 @@ export class Pirates {
     const sea = (x, y) => !this.land.inside(x, y) && this.land.seaDist(x, y) > P.AVOID_SEA_DIST,
       stormHere = Math.max(STORM.AVOID, this.stormAt(p.x, p.y)),
       H = this.land.hazards;
-    const calm = (x, y) => sea(x, y) && !(H && H.whirlNear(x, y)) && this.stormAt(x, y) <= stormHere;
+    const calm = (x, y) => sea(x, y) && !(H && (H.whirlNear(x, y) || H.currentNear(x, y))) && this.stormAt(x, y) <= stormHere;
     return this.heading(p, want, calm) ?? this.heading(p, want, sea) ?? want;
   }
   // el primer rumbo de AVOID_TURNS cuyo punto a AVOID_LOOK cumple ok (o null)
@@ -283,6 +300,7 @@ export class Pirates {
     if (p.mode === 'sinking' || p.mode === 'board') return;
     const H = this.land.hazards,
       dmg = (H ? Whirlpools.npc(dt, p, H.whirls) : 0) + this.stormAt(p.x, p.y) * STORM.FURLED_DPS * dt;
+    if (H) Currents.npc(dt, p, H.currents);
     if (dmg > 0) p.hull = Math.max(Math.min(1, p.hull), p.hull - dmg);
   }
   // abordando: pegado a tu costado
@@ -427,10 +445,34 @@ export class Pirates {
     );
     return item ? { p: item, d } : null;
   }
-  // ¿hay un pirata persiguiéndote? (para enseñar los botones de combate)
-  engaged() {
+  // ¿hay un pirata persiguiéndote o a tiro de flecha? (para enseñar los botones de combate; antes,
+  // solo si te perseguía: a uno que se retiraba pegado a ti no podías hacerle nada)
+  engaged(ship) {
     const fighting = ['chase', 'close', 'board'];
-    return this.list.some(p => fighting.includes(p.mode) || (p.mode === 'sinking' && p.sinkT < P.SINK_SHOWN_S));
+    if (this.list.some(p => fighting.includes(p.mode) || (p.mode === 'sinking' && p.sinkT < P.SINK_SHOWN_S))) return true;
+    const tg = this.target(ship);
+    return !!tg && tg.d <= P.ARROW_RANGE;
+  }
+  // ¿puedes abordar tú al pirata más cercano? Se lucha con lo que lleven tus marineros (espadas,
+  // lanzas, escudos) o sin nada → { ok, n (marineros), why }
+  canBoard(ship, state) {
+    const tg = this.target(ship),
+      n = state.crew;
+    let why = '';
+    if (!tg) why = 'no hay piratas';
+    else if (this.grappled) why = 'abordando';
+    else if (tg.d > P.BOARD_DIST) why = 'muy lejos';
+    else if (n < 1) why = 'sin marineros';
+    return { ok: !why, n, why };
+  }
+  // tú lo abordas (2026-12-26): lo enganchas y se lucha enseguida, al ataque (sin la fase de cortar
+  // los cabos, que es para cuando te abordan a ti); state.board lo decide en BOARD_S s → evento o null
+  boardNow(ship, state) {
+    if (ship.mode !== 'sail' || !this.canBoard(ship, state).ok) return null;
+    const { p } = this.target(ship);
+    Object.assign(p, { mode: 'board', boardT: P.CUT_S, charging: false, preyId: null, side: 0 });
+    this.order = 'attack';
+    return { type: 'boardYou', p };
   }
   range(kind) {
     return kind === 'lanzas' ? P.SPEAR_RANGE : P.ARROW_RANGE;

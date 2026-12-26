@@ -84,7 +84,7 @@ export const MissionMethods = {
     this.money += m.reward;
     this.addInfluence(m.from, m.infl);
     if (m.type === 'transport') this.addInfluence(m.to, 2);
-    else this.growCity(m.to, m.qty); // lo que necesitaba: la ciudad crece
+    if (this.cityById(m.to).needs.includes(m.good)) this.growCity(m.to, m.qty); // lo que necesitaba: crece (también con un transporte, desde el 2026-12-26)
     this.active.splice(this.active.indexOf(m), 1);
     this.note(`Misión cumplida: ${Missions.text(m, id => this.cityName(id))}. +${m.reward} monedas.`);
     if (m.royal) this.royalDone(m); // carta del rey: sube tu favor (state_royal.js)

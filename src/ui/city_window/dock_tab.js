@@ -9,6 +9,7 @@ import { Goods } from '../../data/goods.js';
 import { WEAPONS } from '../../game/state.js';
 import { iconImg as ic, goodImg, strengthColor, escapeHTML, decimal, fireArrowIcon } from '../format.js';
 import { PortTab } from './port_tab.js';
+import { Hull } from '../../ship/hull.js';
 
 const SH = B.SHIP;
 const PIR = B.PIRATES;
@@ -119,13 +120,14 @@ function arrowsRow(w) {
     ${coinBtn('arrows', 'Comprar caja', p)}</div>`;
 }
 
-// frase con los daños según la vida del casco
+// frase con los daños según la vida del casco y cuánto frena (Hull.speedFactor: poco a poco)
 function damageText(h) {
   if (h >= 100) return 'El casco está perfecto.';
-  if (h >= 75) return 'Algunos arañazos y tablas rozadas: nada grave.';
-  if (h >= 50) return 'Tablas sueltas en la amura y una vía de agua pequeña.';
-  if (h >= 25) return 'Vía de agua: el barco va un 15 % más lento.';
-  return 'Vía de agua grande: el barco va un 30 % más lento y puede hundirse.';
+  const slow = `el barco va un ${Math.round((1 - Hull.speedFactor(h)) * 100)} % más lento`;
+  if (h >= 75) return `Algunos arañazos y tablas rozadas: ${slow}.`;
+  if (h >= 50) return `Tablas sueltas en la amura y una vía de agua pequeña: ${slow}.`;
+  if (h >= 25) return `Vía de agua: ${slow}.`;
+  return `Vía de agua grande: ${slow} y puede hundirse.`;
 }
 
 // reparar: 10 puntos y todo, y de dónde sale la madera

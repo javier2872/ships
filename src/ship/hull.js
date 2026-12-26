@@ -4,6 +4,7 @@
 // está en la partida (game/state_hull.js) y los números en game/balance.js.
 import { BALANCE as B } from '../game/balance.js';
 import { Ship } from './physics.js';
+import { MathX } from '../core/math.js';
 
 // cada zona de peligro: daño por segundo y freno (números en balance.js)
 const HAZARD_ZONES = { reef: { dps: 'REEF_DPS', slow: 'REEF_SLOW' }, bank: { dps: 'BANK_DPS', slow: 'BANK_SLOW' } };
@@ -39,9 +40,9 @@ export const Hull = {
       out.damage += B.SCRAPE_DPS * k * dt;
     }
   },
-  // un casco dañado hace ir más lento (vía de agua)
+  // un casco dañado hace ir más lento (vía de agua): 1 con el casco entero, HULL_SLOW_MIN con 0
   speedFactor(hull) {
-    for (const [lim, f] of B.HULL_SLOW) if (hull < lim) return f;
-    return 1;
+    const k = MathX.clamp(hull / B.HULL_MAX, 0, 1);
+    return B.HULL_SLOW_MIN + (1 - B.HULL_SLOW_MIN) * k;
   },
 };

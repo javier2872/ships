@@ -7,12 +7,12 @@ import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { Pirates } from '../../src/world/pirates.js';
 import { MathX } from '../../src/core/math.js';
-import { fresh, withRand } from './helpers.mjs';
+import { fresh, withRand, openSea } from './helpers.mjs';
 import { serialize } from '../../src/game/save.js';
 import { pirateStrength } from '../../src/game/state_combat.js';
 
 const P = B.PIRATES;
-const sea = (port = [0, 0]) => ({ ports: [{ id: 'tiro', port }], inside: () => false, seaDist: () => 1000 });
+const sea = (port = [0, 0]) => openSea([{ id: 'tiro', port }]);
 const atSea = (x = 5000, y = 0) => ({ x, y, mode: 'sail' });
 const seq = values => {
   let i = 0;
@@ -216,14 +216,12 @@ test('el más cercano (MathX.nearest), el pirata al que disparas y el puerto má
     { item: null, d: 4 },
   ); // nada a menos de 4
   assert.equal(MathX.nearest([], 0, 0).item, null);
-  const pr = new Pirates({
-    ports: [
+  const pr = new Pirates(
+    openSea([
       { id: 'a', port: [0, 0] },
       { id: 'b', port: [1000, 0] },
-    ],
-    inside: () => false,
-    seaDist: () => 1000,
-  });
+    ]),
+  );
   assert.equal(pr.nearestPort(700, 0).id, 'b');
   assert.equal(pr.portDist(700, 0), 300);
   const near = pr.add('lembos', 100, 0),
@@ -581,4 +579,98 @@ test('combate (exacto): fuerza de los piratas según cómo van armados', () => {
     assert.ok(Math.abs(pirateStrength(k) - (1 + S.espadas * A[k].espadas + S.lanzas * A[k].lanzas + S.escudos * A[k].escudos)) < 1e-9, k);
   assert.ok(pirateStrength('mal') < pirateStrength('armados') && pirateStrength('armados') < pirateStrength('dientes'));
   assert.equal(pirateStrength('raro'), pirateStrength('armados'));
+});
+
+// ---------------------------------------------------------------- choques del pirata (2026-12-26)
+// fallo visto por Javier: un pirata «pasaba por encima de un puerto». Solo se comprobaba que su
+// centro no estuviera en tierra: la proa, la popa y los costados entraban en la costa y el muelle
+const coast = () =>
+  openSea([{ id: 'tiro', port: [0, -6000], piers: [{ x0: 600, y0: 40000, x1: 600, y1: 40800 }] }], {
+    inside: x => x > 1000, // tierra al este de x = 1000
+    seaDist: x => Math.max(0, 1000 - x),
+  });
+// ¿algún trozo del casco del pirata p está en tierra o sobre el muelle?
+const hullHits = (L, p) => {
+  const hull = { x: p.x, y: p.y, fwd: [Math.cos(p.h), -Math.sin(p.h)], len: P.TYPES[p.type].len };
+  const h = 55 * hull.len;
+  return [0, h, -h].some(k => L.inside(p.x + hull.fwd[0] * k, p.y + hull.fwd[1] * k)) || L.hitsPier(hull);
+};
+
+test('el pirata no mete el casco en la costa ni pasa por encima de un muelle', () => {
+  const s = fresh(),
+    L = coast(),
+    pr = new Pirates(L, () => 0.5);
+  for (const [x, y, h, wp] of [
+    [930, 0, 0, { x: 3000, y: 0 }], // proa a la costa, muy cerca
+    [430, 40400, 0, { x: 900, y: 40400 }], // proa al muelle (x = 600)
+  ]) {
+    pr.reset();
+    const ship = atSea(x - 1400, y); // fuera de su vista: patrulla (más lejos, ni se mueve)
+    const p = pr.add('hemiolia', x, y, h, 'mal');
+    Object.assign(p, { mode: 'patrol', wp, v: 60 });
+    let bad = 0;
+    for (let i = 0; i < 120; i++) {
+      pr.update(0.1, ship, s);
+      p.wp = wp; // que siga empeñado en ir allí
+      if (hullHits(L, p)) bad++;
+    }
+    assert.equal(bad, 0, `en ${x},${y}: casco en tierra o en el muelle ${bad} de 120 veces`);
+  }
+});
+
+test('un pirata que se te acerca no se mete encima de tu barco (salvo al abordarte)', () => {
+  const s = fresh(),
+    pr = new Pirates(sea([0, -1e5]), () => 0.5),
+    ship = atSea(5000, 0);
+  const p = pr.add('lembos', 5000 + 200, 0, Math.PI, 'mal');
+  Object.assign(p, { mode: 'flee', v: 60 });
+  let min = 1e9;
+  for (let i = 0; i < 60; i++) {
+    p.h = Math.PI; // huyendo… pero justo hacia ti
+    pr.update(0.1, ship, s);
+    min = Math.min(min, Math.hypot(p.x - ship.x, p.y - ship.y));
+  }
+  assert.ok(min >= P.SHIP_GAP - 1e-6, `se ha acercado a ${min.toFixed(1)} u`);
+});
+
+// fallo visto por Javier (2026-12-26): con el pirata pegado a tu barco y tus marineros solo con
+// espadas no había nada que hacer (los botones son de flechas, fuego y lanzas)
+test('solo con espadas: puedes abordar al pirata que tienes al lado y se pelea', () => {
+  const s = fresh(),
+    pr = new Pirates(sea([0, -1e5]), () => 0.5),
+    ship = atSea(5000, 0);
+  s.shipLevel = 2;
+  s.crew = 12;
+  Object.assign(s.weapons, { arcos: 0, lanzas: 0, escudos: 0, espadas: 12 });
+  s.arrows = 0;
+  s.fireArrows = 0;
+  const p = pr.add('lembos', 5000 + 70, 0, Math.PI, 'mal');
+  p.mode = 'flee'; // como en la captura: se retiraba junto a Tiro
+  for (const k of ['flechas', 'fuego', 'lanzas']) assert.equal(pr.canAttack(k, ship, s).ok, false, k);
+  assert.deepEqual(pr.canBoard(ship, s), { ok: true, n: 12, why: '' });
+  const ev = pr.boardNow(ship, s);
+  assert.deepEqual([ev.type, p.mode, pr.boardState.phase, pr.order], ['boardYou', 'board', 'fight', 'attack']);
+  assert.equal(pr.canBoard(ship, s).why, 'abordando', 'no se aborda dos veces');
+  let fought = null;
+  withRand(0.5, () => {
+    for (let i = 0; i < (P.BOARD_S + 1) / 0.1 && !fought; i++) fought = pr.update(0.1, ship, s).find(e => e.type === 'boarded');
+  });
+  assert.ok(fought, 'la lucha se decide');
+  assert.equal(fought.win, true, '12 con espadas y al ataque contra 10 mal armados');
+  assert.equal(p.mode, 'flee');
+  assert.equal(pr.order, null);
+});
+
+test('abordar: hace falta tenerlo al lado y algún marinero', () => {
+  const s = fresh(),
+    pr = new Pirates(sea([0, -1e5]), () => 0.5),
+    ship = atSea(5000, 0);
+  assert.equal(pr.canBoard(ship, s).why, 'no hay piratas');
+  const p = pr.add('lembos', 5000 + P.BOARD_DIST + 5, 0, Math.PI, 'mal');
+  assert.equal(pr.canBoard(ship, s).why, 'muy lejos');
+  p.x = 5000 + P.BOARD_DIST - 5;
+  assert.equal(pr.canBoard(ship, s).ok, true);
+  assert.equal(pr.boardNow({ ...ship, mode: 'docked' }, s), null, 'atracado no');
+  p.mode = 'sinking';
+  assert.equal(pr.canBoard(ship, s).why, 'no hay piratas', 'al que se hunde, no');
 });

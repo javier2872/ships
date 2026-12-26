@@ -128,6 +128,7 @@ def test_piratas(b):
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
     test_asedio(b)
+    test_abordar(b)
 
 
 def test_asedio(b):
@@ -167,5 +168,30 @@ def test_asedio(b):
                aviso: document.getElementById('away').textContent }; }""")
     check('Aco cae: «¡Aco ha caído!», vuelve a ser un pueblo y se dibuja más pequeña',
           not r['won'] and r['level'] == 1 and r['casas'] < houses and 'Aco ha caído' in r['aviso'], (houses, r))
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()
+
+
+# fallo visto por Javier (2026-12-26): un pirata pegado a tu barco, junto a Tiro, y tus marineros solo
+# con espadas: no salía nada que tocar. Ahora sale «Abordar»
+def test_abordar(b):
+    print('\n[piratas] abordar tú: solo con espadas, al pirata que se retira pegado a ti')
+    pg = open_page(b, ship=2)
+    pg.evaluate(SEA)
+    pg.evaluate("""() => { const d = window.__demo, s = d.state, w = s.weapons;
+      Object.assign(w, { arcos: 0, lanzas: 0, escudos: 0, espadas: s.crew }); s.arrows = 0; s.fireArrows = 0; s.changed();
+      const p = d.pirates.add('lembos', d.ship.x + 70, d.ship.y, Math.PI, 'mal'); p.mode = 'flee'; }""")
+    pg.wait_for_timeout(500)
+    r = pg.evaluate(BAR)
+    check('con un pirata pegado salen los botones, aunque se esté retirando', r['on'], r)
+    check('sin arcos ni lanzas, flechas, fuego y lanzas apagados; «Abordar» encendido con tus 12 marineros',
+          all(r['b'][k]['off'] for k in ('flechas', 'fuego', 'lanzas')) and not r['b']['abordar']['off'] and r['b']['abordar']['n'] == '12', r)
+    pg.click('#combat [data-k=abordar]')
+    pg.wait_for_timeout(300)
+    r = pg.evaluate("() => ({ modo: window.__demo.pirates.list[0].mode, fase: (window.__demo.pirates.boardState || {}).phase, aviso: document.getElementById('away').textContent })")
+    check('al tocarlo, se le aborda: lucha al ataque y aviso «¡Al abordaje!»', r['modo'] == 'board' and r['fase'] == 'fight' and 'Al abordaje' in r['aviso'], r)
+    pg.wait_for_timeout(int((5 + 1) * 1000))
+    r = pg.evaluate("() => ({ modo: (window.__demo.pirates.list[0] || {}).mode, aviso: document.getElementById('away').textContent })")
+    check('la lucha se decide y el pirata huye (o se hunde)', r['modo'] in ('flee', 'sinking', None) and ('Abordaje' in r['aviso'] or 'abordado' in r['aviso']), r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

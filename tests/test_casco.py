@@ -101,4 +101,21 @@ def test_casco(b):
         min = Math.min(min, Math.hypot(x - w.x, y - w.y) - w.r); }
       return { puntos: way.length, margen: Math.round(min), dentro: L.routeFree(w.x, w.y) };""")
     check('un camino por el mar que cruzaría un remolino lo rodea (a más de 100 u de su borde)', r['puntos'] > 2 and r['margen'] > 100 and r['dentro'] is False, r)
+
+    # 8. corrientes traicioneras (2026-12-26): 3, alrededor de islotes, lejos de los puertos y de los remolinos
+    r = js("""const h = d.land.hazards, L = d.land;
+      return { n: h.currents.length,
+        islote: h.currents.every(o => h.islets.some(i => i.x === o.x && i.y === o.y && i.r === o.ri)),
+        puerto: Math.round(Math.min(...h.currents.flatMap(o => L.ports.map(c => Math.hypot(o.x - c.port[0], o.y - c.port[1]) - o.r)))),
+        remolino: Math.round(Math.min(...h.currents.flatMap(o => h.whirls.map(w => Math.hypot(o.x - w.x, o.y - w.y) - o.r - w.r)))) };""")
+    check('hay 3 corrientes, cada una alrededor de un islote, a más de 3 km de los puertos y lejos de los remolinos',
+          r['n'] == 3 and r['islote'] and r['puerto'] > 3000 and r['remolino'] > 600, r)
+    # con la vela arriada y quieto, la corriente te lleva hacia el islote y te gira la proa; sale el aviso
+    r = js("""const o = d.land.hazards.currents[0], x0 = o.x + (o.r + o.ri) / 2;
+      d.state.hull = 100; place(x0, o.y, Math.PI / 2, 0, false); await sleep(1500);
+      const s = d.ship;
+      return { antes: Math.round(x0 - o.x), ahora: Math.round(Math.hypot(s.x - o.x, s.y - o.y)), h: +s.h.toFixed(2), cur: +s.current.toFixed(2),
+        aviso: document.getElementById('away').textContent.includes('Corrientes traicioneras') };""")
+    check('dentro de una corriente el barco va hacia el islote, la proa gira hacia él y sale el aviso',
+          r['ahora'] < r['antes'] - 20 and r['h'] > 1.6 and r['cur'] > 0 and r['aviso'], r)
     pg.close()

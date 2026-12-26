@@ -13,10 +13,10 @@ def test_misiones(b):
         const o = s.offers[c.id] || [];
         out[c.id] = { n: o.length, ok: o.every(m => m.mins >= 10 && m.mins <= 40 && m.offered <= s.t && m.qty > 0 && m.reward > 0 && m.infl > 0 && (m.type === 'deliver'
           ? m.to === c.id && c.needs.includes(m.good)
-          : m.from === c.id && m.to !== c.id && c.produce.includes(m.good) && !d.land.cities.find(x => x.id === m.to).needs.includes(m.good))) };
+          : m.from === c.id && m.to !== c.id && c.produce.includes(m.good) && d.land.cities.find(x => x.id === m.to).needs.includes(m.good))) };
       }
       return out; }""")
-    check('cada ciudad ofrece 3 encargos: llevarle lo que necesita o transportar lo que produce a otra ciudad que no lo necesita',
+    check('cada ciudad ofrece 3 encargos: llevarle lo que necesita o transportar lo que produce a otra ciudad que lo necesita',
           all(v['n'] == 3 and v['ok'] for v in r.values()), r)
 
     # aceptar un transporte en Tiro: te dan la carga

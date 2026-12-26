@@ -9,6 +9,7 @@ import { Pirates } from '../../src/world/pirates.js';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { MAP } from '../../src/data/maps/fenicia.js';
 import { Noise } from '../../src/core/noise.js';
+import { openSea } from '../../tests/unit/helpers.mjs';
 
 const [N, STEPS, SEED] = [400, 600, 1].map((d, i) => +(process.argv[2 + i] || d));
 const P = B.PIRATES;
@@ -17,7 +18,7 @@ let clock = 1.8e12;
 GameState.now = () => clock;
 const memory = () => ({ data: {}, getItem: k => null, setItem() {} });
 // mar abierto con un puerto lejos (los piratas no huyen)
-const sea = { ports: [{ id: 'tiro', port: [0, 0] }], inside: () => false, seaDist: () => 1000 };
+const sea = openSea([{ id: 'tiro', port: [0, 0] }]);
 
 function check(s, pr, ship) {
   const bad = [];

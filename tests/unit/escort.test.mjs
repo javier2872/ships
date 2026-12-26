@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { Pirates } from '../../src/world/pirates.js';
 import { serialize } from '../../src/game/save.js';
-import { fresh } from './helpers.mjs';
+import { fresh, openSea } from './helpers.mjs';
 
 const E = B.ESCORT,
   MIN = 60000;
@@ -97,7 +97,7 @@ test('guardado: la escolta sigue; si lo atacaban al cerrar, al volver sigue su c
 });
 
 test('los piratas de la escolta van a por el mercante y, si ya no está, se van', () => {
-  const land = { ports: [], inside: () => false, seaDist: () => 1000 };
+  const land = openSea([]);
   const pr = new Pirates(land, () => 0.3);
   pr.next = 1e9;
   const s = fresh();

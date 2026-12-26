@@ -39,14 +39,15 @@ export const Missions = {
   },
 
   // genera un encargo de la ciudad c (now: hora en ms; rng: generador con semilla). Un pueblo que
-  // aún no produce nada solo pide que le lleven; sin nada que pedir ni dar, null
+  // aún no produce nada (o nada que necesite otra) solo pide que le lleven; sin nada que pedir ni dar, null
   make(c, cities, now, id, r) {
     const others = cities.filter(o => o !== c && o.port),
       coin = r(),
       gives = (c.produce || []).length,
       wants = (c.needs || []).length;
     if (wants && (coin < 0.5 || !gives)) return Missions.deliverOffer(c, others, now, id, r);
-    return gives ? Missions.transportOffer(c, others, now, id, r) : null;
+    const moved = gives ? Missions.transportOffer(c, others, now, id, r) : null;
+    return moved || (wants ? Missions.deliverOffer(c, others, now, id, r) : null);
   },
   // llevar N de lo que la ciudad necesita
   deliverOffer(c, others, now, id, r) {
@@ -72,14 +73,18 @@ export const Missions = {
       infl: 6 + Math.round(qty / 5),
     };
   },
-  // transporte: a una ciudad que no necesite esa mercancía (así no compensa quedársela y venderla
-  // allí); si todas necesitan algo que produce (el trigo de Aco), se transporta otra cosa
+  // transporte: de lo que produce a una ciudad que lo necesite (pedido por Javier el 2026-12-26; antes,
+  // a una que no lo necesitara). Quedarse la carga no compensa por la deuda si falla (TRANSPORT_DEBT_K),
+  // y al entregarla esa ciudad crece. Sin nadie que necesite nada de lo que produce → null
   transportOffer(c, others, now, id, r) {
-    const spare = c.produce.filter(g => others.some(o => !(o.needs || []).includes(g))),
-      good = pickOf(r, spare.length ? spare : c.produce),
+    const wanted = c.produce.filter(g => others.some(o => (o.needs || []).includes(g)));
+    if (!wanted.length) return null; // lo que produce no lo necesita nadie más todavía
+    const good = pickOf(r, wanted),
       qty = 5 + Math.floor(r() * 3) * 5;
-    const dest = others.filter(o => !(o.needs || []).includes(good)),
-      to = pickOf(r, dest.length ? dest : others);
+    const to = pickOf(
+      r,
+      others.filter(o => (o.needs || []).includes(good)),
+    );
     const km = Missions.km(c, to);
     return {
       id,

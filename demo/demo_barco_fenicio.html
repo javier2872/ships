@@ -7,7 +7,7 @@
 <!-- CSP (Content Security Policy): la página solo ejecuta su propio código; nada de otras webs,
      ni eval, ni plugins, ni código colado en el HTML: build.mjs cambia script-src por la huella
      SHA-256 del código del juego. Los iconos son imágenes data: dibujadas en canvas. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-GRIuTBSLPA+FEQy3IV7imawgmMRG0faqa7NMKBBmfjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-iX3i2J0yJ8cvnhjapI5Co+X3UpmP5IkEYAqOPf+rcpY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ships – costa de Fenicia</title>
 <style>
@@ -4857,6 +4857,8 @@ svg.papiro {
       // inercia de la velocidad (s)
       LAND_SLOW: 0.3,
       // si van a tocar tierra, frenan a este factor
+      SHIP_GAP: 55,
+      // no se acercan más (de centro a centro) al barco que persiguen, salvo al abordarlo (2026-12-26)
       AVOID_LOOK: 150,
       // miran este trecho por delante para esquivar tierra
       AVOID_SEA_DIST: 60,
@@ -5186,12 +5188,9 @@ svg.papiro {
     // encallado en un bajo de arena: 1,5 puntos/s a velocidad normal (parado, nada)
     BANK_SLOW: 0.35,
     // y va muy despacio (35 %), pero no se para
-    HULL_SLOW: [
-      [25, 0.7],
-      // casco por debajo de 25: vía de agua grande, 70 % de velocidad
-      [50, 0.85]
-      // por debajo de 50: 85 %
-    ],
+    // cuanto más dañado el casco, más lento, poco a poco: con 100, toda la velocidad; con 0, esta parte
+    // (Hull.speedFactor; pedido por Javier el 2026-12-26: antes, 85 % por debajo de 50 y 70 % por debajo de 25)
+    HULL_SLOW_MIN: 0.5,
     // con el casco a 0 el barco se hunde; el rescate (salvar a la tripulación) cuesta una parte de
     // tus monedas: K = 200 / 3000 (≈ 6,7 %, 200 si tienes 3.000) y al menos MIN; si no lo tienes, no hay
     RESCUE: { K: 200 / 3e3, MIN: 50, SINK_S: 4.5 },
@@ -5217,12 +5216,30 @@ svg.papiro {
       // con rocas alrededor y remolinos, más lejos de la costa
       seaIslets: { count: 8, r: [80, 160], d: [2600, 6500] },
       seaRocks: { count: 18, r: [12, 28], d: [2400, 7e3] },
-      whirls: { count: 3, r: [230, 300], d: [1800, 5e3], clear: 2500 }
+      whirls: { count: 3, r: [230, 300], d: [1800, 5e3], clear: 2500 },
       // remolinos (clear: lejos de los puertos)
+      // corrientes traicioneras alrededor de islotes de mar adentro (world/currents.js): cuántas, hasta
+      // dónde llegan desde la orilla del islote y lejos de qué (puertos y remolinos)
+      currents: { count: 3, reach: 380, portClear: 3e3, whirlClear: 600 }
     },
     // remolinos (world/whirlpools.js): dentro del círculo el agua te arrastra hacia el centro y te
     // hace girar; en el ojo (CORE de su radio) daña el casco. Remando (palada en los últimos 2 s) se
     // sale mejor: el arrastre × ROW_K
+    // corrientes traicioneras (world/currents.js, 2026-12-26): junto al islote tiran del barco hacia él
+    // (PULL u/s × lo dentro), lo frenan (velocidad × 1 − SLOW × lo dentro) y le tuercen la proa hacia él
+    // (TURN rad/s); a los demás barcos, × NPC_K. Se sale navegando en dirección contraria
+    CURRENT: {
+      PULL: 30,
+      SLOW: 0.3,
+      TURN: 0.25,
+      NPC_K: 0.5,
+      AVOID: 150,
+      // los caminos por el mar y los piratas no pasan a menos de r + AVOID
+      STREAKS: 24,
+      // rayas de espuma del dibujo
+      DRAW_SPEED: 18e-5
+      // lo que avanzan por milisegundo (de 0 a 1, del borde al islote)
+    },
     WHIRL: {
       PULL: 45,
       // u/s hacia el centro, en el ojo (en el borde, 0)
@@ -5288,12 +5305,16 @@ svg.papiro {
     // (Goods.TIER: 1 básicas, 2 medias, 3 altas, 4 de lujo; src/game/city_level.js)
     CITY_LEVELS: [
       { name: "Pueblo", at: 0 },
-      { name: "Villa", at: 100 },
-      { name: "Ciudad", at: 350 },
-      // 250 más
-      { name: "Metrópolis", at: 850 }
-      // 500 más
+      { name: "Villa", at: 60 },
+      { name: "Ciudad", at: 210 },
+      // 150 más
+      { name: "Metrópolis", at: 510 }
+      // 300 más (un 40 % menos que antes de 2026-12-26: 100, 350 y 850)
     ],
+    // con qué tamaño empieza cada ciudad en una partida nueva (1 pueblo … 4 metrópolis; las que no
+    // salen, pueblos). Elegido por Javier el 2026-12-26 («más variado»): Sidón, la más rica bajo los
+    // persas; Tiro; Biblos y Aco (base de la flota persa). Las partidas guardadas no cambian
+    CITY_START: { sidon: 4, tiro: 3, biblos: 2, aco: 2 },
     PRODUCE_K: 0.7,
     // lo que produce sale barato: 0,7 × precio base con existencias normales
     NEED_K: 1.4,
@@ -5630,6 +5651,7 @@ svg.papiro {
       this.hullPct = 100;
       this.hazard = null;
       this.whirl = 0;
+      this.current = 0;
       this.storm = 0;
       this.exhausted = false;
       this.mode = "sail";
@@ -7089,10 +7111,10 @@ svg.papiro {
     },
     // picos en perspectiva sobre las zonas altas
     buildPeaks() {
-      const r = Noise.rng(4242), C3 = 300, out = [];
-      for (let y = C3 / 2; y < this.map.h; y += C3)
-        for (let x = C3 / 2; x < this.map.w + 600; x += C3) {
-          const px = x + (r() - 0.5) * C3 * 0.8, py = y + (r() - 0.5) * C3 * 0.8;
+      const r = Noise.rng(4242), C4 = 300, out = [];
+      for (let y = C4 / 2; y < this.map.h; y += C4)
+        for (let x = C4 / 2; x < this.map.w + 600; x += C4) {
+          const px = x + (r() - 0.5) * C4 * 0.8, py = y + (r() - 0.5) * C4 * 0.8;
           if (!this.inside(px, py)) continue;
           const d = this.coastDist(px, py), e = this.elevAt(px, py, d);
           if (e < 0.5 || r() > 0.35 + 0.6 * (e - 0.5)) continue;
@@ -7884,11 +7906,14 @@ svg.papiro {
     // estaba tocando antes (al empezar, tras girar junto a un muelle…), se le deja moverse siempre que
     // se aleje del obstáculo, para que pueda salir en vez de quedarse atrapado (y sin atravesarlo).
     collide(ship2, px, py) {
-      const hits = () => {
-        const [fx, fy] = ship2.fwd;
-        const h = 55 * (ship2.len || 1);
-        return [0, h, -h].some((k) => this.inside(ship2.x + fx * k, ship2.y + fy * k)) || this.hitsPier(ship2) || this.hitsHazard(ship2);
-      };
+      const hit = this.bump(ship2, px, py);
+      ship2.x = MathX.clamp(ship2.x, 60, this.map.w - 60);
+      ship2.y = MathX.clamp(ship2.y, 60, this.map.h - 60);
+      return hit;
+    },
+    // el choque, sin el límite del mapa: también lo usan los piratas (world/pirates.js advance)
+    bump(ship2, px, py) {
+      const hits = () => this.hullHits(ship2);
       let hit = hits();
       if (hit) {
         const nx = ship2.x, ny = ship2.y;
@@ -7904,9 +7929,13 @@ svg.papiro {
           ship2.dvx = ship2.dvy = 0;
         }
       }
-      ship2.x = MathX.clamp(ship2.x, 60, this.map.w - 60);
-      ship2.y = MathX.clamp(ship2.y, 60, this.map.h - 60);
       return hit;
+    },
+    // ¿el casco (proa, centro, popa y costados) toca tierra, un muelle, una roca o un islote?
+    hullHits(ship2) {
+      const [fx, fy] = ship2.fwd;
+      const h = 55 * (ship2.len || 1);
+      return [0, h, -h].some((k) => this.inside(ship2.x + fx * k, ship2.y + fy * k)) || this.hitsPier(ship2) || this.hitsHazard(ship2);
     },
     // distancia del punto al obstáculo más cercano (costa o eje de un muelle): para saber si el barco
     // se aleja de lo que está tocando
@@ -8006,23 +8035,23 @@ svg.papiro {
     },
     // A* sobre la rejilla de distancia a la costa (celdas de 100 u, 8 vecinos)
     searchSea(start, goal) {
-      const C3 = this.DC, W2 = this.dw;
-      const ok = (i, j) => this.routeFree(i * C3, j * C3, start);
+      const C4 = this.DC, W2 = this.dw;
+      const ok = (i, j) => this.routeFree(i * C4, j * C4, start);
       const s = this.nearestFree(start, start, ok), g = this.nearestFree(goal, start, ok);
       if (!s || !g) return null;
       const from = astar(s, g, W2, this.dh, ok);
       if (!from) return null;
       const pts = [goal];
-      for (let k = from.get(g[1] * W2 + g[0]); k !== void 0; k = from.get(k)) pts.push([k % W2 * C3, Math.floor(k / W2) * C3]);
+      for (let k = from.get(g[1] * W2 + g[0]); k !== void 0; k = from.get(k)) pts.push([k % W2 * C4, Math.floor(k / W2) * C4]);
       pts.push(start);
       return pts.reverse();
     },
     // la celda libre más cercana a p a la que se llega en línea recta (sin cruzar tierra ni muelles),
     // buscando en anillos de hasta 5 celdas
     nearestFree(p, start, ok) {
-      const C3 = this.DC, W2 = this.dw, H2 = this.dh;
-      const i0 = MathX.clamp(Math.round(p[0] / C3), 0, W2 - 1), j0 = MathX.clamp(Math.round(p[1] / C3), 0, H2 - 1);
-      const fits = (i, j) => inGrid(i, j, W2, H2) && ok(i, j) && this.segmentFree(p, [i * C3, j * C3], start);
+      const C4 = this.DC, W2 = this.dw, H2 = this.dh;
+      const i0 = MathX.clamp(Math.round(p[0] / C4), 0, W2 - 1), j0 = MathX.clamp(Math.round(p[1] / C4), 0, H2 - 1);
+      const fits = (i, j) => inGrid(i, j, W2, H2) && ok(i, j) && this.segmentFree(p, [i * C4, j * C4], start);
       for (let r = 0; r < 6; r++) for (const [i, j] of ring(i0, j0, r)) if (fits(i, j)) return [i, j];
       return null;
     },
@@ -8188,6 +8217,100 @@ svg.papiro {
     }
   };
 
+  // src/world/currents.js
+  var C2 = BALANCE.CURRENT;
+  var Currents = {
+    // la corriente en la que está (x, y) y cuánto dentro (0 en su borde, 1 junto al islote), o null.
+    // Cada una es { x, y, r (hasta dónde llega), ri (el islote), s (semilla del dibujo) }
+    at(list, x, y) {
+      for (const o of list) {
+        const d = Math.hypot(x - o.x, y - o.y);
+        if (d < o.r) return { o, d, f: MathX.clamp((o.r - d) / (o.r - o.ri), 0, 1) };
+      }
+      return null;
+    },
+    // ¿(x, y) está a menos de r + margin de alguna? (para esquivarlas)
+    near(list, x, y, margin) {
+      for (const o of list) if (Math.hypot(x - o.x, y - o.y) < o.r + margin) return true;
+      return false;
+    },
+    // tu barco (navegando): lo arrastra y le tuerce la proa → cuánto le queda de velocidad (1 fuera)
+    step(dt, ship2, list) {
+      const w = ship2.mode === "sail" ? Currents.at(list, ship2.x, ship2.y) : null;
+      ship2.current = w ? w.f : 0;
+      if (!w) return 1;
+      Currents.drag(dt, ship2, w, 1);
+      return 1 - C2.SLOW * w.f;
+    },
+    // los demás barcos: también los arrastra, pero menos (sus capitanes conocen estas aguas)
+    npc(dt, o, list) {
+      const w = Currents.at(list, o.x, o.y);
+      if (w) Currents.drag(dt, o, w, C2.NPC_K);
+    },
+    // hacia el islote (PULL u/s × lo dentro × k) y la proa, poco a poco, hacia él (TURN rad/s)
+    drag(dt, ship2, { o, d, f }, k) {
+      const ux = (o.x - ship2.x) / (d || 1), uy = (o.y - ship2.y) / (d || 1);
+      ship2.x += ux * C2.PULL * f * k * dt;
+      ship2.y += uy * C2.PULL * f * k * dt;
+      const toIslet = Math.atan2(-uy, ux), turn = C2.TURN * f * k * dt;
+      const dh = MathX.clamp(MathX.wrap(toIslet - ship2.h), -turn, turn);
+      ship2.h = MathX.wrap(ship2.h + dh);
+      if (ship2.desired !== void 0) ship2.desired = MathX.wrap(ship2.desired + dh);
+    },
+    // ---------------------------------------------------------------- dibujo
+    // bajo las olas: el agua más verdosa y rayas de espuma que corren hacia el islote
+    draw(ctx2, list, { z, SE: SE2, toS, seen }, t) {
+      for (const o of list) {
+        if (!seen(o)) continue;
+        const [cx, cy] = toS(o.x, o.y), R6 = o.r * z, Ri = o.ri * z;
+        ctx2.save();
+        ctx2.translate(cx, cy);
+        ctx2.scale(1, SE2);
+        const g = ctx2.createRadialGradient(0, 0, Ri, 0, 0, R6);
+        g.addColorStop(0, "rgba(20, 110, 110, 0.5)");
+        g.addColorStop(1, "rgba(20, 110, 110, 0.08)");
+        ctx2.fillStyle = g;
+        ctx2.beginPath();
+        ctx2.arc(0, 0, R6, 0, Math.PI * 2);
+        ctx2.fill();
+        Currents.streaks(ctx2, { R: R6, Ri, z, phase: t * C2.DRAW_SPEED + o.s * 10 });
+        ctx2.strokeStyle = "rgba(235, 250, 248, 0.35)";
+        ctx2.lineWidth = Math.max(1, 1.5 * z);
+        ctx2.setLineDash([14 * z, 12 * z]);
+        ctx2.beginPath();
+        ctx2.arc(0, 0, R6, 0, Math.PI * 2);
+        ctx2.stroke();
+        ctx2.setLineDash([]);
+        ctx2.restore();
+      }
+    },
+    // STREAKS rayas que nacen en el borde y se acercan al islote girando un poco, cada vez más tenues
+    streaks(ctx2, { R: R6, Ri, z, phase }) {
+      ctx2.lineWidth = Math.max(1.5, 3 * z);
+      ctx2.lineCap = "round";
+      for (let i = 0; i < C2.STREAKS; i++) {
+        const u = (i * 0.618 + phase) % 1, r = R6 - (R6 - Ri) * u, a = i * 2 * Math.PI / C2.STREAKS + u * 0.9;
+        ctx2.strokeStyle = `rgba(235, 250, 248, ${(0.8 * Math.sin(u * Math.PI)).toFixed(3)})`;
+        ctx2.beginPath();
+        ctx2.arc(0, 0, r, a, a + 0.45);
+        ctx2.stroke();
+      }
+    },
+    // en el minimapa y el mapa de la región: un aro de rayas alrededor del islote
+    drawMap(g, list, toM, k) {
+      g.strokeStyle = "rgba(30, 110, 110, 0.85)";
+      g.lineWidth = 1.2;
+      g.setLineDash([2, 2]);
+      for (const o of list) {
+        const [a, b] = toM(o.x, o.y);
+        g.beginPath();
+        g.arc(a, b, Math.max(3, o.r * k), 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.setLineDash([]);
+    }
+  };
+
   // src/world/hazards.js
   var H = BALANCE.HAZARDS;
   function blob(x, y, r, n, rnd3) {
@@ -8211,7 +8334,9 @@ svg.papiro {
       this.islets = [];
       this.banks = [];
       this.whirls = [];
+      this.currents = [];
       this.generate();
+      this.pickCurrents();
     }
     // ---------------------------------------------------------------- generación
     generate() {
@@ -8249,6 +8374,22 @@ svg.papiro {
       place(H.seaRocks, "rocks");
       place(H.whirls, "whirls");
     }
+    // las corrientes, alrededor de islotes de mar adentro lejos de los puertos y de los remolinos; con
+    // su propia semilla y después de todo lo demás, así no mueven nada de lo que ya había
+    pickCurrents() {
+      const C4 = H.currents, rnd3 = Noise.rng(H.seed + 1), land2 = this.land;
+      const fits = (o) => {
+        const r = o.r + C4.reach;
+        if (land2.seaDist(o.x, o.y) < r) return false;
+        if (land2.ports.some((c) => Math.hypot(o.x - c.port[0], o.y - c.port[1]) < C4.portClear + r)) return false;
+        return !this.whirls.some((w) => Math.hypot(o.x - w.x, o.y - w.y) < w.r + r + C4.whirlClear);
+      };
+      const pool = this.islets.filter(fits);
+      while (this.currents.length < C4.count && pool.length) {
+        const o = pool.splice(Math.floor(rnd3() * pool.length), 1)[0];
+        this.currents.push({ x: o.x, y: o.y, r: o.r + C4.reach, ri: o.r, s: rnd3() });
+      }
+    }
     // ---------------------------------------------------------------- consultas
     // ¿hay roca o islote en (x, y)?
     solidAt(x, y) {
@@ -8276,9 +8417,14 @@ svg.papiro {
     whirlNear(x, y, margin = BALANCE.WHIRL.AVOID) {
       return Whirlpools.near(this.whirls, x, y, margin);
     }
-    // ¿estorba algo en (x, y) para trazar un camino? Rocas, arrecifes, islotes y bajos a margin, y remolinos
+    // ¿hay una corriente traicionera a menos de su radio + margin (por defecto CURRENT.AVOID)?
+    currentNear(x, y, margin = BALANCE.CURRENT.AVOID) {
+      return Currents.near(this.currents, x, y, margin);
+    }
+    // ¿estorba algo en (x, y) para trazar un camino? Rocas, arrecifes, islotes y bajos a margin, remolinos
+    // y corrientes
     inTheWay(x, y, margin) {
-      return this.blocks(x, y, margin) || this.whirlNear(x, y);
+      return this.blocks(x, y, margin) || this.whirlNear(x, y) || this.currentNear(x, y);
     }
     blocks(x, y, margin) {
       for (const o of this.rocks) if (Math.hypot(x - o.x, y - o.y) < o.r + margin) return true;
@@ -8307,6 +8453,7 @@ svg.papiro {
     drawUnder(ctx2, cam2, VW2, VH2, t = 0) {
       const view = this.view(cam2, VW2, VH2), { z, toS, seen } = view;
       Whirlpools.draw(ctx2, this.whirls, view, t);
+      Currents.draw(ctx2, this.currents, view, t);
       for (const o of this.banks) {
         if (!seen(o)) continue;
         _Hazards.path(ctx2, o.pts, toS);
@@ -8412,6 +8559,7 @@ svg.papiro {
       for (const o of this.reefs) poly(o, "rgba(150, 235, 225, 0.85)");
       for (const o of this.islets) poly(o, "#93ad62");
       Whirlpools.drawMap(g, this.whirls, toM, k);
+      Currents.drawMap(g, this.currents, toM, k);
       g.fillStyle = "#5d564b";
       for (const o of this.rocks) {
         const [a, b] = toM(o.x, o.y);
@@ -8470,12 +8618,12 @@ svg.papiro {
       return false;
     }
     buildMask() {
-      const C3 = this.MC = 50;
-      this.mw = Math.ceil(this.map.w / C3);
-      this.mh = Math.ceil(this.map.h / C3);
+      const C4 = this.MC = 50;
+      this.mw = Math.ceil(this.map.w / C4);
+      this.mh = Math.ceil(this.map.h / C4);
       this.mask = new Uint8Array(this.mw * this.mh);
       for (let j = 0; j < this.mh; j++)
-        for (let i = 0; i < this.mw; i++) this.mask[j * this.mw + i] = this.inside((i + 0.5) * C3, (j + 0.5) * C3) ? 1 : 0;
+        for (let i = 0; i < this.mw; i++) this.mask[j * this.mw + i] = this.inside((i + 0.5) * C4, (j + 0.5) * C4) ? 1 : 0;
     }
     onLand(x, y) {
       const i = Math.floor(x / this.MC), j = Math.floor(y / this.MC);
@@ -8484,13 +8632,13 @@ svg.papiro {
     }
     // distancia a la costa en el mar (rejilla de 100 u, interpolada): para el abrigo del viento
     buildSeaDist() {
-      const C3 = this.DC = 100;
-      this.dw = Math.ceil(this.map.w / C3) + 1;
-      this.dh = Math.ceil(this.map.h / C3) + 1;
+      const C4 = this.DC = 100;
+      this.dw = Math.ceil(this.map.w / C4) + 1;
+      this.dh = Math.ceil(this.map.h / C4) + 1;
       this.sdist = new Float32Array(this.dw * this.dh);
       for (let j = 0; j < this.dh; j++)
         for (let i = 0; i < this.dw; i++) {
-          const x = i * C3, y = j * C3;
+          const x = i * C4, y = j * C4;
           this.sdist[j * this.dw + i] = this.inside(x, y) ? 0 : this.coastDist(x, y);
         }
     }
@@ -8629,10 +8777,10 @@ svg.papiro {
         out.damage += BALANCE.SCRAPE_DPS * k * dt;
       }
     },
-    // un casco dañado hace ir más lento (vía de agua)
+    // un casco dañado hace ir más lento (vía de agua): 1 con el casco entero, HULL_SLOW_MIN con 0
     speedFactor(hull) {
-      for (const [lim, f] of BALANCE.HULL_SLOW) if (hull < lim) return f;
-      return 1;
+      const k = MathX.clamp(hull / BALANCE.HULL_MAX, 0, 1);
+      return BALANCE.HULL_SLOW_MIN + (1 - BALANCE.HULL_SLOW_MIN) * k;
     }
   };
 
@@ -8867,11 +9015,12 @@ svg.papiro {
       return Math.round(Math.min(max, a + km / k));
     },
     // genera un encargo de la ciudad c (now: hora en ms; rng: generador con semilla). Un pueblo que
-    // aún no produce nada solo pide que le lleven; sin nada que pedir ni dar, null
+    // aún no produce nada (o nada que necesite otra) solo pide que le lleven; sin nada que pedir ni dar, null
     make(c, cities, now, id, r) {
       const others = cities.filter((o) => o !== c && o.port), coin3 = r(), gives = (c.produce || []).length, wants = (c.needs || []).length;
       if (wants && (coin3 < 0.5 || !gives)) return Missions.deliverOffer(c, others, now, id, r);
-      return gives ? Missions.transportOffer(c, others, now, id, r) : null;
+      const moved = gives ? Missions.transportOffer(c, others, now, id, r) : null;
+      return moved || (wants ? Missions.deliverOffer(c, others, now, id, r) : null);
     },
     // llevar N de lo que la ciudad necesita
     deliverOffer(c, others, now, id, r) {
@@ -8896,11 +9045,17 @@ svg.papiro {
         infl: 6 + Math.round(qty / 5)
       };
     },
-    // transporte: a una ciudad que no necesite esa mercancía (así no compensa quedársela y venderla
-    // allí); si todas necesitan algo que produce (el trigo de Aco), se transporta otra cosa
+    // transporte: de lo que produce a una ciudad que lo necesite (pedido por Javier el 2026-12-26; antes,
+    // a una que no lo necesitara). Quedarse la carga no compensa por la deuda si falla (TRANSPORT_DEBT_K),
+    // y al entregarla esa ciudad crece. Sin nadie que necesite nada de lo que produce → null
     transportOffer(c, others, now, id, r) {
-      const spare = c.produce.filter((g) => others.some((o) => !(o.needs || []).includes(g))), good = pickOf(r, spare.length ? spare : c.produce), qty = 5 + Math.floor(r() * 3) * 5;
-      const dest2 = others.filter((o) => !(o.needs || []).includes(good)), to = pickOf(r, dest2.length ? dest2 : others);
+      const wanted = c.produce.filter((g) => others.some((o) => (o.needs || []).includes(g)));
+      if (!wanted.length) return null;
+      const good = pickOf(r, wanted), qty = 5 + Math.floor(r() * 3) * 5;
+      const to = pickOf(
+        r,
+        others.filter((o) => (o.needs || []).includes(good))
+      );
       const km = Missions.km(c, to);
       return {
         id,
@@ -9763,8 +9918,8 @@ svg.papiro {
       const r = Noise.rng(h);
       const names = [...CAPTAIN_NAMES];
       return [1, 2, 3].map((level) => {
-        const C3 = BALANCE.CAPTAINS[level], name = names.splice(Math.floor(r() * names.length), 1)[0];
-        return { name, level, years: C3.years[0] + Math.floor(r() * (C3.years[1] - C3.years[0] + 1)), look: Math.floor(r() * 1e6) };
+        const C4 = BALANCE.CAPTAINS[level], name = names.splice(Math.floor(r() * names.length), 1)[0];
+        return { name, level, years: C4.years[0] + Math.floor(r() * (C4.years[1] - C4.years[0] + 1)), look: Math.floor(r() * 1e6) };
       });
     }
   };
@@ -11169,10 +11324,10 @@ svg.papiro {
       return Crew.captains(cityId, Missions.slot(this.t));
     },
     hireCaptain(cityId, level) {
-      const c = this.captainOffers(cityId).find((x) => x.level === +level), C3 = BALANCE.CAPTAINS[+level];
-      if (!c || this.captain || this.money < C3.hire) return false;
+      const c = this.captainOffers(cityId).find((x) => x.level === +level), C4 = BALANCE.CAPTAINS[+level];
+      if (!c || this.captain || this.money < C4.hire) return false;
       this.captain = c;
-      this.money -= C3.hire;
+      this.money -= C4.hire;
       this.changed();
       return true;
     },
@@ -11432,7 +11587,7 @@ svg.papiro {
       this.money += m.reward;
       this.addInfluence(m.from, m.infl);
       if (m.type === "transport") this.addInfluence(m.to, 2);
-      else this.growCity(m.to, m.qty);
+      if (this.cityById(m.to).needs.includes(m.good)) this.growCity(m.to, m.qty);
       this.active.splice(this.active.indexOf(m), 1);
       this.note(`Misión cumplida: ${Missions.text(m, (id) => this.cityName(id))}. +${m.reward} monedas.`);
       if (m.royal) this.royalDone(m);
@@ -12777,9 +12932,9 @@ svg.papiro {
     // reloj (las pruebas pueden cambiarlo)
     static rand = () => Math.random();
     // azar de las deserciones (las pruebas pueden cambiarlo)
-    // cómo empiezan las ciudades en una partida sin crecimiento guardado: todas pueblos (las pruebas
-    // pueden empezar con metrópolis)
-    static startGrowth = (_cities = []) => ({});
+    // cómo empiezan las ciudades en una partida nueva: cada una con su tamaño de B.CITY_START
+    // (las pruebas pueden empezar con todas metrópolis o todas pueblos)
+    static startGrowth = (cities = []) => Object.fromEntries(cities.filter((c) => BALANCE.CITY_START[c.id]).map((c) => [c.id, BALANCE.CITY_LEVELS[BALANCE.CITY_START[c.id] - 1].at]));
     // ¿hay asedios? (las pruebas unitarias los apagan salvo las suyas)
     static siegesOn = true;
     constructor(cities, storage = _GameState.storage()) {
@@ -12885,7 +13040,7 @@ svg.papiro {
       this.escortTaken = s.escortTaken;
       this.escortNear = false;
       this.escortResult = null;
-      this.growth = s.growth || _GameState.startGrowth(cities);
+      this.growth = s.growth || (s.isNew ? _GameState.startGrowth(cities) : {});
       this.cityGrew = null;
       bindCities(cities, (id) => self2.cityLevel(id));
       this.markets = {};
@@ -13453,7 +13608,7 @@ svg.papiro {
       <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${true ? "25/12/2026, 13:28".replace(",", "") : "—"}</span></div>
+      <div class="kv">Versión <span>${true ? "26/12/2026, 07:28".replace(",", "") : "—"}</span></div>
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
       <div class="kv"><button class="setBtn" data-act="traceCopy">Copiar registro</button> <button class="setBtn" data-act="traceClear">Borrar</button></div>
@@ -14448,10 +14603,11 @@ svg.papiro {
   }
   function damageText(h) {
     if (h >= 100) return "El casco está perfecto.";
-    if (h >= 75) return "Algunos arañazos y tablas rozadas: nada grave.";
-    if (h >= 50) return "Tablas sueltas en la amura y una vía de agua pequeña.";
-    if (h >= 25) return "Vía de agua: el barco va un 15 % más lento.";
-    return "Vía de agua grande: el barco va un 30 % más lento y puede hundirse.";
+    const slow = `el barco va un ${Math.round((1 - Hull.speedFactor(h)) * 100)} % más lento`;
+    if (h >= 75) return `Algunos arañazos y tablas rozadas: ${slow}.`;
+    if (h >= 50) return `Tablas sueltas en la amura y una vía de agua pequeña: ${slow}.`;
+    if (h >= 25) return `Vía de agua: ${slow}.`;
+    return `Vía de agua grande: ${slow} y puede hundirse.`;
   }
   function repairView(w) {
     const s = w.state, cid = w.city.id, src = s.woodSources(cid);
@@ -14755,10 +14911,10 @@ svg.papiro {
   function captainPicker(w) {
     const s = w.state;
     const rows = s.captainOffers(w.city.id).map((c) => {
-      const C3 = BALANCE.CAPTAINS[c.level];
-      const eff = `La moral baja un ${pct(C3.calm)} % más despacio · tope de moral ${C3.max}${C3.noDesert ? " · nadie deserta" : ""} · el casco se daña un ${pct(1 - C3.hull)} % menos`;
-      return `<div class="cand" data-level="${c.level}">${faceSVG(c.look, "contento", 44, true)}<div class="nm"><span><b>${c.name}</b> · ${C3.title} ${stars(c.level)}</span><small>${c.years} años de mar</small><small>${eff}</small></div>
-        <div class="buy"><button data-act="captainHire" data-level="${c.level}" ${s.money >= C3.hire ? "" : "disabled"}>Contratar ${iconImg("moneda")}${C3.hire}</button><small>sueldo ${C3.wage} cada 5 min</small></div></div>`;
+      const C4 = BALANCE.CAPTAINS[c.level];
+      const eff = `La moral baja un ${pct(C4.calm)} % más despacio · tope de moral ${C4.max}${C4.noDesert ? " · nadie deserta" : ""} · el casco se daña un ${pct(1 - C4.hull)} % menos`;
+      return `<div class="cand" data-level="${c.level}">${faceSVG(c.look, "contento", 44, true)}<div class="nm"><span><b>${c.name}</b> · ${C4.title} ${stars(c.level)}</span><small>${c.years} años de mar</small><small>${eff}</small></div>
+        <div class="buy"><button data-act="captainHire" data-level="${c.level}" ${s.money >= C4.hire ? "" : "disabled"}>Contratar ${iconImg("moneda")}${C4.hire}</button><small>sueldo ${C4.wage} cada 5 min</small></div></div>`;
     }).join("");
     return `<div class="capPick"><div class="dlg"><div class="dh"><b>Elegir capitán en ${w.city.name}</b><button data-act="captainClose" aria-label="Cerrar">✕</button></div>
     <p class="hint">Cuanta más experiencia, más tranquila tiene a la tripulación, pero cobra más. Los candidatos cambian cada 15 min.</p>${rows}</div></div>`;
@@ -15664,9 +15820,13 @@ svg.papiro {
       '<path d="M4 28 L24 8" stroke="currentColor" stroke-width="2.6"/><path d="M24 8 L30 2 L27.5 10.5 Z M24 8 L21.5 4.5 L30 2 Z" fill="currentColor"/><path d="M6 26 L9 29 M8 24 L11 27" stroke="currentColor" stroke-width="1.4"/>'
     )
   };
-  var NAMES3 = { flechas: "Flechas", fuego: "Flechas de fuego", lanzas: "Lanzas" };
+  ICONS2.abordar = SVG(
+    '<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3v19"/><path d="M16 22c-4 0-8-2-9-7l3 1"/><path d="M16 22c4 0 8-2 9-7l-3 1"/><path d="M16 22v5"/><path d="M12 7h8"/><path d="M16 3c3 0 5 2 5 4"/></g>'
+  );
+  var NAMES3 = { flechas: "Flechas", fuego: "Flechas de fuego", lanzas: "Lanzas", abordar: "Abordar" };
   var CombatBar = class {
-    constructor(el, { state: state2, ship: ship2, pirates: pirates3, press: press2 }) {
+    // onEvent(e): lo que hace el jugador (abordar), para sus avisos (main.js)
+    constructor(el, { state: state2, ship: ship2, pirates: pirates3, press: press2, onEvent }) {
       this.el = el;
       this.state = state2;
       this.ship = ship2;
@@ -15676,22 +15836,36 @@ svg.papiro {
       this.btn = {};
       for (const k of this.kinds) {
         this.btn[k] = el.querySelector(`[data-k=${k}]`);
-        press2(this.btn[k], () => this.pirates.attack(k, this.ship, this.state));
+        press2(this.btn[k], () => this.act(k));
       }
+      this.onEvent = onEvent;
       this.shown = "";
     }
-    // cuántos quedan de cada uno (flechas, flechas de fuego, lanzas)
+    act(k) {
+      if (k === "abordar") this.board();
+      else this.pirates.attack(k, this.ship, this.state);
+    }
+    board() {
+      const ev = this.pirates.boardNow(this.ship, this.state);
+      if (ev) this.onEvent(ev);
+    }
+    // cuántos quedan de cada uno (flechas, flechas de fuego, lanzas) y cuántos marineros saltan
     count(k) {
       const s = this.state;
-      return { flechas: s.arrows, fuego: s.fireArrows, lanzas: s.weapons.lanzas }[k];
+      return { flechas: s.arrows, fuego: s.fireArrows, lanzas: s.weapons.lanzas, abordar: s.crew }[k];
+    }
+    // ¿se puede ahora? (abordar no recarga)
+    can(k) {
+      if (k === "abordar") return { ...this.pirates.canBoard(this.ship, this.state), cool: 0 };
+      return this.pirates.canAttack(k, this.ship, this.state);
     }
     // cada fotograma: solo toca el DOM cuando algo cambia
     update() {
-      const on = this.pirates.engaged() && this.ship.mode === "sail";
+      const on = this.pirates.engaged(this.ship) && this.ship.mode === "sail";
       this.el.classList.toggle("on", on);
       if (!on) return;
       for (const k of this.kinds) {
-        const c = this.pirates.canAttack(k, this.ship, this.state), key = `${c.ok}|${this.count(k)}|${Math.round(c.cool * 20)}|${c.why}`;
+        const c = this.can(k), key = `${c.ok}|${this.count(k)}|${Math.round(c.cool * 20)}|${c.why}`;
         if (this.btn[k].dataset.key === key) continue;
         this.btn[k].dataset.key = key;
         this.btn[k].classList.toggle("off", !c.ok && c.why !== "recargando");
@@ -16031,7 +16205,7 @@ svg.papiro {
   };
 
   // src/world/convoy.js
-  var C2 = BALANCE.CONVOY;
+  var C3 = BALANCE.CONVOY;
   var STORM = BALANCE.STORM;
   var TRAIL_STEP = 15;
   var TRAIL_MAX = 240;
@@ -16080,7 +16254,7 @@ svg.papiro {
       if (why) return why;
       const rec = s.shipById(id), p = this.posOf(rec);
       const samePort = rec.at && leader.port && leader.mode !== "sail" && leader.port.id === rec.at;
-      if (!samePort && (!p || Math.hypot(p.x - leader.x, p.y - leader.y) > C2.JOIN_R))
+      if (!samePort && (!p || Math.hypot(p.x - leader.x, p.y - leader.y) > C3.JOIN_R))
         return "Está demasiado lejos: acércate a menos de ~5 km.";
       return "";
     }
@@ -16091,7 +16265,7 @@ svg.papiro {
       if (wasGroup && prev && prev !== s.ship && prev.captain && !prev.voyage && !prev.wreck) prev.follow = true;
       for (const r of s.followers) {
         const p = this.posOf(r);
-        if (!p || Math.hypot(p.x - leader.x, p.y - leader.y) > C2.KEEP_R) r.follow = false;
+        if (!p || Math.hypot(p.x - leader.x, p.y - leader.y) > C3.KEEP_R) r.follow = false;
       }
       s.changed();
     }
@@ -16137,7 +16311,7 @@ svg.papiro {
     }
     // empieza a mover al barco rec: atracado, sale de su amarre (uno detrás de otro); fondeado, navega
     take(r, leader) {
-      const wait = this.ships.size * C2.UNDOCK_GAP_S;
+      const wait = this.ships.size * C3.UNDOCK_GAP_S;
       if (r.at) {
         const c = this.land.city(r.at), d = c && this.fleetView.docked(c.id, leader).find((x) => x.rec === r);
         if (!d) return;
@@ -16176,6 +16350,7 @@ svg.papiro {
       const s = this.state, sh = f.sh, H2 = this.land.hazards, storm = this.storms ? this.storms.at(sh.x, sh.y) : 0;
       f.furl = MathX.approach(f.furl || 0, storm > STORM.FURL ? 1 : 0, dt, 1.5);
       const dmg = (H2 ? Whirlpools.npc(dt, sh, H2.whirls) : 0) + storm * STORM.FURLED_DPS * dt;
+      if (H2) Currents.npc(dt, sh, H2.currents);
       if (dmg > 0) s.withShipId(id, () => s.weatherHull(dmg));
     }
     // ¿sigue a flote? (apaga su fuego; si se hunde, se pierde)
@@ -16264,7 +16439,7 @@ svg.papiro {
       return way ? this.land.shortcut(way, [sh.x, sh.y]).slice(1).map(([x, y]) => ({ x, y })) : null;
     }
     wait(sh, dt) {
-      sh.v = MathX.approach(sh.v, 0, dt, C2.ACC_TAU);
+      sh.v = MathX.approach(sh.v, 0, dt, C3.ACC_TAU);
       sh.groundSpeed = Math.abs(sh.v);
       sh.t += dt;
     }
@@ -16274,15 +16449,15 @@ svg.papiro {
       f.trailT = Math.max(0, f.trailT - 1 / 60);
       const row3 = Math.ceil(f.k / 2), side = f.k % 2 ? 1 : -1, [fx, fy] = leader.fwd;
       const P10 = {
-        x: leader.x - fx * C2.BACK * row3 - fy * C2.SIDE * row3 * side,
-        y: leader.y - fy * C2.BACK * row3 + fx * C2.SIDE * row3 * side
+        x: leader.x - fx * C3.BACK * row3 - fy * C3.SIDE * row3 * side,
+        y: leader.y - fy * C3.BACK * row3 + fx * C3.SIDE * row3 * side
       };
       if (f.trailT <= 0 && this.open(P10.x, P10.y) && this.lineOpen(f.sh, P10)) return P10;
-      return this.trailAt(C2.TRAIL_GAP * f.k, leader);
+      return this.trailAt(C3.TRAIL_GAP * f.k, leader);
     }
     open(x, y) {
       const L = this.land;
-      return !L.inside(x, y) && L.seaDist(x, y) > C2.LAND_MARGIN && !L.nearPier(x, y, 40) && !(L.hazards && L.hazards.inTheWay(x, y, 30));
+      return !L.inside(x, y) && L.seaDist(x, y) > C3.LAND_MARGIN && !L.nearPier(x, y, 40) && !(L.hazards && L.hazards.inTheWay(x, y, 30));
     }
     lineOpen(a, b) {
       const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 50));
@@ -16314,12 +16489,12 @@ svg.papiro {
       const { clamp: clamp2, wrap, approach } = MathX, sh = f.sh;
       const dx = T.x - sh.x, dy = T.y - sh.y, d = Math.hypot(dx, dy);
       const want = d > 40 || heading === null ? Math.atan2(-dy, dx) : heading;
-      sh.h = wrap(sh.h + clamp2(wrap(want - sh.h), -C2.TURN * dt, C2.TURN * dt));
+      sh.h = wrap(sh.h + clamp2(wrap(want - sh.h), -C3.TURN * dt, C3.TURN * dt));
       const off = Math.abs(wrap(want - sh.h)), held2 = this.held.has(this.idOf(f));
-      let vT = d > 40 ? Math.min(C2.MAX_V, lv + C2.CATCH_K * (d - 40)) : lv;
+      let vT = d > 40 ? Math.min(C3.MAX_V, lv + C3.CATCH_K * (d - 40)) : lv;
       vT *= Math.max(0.25, Math.cos(Math.min(off, Math.PI / 2)));
-      if (held2) vT = Math.min(vT, C2.GRAPPLED_V);
-      sh.v = approach(sh.v, vT, dt, C2.ACC_TAU);
+      if (held2) vT = Math.min(vT, C3.GRAPPLED_V);
+      sh.v = approach(sh.v, vT, dt, C3.ACC_TAU);
       const nx = sh.x + Math.cos(sh.h) * sh.v * dt, ny = sh.y - Math.sin(sh.h) * sh.v * dt;
       if (this.blocked(nx, ny) && !(this.blocked(sh.x, sh.y) && !this.land.inside(nx, ny))) {
         sh.v *= 0.5;
@@ -17138,10 +17313,24 @@ svg.papiro {
       const turn = P9.TURN * dt;
       p.h += MathX.clamp(angDiff(this.clear(p, want), p.h), -turn, turn);
       p.v += (speed * oars - p.v) * Math.min(1, dt / P9.ACCEL_TAU);
-      const nx = p.x + Math.cos(p.h) * p.v * dt, ny = p.y - Math.sin(p.h) * p.v * dt;
-      if (!this.land.inside(nx, ny)) [p.x, p.y] = [nx, ny];
-      else p.v *= P9.LAND_SLOW;
+      this.advance(p, dt);
+      this.keepGap(p, ship2);
       p.rowT += dt;
+    }
+    // avanza: el casco entero (proa, popa y costados) no entra en tierra, en un muelle ni en una roca,
+    // con los mismos choques que tu barco (Land.bump); antes solo se miraba su centro y pasaba por
+    // encima de los muelles (fallo visto por Javier el 2026-12-26)
+    advance(p, dt) {
+      const fwd = [Math.cos(p.h), -Math.sin(p.h)], hull = { x: p.x + fwd[0] * p.v * dt, y: p.y + fwd[1] * p.v * dt, v: p.v, fwd, len: P9.TYPES[p.type].len };
+      if (this.land.bump(hull, p.x, p.y)) p.v *= P9.LAND_SLOW;
+      [p.x, p.y] = [hull.x, hull.y];
+    }
+    // no se mete encima del barco que persigue (para eso está el abordaje, que lo pega a su costado)
+    keepGap(p, ship2) {
+      const dx = p.x - ship2.x, dy = p.y - ship2.y, d = Math.hypot(dx, dy);
+      if (d >= P9.SHIP_GAP || !(d > 0)) return;
+      p.x = ship2.x + dx / d * P9.SHIP_GAP;
+      p.y = ship2.y + dy / d * P9.SHIP_GAP;
     }
     // rumbo y velocidad que quiere según su modo → { want, speed }
     course(p, d, T, ship2) {
@@ -17163,7 +17352,7 @@ svg.papiro {
     // ninguno así, al menos sin tierra
     clear(p, want) {
       const sea3 = (x, y) => !this.land.inside(x, y) && this.land.seaDist(x, y) > P9.AVOID_SEA_DIST, stormHere = Math.max(STORM3.AVOID, this.stormAt(p.x, p.y)), H2 = this.land.hazards;
-      const calm = (x, y) => sea3(x, y) && !(H2 && H2.whirlNear(x, y)) && this.stormAt(x, y) <= stormHere;
+      const calm = (x, y) => sea3(x, y) && !(H2 && (H2.whirlNear(x, y) || H2.currentNear(x, y))) && this.stormAt(x, y) <= stormHere;
       return this.heading(p, want, calm) ?? this.heading(p, want, sea3) ?? want;
     }
     // el primer rumbo de AVOID_TURNS cuyo punto a AVOID_LOOK cumple ok (o null)
@@ -17182,6 +17371,7 @@ svg.papiro {
     weather(p, dt) {
       if (p.mode === "sinking" || p.mode === "board") return;
       const H2 = this.land.hazards, dmg = (H2 ? Whirlpools.npc(dt, p, H2.whirls) : 0) + this.stormAt(p.x, p.y) * STORM3.FURLED_DPS * dt;
+      if (H2) Currents.npc(dt, p, H2.currents);
       if (dmg > 0) p.hull = Math.max(Math.min(1, p.hull), p.hull - dmg);
     }
     // abordando: pegado a tu costado
@@ -17321,10 +17511,33 @@ svg.papiro {
       );
       return item ? { p: item, d } : null;
     }
-    // ¿hay un pirata persiguiéndote? (para enseñar los botones de combate)
-    engaged() {
+    // ¿hay un pirata persiguiéndote o a tiro de flecha? (para enseñar los botones de combate; antes,
+    // solo si te perseguía: a uno que se retiraba pegado a ti no podías hacerle nada)
+    engaged(ship2) {
       const fighting = ["chase", "close", "board"];
-      return this.list.some((p) => fighting.includes(p.mode) || p.mode === "sinking" && p.sinkT < P9.SINK_SHOWN_S);
+      if (this.list.some((p) => fighting.includes(p.mode) || p.mode === "sinking" && p.sinkT < P9.SINK_SHOWN_S)) return true;
+      const tg = this.target(ship2);
+      return !!tg && tg.d <= P9.ARROW_RANGE;
+    }
+    // ¿puedes abordar tú al pirata más cercano? Se lucha con lo que lleven tus marineros (espadas,
+    // lanzas, escudos) o sin nada → { ok, n (marineros), why }
+    canBoard(ship2, state2) {
+      const tg = this.target(ship2), n = state2.crew;
+      let why = "";
+      if (!tg) why = "no hay piratas";
+      else if (this.grappled) why = "abordando";
+      else if (tg.d > P9.BOARD_DIST) why = "muy lejos";
+      else if (n < 1) why = "sin marineros";
+      return { ok: !why, n, why };
+    }
+    // tú lo abordas (2026-12-26): lo enganchas y se lucha enseguida, al ataque (sin la fase de cortar
+    // los cabos, que es para cuando te abordan a ti); state.board lo decide en BOARD_S s → evento o null
+    boardNow(ship2, state2) {
+      if (ship2.mode !== "sail" || !this.canBoard(ship2, state2).ok) return null;
+      const { p } = this.target(ship2);
+      Object.assign(p, { mode: "board", boardT: P9.CUT_S, charging: false, preyId: null, side: 0 });
+      this.order = "attack";
+      return { type: "boardYou", p };
     }
     range(kind) {
       return kind === "lanzas" ? P9.SPEAR_RANGE : P9.ARROW_RANGE;
@@ -18885,45 +19098,45 @@ svg.papiro {
     }
     // ---------------------------------------------------------------- la ciudad y la taberna
     cityEvents(s, dt, t) {
-      const C3 = this.cityT;
-      for (const k in C3) C3[k] -= dt;
-      if (C3.call <= 0) {
-        C3.call = rnd2(1.2, 3.5);
+      const C4 = this.cityT;
+      for (const k in C4) C4[k] -= dt;
+      if (C4.call <= 0) {
+        C4.call = rnd2(1.2, 3.5);
         this.cry(t, rnd2(150, 260));
       }
       if (s.tavern) {
-        this.tavernEvents(C3, t);
+        this.tavernEvents(C4, t);
         return;
       }
-      if (C3.coins <= 0) {
-        C3.coins = rnd2(2.5, 6);
+      if (C4.coins <= 0) {
+        C4.coins = rnd2(2.5, 6);
         this.coins(t);
       }
-      if (C3.clink <= 0) {
-        C3.clink = rnd2(1.5, 5);
+      if (C4.clink <= 0) {
+        C4.clink = rnd2(1.5, 5);
         this.clink(t, rnd2(1700, 2600));
       }
-      if (C3.anvil <= 0) {
-        C3.anvil = rnd2(3, 7);
+      if (C4.anvil <= 0) {
+        C4.anvil = rnd2(3, 7);
         [0, 0.42].forEach((d) => this.clang(t + d, 0.35));
       }
-      if (C3.donkey <= 0) {
-        C3.donkey = rnd2(15, 35);
+      if (C4.donkey <= 0) {
+        C4.donkey = rnd2(15, 35);
         this.donkey(t);
       }
     }
-    tavernEvents(C3, t) {
-      if (C3.clink <= 0) {
-        C3.clink = rnd2(0.8, 2.5);
+    tavernEvents(C4, t) {
+      if (C4.clink <= 0) {
+        C4.clink = rnd2(0.8, 2.5);
         this.clink(t, rnd2(2400, 3400));
         if (Math.random() < 0.5) this.clink(t + 0.05, rnd2(2400, 3400));
       }
-      if (C3.laugh <= 0) {
-        C3.laugh = rnd2(2.5, 6);
+      if (C4.laugh <= 0) {
+        C4.laugh = rnd2(2.5, 6);
         this.laugh(t);
       }
-      if (C3.dice <= 0) {
-        C3.dice = rnd2(5, 11);
+      if (C4.dice <= 0) {
+        C4.dice = rnd2(5, 11);
         for (let i = 0; i < 5; i++) this.knock(t + i * rnd2(0.05, 0.09), 0.25);
       }
     }
@@ -19630,6 +19843,10 @@ svg.papiro {
           `Has pasado pegado a ${T.el} ${T.name.toLowerCase()} y le has partido los remos: irá muy despacio un rato.`
         ),
         board: () => say("¡Abordaje!", "Los piratas te han enganchado con garfios. ¡Cortad los cabos antes de que salten!"),
+        boardYou: (e, T) => say(
+          "¡Al abordaje!",
+          `Tus marineros saltan ${T.el === "la" ? "a la" : "al"} ${T.name.toLowerCase()}. Se lucha con lo que llevéis: espadas, lanzas y escudos.`
+        ),
         cut: () => say("¡Cabos cortados!", "Os habéis soltado. Volverán a intentarlo en unos segundos: aléjate o dispara."),
         surrendered: () => say("Te has rendido", "Les das la mitad de tu carga libre y se van sin luchar. Nadie ha muerto."),
         boarded: (e) => say(e.win ? "¡Abordaje rechazado!" : "Te han abordado", boardText(e)),
@@ -19942,7 +20159,7 @@ svg.papiro {
   var notices = app.notices = new Notices(app);
   var sound = new SoundDirector(app);
   var switchShip = (id) => placement.switchShip(id);
-  var combat = new CombatBar(document.getElementById("combat"), { state, ship, pirates: pirates2, press });
+  var combat = new CombatBar(document.getElementById("combat"), { state, ship, pirates: pirates2, press, onEvent: (e) => notices.pirateEvent(e) });
   var boardBar = new BoardBar({ state, pirates: pirates2, press, onEvent: (e) => notices.pirateEvent(e) });
   app.wreckDialog = new WreckDialog({ state, press, onChoose: (rescue) => sinking.end(rescue) });
   var fleetBar = new FleetBar(document.getElementById("fleet"), { state, press, onSelect: switchShip });
@@ -20047,11 +20264,18 @@ svg.papiro {
     const v0 = Math.abs(ship.v), hit = ship.mode === "sail" && land.collide(ship, px, py);
     const hz2 = Hull.step(dt, ship, land, hit, v0);
     ship.hazard = hz2;
-    const seaDmg = Whirlpools.step(dt, ship, land.hazards.whirls) + storms.damage(dt, ship);
-    ship.storm = storms.here;
-    if (state.damageHull(hz2.damage + seaDmg)) sinking.begin();
+    const perils = seaPerils(dt);
+    if (state.damageHull(hz2.damage + perils.damage)) sinking.begin();
     ship.burning = state.burnT > 0;
-    ship.speedMul = hz2.slow * Hull.speedFactor(state.hull) * state.shipSpeedK;
+    ship.speedMul = hz2.slow * perils.flow * Hull.speedFactor(state.hull) * state.shipSpeedK;
+  }
+  function seaPerils(dt) {
+    const damage = Whirlpools.step(dt, ship, land.hazards.whirls) + storms.damage(dt, ship);
+    ship.storm = storms.here;
+    const was = ship.current, flow = Currents.step(dt, ship, land.hazards.currents);
+    if (!was && ship.current > 0)
+      ui.notice("Corrientes traicioneras", "El agua te arrastra hacia el islote: gira y navega en dirección contraria.");
+    return { damage, flow };
   }
   function stepFleet(dt) {
     placement.syncPorts();

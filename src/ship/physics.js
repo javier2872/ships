@@ -59,7 +59,8 @@ export class Ship {
     this.hullPct = 100; // lo pone main.js: vida del casco (cuanto más baja, más roto se ve)
     /** @type {any} lo pone main.js: lo que devuelve Hull.step (zona, roce, daño); lo leen las pruebas */
     this.hazard = null;
-    this.whirl = 0; // cuánto dentro de un remolino, 0..1 (world/whirlpools.js)
+    this.whirl = 0;
+    this.current = 0; // cuánto te arrastra una corriente traicionera (0..1, world/currents.js) // cuánto dentro de un remolino, 0..1 (world/whirlpools.js)
     this.storm = 0; // cuánto dentro de una tormenta, 0..1 (world/storms.js, lo pone main.js)
     this.exhausted = false; // agotados: no reman hasta recuperar ROW_EXHAUSTED_RESUME
     this.mode = 'sail';

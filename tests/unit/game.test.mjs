@@ -430,9 +430,8 @@ test('casco: los daños bajan la vida, se guarda y un casco dañado frena', asyn
   const withHull = hull => sanitize({ ...saved, fleet: [{ ...saved.fleet[0], hull }] }, CITIES, now()).fleet[0].hull;
   assert.equal(withHull('x'), B.HULL_MAX);
   assert.equal(withHull(-5), 1);
-  assert.equal(Hull.speedFactor(80), 1);
-  assert.equal(Hull.speedFactor(40), 0.85);
-  assert.equal(Hull.speedFactor(10), 0.7);
+  // cuanto más dañado, más lento, poco a poco (pedido por Javier el 2026-12-26; antes, dos escalones)
+  assert.deepEqual([100, 80, 40, 10, 0, 120, -5].map(Hull.speedFactor), [1, 0.9, 0.7, 0.55, 0.5, 1, 0.5]);
   assert.equal(s.damageHull(100), true, 'a 0 se hunde');
 });
 
