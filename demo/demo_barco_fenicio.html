@@ -7,7 +7,7 @@
 <!-- CSP (Content Security Policy): la página solo ejecuta su propio código; nada de otras webs,
      ni eval, ni plugins, ni código colado en el HTML: build.mjs cambia script-src por la huella
      SHA-256 del código del juego. Los iconos son imágenes data: dibujadas en canvas. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-H2sWOn3lV2Dvi3tYFj/iMBNhwOGjVnq3gfXX8h8Lun8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Ull+my8w1Un5HM40s51UakxnKbs1+CKbNcZLtMA6Tcg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ships – costa de Fenicia</title>
 <style>
@@ -11584,13 +11584,19 @@ svg.papiro {
     // lista; si ya está (ofrecido o aceptado), su id; si la ciudad no lo necesita, null
     tutorialOffer(cityId, good, qty = 5) {
       const same = (m2) => m2.type === "deliver" && m2.to === cityId && m2.good === good && m2.qty === qty;
-      const had = this.active.find(same) || (this.offers[cityId] || []).find(same);
-      if (had) return had.id;
+      const taken = this.active.find(same);
+      if (taken) return taken.id;
+      const had = (this.offers[cityId] || []).find(same);
+      if (had) return this.offerFirst(cityId, had);
       const c = this.cityById(cityId);
       if (!c || !(c.needs || []).includes(good)) return null;
       const others = this.cities.filter((o) => o !== c && o.port);
       const m = Missions.deliverOf(c, others, { now: this.t, id: this.nextMissionId++, good, qty });
-      (this.offers[cityId] = this.offers[cityId] || []).unshift(m);
+      return this.offerFirst(cityId, m);
+    },
+    // pone un encargo el primero de la lista de la ciudad (nuevo o que ya estaba) y devuelve su id
+    offerFirst(cityId, m) {
+      this.offers[cityId] = [m, ...(this.offers[cityId] || []).filter((o) => o !== m)];
       this.changed();
       return m.id;
     },
@@ -13782,7 +13788,7 @@ svg.papiro {
       <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${true ? "26/12/2026, 14:54".replace(",", "") : "—"}</span></div>
+      <div class="kv">Versión <span>${true ? "26/12/2026, 15:25".replace(",", "") : "—"}</span></div>
       ${this.saves.view()}
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>

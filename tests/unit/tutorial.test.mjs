@@ -14,6 +14,7 @@ test('tutorial: la partida sabe si es nueva', () => {
 
 test('tutorial: el primer encargo va el primero, no se repite y solo si la ciudad lo necesita', () => {
   const s = town(); // todas las ciudades, pueblos (la partida de verdad)
+  s.offers.tiro = s.offers.tiro.filter(m => m.good !== 'frutas'); // que no haya salido ya por azar
   const n0 = s.offers.tiro.length;
   const id = s.tutorialOffer('tiro', 'frutas', 5);
   const m = s.offers.tiro[0];
@@ -33,6 +34,19 @@ test('tutorial: un encargo de frutas a Tiro que ya había, pero de otra cantidad
   const id = s.tutorialOffer('tiro', 'frutas', 5);
   assert.notEqual(id, other.id);
   assert.equal(s.offers.tiro[0].qty, 5);
+});
+
+test('tutorial: si el mismo encargo ya había salido por azar, pasa a ser el primero', () => {
+  const s = town();
+  const extra = { now: s.t, good: 'frutas', qty: 5 };
+  const same = Missions.deliverOf(city('tiro'), [city('sarepta')], { ...extra, id: s.nextMissionId++ });
+  const other = Missions.deliverOf(city('tiro'), [city('sarepta')], { ...extra, id: s.nextMissionId++, qty: 10 });
+  s.offers.tiro = [other, same];
+  assert.equal(s.tutorialOffer('tiro', 'frutas', 5), same.id);
+  assert.deepEqual(
+    s.offers.tiro.map(m => m.id),
+    [same.id, other.id],
+  );
 });
 
 test('tutorial: deliverOf calcula plazo y premio como un encargo normal', () => {

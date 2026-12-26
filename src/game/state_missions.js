@@ -53,13 +53,19 @@ export const MissionMethods = {
   // lista; si ya está (ofrecido o aceptado), su id; si la ciudad no lo necesita, null
   tutorialOffer(cityId, good, qty = 5) {
     const same = m => m.type === 'deliver' && m.to === cityId && m.good === good && m.qty === qty; // uno igual (no otro de 10 frutas)
-    const had = this.active.find(same) || (this.offers[cityId] || []).find(same);
-    if (had) return had.id;
+    const taken = this.active.find(same);
+    if (taken) return taken.id;
+    const had = (this.offers[cityId] || []).find(same);
+    if (had) return this.offerFirst(cityId, had);
     const c = this.cityById(cityId);
     if (!c || !(c.needs || []).includes(good)) return null;
     const others = this.cities.filter(o => o !== c && o.port);
     const m = Missions.deliverOf(c, others, { now: this.t, id: this.nextMissionId++, good, qty });
-    (this.offers[cityId] = this.offers[cityId] || []).unshift(m);
+    return this.offerFirst(cityId, m);
+  },
+  // pone un encargo el primero de la lista de la ciudad (nuevo o que ya estaba) y devuelve su id
+  offerFirst(cityId, m) {
+    this.offers[cityId] = [m, ...(this.offers[cityId] || []).filter(o => o !== m)];
     this.changed();
     return m.id;
   },
