@@ -118,4 +118,13 @@ def test_casco(b):
         aviso: document.getElementById('away').textContent.includes('Corrientes traicioneras') };""")
     check('dentro de una corriente el barco va hacia el islote, la proa gira hacia él y sale el aviso',
           r['ahora'] < r['antes'] - 20 and r['h'] > 1.6 and r['cur'] > 0 and r['aviso'], r)
+    # fallo de la revisión del 2026-12-26: lo metía hasta el centro del islote. Se queda pegado, y se sale navegando
+    r = js("""const o = d.land.hazards.currents[0], s = d.ship;
+      place(o.x + o.ri + 80, o.y, Math.PI / 2, 0, false); await sleep(5000);
+      const pegado = { d: Math.round(Math.hypot(s.x - o.x, s.y - o.y)), toca: d.land.hullHits(s) };
+      const out = Math.atan2(-(s.y - o.y), s.x - o.x); d.wind.sample = () => ({ dir: out, s: 1, vx: Math.cos(out), vy: -Math.sin(out) });
+      s.sailUp = true; const t0 = performance.now();
+      while (performance.now() - t0 < 30000 && s.current > 0) { s.desired = out; await sleep(50); }
+      return { ...pegado, ri: Math.round(o.ri), fuera: s.current === 0, casco: Math.round(d.state.hull) };""")
+    check('la corriente deja el barco pegado al islote, sin meterlo dentro, y a vela se sale', not r['toca'] and r['d'] > r['ri'] * 0.86 and r['fuera'], r)
     pg.close()

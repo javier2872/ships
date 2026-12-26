@@ -5,8 +5,11 @@ name: Compilar APK
 #      juego (npm run build) y pasa las pruebas en el navegador (tests/run_all.py).
 #   2. «apk»: solo si las pruebas pasan, compila el APK de Android y lo publica en
 #      Releases -> "Última versión": https://github.com/<usuario>/ships/releases/latest
+# En los pull requests (los de Dependabot, por ejemplo) solo pasa «pruebas»: no se publica nada.
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -15,22 +18,22 @@ permissions:
   contents: read
 
 concurrency:
-  group: apk
+  group: apk-${{ github.ref }}   # cada pull request, aparte: no cancela la compilación de main
   cancel-in-progress: true
 
 jobs:
   pruebas:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
           persist-credentials: false   # el token no se queda en el disco (no lo ve npm ci)
 
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce   # v7.2.0
         with:
           node-version: 26
 
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
         with:
           python-version: '3.12'
 
@@ -65,20 +68,21 @@ jobs:
         run: python3 tests/run_all.py
 
   apk:
+    if: github.event_name != 'pull_request'   # un pull request no publica (ni ve la clave de firma)
     needs: pruebas                 # si alguna prueba falla, no se compila ni se publica el APK
     runs-on: ubuntu-latest
     permissions:
       contents: write              # para publicar el APK en Releases
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
           persist-credentials: false   # el token no se queda en el disco (no lo ve npm ci)
 
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce   # v7.2.0
         with:
           node-version: 26
 
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961   # v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880   # v6.3.0
         with:
           distribution: temurin
           java-version: 21
@@ -145,7 +149,10 @@ jobs:
                   }
               }
               buildTypes {
-                  debug { signingConfig signingConfigs.fija }
+                  release {
+                      signingConfig signingConfigs.fija
+                      minifyEnabled false   // R8 podría quitar código que Capacitor llama por reflexión
+                  }
               }
           }
           GRADLE
@@ -157,8 +164,20 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../ships.apk
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../ships.apk
+
+      # versión release: sin depuración (por USB no se pueden leer ni cambiar los datos del juego)
+      - name: Comprobar el APK (firmado y sin depuración)
+        run: |
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$TOOLS/apksigner" verify --print-certs ships.apk
+          "$TOOLS/aapt2" dump badging ships.apk > badging.txt
+          grep '^package:' badging.txt
+          if grep -q application-debuggable badging.txt; then
+            echo "::error::el APK es de depuración"
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7
         with:

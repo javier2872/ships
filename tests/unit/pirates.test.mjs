@@ -674,3 +674,27 @@ test('abordar: hace falta tenerlo al lado y algún marinero', () => {
   p.mode = 'sinking';
   assert.equal(pr.canBoard(ship, s).why, 'no hay piratas', 'al que se hunde, no');
 });
+
+// fallo encontrado en la revisión del 2026-12-26: al pirata vencido, que huye pegado a ti, se le podía
+// abordar una y otra vez, y cada vez daba botín (30 veces en 2 minutos: 2.784 monedas de un lembos)
+test('abordar: a un pirata ya vencido no se le puede volver a abordar (un solo botín)', () => {
+  const s = fresh(),
+    pr = new Pirates(sea([0, -1e5]), () => 0.5),
+    ship = atSea(5000, 0);
+  Object.assign(s, { shipLevel: 4, crew: 20 });
+  s.weapons.espadas = 20;
+  pr.next = 1e9;
+  const p = pr.add('lembos', 5070, 0, 0, 'mal');
+  p.mode = 'flee';
+  let fights = 0,
+    wins = 0;
+  withRand(0.5, () => {
+    for (let i = 0; i < 400; i++) {
+      if (pr.boardNow(ship, s)) fights++;
+      wins += pr.update(0.1, ship, s).filter(e => e.type === 'boarded' && e.win).length;
+      Object.assign(p, { x: 5070, y: 0 }); // siempre al lado
+    }
+  });
+  assert.deepEqual([fights, wins], [1, 1]);
+  assert.deepEqual(pr.canBoard(ship, s), { ok: false, n: s.crew, why: 'ya vencido' });
+});

@@ -80,6 +80,7 @@ export class Pirates {
       oarsT: 0, // segundos que le quedan sin remos (se los has partido)
       cutCool: 0, // segundos hasta que vuelve a intentar engancharte (le cortaste los cabos)
       robbed: false, // huye tras robarte
+      beaten: false, // le has ganado un abordaje: ya no se le puede abordar (un solo botín)
       ramFx: 0, // salpicadura de la embestida (dibujo)
       rowT: 0, // reloj de los remos (dibujo)
       gone: false, // ya no está (se quita de la lista)
@@ -244,10 +245,15 @@ export class Pirates {
   // con los mismos choques que tu barco (Land.bump); antes solo se miraba su centro y pasaba por
   // encima de los muelles (fallo visto por Javier el 2026-12-26)
   advance(p, dt) {
-    const fwd = [Math.cos(p.h), -Math.sin(p.h)],
-      hull = { x: p.x + fwd[0] * p.v * dt, y: p.y + fwd[1] * p.v * dt, v: p.v, fwd, len: P.TYPES[p.type].len };
+    const hull = this.hullOf(p);
+    hull.x += hull.fwd[0] * p.v * dt;
+    hull.y += hull.fwd[1] * p.v * dt;
     if (this.land.bump(hull, p.x, p.y)) p.v *= P.LAND_SLOW;
     [p.x, p.y] = [hull.x, hull.y];
+  }
+  // su casco, como lo miran los choques de Land (hullHits, bump)
+  hullOf(p) {
+    return { x: p.x, y: p.y, v: p.v, fwd: [Math.cos(p.h), -Math.sin(p.h)], len: P.TYPES[p.type].len };
   }
   // no se mete encima del barco que persigue (para eso está el abordaje, que lo pega a su costado)
   keepGap(p, ship) {
@@ -300,7 +306,7 @@ export class Pirates {
     if (p.mode === 'sinking' || p.mode === 'board') return;
     const H = this.land.hazards,
       dmg = (H ? Whirlpools.npc(dt, p, H.whirls) : 0) + this.stormAt(p.x, p.y) * STORM.FURLED_DPS * dt;
-    if (H) Currents.npc(dt, p, H.currents);
+    if (H) Currents.npc(dt, p, H.currents, q => this.land.hullHits(this.hullOf(q)));
     if (dmg > 0) p.hull = Math.max(Math.min(1, p.hull), p.hull - dmg);
   }
   // abordando: pegado a tu costado
@@ -366,6 +372,7 @@ export class Pirates {
       r = state.board(p.type, p.crew, mine ? this.order : 'defend', p.arms); // los que te siguen: su capitán defiende la carga
     p.crew = Math.max(0, p.crew - r.theirLoss);
     this.endBoarding(p, !r.win);
+    if (r.win && mine) p.beaten = true;
     events.push({ type: 'boarded', p, ...r });
   }
   endBoarding(p, robbed) {
@@ -462,6 +469,7 @@ export class Pirates {
     if (!tg) why = 'no hay piratas';
     else if (this.grappled) why = 'abordando';
     else if (tg.d > P.BOARD_DIST) why = 'muy lejos';
+    else if (tg.p.beaten) why = 'ya vencido';
     else if (n < 1) why = 'sin marineros';
     return { ok: !why, n, why };
   }

@@ -25,21 +25,24 @@ export const Currents = {
     for (const o of list) if (Math.hypot(x - o.x, y - o.y) < o.r + margin) return true;
     return false;
   },
-  // tu barco (navegando): lo arrastra y le tuerce la proa → cuánto le queda de velocidad (1 fuera)
-  step(dt, ship, list) {
+  // tu barco (navegando): lo arrastra y le tuerce la proa → cuánto le queda de velocidad (1 fuera).
+  // hits(ship): ¿el casco toca algo? (Land.hullHits), para no meterlo en el islote
+  step(dt, ship, list, hits = () => false) {
     const w = ship.mode === 'sail' ? Currents.at(list, ship.x, ship.y) : null;
     ship.current = w ? w.f : 0;
     if (!w) return 1;
-    Currents.drag(dt, ship, w, 1);
+    Currents.drag(dt, ship, w, { k: 1, hits });
     return 1 - C.SLOW * w.f;
   },
   // los demás barcos: también los arrastra, pero menos (sus capitanes conocen estas aguas)
-  npc(dt, o, list) {
+  npc(dt, o, list, hits = () => false) {
     const w = Currents.at(list, o.x, o.y);
-    if (w) Currents.drag(dt, o, w, C.NPC_K);
+    if (w) Currents.drag(dt, o, w, { k: C.NPC_K, hits });
   },
-  // hacia el islote (PULL u/s × lo dentro × k) y la proa, poco a poco, hacia él (TURN rad/s)
-  drag(dt, ship, { o, d, f }, k) {
+  // hacia el islote (PULL u/s × lo dentro × k) y la proa, poco a poco, hacia él (TURN rad/s). Si con
+  // eso el casco tocara el islote, se queda donde estaba: la corriente lo deja pegado, no lo mete dentro
+  drag(dt, ship, { o, d, f }, { k, hits }) {
+    const { x, y, h } = ship;
     const ux = (o.x - ship.x) / (d || 1),
       uy = (o.y - ship.y) / (d || 1);
     ship.x += ux * C.PULL * f * k * dt;
@@ -48,6 +51,10 @@ export const Currents = {
       turn = C.TURN * f * k * dt;
     const dh = MathX.clamp(MathX.wrap(toIslet - ship.h), -turn, turn);
     ship.h = MathX.wrap(ship.h + dh);
+    if (hits(ship)) {
+      Object.assign(ship, { x, y, h });
+      return;
+    }
     // el rumbo que se lleva gira igual (si no, el timón la devolvería); con el joystick manda el jugador
     if (ship.desired !== undefined) ship.desired = MathX.wrap(ship.desired + dh);
   },

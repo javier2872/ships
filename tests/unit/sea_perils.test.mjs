@@ -7,6 +7,7 @@ import { Whirlpools } from '../../src/world/whirlpools.js';
 import { Currents } from '../../src/world/currents.js';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { Pirates } from '../../src/world/pirates.js';
+import { Ship } from '../../src/ship/physics.js';
 import { fresh, openSea } from './helpers.mjs';
 
 const S = B.STORM,
@@ -256,4 +257,44 @@ test('piratas: no se meten en una corriente que tienen delante', () => {
     () => 0.5,
   );
   assert.notEqual(pr.clear({ x: 0, y: 0, h: 0 }, 0), 0);
+});
+
+// fallo encontrado en la revisión del 2026-12-26: la corriente mueve el barco después de mirar los
+// choques, así que lo metía hasta el centro del islote (sin aviso ni daño)
+const rocky = () =>
+  openSea([{ id: 'tiro', port: [-1e5, 0] }], {
+    hazards: {
+      clearance: (x, y) => Math.hypot(x, y) - islet.ri,
+      solidAt: (x, y) => Math.hypot(x, y) < islet.ri,
+      whirlNear: () => false,
+      currentNear: () => false,
+      whirls: [],
+      currents: [islet],
+    },
+  });
+
+test('corriente: no mete el casco en el islote; pegado a él, se puede salir', () => {
+  const L = rocky(),
+    hits = s => L.hullHits(s);
+  for (const h of [0, Math.PI / 2, 2.4, Math.PI]) {
+    const b = Object.assign(new Ship(260, 0), { mode: 'sail', h, desired: h });
+    for (let i = 0; i < 1200; i++) {
+      Currents.step(0.05, b, [islet], hits);
+      assert.equal(hits(b), false, `rumbo ${h}: el casco toca el islote a ${Math.hypot(b.x, b.y).toFixed(0)} u de su centro`);
+    }
+    const x0 = Math.hypot(b.x, b.y);
+    b.x += (b.x / x0) * 20; // navega hacia fuera
+    b.y += (b.y / x0) * 20;
+    Currents.step(0.05, b, [islet], hits);
+    assert.ok(Math.hypot(b.x, b.y) > x0 + 15, 'no lo devuelve de golpe al islote');
+  }
+});
+
+test('corriente: a un pirata tampoco lo mete en el islote', () => {
+  const L = rocky(),
+    pr = new Pirates(L, () => 0.5),
+    p = pr.add('hemiolia', 230, 0, Math.PI / 2, 'mal');
+  for (let i = 0; i < 1200; i++) pr.weather(p, 0.05);
+  assert.equal(L.hullHits(pr.hullOf(p)), false);
+  assert.ok(Math.hypot(p.x, p.y) < 230, 'pero sí lo arrastra');
 });

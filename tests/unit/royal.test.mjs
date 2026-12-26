@@ -150,7 +150,7 @@ test('los que van a por la carta: salen al zarpar, no te pierden y solo paran en
   const pr = new Pirates(land, () => 0.3);
   pr.next = 1e9;
   const ship = { x: 9000, y: 0, h: 0, v: 0, mode: 'sail' };
-  let ev = pr.update(0.1, ship, s);
+  const ev = pr.update(0.1, ship, s);
   assert.equal(pr.list.length, 1);
   const p = pr.list[0];
   assert.deepEqual([p.type, p.arms, p.hunter, p.mode], ['lembos', 'armados', s.letter().id, 'chase']);
@@ -168,7 +168,7 @@ test('los que van a por la carta: salen al zarpar, no te pierden y solo paran en
   q.hunter = 12345;
   q.mode = 'chase';
   ship.x = 9000;
-  ev = pr.update(0.1, ship, s);
+  pr.update(0.1, ship, s);
   assert.equal(q.hunter, null);
   assert.equal(q.mode, 'flee');
 });

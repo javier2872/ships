@@ -19,7 +19,7 @@ const PIECE_BARS = 32; // compases que dura una pieza antes de pasar a la siguie
 export class Music {
   constructor(storage = null) {
     this.storage = storage;
-    let off = false;
+    let off;
     try {
       off = !!storage && storage.getItem(KEY) === '0';
     } catch {

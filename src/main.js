@@ -249,7 +249,7 @@ function seaPerils(dt) {
   const damage = Whirlpools.step(dt, ship, land.hazards.whirls) + storms.damage(dt, ship);
   ship.storm = storms.here;
   const was = ship.current,
-    flow = Currents.step(dt, ship, land.hazards.currents);
+    flow = Currents.step(dt, ship, land.hazards.currents, s => land.hullHits(s));
   if (!was && ship.current > 0)
     ui.notice('Corrientes traicioneras', 'El agua te arrastra hacia el islote: gira y navega en dirección contraria.');
   return { damage, flow };

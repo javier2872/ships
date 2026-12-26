@@ -522,9 +522,6 @@ export const BALANCE = {
     // dónde llegan desde la orilla del islote y lejos de qué (puertos y remolinos)
     currents: { count: 3, reach: 380, portClear: 3000, whirlClear: 600 },
   },
-  // remolinos (world/whirlpools.js): dentro del círculo el agua te arrastra hacia el centro y te
-  // hace girar; en el ojo (CORE de su radio) daña el casco. Remando (palada en los últimos 2 s) se
-  // sale mejor: el arrastre × ROW_K
   // corrientes traicioneras (world/currents.js, 2026-12-26): junto al islote tiran del barco hacia él
   // (PULL u/s × lo dentro), lo frenan (velocidad × 1 − SLOW × lo dentro) y le tuercen la proa hacia él
   // (TURN rad/s); a los demás barcos, × NPC_K. Se sale navegando en dirección contraria
@@ -537,6 +534,9 @@ export const BALANCE = {
     STREAKS: 24, // rayas de espuma del dibujo
     DRAW_SPEED: 0.00018, // lo que avanzan por milisegundo (de 0 a 1, del borde al islote)
   },
+  // remolinos (world/whirlpools.js): dentro del círculo el agua te arrastra hacia el centro y te
+  // hace girar; en el ojo (CORE de su radio) daña el casco. Remando (palada en los últimos 2 s) se
+  // sale mejor: el arrastre × ROW_K
   WHIRL: {
     PULL: 45, // u/s hacia el centro, en el ojo (en el borde, 0)
     SWIRL: 70, // u/s alrededor (en sentido contrario a las agujas del reloj)

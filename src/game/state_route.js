@@ -161,7 +161,7 @@ export const RouteMethods = {
       want = o.n || Infinity,
       name = Goods.name(o.good).toLowerCase(),
       m0 = this.money;
-    let n = 0;
+    let n;
     if (o.kind === 'unload') n = this.toWarehouse(c, o.good, Math.min(want, this.free(o.good)));
     else if (o.kind === 'load') n = this.toShip(c, o.good, Math.min(want, 999));
     else if (o.kind === 'sell') n = this.sell(c, o.good, Math.min(want, this.free(o.good)));

@@ -47,7 +47,7 @@ Cada vez que se sube algo a `main`, GitHub compila automáticamente el APK de An
 
 También se puede compilar a mano: pestaña **Actions** → **Compilar APK** → **Run workflow**. Si la compilación falla, aparece en rojo en **Actions** con el detalle del error.
 
-Es un APK de pruebas (*debug*). Se firma con la clave pública de pruebas `mobile/debug.keystore`, salvo que el repositorio tenga una **clave propia** en sus secretos (Settings → Secrets and variables → Actions):
+Es la versión *release* (sin depuración). Se firma con la clave pública de pruebas `mobile/debug.keystore`, salvo que el repositorio tenga una **clave propia** en sus secretos (Settings → Secrets and variables → Actions):
 
 | Secreto | Qué es |
 |---|---|

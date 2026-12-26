@@ -172,7 +172,7 @@ export class Convoy {
       storm = this.storms ? this.storms.at(sh.x, sh.y) : 0;
     f.furl = MathX.approach(f.furl || 0, storm > STORM.FURL ? 1 : 0, dt, 1.5);
     const dmg = (H ? Whirlpools.npc(dt, sh, H.whirls) : 0) + storm * STORM.FURLED_DPS * dt;
-    if (H) Currents.npc(dt, sh, H.currents);
+    if (H) Currents.npc(dt, sh, H.currents, o => this.land.hullHits(o));
     if (dmg > 0) s.withShipId(id, () => s.weatherHull(dmg));
   }
   // ¿sigue a flote? (apaga su fuego; si se hunde, se pierde)

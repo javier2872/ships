@@ -1,6 +1,6 @@
 # Dependabot: cada lunes mira si hay versiones nuevas y abre un pull request con ellas.
 # Las pequeñas (minor y patch) van juntas en uno; las grandes (major), cada una en el suyo.
-# No se mezclan solas: el workflow no prueba los pull requests, así que hay que pasar las pruebas antes.
+# No se mezclan solas: el workflow pasa las pruebas en cada pull request; se mezclan si salen en verde.
 version: 2
 updates:
   - package-ecosystem: npm # package.json: Capacitor, esbuild, ESLint…

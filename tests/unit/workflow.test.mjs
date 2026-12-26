@@ -40,3 +40,16 @@ test('Dependabot vigila npm, las acciones de GitHub y Playwright', () => {
   const ecosystems = [...read('.github/dependabot.yml').matchAll(/package-ecosystem: (\S+)/g)].map(m => m[1]);
   assert.deepEqual(ecosystems.sort(), ['github-actions', 'npm', 'pip']);
 });
+
+test('compilación: en un pull request se pasan las pruebas, pero no se publica ni se usa la clave de firma', () => {
+  assert.match(workflow, /^ {2}pull_request:$/m);
+  const [tests, apk] = workflow.split(/^ {2}apk:$/m);
+  assert.match(apk, /^ {4}if: github\.event_name != 'pull_request'/m);
+  assert.doesNotMatch(tests, /secrets\.|contents: write/);
+});
+
+test('compilación: el APK es de la versión release y se comprueba que no lleva depuración', () => {
+  assert.match(workflow, /gradlew assembleRelease/);
+  assert.doesNotMatch(workflow, /assembleDebug/);
+  assert.match(workflow, /application-debuggable/);
+});

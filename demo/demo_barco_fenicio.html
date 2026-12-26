@@ -7,7 +7,7 @@
 <!-- CSP (Content Security Policy): la página solo ejecuta su propio código; nada de otras webs,
      ni eval, ni plugins, ni código colado en el HTML: build.mjs cambia script-src por la huella
      SHA-256 del código del juego. Los iconos son imágenes data: dibujadas en canvas. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-iX3i2J0yJ8cvnhjapI5Co+X3UpmP5IkEYAqOPf+rcpY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-ZuLB4keJJTipqPYDk9RSYLJY+giVoRA1Mm9cor/q4qg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ships – costa de Fenicia</title>
 <style>
@@ -2737,8 +2737,13 @@ svg.papiro {
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __esm = (fn, res) => function __init() {
-    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  var __esm = (fn, res, err) => function __init() {
+    if (err) throw err[0];
+    try {
+      return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+    } catch (e) {
+      throw err = [e], e;
+    }
   };
   var __export = (target, all) => {
     for (var name in all)
@@ -5222,9 +5227,6 @@ svg.papiro {
       // dónde llegan desde la orilla del islote y lejos de qué (puertos y remolinos)
       currents: { count: 3, reach: 380, portClear: 3e3, whirlClear: 600 }
     },
-    // remolinos (world/whirlpools.js): dentro del círculo el agua te arrastra hacia el centro y te
-    // hace girar; en el ojo (CORE de su radio) daña el casco. Remando (palada en los últimos 2 s) se
-    // sale mejor: el arrastre × ROW_K
     // corrientes traicioneras (world/currents.js, 2026-12-26): junto al islote tiran del barco hacia él
     // (PULL u/s × lo dentro), lo frenan (velocidad × 1 − SLOW × lo dentro) y le tuercen la proa hacia él
     // (TURN rad/s); a los demás barcos, × NPC_K. Se sale navegando en dirección contraria
@@ -5240,6 +5242,9 @@ svg.papiro {
       DRAW_SPEED: 18e-5
       // lo que avanzan por milisegundo (de 0 a 1, del borde al islote)
     },
+    // remolinos (world/whirlpools.js): dentro del círculo el agua te arrastra hacia el centro y te
+    // hace girar; en el ojo (CORE de su radio) daña el casco. Remando (palada en los últimos 2 s) se
+    // sale mejor: el arrastre × ROW_K
     WHIRL: {
       PULL: 45,
       // u/s hacia el centro, en el ojo (en el borde, 0)
@@ -8234,27 +8239,34 @@ svg.papiro {
       for (const o of list) if (Math.hypot(x - o.x, y - o.y) < o.r + margin) return true;
       return false;
     },
-    // tu barco (navegando): lo arrastra y le tuerce la proa → cuánto le queda de velocidad (1 fuera)
-    step(dt, ship2, list) {
+    // tu barco (navegando): lo arrastra y le tuerce la proa → cuánto le queda de velocidad (1 fuera).
+    // hits(ship): ¿el casco toca algo? (Land.hullHits), para no meterlo en el islote
+    step(dt, ship2, list, hits = () => false) {
       const w = ship2.mode === "sail" ? Currents.at(list, ship2.x, ship2.y) : null;
       ship2.current = w ? w.f : 0;
       if (!w) return 1;
-      Currents.drag(dt, ship2, w, 1);
+      Currents.drag(dt, ship2, w, { k: 1, hits });
       return 1 - C2.SLOW * w.f;
     },
     // los demás barcos: también los arrastra, pero menos (sus capitanes conocen estas aguas)
-    npc(dt, o, list) {
+    npc(dt, o, list, hits = () => false) {
       const w = Currents.at(list, o.x, o.y);
-      if (w) Currents.drag(dt, o, w, C2.NPC_K);
+      if (w) Currents.drag(dt, o, w, { k: C2.NPC_K, hits });
     },
-    // hacia el islote (PULL u/s × lo dentro × k) y la proa, poco a poco, hacia él (TURN rad/s)
-    drag(dt, ship2, { o, d, f }, k) {
+    // hacia el islote (PULL u/s × lo dentro × k) y la proa, poco a poco, hacia él (TURN rad/s). Si con
+    // eso el casco tocara el islote, se queda donde estaba: la corriente lo deja pegado, no lo mete dentro
+    drag(dt, ship2, { o, d, f }, { k, hits }) {
+      const { x, y, h } = ship2;
       const ux = (o.x - ship2.x) / (d || 1), uy = (o.y - ship2.y) / (d || 1);
       ship2.x += ux * C2.PULL * f * k * dt;
       ship2.y += uy * C2.PULL * f * k * dt;
       const toIslet = Math.atan2(-uy, ux), turn = C2.TURN * f * k * dt;
       const dh = MathX.clamp(MathX.wrap(toIslet - ship2.h), -turn, turn);
       ship2.h = MathX.wrap(ship2.h + dh);
+      if (hits(ship2)) {
+        Object.assign(ship2, { x, y, h });
+        return;
+      }
       if (ship2.desired !== void 0) ship2.desired = MathX.wrap(ship2.desired + dh);
     },
     // ---------------------------------------------------------------- dibujo
@@ -10444,7 +10456,7 @@ svg.papiro {
     // una orden: o = { kind, good, n } (n = 0: todo lo que se pueda)
     routeOrder(ctx2, o) {
       const { rt, c } = ctx2, want = o.n || Infinity, name = Goods.name(o.good).toLowerCase(), m0 = this.money;
-      let n = 0;
+      let n;
       if (o.kind === "unload") n = this.toWarehouse(c, o.good, Math.min(want, this.free(o.good)));
       else if (o.kind === "load") n = this.toShip(c, o.good, Math.min(want, 999));
       else if (o.kind === "sell") n = this.sell(c, o.good, Math.min(want, this.free(o.good)));
@@ -13608,7 +13620,7 @@ svg.papiro {
       <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${true ? "26/12/2026, 07:28".replace(",", "") : "—"}</span></div>
+      <div class="kv">Versión <span>${true ? "26/12/2026, 14:07".replace(",", "") : "—"}</span></div>
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
       <div class="kv"><button class="setBtn" data-act="traceCopy">Copiar registro</button> <button class="setBtn" data-act="traceClear">Borrar</button></div>
@@ -16350,7 +16362,7 @@ svg.papiro {
       const s = this.state, sh = f.sh, H2 = this.land.hazards, storm = this.storms ? this.storms.at(sh.x, sh.y) : 0;
       f.furl = MathX.approach(f.furl || 0, storm > STORM.FURL ? 1 : 0, dt, 1.5);
       const dmg = (H2 ? Whirlpools.npc(dt, sh, H2.whirls) : 0) + storm * STORM.FURLED_DPS * dt;
-      if (H2) Currents.npc(dt, sh, H2.currents);
+      if (H2) Currents.npc(dt, sh, H2.currents, (o) => this.land.hullHits(o));
       if (dmg > 0) s.withShipId(id, () => s.weatherHull(dmg));
     }
     // ¿sigue a flote? (apaga su fuego; si se hunde, se pierde)
@@ -17135,6 +17147,8 @@ svg.papiro {
         // segundos hasta que vuelve a intentar engancharte (le cortaste los cabos)
         robbed: false,
         // huye tras robarte
+        beaten: false,
+        // le has ganado un abordaje: ya no se le puede abordar (un solo botín)
         ramFx: 0,
         // salpicadura de la embestida (dibujo)
         rowT: 0,
@@ -17321,9 +17335,15 @@ svg.papiro {
     // con los mismos choques que tu barco (Land.bump); antes solo se miraba su centro y pasaba por
     // encima de los muelles (fallo visto por Javier el 2026-12-26)
     advance(p, dt) {
-      const fwd = [Math.cos(p.h), -Math.sin(p.h)], hull = { x: p.x + fwd[0] * p.v * dt, y: p.y + fwd[1] * p.v * dt, v: p.v, fwd, len: P9.TYPES[p.type].len };
+      const hull = this.hullOf(p);
+      hull.x += hull.fwd[0] * p.v * dt;
+      hull.y += hull.fwd[1] * p.v * dt;
       if (this.land.bump(hull, p.x, p.y)) p.v *= P9.LAND_SLOW;
       [p.x, p.y] = [hull.x, hull.y];
+    }
+    // su casco, como lo miran los choques de Land (hullHits, bump)
+    hullOf(p) {
+      return { x: p.x, y: p.y, v: p.v, fwd: [Math.cos(p.h), -Math.sin(p.h)], len: P9.TYPES[p.type].len };
     }
     // no se mete encima del barco que persigue (para eso está el abordaje, que lo pega a su costado)
     keepGap(p, ship2) {
@@ -17371,7 +17391,7 @@ svg.papiro {
     weather(p, dt) {
       if (p.mode === "sinking" || p.mode === "board") return;
       const H2 = this.land.hazards, dmg = (H2 ? Whirlpools.npc(dt, p, H2.whirls) : 0) + this.stormAt(p.x, p.y) * STORM3.FURLED_DPS * dt;
-      if (H2) Currents.npc(dt, p, H2.currents);
+      if (H2) Currents.npc(dt, p, H2.currents, (q) => this.land.hullHits(this.hullOf(q)));
       if (dmg > 0) p.hull = Math.max(Math.min(1, p.hull), p.hull - dmg);
     }
     // abordando: pegado a tu costado
@@ -17433,6 +17453,7 @@ svg.papiro {
       const mine = p.preyId == null, r = state2.board(p.type, p.crew, mine ? this.order : "defend", p.arms);
       p.crew = Math.max(0, p.crew - r.theirLoss);
       this.endBoarding(p, !r.win);
+      if (r.win && mine) p.beaten = true;
       events.push({ type: "boarded", p, ...r });
     }
     endBoarding(p, robbed) {
@@ -17527,6 +17548,7 @@ svg.papiro {
       if (!tg) why = "no hay piratas";
       else if (this.grappled) why = "abordando";
       else if (tg.d > P9.BOARD_DIST) why = "muy lejos";
+      else if (tg.p.beaten) why = "ya vencido";
       else if (n < 1) why = "sin marineros";
       return { ok: !why, n, why };
     }
@@ -19359,7 +19381,7 @@ svg.papiro {
   var Music = class {
     constructor(storage = null) {
       this.storage = storage;
-      let off = false;
+      let off;
       try {
         off = !!storage && storage.getItem(KEY) === "0";
       } catch {
@@ -20272,7 +20294,7 @@ svg.papiro {
   function seaPerils(dt) {
     const damage = Whirlpools.step(dt, ship, land.hazards.whirls) + storms.damage(dt, ship);
     ship.storm = storms.here;
-    const was = ship.current, flow = Currents.step(dt, ship, land.hazards.currents);
+    const was = ship.current, flow = Currents.step(dt, ship, land.hazards.currents, (s) => land.hullHits(s));
     if (!was && ship.current > 0)
       ui.notice("Corrientes traicioneras", "El agua te arrastra hacia el islote: gira y navega en dirección contraria.");
     return { damage, flow };
