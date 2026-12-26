@@ -179,6 +179,13 @@ export class GameState {
   save() {
     if (!writeSave(this.storage, serialize(this))) this.saveError = (this.saveError || 0) + 1;
   }
+  // pone otra partida (importada, save_code.js) en lugar de esta → ¿se ha guardado? Hay que abrir el
+  // juego de nuevo, y hasta entonces esta ya no se guarda: la pisaría
+  replaceSave(save) {
+    if (!this.storage || !writeSave(this.storage, save)) return false;
+    this.storage = null;
+    return true;
+  }
 }
 
 mixin(

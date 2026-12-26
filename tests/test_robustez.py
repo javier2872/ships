@@ -82,6 +82,7 @@ def test_robustez(b):
     pg.close()
     test_nombres_hostiles(b)
     test_csp(b)
+    test_exportar_importar(b)
 
 
 # 8. nombres con comillas o etiquetas (el del barco lo escribe el jugador): en ninguna parte de la
@@ -99,16 +100,20 @@ def test_nombres_hostiles(b):
       s.changed(); await sleep(400); look('mar');
       d.ui.notice(P, P); await sleep(100); look('aviso');
       d.ui.openCity('muelle'); await sleep(200);
-      for (const b of document.querySelectorAll('#cityWin [data-tab]')) {{ b.click(); await sleep(150); look('pestaña ' + b.dataset.tab); }}
-      document.querySelector('#cityWin [data-act=sailor]')?.click(); await sleep(150); look('marinero');
+      const tabs = [...document.querySelectorAll('#cityWin [data-tab]')].map(b => b.dataset.tab), seen = [];
+      for (const id of tabs) {{ document.querySelector(`#cityWin [data-tab=${{id}}]`).click(); await sleep(150); seen.push(d.cityWin.tabId); look('pestaña ' + id); }}
+      document.querySelector('#cityWin [data-tab=tripulacion]').click(); await sleep(150);
+      document.querySelector('#cityWin [data-act=sailor]').click(); await sleep(150); look('marinero');
+      for (const x of s.sailors) x.name = P;
+      d.cityWin.act({{ dataset: {{ act: 'fire' }} }}); await sleep(100); look('aviso al despedir');
       d.cityWin.close(); await sleep(100);
       d.ui.openMap(); await sleep(300);
       for (const sec of ['casa', 'barcos', 'ciudades', 'misiones', 'noticias']) {{ d.ui.profile.select(sec); if (!d.ui.profile.open) d.ui.profile.select(sec); await sleep(150); look('mapa ' + sec); }}
       d.ui.shipCard.open(); await sleep(200); look('ficha del barco');
       d.ui.onRoute(s.fleet[1].id); await sleep(300); look('ruta');
-      return {{ bad, x: window.X || 0, barcos: s.fleet.length, nombre: s.shipName }}; }}""")
+      return {{ bad, pestanas: seen.length === 9 && seen.every((id, i) => id === tabs[i]), barcos: s.fleet.length, nombre: s.shipName }}; }}""")
     check('nombres con «\"» y «<» (barco, capitán, marinero) no se cuelan como HTML en ninguna parte (fichas de la flota, avisos, ciudad, mapa, ficha, ruta)',
-          not r['bad'] and r['barcos'] == 2 and r['nombre'] == P, r)
+          not r['bad'] and r['pestanas'] and r['barcos'] == 2 and r['nombre'] == P, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
 
@@ -138,4 +143,55 @@ def test_csp(b):
     pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000)
     check('la CSP deja pasar el puente de Capacitor (WebView antiguo) y el juego arranca',
           pg.evaluate('() => window.PUENTE') == 1 and not errors, errors)
+    pg.close()
+
+
+# Exportar la partida, perderlo todo (como al reinstalar) e importarla (ui/save_panel.js)
+def test_exportar_importar(b):
+    print('\n[robustez] exportar e importar la partida')
+    # tutorial=True: sin ella, open_page lo marca como saltado en cada recarga; aquí se quita a mano
+    pg = open_page(b, sail=False, tutorial=True)
+    pg.evaluate("() => { window.__demo.tutorial.data.status = 'skip'; }"); pg.wait_for_timeout(300)
+    CLIP = "() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.CLIP = t; } } })"
+    pg.evaluate(CLIP)
+    pg.evaluate("() => { const d = window.__demo, s = d.state; s.money = 4350; s.renameShip('Ñandú <b>'); s.changed(); d.ui.openMap('ajustes'); }")
+    pg.click('[data-act=saveExport]'); pg.wait_for_timeout(200)
+    code = pg.evaluate('() => window.CLIP')
+    check('«Exportar partida» la copia y lo dice', bool(code) and code.startswith('SHIPS1.') and 'Copiada' in pg.inner_text('.saveNote'), code and code[:30])
+    # si el móvil no deja copiar, sale el texto para copiarlo a mano
+    pg.evaluate("() => { navigator.clipboard.writeText = async () => { throw new Error('no'); }; }")
+    pg.click('[data-act=saveExport]'); pg.wait_for_timeout(200)
+    check('si el móvil no deja copiar, enseña el texto entero', pg.input_value('.saveBox').startswith('SHIPS1.') and 'No se ha podido' in pg.inner_text('.saveNote'))
+
+    # como recién instalado, con el tutorial a medias
+    pg.evaluate("() => { window.__demo.state.storage = null; localStorage.clear(); }")
+    pg.add_init_script("if (!localStorage.getItem('ships.partida.v1')) localStorage.setItem('ships.tutorial', JSON.stringify({ status: 'run', step: 3, tips: [] }))")
+    pg.goto(URL); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
+    m0 = pg.evaluate("() => { const d = window.__demo; d.tutorial.data.status = 'skip'; d.ui.openMap('ajustes'); return Math.floor(d.state.money); }")
+    pg.evaluate("() => localStorage.setItem('ships.tutorial', JSON.stringify({ status: 'run', step: 3, tips: [] }))")
+    pg.wait_for_timeout(400)
+    pg.click('[data-act=saveImport]'); pg.wait_for_timeout(200)
+    off = "() => document.querySelector('[data-act=saveLoad]').disabled"
+    vacio = pg.evaluate(off)
+    pg.fill('.importBox', code[:-200])
+    check('con la partida a medias no deja cargarla y dice por qué', vacio and pg.evaluate(off) and 'incompleta' in pg.inner_text('.importInfo'))
+    pg.fill('.importBox', code)
+    pg.evaluate("() => { window.__demo.state.money += 1; }")  # la cabecera cambia: no debe borrar lo pegado
+    pg.wait_for_timeout(700)
+    info = pg.inner_text('.importInfo')
+    check('dice lo que trae y lo que sustituye, y no se borra lo pegado', not pg.evaluate(off) and '4350 monedas' in info.replace('.', '') and '1 barco' in info
+          and 'Sustituye a la partida de ahora' in info and pg.input_value('.importBox') == code, info)
+    r = pg.evaluate("""() => { const p = document.querySelector('#regionMap .profile').getBoundingClientRect(), b = document.querySelector('[data-act=saveLoad]').getBoundingClientRect();
+      return { dentro: b.bottom <= p.bottom, alto: b.height }; }""")
+    check('«Cargar esta» se ve entero sin deslizar', r['dentro'], r)
+    pg.click('[data-act=saveCancel]'); pg.wait_for_timeout(200)
+    check('«Cancelar» vuelve a Ajustes sin cambiar nada', pg.locator('[data-act=saveImport]').count() == 1 and pg.evaluate('() => Math.floor(window.__demo.state.money)') == m0 + 1)
+    pg.click('[data-act=saveImport]'); pg.wait_for_timeout(200)
+    pg.fill('.importBox', code)
+    with pg.expect_navigation():
+        pg.click('[data-act=saveLoad]')
+    pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(600)
+    r = pg.evaluate("() => { const d = window.__demo, s = d.state; return { m: Math.round(s.money), n: s.shipName, tut: JSON.parse(localStorage.getItem('ships.tutorial')).status }; }")
+    check('«Cargar esta» abre el juego con la partida importada (y sin el tutorial a medias)', r == {'m': 4350, 'n': 'Ñandú <b>', 'tut': 'done'}, r)
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

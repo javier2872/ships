@@ -15,6 +15,8 @@ import { goodImg, timeLeft, stopReason, money, decimal, escapeHTML, newsTag, NEW
 import { shipWhere } from './ship_card.js';
 import { PREFS, readJSON, writeJSON } from '../core/prefs.js';
 import { TRACE } from '../core/trace.js';
+import { copyText } from '../core/clipboard.js';
+import { SavePanel } from './save_panel.js';
 
 const RAIL = 62; // ancho de la columna de iconos (px)
 const GAP = 6;
@@ -108,6 +110,8 @@ export class ProfilePanel {
     /** @type {(() => void) | null} «Repetir tutorial» (Ajustes; lo pone main.js) */
     this.onTutorial = null;
     this.traceShown = ''; // el registro en un cuadro de texto, si no se pudo copiar
+    this.saves = new SavePanel(state, { repaint: () => this.repaint() }); // exportar e importar la partida
+    el.addEventListener('input', () => this.saves.typed(el));
     for (const e of [el, this.rail]) e.addEventListener('pointerdown', ev => ev.stopPropagation());
     el.addEventListener('click', e => this.click(e));
     this.rail.addEventListener('click', e => {
@@ -130,9 +134,9 @@ export class ProfilePanel {
       this.section = sec;
       this.open = true;
     }
+    this.saves.importing = false;
     this.remember();
-    this.t = 1;
-    this.update(0);
+    this.repaint();
     if (this.onResize) this.onResize();
   }
   // botones de los barcos: «Ver barco», «Ruta», «Seguirme» y «Manejar» → true si era uno
@@ -143,8 +147,7 @@ export class ProfilePanel {
       route: () => this.onRoute && this.onRoute(+b.dataset.id),
       follow: () => {
         if (this.onFollow) this.onFollow(+b.dataset.id, b.dataset.on === '1');
-        this.t = 1;
-        this.update(0);
+        this.repaint();
       },
       manage: () => this.onManage && this.onManage(+b.dataset.id),
     };
@@ -155,11 +158,10 @@ export class ProfilePanel {
   click(e) {
     const t = /** @type {HTMLElement} */ (e.target);
     if (this.shipAct(t)) return;
-    if (this.traceAct(t)) return;
+    if (this.traceAct(t) || this.saves.act(t)) return;
     if (t.closest('[data-act="sound"]')) {
       if (this.sound) this.sound.toggle();
-      this.t = 1;
-      this.update(0);
+      this.repaint();
       return;
     }
     const b = /** @type {HTMLElement} */ (t.closest('[data-city]'));
@@ -309,6 +311,7 @@ export class ProfilePanel {
     return `<h3>Noticias de la costa</h3>${newsView(s)}${rumorView(s)}`;
   }
   ajustes() {
+    if (this.saves.importing) return this.saves.importView();
     const on = this.sound ? this.sound.on() : false;
     return `<h3>Ajustes</h3>
       <div class="kv">Sonido, música y voces <button class="setBtn" data-act="sound">${on ? 'Apagar' : 'Encender'}</button></div>
@@ -316,6 +319,7 @@ export class ProfilePanel {
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
       <div class="kv">Versión <span>${typeof SHIPS_BUILT === 'string' ? SHIPS_BUILT.replace(',', '') : '—'}</span></div>
+      ${this.saves.view()}
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
       <div class="kv"><button class="setBtn" data-act="traceCopy">Copiar registro</button> <button class="setBtn" data-act="traceClear">Borrar</button></div>
@@ -331,28 +335,19 @@ export class ProfilePanel {
       TRACE.clear();
       this.traceNote = 'Registro borrado.';
       this.traceShown = '';
-      this.t = 1;
-      this.update(0);
+      this.repaint();
     } else return false;
     return true;
   }
   // «Copiar registro»: al portapapeles; si el móvil no deja, en un cuadro de texto para copiarlo a mano
-  copyTrace() {
+  async copyTrace() {
     const text = TRACE.text() || '(registro vacío)',
-      done = ok => {
-        this.traceNote = ok
-          ? `Copiado (${TRACE.lines.length} líneas). Pégalo en el chat.`
-          : 'No se ha podido copiar: mantén el dedo en el texto de abajo y cópialo.';
-        if (!ok) this.showTrace(text);
-        this.t = 1;
-        this.update(0);
-      };
-    if (navigator.clipboard && navigator.clipboard.writeText)
-      navigator.clipboard.writeText(text).then(
-        () => done(true),
-        () => done(false),
-      );
-    else done(false);
+      ok = await copyText(text);
+    this.traceNote = ok
+      ? `Copiado (${TRACE.lines.length} líneas). Pégalo en el chat.`
+      : 'No se ha podido copiar: mantén el dedo en el texto de abajo y cópialo.';
+    if (!ok) this.showTrace(text);
+    this.repaint();
   }
   showTrace(text) {
     this.traceShown = text; // ajustes() lo pinta en un cuadro de texto
@@ -362,6 +357,11 @@ export class ProfilePanel {
     }, 50);
   }
 
+  // ya mismo, sin esperar al cuarto de segundo
+  repaint() {
+    this.t = 1;
+    this.update(0);
+  }
   // cada fotograma con el mapa abierto: se repinta (como mucho 4 veces por segundo) si algo cambió
   update(dt) {
     if ((this.t += dt) < 0.25) return;
@@ -372,6 +372,7 @@ export class ProfilePanel {
       this.rail.innerHTML = r;
     }
     if (!this.open) return;
+    if (this.saves.importing && this.el.querySelector('.importBox')) return; // pegando una partida: repintar la borraría
     const h = this.render();
     if (h !== this.html) {
       this.html = h;

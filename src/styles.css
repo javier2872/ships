@@ -2571,6 +2571,22 @@ svg.papiro {
   margin-top: 6px;
 }
 
+/* exportar e importar la partida (save_panel.js) */
+.profile .saveBtns {
+  gap: 8px;
+}
+.profile .traceBox.importBox {
+  height: 76px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.profile .importError {
+  color: #a3321c;
+}
+#regionMap .profile .setBtn:disabled {
+  opacity: 0.45;
+}
+
 /* ---------------------------------------------------------------- tutorial (ui/tutorial.js) */
 #tut {
   position: fixed;

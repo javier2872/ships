@@ -49,7 +49,7 @@ const ACTIONS = {
   },
   captain(s, id, cid) {
     if (!s.startVoyage(id, cid)) return 'El capitán no puede hacer esa misión.';
-    return `${s.captain.name} ha zarpado con tu barco hacia ${s.cityName(s.voyage.to)}.`;
+    return `${escapeHTML(s.captain.name)} ha zarpado con tu barco hacia ${s.cityName(s.voyage.to)}.`;
   },
   accept(s, id, cid) {
     const m = (s.offers[cid] || []).find(o => o.id === id);

@@ -3,7 +3,7 @@
 // la paga. La lógica está en game/state_crew.js y game/crew.js.
 import { BALANCE as B } from '../../game/balance.js';
 import { Crew } from '../../game/crew.js';
-import { iconImg as ic } from '../format.js';
+import { iconImg as ic, escapeHTML } from '../format.js';
 import { faceSVG, MOOD_COLOR } from '../faces.js';
 
 const stars = n => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
@@ -12,8 +12,8 @@ const plural = (n, one) => (n === 1 ? one : one.replace(/o$/, 'os').replace(/e$/
 
 // ficha del marinero: su frase, los datos en corto y el aviso en rojo
 const sailorCard = (m, t) =>
-  `<div class="sailorCard">${faceSVG(m.look, Crew.mood(m.morale), 40)}<div><b>${m.name}</b> · moral ${Math.round(m.morale)}/100${m.morale > 100 ? ' <b class="elated">¡entusiasmado!</b>' : ''}
-    <q>${t.quote}</q><small>${t.facts}</small>${t.warning ? `<small class="warn">${t.warning}</small>` : ''}</div></div>`;
+  `<div class="sailorCard">${faceSVG(m.look, Crew.mood(m.morale), 40)}<div><b>${escapeHTML(m.name)}</b> · moral ${Math.round(m.morale)}/100${m.morale > 100 ? ' <b class="elated">¡entusiasmado!</b>' : ''}
+    <q>${escapeHTML(t.quote)}</q><small>${t.facts}</small>${t.warning ? `<small class="warn">${t.warning}</small>` : ''}</div></div>`;
 
 // hasta dónde puede llegar la moral: por encima de 100 con victorias, armas y defensas
 function topView(s) {
@@ -30,7 +30,7 @@ function crewView(w) {
   const faces = s.sailors
     .map(
       (m, i) =>
-        `<button class="sailor${i === sel ? ' on' : ''}${m.morale > 100 ? ' elated' : ''}" data-act="sailor" data-i="${i}" aria-label="${m.name}">${faceSVG(m.look, Crew.mood(m.morale))}<small>${m.name}</small></button>`,
+        `<button class="sailor${i === sel ? ' on' : ''}${m.morale > 100 ? ' elated' : ''}" data-act="sailor" data-i="${i}" aria-label="${escapeHTML(m.name)}">${faceSVG(m.look, Crew.mood(m.morale))}<small>${escapeHTML(m.name)}</small></button>`,
     )
     .join('');
   const count = Object.entries(s.moods())
@@ -53,7 +53,7 @@ function hireView(w) {
   const s = w.state,
     c = s.captain;
   const cap = c
-    ? `<div class="row" data-captain>${faceSVG(c.look, 'contento', 30, true)}<span class="nm"><span>${c.name} · ${B.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${s.voyage ? 'de viaje con tu barco · ' : ''}${c.years} años de mar · sueldo ${B.CAPTAINS[c.level].wage} cada 5 min · casco −${pct(1 - B.CAPTAINS[c.level].hull)} % de daño</small></span>
+    ? `<div class="row" data-captain>${faceSVG(c.look, 'contento', 30, true)}<span class="nm"><span>${escapeHTML(c.name)} · ${B.CAPTAINS[c.level].title} ${stars(c.level)}</span><small>${s.voyage ? 'de viaje con tu barco · ' : ''}${c.years} años de mar · sueldo ${B.CAPTAINS[c.level].wage} cada 5 min · casco −${pct(1 - B.CAPTAINS[c.level].hull)} % de daño</small></span>
         <button data-act="captainFire" ${s.voyage ? 'disabled title="Está de viaje con tu barco"' : ''}>Despedir</button></div>`
     : `<div class="row" data-captain>${ic('marinero')}<span class="nm">Sin capitán<small>elige uno según su experiencia</small></span>
         <button data-act="captainPick">Elegir capitán</button></div>`;
@@ -77,7 +77,7 @@ function captainPicker(w) {
     .map(c => {
       const C = B.CAPTAINS[c.level];
       const eff = `La moral baja un ${pct(C.calm)} % más despacio · tope de moral ${C.max}${C.noDesert ? ' · nadie deserta' : ''} · el casco se daña un ${pct(1 - C.hull)} % menos`;
-      return `<div class="cand" data-level="${c.level}">${faceSVG(c.look, 'contento', 44, true)}<div class="nm"><span><b>${c.name}</b> · ${C.title} ${stars(c.level)}</span><small>${c.years} años de mar</small><small>${eff}</small></div>
+      return `<div class="cand" data-level="${c.level}">${faceSVG(c.look, 'contento', 44, true)}<div class="nm"><span><b>${escapeHTML(c.name)}</b> · ${C.title} ${stars(c.level)}</span><small>${c.years} años de mar</small><small>${eff}</small></div>
         <div class="buy"><button data-act="captainHire" data-level="${c.level}" ${s.money >= C.hire ? '' : 'disabled'}>Contratar ${ic('moneda')}${C.hire}</button><small>sueldo ${C.wage} cada 5 min</small></div></div>`;
     })
     .join('');
@@ -91,11 +91,11 @@ const ACTIONS = {
     w.sailorSel = +d.i;
     if (w.say) w.say(`«${s.talk(+d.i).quote}»`, s.sailors[+d.i].name); // te lo dice en voz alta
   },
-  hire: s => (s.hire() ? `Has contratado a ${s.sailors[s.crew - 1].name}.` : 'No puedes contratar más marineros.'),
+  hire: s => (s.hire() ? `Has contratado a ${escapeHTML(s.sailors[s.crew - 1].name)}.` : 'No puedes contratar más marineros.'),
   fire(s, d, w) {
     const name = s.sailors[s.unhappiest()].name;
     w.sailorSel = null;
-    return s.fire() ? `Has despedido a ${name}.` : `Necesitas al menos ${B.CREW_MIN} marineros para navegar.`;
+    return s.fire() ? `Has despedido a ${escapeHTML(name)}.` : `Necesitas al menos ${B.CREW_MIN} marineros para navegar.`;
   },
   pay(s, d) {
     s.setPay(d.id);
@@ -108,11 +108,11 @@ const ACTIONS = {
   },
   captainHire(s, d, w) {
     w.captainPick = false;
-    return s.hireCaptain(w.city.id, +d.level) ? `${s.captain.name} es tu capitán.` : 'No puedes contratar a ese capitán.';
+    return s.hireCaptain(w.city.id, +d.level) ? `${escapeHTML(s.captain.name)} es tu capitán.` : 'No puedes contratar a ese capitán.';
   },
   captainFire(s) {
     const name = s.captain && s.captain.name;
-    return s.fireCaptain() ? `Has despedido al capitán ${name}.` : 'No puedes despedir al capitán mientras está de viaje.';
+    return s.fireCaptain() ? `Has despedido al capitán ${escapeHTML(name)}.` : 'No puedes despedir al capitán mientras está de viaje.';
   },
 };
 
