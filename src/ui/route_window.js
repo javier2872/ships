@@ -118,13 +118,16 @@ export class RouteWindow {
     const kinds = Object.entries(KIND)
       .map(([v, t]) => `<option value="${v}" ${v === o.kind ? 'selected' : ''}>${t}</option>`)
       .join('');
-    const goods = goodsFor(c, o.kind)
+    // lo que la ciudad ya no compra o no vende se enseña igual, para que se vea qué hay que cambiar
+    const why = this.state.orderBlock(c.id, o),
+      ids = goodsFor(c, o.kind);
+    const goods = (why ? [o.good, ...ids] : ids)
       .map(g => `<option value="${g}" ${g === o.good ? 'selected' : ''}>${escapeHTML(Goods.name(g))}</option>`)
       .join('');
     return `<div class="order">${goodImg(o.good)}<select data-f="kind" data-i="${i}" data-k="${k}">${kinds}</select>
       <select data-f="good" data-i="${i}" data-k="${k}">${goods}</select>
       <input type="number" min="0" max="999" placeholder="todo" data-f="n" data-i="${i}" data-k="${k}" value="${o.n || ''}">
-      <button class="del" data-act="delOrder" data-i="${i}" data-k="${k}" aria-label="Quitar orden">✕</button></div>`;
+      <button class="del" data-act="delOrder" data-i="${i}" data-k="${k}" aria-label="Quitar orden">✕</button></div>${why ? `<p class="why">${escapeHTML(why)}: elige otra mercancía.</p>` : ''}`;
   }
   // minutos de una vuelta (trayectos con el capitán de este barco + el rato en cada puerto)
   loopMinutes() {

@@ -259,6 +259,12 @@ def test_barco(b):
       await new Promise(f => setTimeout(f, 1300));
       return { log: r.route.log.map(e => e.city), ganado: r.route.log.some(e => /vendidas/.test(e.text)), estado: document.querySelector('#routeWin .status').textContent }; }""")
     check('con el tiempo compra en Tiro y vende en Aco, y la ventana lo cuenta', 'tiro' in r['log'] and 'aco' in r['log'] and r['ganado'] and 'ganado' in r['estado'], r)
+    # una orden guardada que la ciudad ya no cumple (cambió el mapa): se ve cuál es y por qué
+    r = pg.evaluate("""() => { const d = window.__demo, o = d.state.fleet[1].route.stops[1].orders[0], was = o.good; o.good = 'trigo';
+      const id = d.state.fleet[1].id; d.ui.onRoute(id);
+      const sel = document.querySelector('#routeWin select[data-f=good][data-i="1"]'), out = [sel.value, sel.closest('.stop').querySelector('.why')?.textContent];
+      o.good = was; d.ui.onRoute(id); return [...out, document.querySelectorAll('#routeWin .stop .why').length]; }""")
+    check('la ventana de la ruta señala la orden que la ciudad ya no cumple', r == ['trigo', 'Aco no compra trigo: elige otra mercancía.', 0], r)
     pg.click('#routeWin [data-act=close]'); pg.wait_for_timeout(300)
     pg.evaluate("() => { const P = window.__demo.ui.profile; P.t = 1; P.update(0); }"); pg.wait_for_timeout(300)
     r = pg.evaluate("() => [...document.querySelectorAll('#regionMap .profile .m.ship')][1].textContent.replace(/\\s+/g, ' ')")

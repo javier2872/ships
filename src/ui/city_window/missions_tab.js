@@ -94,7 +94,7 @@ export const MissionsTab = {
       const here = s.canDeliver(m, c.id),
         why = whyNotHere(s, m, c);
       return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
-        <span class="nm">${m.smuggle ? '<b class="smug">Contrabando</b> ' : ''}${Missions.text(m, name)}<small>${left(m)}${why ? ' · ' + why : ''}${m.smuggle ? ` · ${Math.round(B.UNDERWORLD.SMUGGLE.CATCH * 100)} % de que te pillen al entregarlo` : ''}</small></span>
+        <span class="nm">${m.smuggle ? '<b class="smug">Contrabando</b> ' : ''}${Missions.text(m, name)}<small>${left(m)}${why ? ' · ' + why : ''}${m.smuggle ? ` · ${Math.round(s.catchChance(m) * 100)} % de que te pillen al entregarlo` : ''}</small></span>
         <span class="pr">${coin()}${m.reward}</span>
         <button data-act="deliver" data-id="${m.id}" ${here ? '' : 'disabled'}>Entregar</button></div>${captainRow(s, m, c)}`;
     };

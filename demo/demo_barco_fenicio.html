@@ -7,7 +7,7 @@
 <!-- CSP (Content Security Policy): la página solo ejecuta su propio código; nada de otras webs,
      ni eval, ni plugins, ni código colado en el HTML: build.mjs cambia script-src por la huella
      SHA-256 del código del juego. Los iconos son imágenes data: dibujadas en canvas. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-n3Jl/lhP85gVv/he7T4iHNIIU0CAdVEgUlexMrDmUjY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-t4sxhwzVX+aE30B4+JchgcRviY0cMc0WYdWba7eNwSo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ships – costa de Fenicia</title>
 <style>
@@ -2753,8 +2753,13 @@ svg.papiro {
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __esm = (fn, res) => function __init() {
-    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  var __esm = (fn, res, err) => function __init() {
+    if (err) throw err[0];
+    try {
+      return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+    } catch (e) {
+      throw err = [e], e;
+    }
   };
   var __export = (target, all) => {
     for (var name in all)
@@ -10472,10 +10477,27 @@ svg.papiro {
       else if (o.kind === "load") n = this.toShip(c, o.good, Math.min(want, 999));
       else if (o.kind === "sell") n = this.sell(c, o.good, Math.min(want, this.free(o.good)));
       else n = this.buy(c, o.good, this.routeAffordable(c, o.good, want, Math.min(rt.cap - ctx2.spent, this.money - rt.reserve)));
-      const coins2 = Math.round(this.money - m0);
+      const coins2 = Math.round(this.money - m0), why = this.orderBlock(c, o);
+      if (why) this.uselessOrder(ctx2, why);
       rt.earned += coins2;
       if (coins2 < 0) ctx2.spent -= coins2;
       if (n > 0) ctx2.done.push(`${ORDER_DONE[o.kind]} ${n} ${name}${coins2 ? ` por ${Math.abs(coins2)}` : ""}`);
+    },
+    // ¿por qué no se puede cumplir nunca esta orden aquí? ('' si se puede): la ciudad ya no compra o no
+    // vende eso (cambió el mapa o su tamaño)
+    orderBlock(cityId, o) {
+      const c = this.cityById(cityId), name = Goods.name(o.good).toLowerCase();
+      if (o.kind === "sell" && !c.needs.includes(o.good)) return `${c.name} no compra ${name}`;
+      if (o.kind === "buy" && !c.produce.includes(o.good)) return `${c.name} no vende ${name}`;
+      return "";
+    },
+    // lo apunta en el registro de la ruta y avisa una vez (cada vez que se abre el juego)
+    uselessOrder({ rt, done }, why) {
+      done.push(why);
+      rt.told = rt.told || [];
+      if (rt.told.includes(why)) return;
+      rt.told.push(why);
+      this.routeNote(this.ship, `${why}: el «${this.ship.shipName}» no puede cumplir esa orden de su ruta, cámbiala en Barcos.`);
     },
     // cuántas de id puede comprar sin pasar de `room` monedas (y hasta `want`)
     routeAffordable(c, id, want, room) {
@@ -10501,6 +10523,11 @@ svg.papiro {
   // src/game/save.js
   var SAVE_KEY = "ships.partida.v1";
   var BACKUP_KEY = "ships.partida.v1.copia";
+  var MIN2 = 6e4;
+  var MAX_TIME = 1e14;
+  var MAX_MONEY = 1e12;
+  var MAX_PRIZE = 1e6;
+  var MAX_PRISON_MIN = 24 * 60;
   var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
   var num = (v, def, min = -Infinity, max = Infinity) => Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
   var int2 = (v, def, min, max) => Math.floor(num(v, def, min, max));
@@ -10525,7 +10552,7 @@ svg.papiro {
     return isObj(m) && (m.type === "deliver" || m.type === "transport") && optionalFields(m) && missionPlaces(m, cityIds) && missionNumbers(m);
   }
   var missionPlaces = (m, cityIds) => cityIds.has(m.from) && cityIds.has(m.to) && validGood(m);
-  var missionNumbers = (m) => Number.isInteger(m.qty) && m.qty > 0 && m.mins > 0 && ["id", "mins", "offered", "due", "reward", "infl"].every((k) => Number.isFinite(m[k]));
+  var missionNumbers = (m) => Number.isInteger(m.qty) && inRange(m.qty, 1, 999) && m.mins > 0 && inRange(m.reward, 0, MAX_PRIZE) && inRange(m.infl, 0, 100) && ["offered", "due"].every((k) => inRange(m[k], 0, MAX_TIME)) && ["id", "mins"].every((k) => Number.isFinite(m[k]));
   function validSailor(x) {
     return isObj(x) && typeof x.name === "string" && x.name.length < 40 && Number.isFinite(x.look) && Number.isFinite(x.morale) && isObj(x.sens) && ["cap", "sea", "pay"].every((k) => Number.isFinite(x.sens[k]));
   }
@@ -10569,18 +10596,18 @@ svg.papiro {
       );
     return { sailors, sailorSeq };
   }
-  function royalOf(s, cityIds) {
+  function royalOf(s, cityIds, t) {
     const favor = (x) => {
       const o = isObj(x) ? x : {};
       return { favor: int2(o.favor, 0, 0, BALANCE.ROYAL.FAVOR.length - 1), done: int2(o.done, 0, 0, 1e6), failed: int2(o.failed, 0, 0, 1e6) };
     };
     const p = s.prison;
-    const prison = isObj(p) && Number.isFinite(p.until) && (p.city === null || cityIds.has(p.city)) ? { city: p.city, until: p.until } : null;
+    const prison = isObj(p) && Number.isFinite(p.until) && (p.city === null || cityIds.has(p.city)) ? { city: p.city, until: Math.min(p.until, t + MAX_PRISON_MIN * MIN2) } : null;
     return { royal: perCity(s.royal, cityIds, favor), prison, bribeT: num(s.bribeT, 0, 0, 1e15) };
   }
   var ESCORT_PHASES = ["wait", "sail", "attack"];
   var validAmbush = (a) => Array.isArray(a) && a.every((x) => Array.isArray(x) && Object.hasOwn(BALANCE.PIRATES.TYPES, x[0]) && Object.hasOwn(BALANCE.PIRATES.ARMS, x[1]));
-  var escortNumbers = (e) => ["km", "reward", "debt", "hull", "accepted", "dur", "ambushAt"].every((k) => Number.isFinite(e[k])) && (e.depart === null || Number.isFinite(e.depart)) && (e.hold === null || Number.isFinite(e.hold));
+  var escortNumbers = (e) => ["km", "accepted", "ambushAt"].every((k) => Number.isFinite(e[k])) && ["reward", "debt"].every((k) => inRange(e[k], 0, MAX_PRIZE)) && inRange(e.hull, 0, BALANCE.ESCORT.HULL) && e.hull > 0 && Number.isFinite(e.dur) && e.dur > 0 && (e.depart === null || Number.isFinite(e.depart)) && (e.hold === null || Number.isFinite(e.hold));
   var validEscort = (e, cityIds) => isObj(e) && cityIds.has(e.from) && cityIds.has(e.to) && ESCORT_PHASES.includes(e.phase) && escortNumbers(e) && validAmbush(e.ambush);
   function restoreEscort(e, last2) {
     const escort2 = { ...e, name: String(e.name || "Mercante").slice(0, 30), spawned: !!e.spawned };
@@ -10597,20 +10624,20 @@ svg.papiro {
   }
   var validSiegeShip = (x) => isObj(x) && Number.isInteger(x.id) && Object.hasOwn(BALANCE.PIRATES.TYPES, x.type) && Object.hasOwn(BALANCE.PIRATES.ARMS, x.arms);
   var siegeTimes = (g) => ["start", "arrive", "end"].every((k) => Number.isFinite(g[k])) && g.start <= g.arrive && g.arrive <= g.end;
-  function siegeOf(s, cityIds) {
+  function siegeOf(s, cityIds, t) {
     const S7 = BALANCE.SIEGE, g = s.siege;
     const ships2 = isObj(g) && Array.isArray(g.ships) ? g.ships : null;
     const ok = ships2 && cityIds.has(g.city) && Object.hasOwn(S7.FLEETS, g.faction) && ships2.every(validSiegeShip) && siegeTimes(g);
     return {
       siege: ok ? { ...g, ships: ships2.map((x) => ({ ...x })), sunk: int2(g.sunk, 0, 0, 99), seq: int2(g.seq, 1, 0, 1e9) } : null,
-      siegeNext: Number.isFinite(s.siegeNext) ? s.siegeNext : null,
+      siegeNext: Number.isFinite(s.siegeNext) ? Math.min(s.siegeNext, t + S7.EVERY_MIN[1] * MIN2) : null,
       siegeSeq: int2(s.siegeSeq, 0, 0, 1e9)
     };
   }
-  function underworldOf(s, cityIds) {
+  function underworldOf(s, cityIds, t) {
     const taken = isObj(s.smuggleTaken) ? Object.entries(s.smuggleTaken).filter(([k, v]) => cityIds.has(k) && Number.isInteger(v)) : [];
     return {
-      loan: validLoan(s.loan, cityIds) ? s.loan : null,
+      loan: validLoan(s.loan, cityIds) ? loanInTime(s.loan, t) : null,
       smuggleTaken: Object.fromEntries(taken),
       roundT: num(s.roundT, 0, 0, 1e15),
       diceT: num(s.diceT, 0, 0, 1e15),
@@ -10618,12 +10645,16 @@ svg.papiro {
       // última victoria contra los piratas (sube la moral por encima de 100)
     };
   }
-  function newsOf(s, cityIds, now) {
+  function loanInTime(l, t) {
+    const U3 = BALANCE.UNDERWORLD;
+    return { ...l, due: num(l.due, t, t - (l.late + 1) * U3.LATE_MIN * MIN2, t + U3.DUE_MIN * MIN2) };
+  }
+  function newsOf(s, cityIds, t) {
     const news = Array.isArray(s.news) ? s.news.filter((n) => validNews(n, cityIds)).slice(0, BALANCE.NEWS.MAX) : [];
     news.forEach((n, i) => n.seq = int2(n.seq, i + 1, 0, 1e9));
     return {
       news,
-      newsNext: Number.isFinite(s.newsNext) ? Math.min(s.newsNext, now + BALANCE.NEWS.EVERY_MIN[1] * 6e4) : null,
+      newsNext: Number.isFinite(s.newsNext) ? num(s.newsNext, t, t, t + BALANCE.NEWS.EVERY_MIN[1] * MIN2) : null,
       newsSeq: int2(s.newsSeq, news.length, 0, 1e9),
       rumorHeard: int2(s.rumorHeard, -1, -1, 1e12)
     };
@@ -10664,7 +10695,8 @@ svg.papiro {
     const oldVersion = !isNew && !Number.isFinite(s.last);
     if (oldVersion) for (const m of active) Object.assign(m, { mins: 20, offered: now, due: now + 20 * 6e4 });
     const fleet = fleetOf(s, { cityIds, active, now });
-    dropStrayLetters(fleet.fleet, active);
+    dropStrayCargo(fleet.fleet, active);
+    const last2 = inRange(s.last, 0, MAX_TIME) ? s.last : null, t = last2 ?? now;
     return {
       ...fleet,
       // tus barcos, cuál manejas y la semilla de los marineros
@@ -10672,18 +10704,18 @@ svg.papiro {
       // almacenes, edificios, influencia, encargos, registro
       isNew,
       oldVersion,
-      last: Number.isFinite(s.last) ? s.last : null,
-      money: int2(s.money, BALANCE.START_MONEY, -1e6),
+      last: last2,
+      money: int2(s.money, BALANCE.START_MONEY, -1e6, MAX_MONEY),
       // negativo = deuda
-      ...underworldOf(s, cityIds),
+      ...underworldOf(s, cityIds, t),
       // préstamo, contrabando y rondas (bajos fondos)
-      ...royalOf(s, cityIds),
+      ...royalOf(s, cityIds, t),
       // favor de los reyes y prisión
-      ...siegeOf(s, cityIds),
+      ...siegeOf(s, cityIds, t),
       // asedio de ahora y el próximo
       ...escortOf(s, cityIds),
       // el mercante que escoltas
-      ...newsOf(s, cityIds, now),
+      ...newsOf(s, cityIds, t),
       // noticias que mueven los precios y el último rumor oído
       payLevel: Object.hasOwn(BALANCE.PAY_LEVELS, s.payLevel) ? s.payLevel : "normal",
       wageAcc: num(s.wageAcc, 0, 0, 1),
@@ -10693,11 +10725,9 @@ svg.papiro {
       // cada Market comprueba las suyas
     };
   }
-  function dropStrayLetters(ships2, active) {
-    for (const r of ships2) {
-      if (!r.cargo?.carta) continue;
-      if (!active.some((m) => m.royal && m.ship === r.id)) delete r.cargo.carta;
-    }
+  function dropStrayCargo(ships2, active) {
+    for (const r of ships2)
+      for (const id of Object.keys(r.cargo)) if (Goods.special(id) && !active.some((m) => m.good === id && m.ship === r.id)) delete r.cargo[id];
   }
   function movedMap(s) {
     if (s.mapV === MAP.version || !Array.isArray(s.fleet)) return s;
@@ -11907,7 +11937,7 @@ svg.papiro {
 
   // src/game/state_underworld.js
   var U = BALANCE.UNDERWORLD;
-  var MIN2 = 6e4;
+  var MIN3 = 6e4;
   function pickKind(x) {
     const kinds = Object.entries(U.SMUGGLE.KINDS), total = kinds.reduce((t, [, K]) => t + K.weight, 0);
     let acc = 0;
@@ -11920,7 +11950,7 @@ svg.papiro {
       if (this.loan || !Object.hasOwn(U.LOANS, kind)) return false;
       const L = U.LOANS[kind];
       this.money += L.amount;
-      this.loan = { kind, city: cityId, owe: L.repay, due: this.t + U.DUE_MIN * MIN2, late: 0 };
+      this.loan = { kind, city: cityId, owe: L.repay, due: this.t + U.DUE_MIN * MIN3, late: 0 };
       this.note(`Te han prestado ${L.amount} monedas: devuelves ${L.repay} en ${U.DUE_MIN} min.`);
       this.changed();
       return true;
@@ -11938,7 +11968,7 @@ svg.papiro {
     loanStep() {
       const L = this.loan;
       if (!L) return;
-      while (this.t >= L.due + (L.late + 1) * U.LATE_MIN * MIN2) {
+      while (this.t >= L.due + (L.late + 1) * U.LATE_MIN * MIN3) {
         L.late++;
         L.owe = Math.round(L.owe * (1 + U.LATE_K));
         this.addInfluence(L.city, -U.LATE_INFLUENCE);
@@ -11988,7 +12018,7 @@ svg.papiro {
     acceptSmuggle(cityId) {
       const o = this.smuggleOffer(cityId);
       if (!o || this.voyage || this.jailed || this.active.length >= BALANCE.MAX_ACTIVE || this.fitsInShip(o.good) < o.qty) return false;
-      const m = { ...o, id: this.nextMissionId++, offered: this.t, due: this.t + o.mins * MIN2, ship: this.ship.id };
+      const m = { ...o, id: this.nextMissionId++, offered: this.t, due: this.t + o.mins * MIN3, ship: this.ship.id };
       this.addCargo(m.good, m.qty);
       this.active.push(m);
       this.smuggleTaken = { ...this.smuggleTaken || {}, [cityId]: Missions.slot(this.t) };
@@ -12017,10 +12047,10 @@ svg.papiro {
     },
     // minutos que faltan para poder volver a invitar (0 = ya se puede)
     roundWait() {
-      return Math.max(0, Math.ceil((this.roundT + U.ROUND_MIN * MIN2 - this.t) / MIN2));
+      return Math.max(0, Math.ceil((this.roundT + U.ROUND_MIN * MIN3 - this.t) / MIN3));
     },
     diceWait() {
-      return Math.max(0, Math.ceil((this.diceT + U.DICE_MIN * MIN2 - this.t) / MIN2));
+      return Math.max(0, Math.ceil((this.diceT + U.DICE_MIN * MIN3 - this.t) / MIN3));
     },
     buyRound() {
       if (this.roundWait() || this.money < this.roundCost) return false;
@@ -12783,7 +12813,7 @@ svg.papiro {
   // src/game/state_escort.js
   var E = BALANCE.ESCORT;
   var P5 = BALANCE.PIRATES;
-  var MIN3 = 6e4;
+  var MIN4 = 6e4;
   var EscortMethods = {
     // la escolta que ofrece cityId en este turno de 15 min (con semilla), o null
     escortOffer(cityId) {
@@ -12832,7 +12862,7 @@ svg.papiro {
         hull: E.HULL,
         accepted: this.t,
         depart: null,
-        dur: o.mins * MIN3,
+        dur: o.mins * MIN4,
         hold: null,
         ambushAt: o.ambushAt,
         ambush: o.ambush,
@@ -12861,7 +12891,7 @@ svg.papiro {
     escortStep() {
       const e = this.escort;
       if (!e) return;
-      if (e.phase === "wait" && this.t - e.accepted >= E.WAIT_MIN * MIN3) this.escortGo();
+      if (e.phase === "wait" && this.t - e.accepted >= E.WAIT_MIN * MIN4) this.escortGo();
       if (e.phase !== "sail") return;
       const done = this.escortProgress(e);
       if (!e.spawned && done >= e.ambushAt) {
@@ -13783,7 +13813,7 @@ svg.papiro {
       <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${true ? "27/12/2026, 13:03".replace(",", "") : "—"}</span></div>
+      <div class="kv">Versión <span>${true ? "27/12/2026, 13:36".replace(",", "") : "—"}</span></div>
       ${this.saves.view()}
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
@@ -15318,7 +15348,7 @@ svg.papiro {
       const active = (m) => {
         const here = s.canDeliver(m, c.id), why = whyNotHere(s, m, c);
         return `<div class="row" data-active="${m.id}"><img src="${Goods.dataURL(m.good)}" alt="">
-        <span class="nm">${m.smuggle ? '<b class="smug">Contrabando</b> ' : ""}${Missions.text(m, name)}<small>${left(m)}${why ? " · " + why : ""}${m.smuggle ? ` · ${Math.round(BALANCE.UNDERWORLD.SMUGGLE.CATCH * 100)} % de que te pillen al entregarlo` : ""}</small></span>
+        <span class="nm">${m.smuggle ? '<b class="smug">Contrabando</b> ' : ""}${Missions.text(m, name)}<small>${left(m)}${why ? " · " + why : ""}${m.smuggle ? ` · ${Math.round(s.catchChance(m) * 100)} % de que te pillen al entregarlo` : ""}</small></span>
         <span class="pr">${coin()}${m.reward}</span>
         <button data-act="deliver" data-id="${m.id}" ${here ? "" : "disabled"}>Entregar</button></div>${captainRow(s, m, c)}`;
       };
@@ -16974,11 +17004,12 @@ svg.papiro {
     // una orden: qué hacer, con qué mercancía y cuántas (vacío = todo)
     orderView(c, o, i, k) {
       const kinds = Object.entries(KIND).map(([v, t]) => `<option value="${v}" ${v === o.kind ? "selected" : ""}>${t}</option>`).join("");
-      const goods = goodsFor(c, o.kind).map((g) => `<option value="${g}" ${g === o.good ? "selected" : ""}>${escapeHTML(Goods.name(g))}</option>`).join("");
+      const why = this.state.orderBlock(c.id, o), ids = goodsFor(c, o.kind);
+      const goods = (why ? [o.good, ...ids] : ids).map((g) => `<option value="${g}" ${g === o.good ? "selected" : ""}>${escapeHTML(Goods.name(g))}</option>`).join("");
       return `<div class="order">${goodImg(o.good)}<select data-f="kind" data-i="${i}" data-k="${k}">${kinds}</select>
       <select data-f="good" data-i="${i}" data-k="${k}">${goods}</select>
       <input type="number" min="0" max="999" placeholder="todo" data-f="n" data-i="${i}" data-k="${k}" value="${o.n || ""}">
-      <button class="del" data-act="delOrder" data-i="${i}" data-k="${k}" aria-label="Quitar orden">✕</button></div>`;
+      <button class="del" data-act="delOrder" data-i="${i}" data-k="${k}" aria-label="Quitar orden">✕</button></div>${why ? `<p class="why">${escapeHTML(why)}: elige otra mercancía.</p>` : ""}`;
     }
     // minutos de una vuelta (trayectos con el capitán de este barco + el rato en cada puerto)
     loopMinutes() {

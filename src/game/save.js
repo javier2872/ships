@@ -15,6 +15,15 @@ import { MAP } from '../data/maps/fenicia.js';
 export const SAVE_KEY = 'ships.partida.v1';
 export const BACKUP_KEY = 'ships.partida.v1.copia'; // la partida anterior, por si la última se guarda mal
 
+// ---------------------------------------------------------------- límites de una partida con sentido
+// (una importada puede traer cualquier número: sin ellos, una hora de hace años congelaba el juego
+// al abrirlo, cobrando recargos o trayendo noticias una a una, y una de dentro de años no llegaba)
+const MIN = 60000; // ms de un minuto
+const MAX_TIME = 1e14; // la hora de la partida (ms)
+const MAX_MONEY = 1e12;
+const MAX_PRIZE = 1e6; // premio de un encargo o deuda de una escolta
+const MAX_PRISON_MIN = 24 * 60;
+
 // ---------------------------------------------------------------- utilidades de validación
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 // número finito dentro de [min, max]; si no, def
@@ -54,9 +63,12 @@ function validMission(m, cityIds) {
 const missionPlaces = (m, cityIds) => cityIds.has(m.from) && cityIds.has(m.to) && validGood(m);
 const missionNumbers = m =>
   Number.isInteger(m.qty) &&
-  m.qty > 0 &&
+  inRange(m.qty, 1, 999) &&
   m.mins > 0 &&
-  ['id', 'mins', 'offered', 'due', 'reward', 'infl'].every(k => Number.isFinite(m[k]));
+  inRange(m.reward, 0, MAX_PRIZE) &&
+  inRange(m.infl, 0, 100) &&
+  ['offered', 'due'].every(k => inRange(m[k], 0, MAX_TIME)) &&
+  ['id', 'mins'].every(k => Number.isFinite(m[k]));
 
 // marineros guardados (o los de una partida vieja, que solo guardaba cuántos había)
 function validSailor(x) {
@@ -120,13 +132,16 @@ function crewOf(s) {
   return { sailors, sailorSeq };
 }
 // favor con cada rey, la prisión y el último soborno (state_royal.js)
-function royalOf(s, cityIds) {
+function royalOf(s, cityIds, t) {
   const favor = x => {
     const o = isObj(x) ? x : {};
     return { favor: int(o.favor, 0, 0, B.ROYAL.FAVOR.length - 1), done: int(o.done, 0, 0, 1e6), failed: int(o.failed, 0, 0, 1e6) };
   };
   const p = s.prison;
-  const prison = isObj(p) && Number.isFinite(p.until) && (p.city === null || cityIds.has(p.city)) ? { city: p.city, until: p.until } : null;
+  const prison =
+    isObj(p) && Number.isFinite(p.until) && (p.city === null || cityIds.has(p.city))
+      ? { city: p.city, until: Math.min(p.until, t + MAX_PRISON_MIN * MIN) }
+      : null;
   return { royal: perCity(s.royal, cityIds, favor), prison, bribeT: num(s.bribeT, 0, 0, 1e15) };
 }
 // escolta: entre dos ciudades conocidas, con números y piratas con sentido
@@ -134,7 +149,12 @@ const ESCORT_PHASES = ['wait', 'sail', 'attack'];
 const validAmbush = a =>
   Array.isArray(a) && a.every(x => Array.isArray(x) && Object.hasOwn(B.PIRATES.TYPES, x[0]) && Object.hasOwn(B.PIRATES.ARMS, x[1]));
 const escortNumbers = e =>
-  ['km', 'reward', 'debt', 'hull', 'accepted', 'dur', 'ambushAt'].every(k => Number.isFinite(e[k])) &&
+  ['km', 'accepted', 'ambushAt'].every(k => Number.isFinite(e[k])) &&
+  ['reward', 'debt'].every(k => inRange(e[k], 0, MAX_PRIZE)) &&
+  inRange(e.hull, 0, B.ESCORT.HULL) &&
+  e.hull > 0 &&
+  Number.isFinite(e.dur) &&
+  e.dur > 0 &&
   (e.depart === null || Number.isFinite(e.depart)) &&
   (e.hold === null || Number.isFinite(e.hold));
 const validEscort = (e, cityIds) =>
@@ -157,35 +177,41 @@ const validSiegeShip = x =>
   isObj(x) && Number.isInteger(x.id) && Object.hasOwn(B.PIRATES.TYPES, x.type) && Object.hasOwn(B.PIRATES.ARMS, x.arms);
 const siegeTimes = g => ['start', 'arrive', 'end'].every(k => Number.isFinite(g[k])) && g.start <= g.arrive && g.arrive <= g.end;
 // asedio: en una ciudad conocida, con sus barcos de los tipos que hay y horas con sentido
-function siegeOf(s, cityIds) {
+function siegeOf(s, cityIds, t) {
   const S = B.SIEGE,
     g = s.siege;
   const ships = isObj(g) && Array.isArray(g.ships) ? g.ships : null;
   const ok = ships && cityIds.has(g.city) && Object.hasOwn(S.FLEETS, g.faction) && ships.every(validSiegeShip) && siegeTimes(g);
   return {
     siege: ok ? { ...g, ships: ships.map(x => ({ ...x })), sunk: int(g.sunk, 0, 0, 99), seq: int(g.seq, 1, 0, 1e9) } : null,
-    siegeNext: Number.isFinite(s.siegeNext) ? s.siegeNext : null,
+    siegeNext: Number.isFinite(s.siegeNext) ? Math.min(s.siegeNext, t + S.EVERY_MIN[1] * MIN) : null,
     siegeSeq: int(s.siegeSeq, 0, 0, 1e9),
   };
 }
 // bajos fondos: préstamo, contrabando aceptado por ciudad y última ronda / partida de dados
-function underworldOf(s, cityIds) {
+function underworldOf(s, cityIds, t) {
   const taken = isObj(s.smuggleTaken) ? Object.entries(s.smuggleTaken).filter(([k, v]) => cityIds.has(k) && Number.isInteger(v)) : [];
   return {
-    loan: validLoan(s.loan, cityIds) ? s.loan : null,
+    loan: validLoan(s.loan, cityIds) ? loanInTime(s.loan, t) : null,
     smuggleTaken: Object.fromEntries(taken),
     roundT: num(s.roundT, 0, 0, 1e15),
     diceT: num(s.diceT, 0, 0, 1e15),
     winT: num(s.winT, 0, 0, 1e15), // última victoria contra los piratas (sube la moral por encima de 100)
   };
 }
+// el plazo del préstamo, cerca de la hora de la partida: como mucho un recargo pendiente y nunca más
+// tarde que uno recién pedido
+function loanInTime(l, t) {
+  const U = B.UNDERWORLD;
+  return { ...l, due: num(l.due, t, t - (l.late + 1) * U.LATE_MIN * MIN, t + U.DUE_MIN * MIN) };
+}
 // noticias (las raras se descartan; como mucho NEWS.MAX), la hora de la próxima y el último rumor oído
-function newsOf(s, cityIds, now) {
+function newsOf(s, cityIds, t) {
   const news = Array.isArray(s.news) ? s.news.filter(n => validNews(n, cityIds)).slice(0, B.NEWS.MAX) : [];
   news.forEach((n, i) => (n.seq = int(n.seq, i + 1, 0, 1e9)));
   return {
     news,
-    newsNext: Number.isFinite(s.newsNext) ? Math.min(s.newsNext, now + B.NEWS.EVERY_MIN[1] * 60000) : null,
+    newsNext: Number.isFinite(s.newsNext) ? num(s.newsNext, t, t, t + B.NEWS.EVERY_MIN[1] * MIN) : null,
     newsSeq: int(s.newsSeq, news.length, 0, 1e9),
     rumorHeard: int(s.rumorHeard, -1, -1, 1e12),
   };
@@ -260,19 +286,21 @@ export function sanitize(s, cities, now) {
   const oldVersion = !isNew && !Number.isFinite(s.last); // partida de la versión con días
   if (oldVersion) for (const m of active) Object.assign(m, { mins: 20, offered: now, due: now + 20 * 60000 });
   const fleet = fleetOf(s, { cityIds, active, now });
-  dropStrayLetters(fleet.fleet, active);
+  dropStrayCargo(fleet.fleet, active);
+  const last = inRange(s.last, 0, MAX_TIME) ? s.last : null,
+    t = last ?? now; // la hora a la que sigue la partida
   return {
     ...fleet, // tus barcos, cuál manejas y la semilla de los marineros
     ...economyOf(s, { cityIds, good, missions, oldVersion }), // almacenes, edificios, influencia, encargos, registro
     isNew,
     oldVersion,
-    last: Number.isFinite(s.last) ? s.last : null,
-    money: int(s.money, B.START_MONEY, -1e6), // negativo = deuda
-    ...underworldOf(s, cityIds), // préstamo, contrabando y rondas (bajos fondos)
-    ...royalOf(s, cityIds), // favor de los reyes y prisión
-    ...siegeOf(s, cityIds), // asedio de ahora y el próximo
+    last,
+    money: int(s.money, B.START_MONEY, -1e6, MAX_MONEY), // negativo = deuda
+    ...underworldOf(s, cityIds, t), // préstamo, contrabando y rondas (bajos fondos)
+    ...royalOf(s, cityIds, t), // favor de los reyes y prisión
+    ...siegeOf(s, cityIds, t), // asedio de ahora y el próximo
     ...escortOf(s, cityIds), // el mercante que escoltas
-    ...newsOf(s, cityIds, now), // noticias que mueven los precios y el último rumor oído
+    ...newsOf(s, cityIds, t), // noticias que mueven los precios y el último rumor oído
     payLevel: Object.hasOwn(B.PAY_LEVELS, s.payLevel) ? s.payLevel : 'normal',
     wageAcc: num(s.wageAcc, 0, 0, 1),
     upkeepAcc: num(s.upkeepAcc, 0, 0, 1),
@@ -280,12 +308,11 @@ export function sanitize(s, cities, now) {
     markets: isObj(s.markets) ? s.markets : {}, // cada Market comprueba las suyas
   };
 }
-// una carta del rey sin su encargo (que no ha pasado la comprobación) no se queda en la bodega
-function dropStrayLetters(ships, active) {
-  for (const r of ships) {
-    if (!r.cargo?.carta) continue;
-    if (!active.some(m => m.royal && m.ship === r.id)) delete r.cargo.carta;
-  }
+// una carta del rey o una carga del contrabando sin su encargo (que no ha pasado la comprobación) no
+// se queda en la bodega: no se puede vender ni descargar
+function dropStrayCargo(ships, active) {
+  for (const r of ships)
+    for (const id of Object.keys(r.cargo)) if (Goods.special(id) && !active.some(m => m.good === id && m.ship === r.id)) delete r.cargo[id];
 }
 // el mapa ha crecido (versión 2: Biblos y Dor; 34,25° N arriba en vez de 34,00°): los barcos
 // fondeados de una partida de antes se bajan MAP.shiftY para que sigan en el mismo sitio de la costa

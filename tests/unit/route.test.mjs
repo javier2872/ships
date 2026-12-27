@@ -165,3 +165,28 @@ test('ruta: se guarda y se comprueba al leer', () => {
   assert.equal(q.route.log[0].city, 'tiro');
   assert.equal(q.route.phase, 'sail');
 });
+
+test('ruta: si la ciudad ya no compra o vende lo de una orden, el capitán lo dice una vez', () => {
+  const { s, r } = withShip();
+  // el mapa cambió: una ruta guardada que vende en Aco algo que Aco ya no necesita (trigo lo produce)
+  s.startRoute(r.id, {
+    stops: [
+      { city: 'tiro', orders: [{ kind: 'buy', good: 'trigo', n: 5 }] },
+      { city: 'aco', orders: [{ kind: 'sell', good: 'trigo', n: 0 }] },
+    ],
+  });
+  withRand(0, () => wait(s, 200));
+  const at = city => r.route.log.find(e => e.city === city).text;
+  assert.equal(at('aco'), 'Aco no compra trigo');
+  assert.equal(at('tiro'), 'Tiro no vende trigo');
+  const news = s.routeNews.filter(n => /cámbiala/.test(n.text));
+  assert.deepEqual(
+    news.map(n => n.text.includes('Tiro no vende trigo') || n.text.includes('Aco no compra trigo')),
+    [true, true],
+  );
+  // con una ruta que vale, nada de avisos
+  const ok = withShip();
+  ok.s.startRoute(ok.r.id, PURPLE);
+  withRand(0, () => wait(ok.s, 60));
+  assert.ok(!(ok.s.routeNews || []).some(n => /cámbiala/.test(n.text)));
+});

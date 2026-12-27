@@ -193,6 +193,11 @@ def test_ciudad(b):
     pg.click('#cityWin [data-tab=misiones]'); pg.wait_for_timeout(150)
     r = pg.evaluate("() => ({ activa: window.__demo.state.active.some(m => m.smuggle), marca: !!document.querySelector('#cityWin .smug') })")
     check('aceptar el contrabando de los piratas: sale en Misiones marcado «Contrabando»', r == {'activa': True, 'marca': True}, r)
+    # el riesgo es el de su tipo de carga, no siempre el 25 % de la mercancía
+    r = pg.evaluate("""() => { const s = window.__demo.state, w = window.__demo.cityWin, m = s.active.find(x => x.smuggle), was = m.kind;
+      const out = ['goods', 'armas', 'paquetes', 'gente'].map(k => { m.kind = k; w.render(); return +document.querySelector(`#cityWin [data-active="${m.id}"] small`).textContent.match(/(\\d+) % de que te pillen/)[1]; });
+      m.kind = was; return out; }""")
+    check('Misiones dice el riesgo de cada tipo de contrabando (25, 35, 45 y 30 %)', r == [25, 35, 45, 30], r)
     pg.evaluate("() => { const s = window.__demo.state; s.active = s.active.filter(m => !m.smuggle); s.cargo = {}; s.changed(); }")
 
     # motín: con 8 marineros y la moral media < 20, aviso en Tripulación

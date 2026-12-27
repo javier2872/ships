@@ -166,10 +166,29 @@ export const RouteMethods = {
     else if (o.kind === 'load') n = this.toShip(c, o.good, Math.min(want, 999));
     else if (o.kind === 'sell') n = this.sell(c, o.good, Math.min(want, this.free(o.good)));
     else n = this.buy(c, o.good, this.routeAffordable(c, o.good, want, Math.min(rt.cap - ctx.spent, this.money - rt.reserve)));
-    const coins = Math.round(this.money - m0);
+    const coins = Math.round(this.money - m0),
+      why = this.orderBlock(c, o);
+    if (why) this.uselessOrder(ctx, why);
     rt.earned += coins;
     if (coins < 0) ctx.spent -= coins;
     if (n > 0) ctx.done.push(`${ORDER_DONE[o.kind]} ${n} ${name}${coins ? ` por ${Math.abs(coins)}` : ''}`);
+  },
+  // ¿por qué no se puede cumplir nunca esta orden aquí? ('' si se puede): la ciudad ya no compra o no
+  // vende eso (cambió el mapa o su tamaño)
+  orderBlock(cityId, o) {
+    const c = this.cityById(cityId),
+      name = Goods.name(o.good).toLowerCase();
+    if (o.kind === 'sell' && !c.needs.includes(o.good)) return `${c.name} no compra ${name}`;
+    if (o.kind === 'buy' && !c.produce.includes(o.good)) return `${c.name} no vende ${name}`;
+    return '';
+  },
+  // lo apunta en el registro de la ruta y avisa una vez (cada vez que se abre el juego)
+  uselessOrder({ rt, done }, why) {
+    done.push(why);
+    rt.told = rt.told || [];
+    if (rt.told.includes(why)) return;
+    rt.told.push(why);
+    this.routeNote(this.ship, `${why}: el «${this.ship.shipName}» no puede cumplir esa orden de su ruta, cámbiala en Barcos.`);
   },
   // cuántas de id puede comprar sin pasar de `room` monedas (y hasta `want`)
   routeAffordable(c, id, want, room) {
