@@ -102,7 +102,7 @@ jobs:
       - name: Crear el proyecto Android
         run: npx cap add android
 
-      - name: Ajustes de la app (horizontal y pantalla completa inmersiva)
+      - name: Ajustes de la app (horizontal, pantalla completa inmersiva e icono)
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
           sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' "$MANIFEST"
@@ -111,6 +111,8 @@ jobs:
           DIR=android/app/src/main/java/com/javier2872/ships
           rm -f "$DIR"/MainActivity.*
           cp mobile/MainActivity.java "$DIR/MainActivity.java"
+          # icono del juego (tools/icon/build_icon.py, npm run icon) encima del que trae Capacitor
+          cp -r mobile/res/. android/app/src/main/res/
           npx cap sync android
 
       - name: Firma fija y número de versión

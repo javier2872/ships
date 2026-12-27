@@ -9,6 +9,7 @@
     "build:web": "node tools/build/build.mjs --www",
     "test": "python3 tests/run_all.py",
     "map": "python3 tools/map/build_map.py",
+    "icon": "python3 tools/icon/build_icon.py",
     "ships": "python3 tools/ship/ship3d.py",
     "lint": "eslint .",
     "test:unit": "node --test tests/unit/*.test.mjs",

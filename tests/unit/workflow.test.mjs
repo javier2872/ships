@@ -53,3 +53,24 @@ test('compilación: el APK es de la versión release y se comprueba que no lleva
   assert.doesNotMatch(workflow, /assembleDebug/);
   assert.match(workflow, /application-debuggable/);
 });
+
+// icono del juego (2026-12-26): GitHub lo copia encima del de Capacitor, con todos sus tamaños
+test('compilación: el icono del juego se copia al proyecto Android, en todas sus densidades', () => {
+  const step = steps.find(s => s.includes('npx cap sync android'));
+  assert.match(step, /cp -r mobile\/res\/\. android\/app\/src\/main\/res\/\n[\s\S]*npx cap sync android/);
+  const px = path => {
+    const png = readFileSync(new URL(`../../mobile/res/${path}`, import.meta.url));
+    assert.equal(png.toString('latin1', 1, 4), 'PNG', path);
+    return [png.readUInt32BE(16), png.readUInt32BE(20)];
+  };
+  for (const [dpi, k] of Object.entries({ mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 })) {
+    for (const f of ['ic_launcher', 'ic_launcher_round']) assert.deepEqual(px(`mipmap-${dpi}/${f}.png`), [48 * k, 48 * k]);
+    for (const f of ['ic_launcher_background', 'ic_launcher_foreground'])
+      assert.deepEqual(px(`mipmap-${dpi}/${f}.png`), [108 * k, 108 * k]);
+  }
+  for (const f of ['ic_launcher', 'ic_launcher_round']) {
+    const xml = read(`mobile/res/mipmap-anydpi-v26/${f}.xml`);
+    assert.match(xml, /<background android:drawable="@mipmap\/ic_launcher_background"\/>/);
+    assert.match(xml, /<foreground android:drawable="@mipmap\/ic_launcher_foreground"\/>/);
+  }
+});

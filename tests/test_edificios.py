@@ -33,8 +33,9 @@ def test_edificios(b):
     check('construir una mina de púrpura: pesquería de múrice (750 monedas)', st['b'].get('sidon', {}).get('purpura') == 1 and st['money'] == m0 - 750, st)
     r = pg.evaluate("""() => { const s = window.__demo.state, c = window.__demo.land.cities.find(c => c.id === 'sidon');
       for (let i = 0; i < 5; i++) s.build(c, 'purpura');
-      return { purpura: s.count('sidon', 'purpura'), trigo: s.build(c, 'trigo') }; }""")
-    check('como máximo 3 edificios iguales y solo de lo que produce la ciudad', r == {'purpura': 3, 'trigo': False}, r)
+      return { purpura: s.count('sidon', 'purpura'), madera: s.build(c, 'madera') }; }""")
+    # madera: Sidón la necesita y no la produce (el trigo sí lo produce desde el 2026-12-26)
+    check('como máximo 3 edificios iguales y solo de lo que produce la ciudad', r == {'purpura': 3, 'madera': False}, r)
 
     # una hora: las minas producen y se paga el mantenimiento (y los sueldos, jugando)
     r = pg.evaluate("""() => { const s = window.__demo.state, B = window.__demo.Buildings; const m = s.money, up = s.upkeep(), crew = s.crew;

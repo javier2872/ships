@@ -113,12 +113,16 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 
 | Ciudad | ▲ Produce (se compra barato) | ▼ Necesita (se vende caro) |
 |---|---|---|
-| Tiro | Telas, Púrpura, Pescado salado | Lana, Sal, Trigo, Bronce, Frutas, Vino, Aceite de oliva |
+| Biblos | Madera, Vino, Trigo | Cobre, Frutas |
+| Berito | Madera, Cobre, Vino, Sal, Frutas, Lana, Hierro | Cerámica, Herramientas, Trigo, Púrpura, Aceite de oliva |
+| Sidón | Bronce, Telas, Púrpura, Herramientas, Pescado salado, Trigo | Lana, Hierro, Cobre, Madera, Sal, Vino, Aceite de oliva |
 | Sarepta | Cerámica, Aceite de oliva, Telas, Púrpura, Frutas | Lana, Trigo, Carne, Cuero |
+| Tiro | Telas, Púrpura, Pescado salado | Lana, Sal, Trigo, Bronce, Frutas, Vino, Aceite de oliva |
 | Aczib | Cerámica, Aceite de oliva, Vino, Lana, Carne, Cuero | Trigo, Herramientas, Pescado salado, Púrpura |
-| Sidón | Bronce, Telas, Púrpura, Herramientas, Pescado salado | Lana, Hierro, Cobre, Madera, Sal, Trigo, Vino, Aceite de oliva |
-| Aco | Trigo, Aceite de oliva, Hierro, Carne, Cuero, Sal | Madera, Cerámica, Telas, Herramientas, Púrpura, Bronce |
-| Berito | Madera, Cobre, Vino, Sal, Frutas | Cerámica, Herramientas, Trigo, Púrpura, Aceite de oliva |
+| Aco | Trigo, Aceite de oliva, Hierro, Carne, Cuero, Sal, Herramientas | Madera, Cerámica, Telas, Púrpura |
+| Dor | Púrpura, Sal, Madera | Aceite de oliva, Herramientas, Trigo |
+
+**Todo cerca** (2026-12-26, pedido por Javier: había que cruzar todo el mapa, por ejemplo de Dor a Berito o Biblos para conseguir madera): todo lo que necesita cada ciudad lo produce otra a **55 km o menos** (antes, 13 cosas pasaban de 60 km: la madera de Dor estaba a 154 y el trigo de Biblos a 144), y todas necesitan algo básico, así que pueden crecer aunque sean pueblos. Cambios: **Dor** produce madera (los robledales del monte Carmelo) y necesita trigo; **Aco** fabrica herramientas con su hierro; **Sidón** (su llanura costera) y **Biblos** producen trigo; **Berito** produce lana y hierro de los montes del Líbano; **Biblos** necesita frutas; **Aco** ya no compra bronce ni **Biblos** telas (estaban a 77 y 67 km).
 
 **Las ciudades crecen** ✅ (2026-12-20): empiezan con tamaños distintos (desde el 2026-12-26: **Sidón metrópolis, Tiro ciudad, Biblos y Aco villas** y las demás pueblos; en las partidas de antes, todas pueblos) y crecen con lo que les llevas. Cada mercancía tiene un nivel y una ciudad solo la produce o la necesita desde ese tamaño:
 
@@ -653,6 +657,7 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 | 2026-12-20 | **Biblos y Dor** en el mapa (de Biblos a Dor, 112 × 200 km); las ciudades **dejan de fabricar** un producto si les faltan sus materias; **escoltar a un mercante** hasta otra ciudad defendiéndolo de los piratas |
 | 2026-12-26 | **Exportar e importar la partida** en Ajustes, para cambiar de móvil o reinstalar el juego sin perderla |
 | 2026-12-26 | Arreglos: la **corriente** te deja pegado al islote, pero ya no te mete dentro, y a un pirata al que ya has vencido **no se le puede abordar otra vez** para sacarle más botín |
+| 2026-12-26 | **Todo cerca**: cada ciudad tiene lo que necesita a 55 km o menos (madera en Dor, trigo en Sidón y Biblos, herramientas en Aco, lana y hierro en Berito) y todas pueden crecer siendo pueblos; **icono del juego**: un gaulo delante de un sol que es un siclo de plata con un delfín |
 | 2026-12-26 | Cuanto más dañado el barco, más lento; los piratas ya no pasan por encima de los puertos ni de tu barco; botón **«Abordar»** para atacarlos con espadas; los **transportes** van a una ciudad que necesita la carga y la hacen crecer; **ciudades de tamaños distintos** al empezar y crecer cuesta un 40 % menos; **corrientes traicioneras** alrededor de islotes |
 | 2026-12-25 | Revisión del código: arreglos (reloj del móvil atrasado, nombres de barco con comillas, botones que no respondían tras tocar la vela) y **los demás barcos notan y esquivan tormentas y remolinos** |
 | 2026-12-24 | **Viajes más cortos** (barcos ×1,6), islotes mar adentro, **tormentas** y **remolinos**; arreglo del toque que pulsaba un botón de la ciudad al entrar |

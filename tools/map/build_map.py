@@ -88,15 +88,22 @@ FACTIONS = {"fenicios": {"nombre": "Fenicios", "color": "#7b2d8e"}}
 # y las cadenas de producción (src/data/goods.js, Goods.RECIPES): lo que necesita son las materias
 # primas que le faltan para sus productos, más la comida
 # (ver docs/bitacora_juego.md, "Las ciudades y sus mercancías"). Catálogo e iconos en src/data/goods.js
+# 2026-12-26 (pedido por Javier: las materias estaban muy repartidas y había que cruzar todo el mapa;
+# «que todas las ciudades puedan crecer y tengan los recursos a 55 km o menos»): cada cosa que
+# necesita una ciudad la produce otra a 55 km o menos, y todas necesitan algo básico (nivel 1) para
+# crecer siendo pueblos. Dor produce madera (robledales del Carmelo) y necesita trigo; Aco fabrica
+# herramientas con su hierro; Sidón (su llanura costera) y Biblos producen trigo; Berito, lana y hierro
+# de los montes del Líbano; Biblos necesita frutas; Aco ya no compra bronce ni Biblos telas
+# (estaban a 77 y 67 km). Lo vigila improvements.test.mjs («mapa: … a 55 km o menos»)
 GOODS = {
-    "tiro":    {"produce": ["telas", "purpura", "pescado"],                              "needs": ["lana", "sal", "trigo", "bronce", "frutas", "vino", "aceite"]},
-    "sarepta": {"produce": ["ceramica", "aceite", "telas", "purpura", "frutas"],         "needs": ["lana", "trigo", "carne", "cuero"]},
-    "aczib":   {"produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"],     "needs": ["trigo", "herramientas", "pescado", "purpura"]},
-    "sidon":   {"produce": ["bronce", "telas", "purpura", "herramientas", "pescado"],    "needs": ["lana", "hierro", "cobre", "madera", "sal", "trigo", "vino", "aceite"]},
-    "aco":     {"produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal"],       "needs": ["madera", "ceramica", "telas", "herramientas", "purpura", "bronce"]},
-    "berito":  {"produce": ["madera", "cobre", "vino", "sal", "frutas"],                 "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"]},
-    "biblos":  {"produce": ["madera", "vino"],                                           "needs": ["trigo", "cobre", "telas"]},
-    "dor":     {"produce": ["purpura", "sal"],                                           "needs": ["madera", "aceite", "herramientas"]},
+    "tiro":    {"produce": ["telas", "purpura", "pescado"],                                        "needs": ["lana", "sal", "trigo", "bronce", "frutas", "vino", "aceite"]},
+    "sarepta": {"produce": ["ceramica", "aceite", "telas", "purpura", "frutas"],                   "needs": ["lana", "trigo", "carne", "cuero"]},
+    "aczib":   {"produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"],               "needs": ["trigo", "herramientas", "pescado", "purpura"]},
+    "sidon":   {"produce": ["bronce", "telas", "purpura", "herramientas", "pescado", "trigo"],     "needs": ["lana", "hierro", "cobre", "madera", "sal", "vino", "aceite"]},
+    "aco":     {"produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal", "herramientas"], "needs": ["madera", "ceramica", "telas", "purpura"]},
+    "berito":  {"produce": ["madera", "cobre", "vino", "sal", "frutas", "lana", "hierro"],         "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"]},
+    "biblos":  {"produce": ["madera", "vino", "trigo"],                                            "needs": ["cobre", "frutas"]},
+    "dor":     {"produce": ["purpura", "sal", "madera"],                                           "needs": ["aceite", "herramientas", "trigo"]},
 }
 # vino y aceite: las grandes ciudades los compraban fuera (Ezequiel 27: Tiro recibía aceite de Judá
 # e Israel y vino de Helbón por Damasco); Berito, sin olivares propios en el juego, compra aceite.

@@ -167,3 +167,17 @@ test('mapa: todo lo que se produce lo necesita otra ciudad, y todo lo que se nec
   for (const g of Goods.ids) if (!ids.has(g)) bad.push(`${g}: ninguna ciudad la produce ni la necesita`);
   assert.deepEqual(bad, []);
 });
+
+// 2026-12-26 (pedido por Javier: «que todas las ciudades puedan crecer y tengan los recursos a 55 km
+// o menos»): todo lo que necesita una ciudad lo produce otra a 55 km o menos (con el mapa de antes,
+// 13 cosas pasaban de 60 km: Dor tenía la madera a 154 km y Biblos el trigo a 144)
+test('mapa: todo lo que necesita cada ciudad se produce a 55 km o menos', () => {
+  const km = (a, b) => Math.hypot(a.port[0] - b.port[0], a.port[1] - b.port[1]) / 100,
+    far = [];
+  for (const c of CITIES)
+    for (const g of c.trade.needs) {
+      const d = Math.min(...CITIES.filter(o => o.trade.produce.includes(g)).map(o => km(c, o)));
+      if (Math.round(d) > 55) far.push(`${c.id}: ${g} a ${Math.round(d)} km`); // en km redondeados, como los enseña el juego
+    }
+  assert.deepEqual(far, []);
+});

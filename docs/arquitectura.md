@@ -160,6 +160,8 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 | Tormentas, remolinos y los islotes mar adentro | `world/storms.js` (`Storms`), `world/whirlpools.js` (`Whirlpools`), `world/hazards.js` (`whirls`, `seaIslets`, `whirlNear`, `inTheWay`), `BALANCE.STORM` / `WHIRL` / `SEA_K` |
 | Cómo notan y esquivan los demás barcos las tormentas y los remolinos | `world/pirates.js` (`clear`, `heading`, `weather`), `world/convoy.js` (`open`, `weather`), `world/escort.js` (`place`, `look`), `game/state_hull.js` (`weatherHull`), `game/state_escort.js` (`escortWeather`), `world/land/routes.js` (`routeFree`) |
 | Dónde y cuándo aparecen los piratas | `world/pirates_spawn.js` (`SpawnMethods`) |
+| Icono del APK | `tools/icon/build_icon.py` (`npm run icon`) → `mobile/res/`, que copia `.github/workflows/android.yml` |
+| Qué produce y necesita cada ciudad | `tools/map/build_map.py` (`GOODS`, `npm run map`) → `src/data/maps/fenicia.js` (`trade`) |
 | Corrientes traicioneras (tiran hacia un islote) | `world/currents.js` (`Currents`), `world/hazards.js` (`pickCurrents`, `currentNear`), `main.js` (`seaPerils`), `BALANCE.CURRENT`, `HAZARDS.currents` |
 | Que los piratas no pasen por encima de la costa, los muelles ni tu barco | `world/pirates.js` (`advance`, `keepGap`), `world/land/collision.js` (`bump`, `hullHits`) |
 | Abordar tú a un pirata | `ui/combat_bar.js` (`board`, `can`), `world/pirates.js` (`canBoard`, `boardNow`), `app/notices.js` (`boardYou`) |
