@@ -7,8 +7,10 @@ from helpers import check, open_page, SLEEP, VIEWS
 
 
 # mapa de la región: lo desliza hasta que la etiqueta de la ciudad id queda en el centro y devuelve su centro
+# (también de lado: en un móvil muy pequeño el mapa es más ancho que lo que se ve y la etiqueta de
+# Berito, con sus 7 mercancías desde el 2026-12-26, queda a la derecha; el jugador arrastra el mapa)
 LABEL_IN_VIEW = """id => { const m = window.__demo.regionMap, h = () => m.hits.find(h => h.label && h.c.id === id);
-  let a = h(); m.scrollTo(m.scroll + (a.y0 + a.y1) / 2 - (m.top + m.mapH / 2)); a = h();
+  let a = h(); m.scrollTo(m.scroll + (a.y0 + a.y1) / 2 - (m.top + m.mapH / 2), m.scrollX + (a.x0 + a.x1) / 2 - (m.left + m.viewW / 2)); a = h();
   return [(a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2]; }"""
 # arriba del todo y abajo del todo: ¿cuántas etiquetas se ven enteras? (y deja el mapa como estaba)
 SEEN_ALL = """() => { const m = window.__demo.regionMap, s0 = m.scroll, seen = new Set(), sh = m.shipAt;
