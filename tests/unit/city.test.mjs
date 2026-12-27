@@ -89,7 +89,7 @@ test('si todas fueran pueblos: Tiro no produce nada, Sidón solo trigo y todas n
   assert.deepEqual(c('sidon').produce, ['trigo']); // su llanura costera (mapa del 2026-12-26)
   assert.deepEqual(c('tiro').needs, ['lana', 'sal', 'trigo', 'frutas']);
   assert.deepEqual(c('berito').produce, ['madera', 'sal', 'frutas', 'lana']);
-  assert.deepEqual([c('berito').needs, c('biblos').needs, c('dor').needs], [['trigo'], ['frutas'], ['trigo']]);
+  assert.deepEqual([c('berito').needs, c('biblos').needs, c('dor').needs], [['trigo'], ['frutas', 'sal'], ['trigo', 'lana']]);
   assert.deepEqual(s.markets.tiro.produce, []);
   assert.equal(s.maxBuy('tiro', 'telas'), 0, 'un pueblo no vende telas');
   assert.equal(s.cityInfo('tiro').next.name, 'Villa');
@@ -218,4 +218,18 @@ test('bindCity: sin datos del mapa es un pueblo sin nada; sus campos se copian c
   const t = bindCity({ id: 'y', trade: { produce: ['madera', 'telas'], needs: ['vino'] } }, () => 3);
   const copy = { ...t };
   assert.deepEqual([copy.level, copy.produce, copy.needs, copy.trade], [3, ['madera'], ['vino'], t.trade]);
+});
+
+// 2026-12-27 (pedido por Javier): al empezar, cada ciudad que aún puede crecer tiene al menos dos
+// cosas que necesita y que otra ciudad ya vende (antes Biblos solo crecía con frutas, Aco con madera
+// y Aczib y Dor con trigo). Berito, no: produce todo lo básico menos el trigo, que venden tres ciudades
+test('partida nueva: cada ciudad puede crecer con al menos dos cosas que ya se venden', () => {
+  const s = newGame(),
+    sells = (g, me) => CITIES.some(o => o !== me && s.cityById(o.id).produce.includes(g));
+  const few = CITIES.filter(c => s.cityInfo(c.id).name !== 'Metrópolis' && c.id !== 'berito')
+    .map(c => [c.id, s.cityById(c.id).needs.filter(g => sells(g, c))])
+    .filter(([, g]) => g.length < 2);
+  assert.deepEqual(few, []);
+  assert.deepEqual(s.cityById('berito').needs, ['trigo']);
+  assert.equal(CITIES.filter(o => s.cityById(o.id).produce.includes('trigo')).length, 3);
 });
