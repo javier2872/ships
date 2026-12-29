@@ -36,6 +36,7 @@ import { PIRATE_SHOUTS } from './game/sayings.js';
 import { Resolution } from './core/resolution.js';
 import { PerfMeter } from './ui/perf_meter.js';
 import { Tutorial } from './ui/tutorial.js';
+import { Intro } from './ui/intro.js';
 import { Music } from './audio/music.js';
 import { nativeSpeaker } from './audio/native_tts.js';
 import { Buildings } from './data/buildings.js';
@@ -125,6 +126,8 @@ const fleetBar = new FleetBar(document.getElementById('fleet'), { state, press, 
 const routeWin = new RouteWindow({ state, press }); // «Ruta» (Barcos del mapa): ui/route_window.js
 // tutorial de la primera partida y consejos sueltos (ui/tutorial.js); se repite en Ajustes del mapa
 const tutorial = new Tutorial({ ui, state, ship, pirates });
+// primera partida: nombre del mercader y facción (ui/intro.js); el tutorial espera a que se elija
+const intro = new Intro({ state, press, onDone: () => tutorial.render() });
 wireUI();
 const input = new Input({
   canvas: cv,
@@ -288,6 +291,7 @@ function stepUI(dt) {
   boardBar.update();
   fleetBar.update();
   routeWin.update(dt);
+  intro.update();
   tutorial.update(dt);
 }
 
@@ -324,5 +328,6 @@ if (SHIPS_TESTS)
     PIRATE_SHOUTS,
     music,
     tutorial,
+    intro,
     drawFrame: draw, // dibuja un fotograma sin mover nada: tools/qa/pixels.py compara el dibujo píxel a píxel
   };

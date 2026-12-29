@@ -3,6 +3,7 @@
 // (escudos en la borda, pieles mojadas y forro de plomo) y las flechas de fuego. Los números están
 // en game/balance.js (SHIP).
 import { BALANCE as B } from './balance.js';
+import { cleanName } from './state_merchant.js';
 
 const S = B.SHIP;
 
@@ -100,10 +101,7 @@ export const ShipMethods = {
   // ---------------------------------------------------------------- nombre
   // devuelve el nombre puesto, o '' si no vale (vacío o demasiado largo se recorta)
   renameShip(name) {
-    const n = String(name ?? '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, S.NAME_MAX);
+    const n = cleanName(name, S.NAME_MAX);
     if (!n) return '';
     this.shipName = n;
     this.changed();

@@ -18,6 +18,32 @@ export const BALANCE = {
   // remo (marineros como máximo), más bodega (espacio: cada mercancía ocupa según su tamaño,
   // Goods.SIZE) y un casco más largo (len: 1 = 120 u). Ampliar cuesta monedas y madera (la madera
   // sale de la bodega, del almacén de la ciudad o del mercado, como al reparar).
+  // el mercader (state_merchant.js, ui/intro.js): en la primera partida se elige el nombre (uno de
+  // NAMES al azar para empezar, como mucho NAME_MAX letras) y la facción, y ya no se cambian. Solo se
+  // juega con las que tienen open: las demás se ven en gris («Próximamente»). DEFAULT: aún sin elegir.
+  MERCHANT: {
+    NAME_MAX: 24,
+    DEFAULT: 'Mercader',
+    NAMES: [
+      'Abdmelqart',
+      'Gerashtart',
+      'Abdeshmun',
+      'Baalshillem',
+      'Yatonbaal',
+      'Elibaal',
+      'Hiram',
+      'Magón',
+      'Bomilcar',
+      'Himilcón',
+      'Abdosir',
+      'Tabnit',
+    ],
+    FACTIONS: [
+      { id: 'fenicios', name: 'Fenicios', what: 'Tiro · púrpura y cedro', open: true },
+      { id: 'griegos', name: 'Griegos', what: 'Próximamente', open: false },
+      { id: 'egipcios', name: 'Egipcios', what: 'Próximamente', open: false },
+    ],
+  },
   SHIP: {
     LEVELS: [
       { name: 'Gaulo pequeño', crew: 8, capacity: 40, len: 0.85, cost: 0, wood: 0 },

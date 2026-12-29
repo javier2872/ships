@@ -167,6 +167,8 @@ def test_exportar_importar(b):
     pg.evaluate("() => { window.__demo.state.storage = null; localStorage.clear(); }")
     pg.add_init_script("if (!localStorage.getItem('ships.partida.v1')) localStorage.setItem('ships.tutorial', JSON.stringify({ status: 'run', step: 3, tips: [] }))")
     pg.goto(URL); pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(500)
+    check('recién instalado sale la pantalla de inicio', pg.evaluate('() => window.__demo.intro.isOpen'))
+    pg.fill('#intro .name', 'Tabnit'); pg.click('#intro .go'); pg.wait_for_timeout(200)  # se elige un nombre y luego se importa
     m0 = pg.evaluate("() => { const d = window.__demo; d.tutorial.data.status = 'skip'; d.ui.openMap('ajustes'); return Math.floor(d.state.money); }")
     pg.evaluate("() => localStorage.setItem('ships.tutorial', JSON.stringify({ status: 'run', step: 3, tips: [] }))")
     pg.wait_for_timeout(400)
@@ -191,7 +193,8 @@ def test_exportar_importar(b):
     with pg.expect_navigation():
         pg.click('[data-act=saveLoad]')
     pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000); pg.wait_for_timeout(600)
-    r = pg.evaluate("() => { const d = window.__demo, s = d.state; return { m: Math.round(s.money), n: s.shipName, tut: JSON.parse(localStorage.getItem('ships.tutorial')).status }; }")
-    check('«Cargar esta» abre el juego con la partida importada (y sin el tutorial a medias)', r == {'m': 4350, 'n': 'Ñandú <b>', 'tut': 'done'}, r)
+    r = pg.evaluate("() => { const d = window.__demo, s = d.state; return { m: Math.round(s.money), n: s.shipName, tut: JSON.parse(localStorage.getItem('ships.tutorial')).status, who: s.merchantName(), intro: d.intro.isOpen }; }")
+    check('«Cargar esta» abre el juego con la partida importada (su mercader, sin pantalla de inicio ni el tutorial a medias)',
+          r == {'m': 4350, 'n': 'Ñandú <b>', 'tut': 'done', 'who': 'Hiram', 'intro': False}, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

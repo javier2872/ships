@@ -7,7 +7,7 @@
 <!-- CSP (Content Security Policy): la página solo ejecuta su propio código; nada de otras webs,
      ni eval, ni plugins, ni código colado en el HTML: build.mjs cambia script-src por la huella
      SHA-256 del código del juego. Los iconos son imágenes data: dibujadas en canvas. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-t4sxhwzVX+aE30B4+JchgcRviY0cMc0WYdWba7eNwSo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-EKzrfX6prygG/mLuyXiUQgoYik5wRiJrAl8JvTZGAOQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ships – costa de Fenicia</title>
 <style>
@@ -2729,6 +2729,185 @@ svg.papiro {
     min-height: 44px;
   }
 }
+
+/* Pantalla de inicio de la primera partida (ui/intro.js): nombre del mercader y facción */
+#intro {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(8, 18, 28, 0.6);
+  align-items: center;
+  justify-content: center;
+}
+#intro.on {
+  display: flex;
+}
+#intro .box {
+  width: min(640px, 92vw);
+  max-height: 94vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 12px 20px 14px;
+  border-radius: 14px;
+  background: #f3e6c4;
+  border: 3px solid #b8913f;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  color: #3a2414;
+  font:
+    14px Georgia,
+    serif;
+}
+#intro h2 {
+  margin: 0;
+  font-size: 22px;
+  color: #5a2069;
+  text-align: center;
+}
+#intro .sub {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 13px;
+  color: #6b5236;
+}
+#intro label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: bold;
+}
+#intro .row {
+  display: flex;
+  gap: 8px;
+}
+#intro .name {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 2px solid #b8913f;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #3a2414;
+  font:
+    18px Georgia,
+    serif;
+}
+#intro .dice {
+  width: 52px;
+  height: 44px;
+  border: 2px solid #b8913f;
+  border-radius: 8px;
+  background: #e9d6a8;
+  padding: 4px;
+}
+#intro .dice svg {
+  width: 30px;
+  height: 30px;
+}
+#intro .warn {
+  display: none;
+  margin: 4px 0 0;
+  color: #a02a1a;
+  font-weight: bold;
+}
+#intro .warn.on {
+  display: block;
+}
+#intro .facs {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+#intro .flabel {
+  margin-top: 10px;
+}
+#intro .fac {
+  flex: 1;
+  min-height: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 2px solid #b8a27a;
+  border-radius: 10px;
+  background: #e8dcbe;
+  color: #8a7a62;
+  font:
+    13px Georgia,
+    serif;
+}
+#intro .fac b {
+  font-size: 16px;
+}
+#intro .fac small {
+  font-size: 12px;
+}
+#intro .fac:disabled small {
+  font-style: italic;
+}
+#intro .fac .em {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #bcae94;
+  color: #f3e6c4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#intro .fac .em img {
+  width: 32px;
+  height: 32px;
+}
+#intro .fac .em svg {
+  width: 22px;
+  height: 22px;
+}
+#intro .fac .lock {
+  width: 10px;
+  height: 12px;
+  vertical-align: -1px;
+}
+#intro .fac.on {
+  border: 3px solid #7b2d8e;
+  background: #efe0f2;
+  color: #3a2414;
+  box-shadow: 0 0 0 3px rgba(201, 162, 74, 0.35);
+}
+#intro .fac.on .em {
+  background: #7b2d8e;
+}
+#intro .go {
+  display: block;
+  margin: 0 auto;
+  min-width: 220px;
+  min-height: 52px;
+  border-radius: 10px;
+  border: 2px solid #8a6a2a;
+  background: #7b2d8e;
+  color: #fff3d6;
+  font:
+    bold 18px Georgia,
+    serif;
+}
+@media (max-height: 360px) {
+  #intro h2 {
+    font-size: 18px;
+  }
+  #intro .fac {
+    min-height: 64px;
+  }
+}
+
+/* tu casa en el perfil del mapa: el símbolo de tu facción delante */
+#regionMap .profile h3.house img.em {
+  width: 16px;
+  height: 16px;
+  margin-right: 5px;
+  vertical-align: -3px;
+}
 </style>
 </head>
 <body>
@@ -2753,13 +2932,8 @@ svg.papiro {
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __esm = (fn, res, err) => function __init() {
-    if (err) throw err[0];
-    try {
-      return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
-    } catch (e) {
-      throw err = [e], e;
-    }
+  var __esm = (fn, res) => function __init() {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
   };
   var __export = (target, all) => {
     for (var name in all)
@@ -4638,6 +4812,32 @@ svg.papiro {
     // remo (marineros como máximo), más bodega (espacio: cada mercancía ocupa según su tamaño,
     // Goods.SIZE) y un casco más largo (len: 1 = 120 u). Ampliar cuesta monedas y madera (la madera
     // sale de la bodega, del almacén de la ciudad o del mercado, como al reparar).
+    // el mercader (state_merchant.js, ui/intro.js): en la primera partida se elige el nombre (uno de
+    // NAMES al azar para empezar, como mucho NAME_MAX letras) y la facción, y ya no se cambian. Solo se
+    // juega con las que tienen open: las demás se ven en gris («Próximamente»). DEFAULT: aún sin elegir.
+    MERCHANT: {
+      NAME_MAX: 24,
+      DEFAULT: "Mercader",
+      NAMES: [
+        "Abdmelqart",
+        "Gerashtart",
+        "Abdeshmun",
+        "Baalshillem",
+        "Yatonbaal",
+        "Elibaal",
+        "Hiram",
+        "Magón",
+        "Bomilcar",
+        "Himilcón",
+        "Abdosir",
+        "Tabnit"
+      ],
+      FACTIONS: [
+        { id: "fenicios", name: "Fenicios", what: "Tiro · púrpura y cedro", open: true },
+        { id: "griegos", name: "Griegos", what: "Próximamente", open: false },
+        { id: "egipcios", name: "Egipcios", what: "Próximamente", open: false }
+      ]
+    },
     SHIP: {
       LEVELS: [
         { name: "Gaulo pequeño", crew: 8, capacity: 40, len: 0.85, cost: 0, wood: 0 },
@@ -6383,14 +6583,14 @@ svg.papiro {
       ctx2.globalAlpha = st.sink > 0.7 ? Math.max(0, 1 - (st.sink - 0.7) / 0.3) : 1;
       ctx2.drawImage(sinkCanvas, 0, 0);
       ctx2.restore();
-      const M3 = Object.assign({}, F, { ctx: ctx2 });
+      const M5 = Object.assign({}, F, { ctx: ctx2 });
       if (st.fire) {
         ctx2.save();
         ctx2.globalAlpha = Math.max(0, 1 - st.sink * 1.1);
-        drawFire(M3);
+        drawFire(M5);
         ctx2.restore();
       }
-      drawWreck(M3);
+      drawWreck(M5);
     }
     function addHull(F) {
       const { st } = F, pal = st.pal || NO_PAL;
@@ -9952,6 +10152,28 @@ svg.papiro {
     }
   };
 
+  // src/game/state_merchant.js
+  var M2 = BALANCE.MERCHANT;
+  var cleanName = (name, max = M2.NAME_MAX) => String(name ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  var openFaction = (id) => M2.FACTIONS.some((f) => f.id === id && f.open);
+  var randomMerchantName = (now = "", rand = Math.random) => {
+    const pool = M2.NAMES.filter((n) => n !== now);
+    return pool[Math.floor(rand() * pool.length) % pool.length];
+  };
+  var MerchantMethods = {
+    // elige el nombre y la facción → el nombre puesto, o '' si no vale o ya estaba elegido
+    setMerchant(name, faction = M2.FACTIONS[0].id) {
+      const n = cleanName(name);
+      if (this.merchant || !n || !openFaction(faction)) return "";
+      this.merchant = { name: n, faction };
+      this.changed();
+      return n;
+    },
+    merchantName() {
+      return this.merchant ? this.merchant.name : M2.DEFAULT;
+    }
+  };
+
   // src/game/state_ship.js
   var S = BALANCE.SHIP;
   var ShipMethods = {
@@ -10041,7 +10263,7 @@ svg.papiro {
     // ---------------------------------------------------------------- nombre
     // devuelve el nombre puesto, o '' si no vale (vacío o demasiado largo se recorta)
     renameShip(name) {
-      const n = String(name ?? "").replace(/\s+/g, " ").trim().slice(0, S.NAME_MAX);
+      const n = cleanName(name, S.NAME_MAX);
       if (!n) return "";
       this.shipName = n;
       this.changed();
@@ -10703,6 +10925,7 @@ svg.papiro {
       ...economyOf(s, { cityIds, good, missions, oldVersion }),
       // almacenes, edificios, influencia, encargos, registro
       isNew,
+      merchant: merchantOf(s),
       oldVersion,
       last: last2,
       money: int2(s.money, BALANCE.START_MONEY, -1e6, MAX_MONEY),
@@ -10724,6 +10947,10 @@ svg.papiro {
       markets: isObj(s.markets) ? s.markets : {}
       // cada Market comprueba las suyas
     };
+  }
+  function merchantOf(s) {
+    const m = isObj(s.merchant) ? s.merchant : {}, name = typeof m.name === "string" ? cleanName(m.name) : "";
+    return name ? { name, faction: openFaction(m.faction) ? m.faction : BALANCE.MERCHANT.FACTIONS[0].id } : null;
   }
   function dropStrayCargo(ships2, active) {
     for (const r of ships2)
@@ -10891,6 +11118,7 @@ svg.papiro {
       last: st.t,
       mapV: MAP.version,
       // versión del mapa (movedMap)
+      merchant: st.merchant,
       money: st.money,
       fleet: st.fleet.map(shipSave),
       sel: st.sel,
@@ -11200,8 +11428,8 @@ svg.papiro {
           const n = this.produceOne(cityId, id, { count: bs[id], sec, free, rep });
           if (n <= 0) continue;
           free += Buildings.forGood(id).inputs.reduce((a, inp) => a + Goods.size(inp), 0) * n - Goods.size(id) * n;
-          const M3 = made[cityId] || (made[cityId] = {});
-          M3[id] = (M3[id] || 0) + n;
+          const M5 = made[cityId] || (made[cityId] = {});
+          M5[id] = (M5[id] || 0) + n;
         }
         this.lastReport[cityId] = rep;
       }
@@ -11263,7 +11491,7 @@ svg.papiro {
   };
 
   // src/game/state_crew.js
-  var M2 = BALANCE.MORALE;
+  var M3 = BALANCE.MORALE;
   var CrewMethods = {
     // ---------------------------------------------------------------- marineros
     get crew() {
@@ -11284,11 +11512,11 @@ svg.papiro {
     },
     // tope de la moral: el del capitán (100 sin capitán) más lo que la sube por encima de 100
     get moraleTop() {
-      return Math.min(M2.ELATED.MAX, BALANCE.CAPTAINS[this.captainLevel].max + this.moraleBonus.total);
+      return Math.min(M3.ELATED.MAX, BALANCE.CAPTAINS[this.captainLevel].max + this.moraleBonus.total);
     },
     // lo que sube el tope: victoria reciente, todos bien armados, barco protegido
     get moraleBonus() {
-      const E3 = M2.ELATED, win = this.winT ? E3.WIN * Math.max(0, 1 - (this.t - this.winT) / (E3.WIN_MIN * 6e4)) : 0, armed = this.crew > 0 && this.weapons.espadas >= this.crew && this.weapons.escudos >= this.crew ? E3.ARMED : 0, defended = Object.values(this.defenses).filter(Boolean).length >= E3.DEFENDED_MIN ? E3.DEFENDED : 0;
+      const E3 = M3.ELATED, win = this.winT ? E3.WIN * Math.max(0, 1 - (this.t - this.winT) / (E3.WIN_MIN * 6e4)) : 0, armed = this.crew > 0 && this.weapons.espadas >= this.crew && this.weapons.escudos >= this.crew ? E3.ARMED : 0, defended = Object.values(this.defenses).filter(Boolean).length >= E3.DEFENDED_MIN ? E3.DEFENDED : 0;
       return { win, armed, defended, total: win + armed + defended };
     },
     // ¿se puede zarpar? Hacen falta al menos CREW_MIN marineros para gobernar el barco
@@ -11353,7 +11581,7 @@ svg.papiro {
     },
     // con la moral baja se rema más despacio (lo usa main.js)
     get rowMorale() {
-      return this.moraleAvg < M2.SLOW_BELOW ? M2.ROW_SLOW : this.elated ? M2.ELATED.ROW : 1;
+      return this.moraleAvg < M3.SLOW_BELOW ? M3.ROW_SLOW : this.elated ? M3.ELATED.ROW : 1;
     },
     // ---------------------------------------------------------------- paga y capitán
     get captainLevel() {
@@ -11456,14 +11684,14 @@ svg.papiro {
       this.seaS = 0;
       this.atSea = false;
       const gone = this.leave((s) => s.morale <= 0);
-      if (!BALANCE.CAPTAINS[this.captainLevel].noDesert) gone.push(...this.leave((s) => s.morale < M2.DESERT_BELOW && this.rand() < M2.DESERT_CHANCE));
+      if (!BALANCE.CAPTAINS[this.captainLevel].noDesert) gone.push(...this.leave((s) => s.morale < M3.DESERT_BELOW && this.rand() < M3.DESERT_CHANCE));
       this.reportGone(gone, "al llegar a puerto");
-      if (this.mutinyRisk(M2.MUTINY_BELOW)) this.mutiny();
+      if (this.mutinyRisk(M3.MUTINY_BELOW)) this.mutiny();
       this.changed();
       return gone;
     },
     // ¿hay riesgo de motín? (solo quedan CREW_MIN marineros y la moral media está por debajo de below)
-    mutinyRisk(below = M2.MUTINY_WARN) {
+    mutinyRisk(below = M3.MUTINY_WARN) {
       return this.crew <= BALANCE.CREW_MIN && this.moraleAvg < below;
     },
     // motín: se llevan la carga, lo de tus almacenes y tus edificios; si no tienes nada, pierdes la
@@ -11489,7 +11717,7 @@ svg.papiro {
       for (const id of Object.keys(this.warehouses)) this.warehouses[id] = {};
       this.buildings = {};
       this.prog = {};
-      for (const s of this.sailors) s.morale = M2.MUTINY_AFTER;
+      for (const s of this.sailors) s.morale = M3.MUTINY_AFTER;
       this.mutinyResult = {
         lost: false,
         seq,
@@ -13074,6 +13302,7 @@ svg.papiro {
         rumorHeard: s.rumorHeard
         // turno del último rumor de piratas que oíste en la taberna (state_news.js)
       });
+      this.merchant = s.merchant;
       this.isNew = s.isNew;
       this.setupCities(s, cities);
       if (s.last !== null && s.last !== void 0) {
@@ -13157,13 +13386,26 @@ svg.papiro {
     DefenseMethods,
     RoyalMethods,
     SiegeMethods,
-    EscortMethods
+    EscortMethods,
+    MerchantMethods
   );
   defineShipKeys(GameState);
   var TRACED = [
     ...["accept", "deliver", "failMission", "acceptSmuggle", "acceptEscort", "acceptLetter", "escortDone", "escortLost", "escortAttack"],
     ...["buy", "sell", "toShip", "toWarehouse", "buyWarehouse", "build", "fence", "giveDefense", "buildWork", "upgradePort"],
-    ...["repair", "upgradeShip", "buyShip", "selectShip", "renameShip", "buyDefense", "buyArrows", "buyBundles", "buyWeapon", "sellWeapon"],
+    ...[
+      "repair",
+      "upgradeShip",
+      "buyShip",
+      "selectShip",
+      "renameShip",
+      "setMerchant",
+      "buyDefense",
+      "buyArrows",
+      "buyBundles",
+      "buyWeapon",
+      "sellWeapon"
+    ],
     ...[
       "hire",
       "fire",
@@ -13582,6 +13824,10 @@ svg.papiro {
     const r = s.heardRumor;
     return r ? `<div class="m rumor" data-city="${r.city}"><b>Rumor:</b> ${r.text}<small>Lo oíste en una taberna. Quizá no sea verdad.</small></div>` : "";
   }
+  function emblem(s) {
+    const em = s.merchant && FACTION_EMBLEM[s.merchant.faction];
+    return em ? `<img class="em" src="${Icons.dataURL(em)}" alt="">` : "";
+  }
   function production(s) {
     let prod = 0;
     for (const [cid, bs] of Object.entries(s.buildings))
@@ -13753,7 +13999,7 @@ svg.papiro {
       return this.head() + view.call(this, this.state);
     }
     casa(s) {
-      return `<h3>Tu casa comercial</h3>
+      return `<h3 class="house">${emblem(s)}Casa de ${escapeHTML(s.merchantName())}</h3>
       <div class="kv">Producción <span>+${production(s)} /hora</span></div>
       <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
       <div class="kv">Sueldos <span>−${s.fleetWagePerHour} /hora</span></div>
@@ -13813,7 +14059,7 @@ svg.papiro {
       <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${true ? "27/12/2026, 13:36".replace(",", "") : "—"}</span></div>
+      <div class="kv">Versión <span>${true ? "29/12/2026, 14:40".replace(",", "") : "—"}</span></div>
       ${this.saves.view()}
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
@@ -14132,12 +14378,12 @@ svg.papiro {
       this.DPR = DPR2;
       this.cv.width = VW2 * DPR2;
       this.cv.height = VH2 * DPR2;
-      const cs = this.land.cities, M3 = this.land.map;
+      const cs = this.land.cities, M5 = this.land.map;
       const ys = cs.map((c) => c.y), xs = cs.map((c) => c.x);
       this.y0 = Math.max(0, Math.min(...ys) - 800);
-      this.y1 = Math.min(M3.h, Math.max(...ys) + 700);
+      this.y1 = Math.min(M5.h, Math.max(...ys) + 700);
       this.x0 = 0;
-      this.x1 = Math.min(M3.w, Math.max(...xs) + 1600);
+      this.x1 = Math.min(M5.w, Math.max(...xs) + 1600);
       this.insets = _RegionMap.safeInsets();
       this.panelW = this.hasPanel ? this.panelWidth ? this.panelWidth(VW2) : Math.round(MathX.clamp(VW2 * 0.28, 200, 300)) : 0;
       const I = this.insets, top = 8 + I.top, bottom = 8 + I.bottom + _RegionMap.HINT_H, left = 12 + I.left + (this.panelW ? this.panelW + 8 : 0), right = VW2 - 12 - I.right;
@@ -15638,9 +15884,9 @@ svg.papiro {
       tabs.scrollLeft = left;
       this.showTab(tabs);
       const body = this.$(".body"), top = body.scrollTop;
-      const T = this.tabInfo, intro = typeof T.intro === "function" ? T.intro(this) : T.intro;
+      const T = this.tabInfo, intro2 = typeof T.intro === "function" ? T.intro(this) : T.intro;
       const s = this.state, jail = s.jailed ? `<p class="hint warn jail">Estás en prisión ${s.jailLeft()} min más: no puedes zarpar ni comerciar.</p>` : "";
-      body.innerHTML = `<p class="intro"><b>${T.name}</b>: ${intro}</p>` + jail + this.tab.render(this) + (this.note ? `<div class="note">${this.note}</div>` : "");
+      body.innerHTML = `<p class="intro"><b>${T.name}</b>: ${intro2}</p>` + jail + this.tab.render(this) + (this.note ? `<div class="note">${this.note}</div>` : "");
       body.scrollTop = top;
       if (this.tab.after) this.tab.after(body, this);
     }
@@ -18341,7 +18587,7 @@ svg.papiro {
       id: "hola",
       dim: true,
       next: "Empezar",
-      title: "Bienvenido, mercader",
+      title: (T) => `Bienvenido, ${T.state.merchantName()}`,
       text: (T) => `Eres un mercader fenicio de Tiro, hacia el 340 a.C. Tienes un gaulo pequeño, ${T.state.crew} marineros y ${T.coins} monedas. En unos minutos aprenderás a navegar, comerciar, cumplir encargos y construir.`
     },
     {
@@ -18720,7 +18966,7 @@ svg.papiro {
       if (this.t < _Tutorial.TICK) return;
       this.t = 0;
       if (this.data.status === "run" || this.data.status === "done") this.checkTips();
-      if (this.running && !this.tip) this.checkStep();
+      if (this.running && !this.tip && this.state.merchant) this.checkStep();
       this.render();
     }
     checkStep() {
@@ -18864,6 +19110,7 @@ svg.papiro {
     // ---------------------------------------------------------------- dibujo
     // lo que se ve ahora: un consejo, un paso del tutorial o nada
     current() {
+      if (!this.state.merchant) return null;
       if (this.tip) return { item: this.tip, tip: true };
       return this.running ? { item: this.step, tip: false } : null;
     }
@@ -18946,6 +19193,86 @@ svg.papiro {
         return y >= 8 && y + h <= H2 - 8 && x + w >= 8 && x <= W2 - 8 && free;
       };
       return tries.find(fits) || [(W2 - w) / 2, r.top + r.height / 2 > H2 / 2 ? 8 : H2 - h - 8];
+    }
+  };
+
+  // src/ui/intro.js
+  var M4 = BALANCE.MERCHANT;
+  var LINE = 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+  var EMBLEMS = {
+    griegos: `<svg viewBox="0 0 32 32"><path d="M9 25 L16 7 L23 25 M11.5 19 H20.5" ${LINE}/></svg>`,
+    // alfa
+    egipcios: `<svg viewBox="0 0 32 32"><ellipse cx="16" cy="9.5" rx="4.5" ry="5.5" ${LINE}/><path d="M16 15 V27 M9 16.5 H23" ${LINE}/></svg>`
+    // anj
+  };
+  var DICE = `<svg viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="5" fill="#fffaf0" stroke="#5a3518" stroke-width="2"/>
+  ${[
+    [11, 11],
+    [21, 11],
+    [16, 16],
+    [11, 21],
+    [21, 21]
+  ].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#7b2d8e"/>`).join("")}</svg>`;
+  var Intro = class {
+    // onDone(): ya hay mercader (main.js vuelve a pintar el tutorial)
+    constructor({ state: state2, press: press2, onDone }) {
+      this.state = state2;
+      this.onDone = onDone;
+      this.faction = M4.FACTIONS[0].id;
+      this.el = document.createElement("div");
+      this.el.id = "intro";
+      this.el.setAttribute("role", "dialog");
+      this.el.innerHTML = this.html(randomMerchantName());
+      document.body.append(this.el);
+      this.input = this.el.querySelector(".name");
+      this.warn = this.el.querySelector(".warn");
+      this.el.addEventListener("pointerdown", (e) => e.stopPropagation());
+      press2(this.el.querySelector(".dice"), () => this.roll());
+      press2(this.el.querySelector(".go"), () => this.start(), { swap: true });
+      this.input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") this.start();
+      });
+      this.input.addEventListener("input", () => this.warn.classList.remove("on"));
+      this.el.classList.toggle("on", !state2.merchant);
+    }
+    get isOpen() {
+      return this.el.classList.contains("on");
+    }
+    html(name) {
+      const cards = M4.FACTIONS.map((f) => {
+        const em = FACTION_EMBLEM[f.id] ? `<img src="${Icons.dataURL(FACTION_EMBLEM[f.id])}" alt="">` : EMBLEMS[f.id] || "";
+        const what = f.open ? f.what : `${lock} ${f.what}`;
+        return `<button class="fac${f.id === this.faction ? " on" : ""}" data-fac="${f.id}" ${f.open ? "" : "disabled"}>
+        <span class="em">${em}</span><b>${f.name}</b><small>${what}</small></button>`;
+      }).join("");
+      return `<div class="box"><h2>Tu casa comercial</h2><p class="sub">Costa de Fenicia, hacia el 340 a.C.</p>
+      <label for="introName">Nombre del mercader</label>
+      <div class="row"><input id="introName" class="name" maxlength="${M4.NAME_MAX}" value="${escapeHTML(name)}" autocomplete="off">
+        <button class="dice" aria-label="Otro nombre al azar">${DICE}</button></div>
+      <p class="warn">Escribe un nombre.</p>
+      <label class="flabel">Facción</label><div class="facs">${cards}</div>
+      <button class="go">Empezar</button></div>`;
+    }
+    roll() {
+      this.input.value = randomMerchantName(this.input.value);
+      this.warn.classList.remove("on");
+    }
+    start() {
+      if (!this.isOpen) return;
+      if (!this.state.setMerchant(this.input.value, this.faction)) {
+        this.warn.classList.add("on");
+        return;
+      }
+      this.close();
+    }
+    close() {
+      this.input.blur();
+      this.el.classList.remove("on");
+      if (this.onDone) this.onDone();
+    }
+    // cada fotograma: si la partida ya tiene mercader (otra pieza o las pruebas lo han puesto), se cierra
+    update() {
+      if (this.isOpen && this.state.merchant) this.close();
     }
   };
 
@@ -19111,32 +19438,32 @@ svg.papiro {
     const oct = Math.floor(deg / scale.length), i = (deg % scale.length + scale.length) % scale.length;
     return root + 12 * oct + scale[i];
   }
-  function chordOf(M3, n) {
-    const off = M3.prog[n % M3.prog.length], i = Math.max(0, M3.chords.indexOf(off % 12));
-    return [0, 2, 4].map((k) => degreeOf(M3.chords, M3.root, i + k));
+  function chordOf(M5, n) {
+    const off = M5.prog[n % M5.prog.length], i = Math.max(0, M5.chords.indexOf(off % 12));
+    return [0, 2, 4].map((k) => degreeOf(M5.chords, M5.root, i + k));
   }
   function bar(mood, n, seed = 1, piece = 0) {
-    const M3 = pieceOf(mood, piece), key = mood + piece, r = Noise.rng(seed * 7919 + n * 104729 + key.length * 31 + piece), notes = [];
-    drums(M3, r, notes);
-    strum(M3, n, r, notes, mood);
-    melody(key, M3, n, seed, notes);
+    const M5 = pieceOf(mood, piece), key = mood + piece, r = Noise.rng(seed * 7919 + n * 104729 + key.length * 31 + piece), notes = [];
+    drums(M5, r, notes);
+    strum(M5, n, r, notes, mood);
+    melody(key, M5, n, seed, notes);
     return notes;
   }
-  function drums(M3, r, notes) {
+  function drums(M5, r, notes) {
     for (let i = 0; i < STEPS2; i++) {
-      const c = M3.drum[i];
+      const c = M5.drum[i];
       if (c === "D") notes.push({ inst: "dum", step: i, len: 1, midi: 0, vel: i === 0 ? 1 : 0.8 });
       else if (c === "t") notes.push({ inst: "tek", step: i, len: 1, midi: 0, vel: 0.55 + 0.3 * r() });
     }
   }
-  function strum(M3, n, r, notes, mood) {
-    const [a, b, c] = chordOf(M3, n);
+  function strum(M5, n, r, notes, mood) {
+    const [a, b, c] = chordOf(M5, n);
     for (let i = 0; i < STEPS2; i += 2) {
       if (i % 4 === 0) [a, b, c].forEach((m, k) => notes.push({ inst: "lyre", step: i, len: 3, midi: m, vel: 0.55 + 0.1 * k, k }));
-      else if (r() < M3.lyre)
+      else if (r() < M5.lyre)
         notes.push({ inst: "lyre", step: i + (r() < 0.5 ? 0 : 1), len: 2, midi: [b, c][Math.floor(r() * 2)] + 12, vel: 0.45 });
     }
-    if (r() < M3.bass) {
+    if (r() < M5.bass) {
       notes.push({ inst: "bass", step: 0, len: 3, midi: a - 12, vel: 0.9 });
       notes.push({ inst: "bass", step: 4, len: 3, midi: (mood === "sea" ? a : c) - 12, vel: 0.75 });
     }
@@ -19154,16 +19481,16 @@ svg.papiro {
     }
     return out;
   }
-  function melody(key, M3, n, seed, notes) {
+  function melody(key, M5, n, seed, notes) {
     const phrase = Math.floor(n / 4), pos = n % 4;
-    if (Noise.rng(seed + phrase * 7)() > M3.aulos) return;
+    if (Noise.rng(seed + phrase * 7)() > M5.aulos) return;
     const m = motif(key, phrase, seed), shift = pos === 2 ? 2 : 0;
     for (let i = 0; i < STEPS2; i++) {
       if (m[i] === null) continue;
       let len = 1;
       while (i + len < STEPS2 && m[i + len] === null) len++;
       const last2 = pos === 3 && i + len >= STEPS2;
-      notes.push({ inst: "aulos", step: i, len, midi: degreeOf(M3.melody, M3.root + 12, last2 ? 0 : m[i] + shift), vel: i % 2 ? 0.7 : 0.85 });
+      notes.push({ inst: "aulos", step: i, len, midi: degreeOf(M5.melody, M5.root + 12, last2 ? 0 : m[i] + shift), vel: i % 2 ? 0.7 : 0.85 });
     }
   }
   var barSeconds = (mood, piece = 0) => BEATS * 60 / pieceOf(mood, piece).bpm;
@@ -20379,6 +20706,7 @@ svg.papiro {
   var fleetBar = new FleetBar(document.getElementById("fleet"), { state, press, onSelect: switchShip });
   var routeWin = new RouteWindow({ state, press });
   var tutorial = new Tutorial({ ui, state, ship, pirates: pirates2 });
+  var intro = new Intro({ state, press, onDone: () => tutorial.render() });
   wireUI();
   var input = new Input({
     canvas: cv,
@@ -20521,6 +20849,7 @@ svg.papiro {
     boardBar.update();
     fleetBar.update();
     routeWin.update(dt);
+    intro.update();
     tutorial.update(dt);
   }
   sinking.resume();
@@ -20553,6 +20882,7 @@ svg.papiro {
       PIRATE_SHOUTS,
       music,
       tutorial,
+      intro,
       drawFrame: draw
       // dibuja un fotograma sin mover nada: tools/qa/pixels.py compara el dibujo píxel a píxel
     };

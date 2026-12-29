@@ -7,6 +7,7 @@ import { Goods } from '../data/goods.js';
 import { BALANCE as B } from './balance.js';
 import { Crew } from './crew.js';
 import { levelFor } from './state_ship.js';
+import { cleanName, openFaction } from './state_merchant.js';
 import { validNews } from './news.js';
 import { shipRecord } from './state_fleet.js';
 import { cleanRoute } from './state_route.js';
@@ -293,6 +294,7 @@ export function sanitize(s, cities, now) {
     ...fleet, // tus barcos, cuál manejas y la semilla de los marineros
     ...economyOf(s, { cityIds, good, missions, oldVersion }), // almacenes, edificios, influencia, encargos, registro
     isNew,
+    merchant: merchantOf(s),
     oldVersion,
     last,
     money: int(s.money, B.START_MONEY, -1e6, MAX_MONEY), // negativo = deuda
@@ -307,6 +309,13 @@ export function sanitize(s, cities, now) {
     active,
     markets: isObj(s.markets) ? s.markets : {}, // cada Market comprueba las suyas
   };
+}
+// el mercader (se elige una vez, en la pantalla de inicio): sin él —partida nueva, cerrada sin
+// elegir o de antes de que hubiera nombre— → null, y se pregunta; un nombre que no vale, igual
+function merchantOf(s) {
+  const m = isObj(s.merchant) ? s.merchant : {},
+    name = typeof m.name === 'string' ? cleanName(m.name) : '';
+  return name ? { name, faction: openFaction(m.faction) ? m.faction : B.MERCHANT.FACTIONS[0].id } : null;
 }
 // una carta del rey o una carga del contrabando sin su encargo (que no ha pasado la comprobación) no
 // se queda en la bodega: no se puede vender ni descargar
@@ -502,6 +511,7 @@ export function serialize(st) {
   return {
     last: st.t,
     mapV: MAP.version, // versión del mapa (movedMap)
+    merchant: st.merchant,
     money: st.money,
     fleet: st.fleet.map(shipSave),
     sel: st.sel,

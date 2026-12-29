@@ -16,7 +16,7 @@ export const STEPS = [
     id: 'hola',
     dim: true,
     next: 'Empezar',
-    title: 'Bienvenido, mercader',
+    title: T => `Bienvenido, ${T.state.merchantName()}`,
     text: T =>
       `Eres un mercader fenicio de Tiro, hacia el 340 a.C. Tienes un gaulo pequeño, ${T.state.crew} marineros y ${T.coins} monedas. ` +
       'En unos minutos aprenderás a navegar, comerciar, cumplir encargos y construir.',

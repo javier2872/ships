@@ -1,7 +1,8 @@
 """Tutorial de la primera partida (ui/tutorial.js): sale en una partida nueva, se recorre entero (entrar en
 Tiro, mercado, aceptar el encargo de frutas, edificios, zarpar, navegar, mapa, comprar en Sarepta y
 entregar en Tiro), la tarjeta no tapa lo iluminado, «Saltar tutorial» (dos toques) lo quita, «Repetir
-tutorial» en Ajustes lo vuelve a empezar y los consejos sueltos salen una sola vez."""
+tutorial» en Ajustes lo vuelve a empezar y los consejos sueltos salen una sola vez. Antes, la pantalla de
+inicio (ui/intro.js): nombre del mercader y facción."""
 from helpers import check, open_page
 
 STATE = """() => { const t = window.__demo.tutorial, card = document.querySelector('#tut .card'), hole = document.querySelector('#tut .hole');
@@ -112,4 +113,81 @@ def test_tutorial(b):
     pg = open_page(b, sail=False, ship=None, towns=True, tutorial=True)
     r = pg.evaluate("() => { localStorage.removeItem('ships.tutorial'); const t = window.__demo.tutorial; window.__demo.state.isNew = false; return t.load().status; }")
     check('con una partida guardada de antes no sale solo', r == 'off', r)
+    pg.close()
+    test_intro(b)
+
+
+INTRO = """() => { const d = window.__demo, el = document.getElementById('intro'), box = el.querySelector('.box').getBoundingClientRect();
+  return { open: d.intro.isOpen, name: el.querySelector('.name').value, merchant: d.state.merchant,
+    closed: [...el.querySelectorAll('.fac:disabled')].map(b => b.dataset.fac), chosen: [...el.querySelectorAll('.fac.on')].map(b => b.dataset.fac),
+    warn: getComputedStyle(el.querySelector('.warn')).display !== 'none', tut: document.getElementById('tut').classList.contains('on'),
+    inside: !d.intro.isOpen || (box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight) }; }"""
+
+
+def test_intro(b):
+    print('\n[tutorial] pantalla de inicio: nombre del mercader y facción')
+    for w, h in [(640, 320), (844, 390), (1280, 720)]:
+        pg = open_page(b, w=w, h=h, sail=False, ship=None, towns=True, tutorial=True, intro=True)
+        r = pg.evaluate(INTRO)
+        check(f'[{w}×{h}] partida nueva: sale la pantalla entera, con un nombre fenicio y sin tutorial todavía', r['open'] and r['inside'] and r['name'] and not r['tut'] and r['merchant'] is None, r)
+        pg.close()
+
+    pg = open_page(b, sail=False, ship=None, towns=True, tutorial=True, intro=True)
+    r = pg.evaluate(INTRO)
+    check('solo se elige la fenicia: griegos y egipcios en gris', r['chosen'] == ['fenicios'] and r['closed'] == ['griegos', 'egipcios'], r)
+    pg.mouse.click(10, 10)  # fuera de la ventana: no la cierra ni toca el juego
+    pg.click('#intro .fac[data-fac=griegos]', force=True)
+    r2 = pg.evaluate(INTRO)
+    check('tocar fuera o una facción en gris no cambia nada', r2['open'] and r2['chosen'] == ['fenicios'], r2)
+    pg.click('#intro .dice')
+    r2 = pg.evaluate(INTRO)
+    check('los dados dan otro nombre', r2['name'] and r2['name'] != r['name'], [r['name'], r2['name']])
+    pg.fill('#intro .name', '   ')
+    pg.click('#intro .go')
+    r = pg.evaluate(INTRO)
+    check('sin nombre no deja empezar y lo dice', r['open'] and r['warn'] and r['merchant'] is None, r)
+    pg.reload()
+    pg.wait_for_function('() => window.__demo && window.__demo.intro', timeout=20000)
+    r = pg.evaluate(INTRO)
+    check('cerrado sin elegir, al volver a abrir sale otra vez', r['open'] and r['merchant'] is None, r)
+    pg.fill('#intro .name', 'Abdmelqart <i>x</i>')
+    pg.press('#intro .name', 'Enter')
+    pg.wait_for_timeout(400)
+    r = pg.evaluate(INTRO)
+    t = pg.evaluate(STATE)
+    check('con Intro empieza: se guarda el mercader y sale el tutorial con su nombre', not r['open'] and r['merchant'] == {'name': 'Abdmelqart <i>x</i>', 'faction': 'fenicios'}
+          and t['on'] and t['title'] == 'Bienvenido, Abdmelqart <i>x</i>', [r, t])
+    pg.reload()
+    pg.wait_for_function('() => window.__demo && window.__demo.intro', timeout=20000)
+    pg.wait_for_timeout(300)
+    r = pg.evaluate(INTRO)
+    check('al volver a abrir el juego ya no sale', not r['open'] and r['merchant']['name'] == 'Abdmelqart <i>x</i>', r)
+
+    pg.evaluate("() => window.__demo.tutorial.skip()")
+    pg.click('#minimap')
+    pg.wait_for_timeout(300)
+    pg.click('#regionMap .rail [data-sec=casa]')
+    pg.wait_for_timeout(300)
+    r = pg.evaluate("() => { const h = document.querySelector('#regionMap .profile h3.house'); return { text: h.textContent, img: !!h.querySelector('img.em'), tags: h.querySelectorAll('i').length }; }")
+    check('en el mapa: «Casa de …» con el alef, y el nombre como texto (sin HTML)', r['text'] == 'Casa de Abdmelqart <i>x</i>' and r['img'] and r['tags'] == 0, r)
+    pg.click('#regionMap .rail [data-sec=ajustes]')
+    pg.wait_for_timeout(300)
+    r = pg.evaluate("() => ({ row: document.querySelector('#regionMap .profile').textContent.includes('Mercader'), input: !!document.querySelector('#regionMap .profile input:not(.importBox)'), again: window.__demo.state.setMerchant('Tabnit') })")
+    check('el nombre ya no se cambia: ni en Ajustes ni por la partida', r == {'row': False, 'input': False, 'again': ''}, r)
+
+    # una partida de antes (sin mercader guardado): sale una vez para elegir el nombre, sin el tutorial
+    pg.evaluate("""() => { const s = window.__demo.state, k = 'ships.partida.v1', save = JSON.parse(localStorage.getItem(k));
+      delete save.merchant; s.storage = null; localStorage.setItem(k, JSON.stringify(save)); }""")
+    pg.reload()
+    pg.wait_for_function('() => window.__demo && window.__demo.intro', timeout=20000)
+    pg.wait_for_timeout(300)
+    r = pg.evaluate(INTRO)
+    check('con una partida de antes sale una vez para elegir el nombre', r['open'] and r['merchant'] is None, r)
+    pg.fill('#intro .name', 'Tabnit')
+    pg.click('#intro .go')
+    pg.wait_for_timeout(400)
+    r = pg.evaluate(INTRO)
+    t = pg.evaluate(STATE)
+    check('…y después no empieza el tutorial (ya se había saltado)', not r['open'] and r['merchant']['name'] == 'Tabnit' and not t['on'], [r, t])
+    check('sin errores en la consola', not pg.errors, pg.errors)
     pg.close()

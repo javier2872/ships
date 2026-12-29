@@ -17,6 +17,7 @@ import { PREFS, readJSON, writeJSON } from '../core/prefs.js';
 import { TRACE } from '../core/trace.js';
 import { copyText } from '../core/clipboard.js';
 import { SavePanel } from './save_panel.js';
+import { Icons, FACTION_EMBLEM } from './icons.js';
 
 const RAIL = 62; // ancho de la columna de iconos (px)
 const GAP = 6;
@@ -62,6 +63,11 @@ function rumorView(s) {
   return r
     ? `<div class="m rumor" data-city="${r.city}"><b>Rumor:</b> ${r.text}<small>Lo oíste en una taberna. Quizá no sea verdad.</small></div>`
     : '';
+}
+// el símbolo de tu facción, delante del nombre de tu casa
+function emblem(s) {
+  const em = s.merchant && FACTION_EMBLEM[s.merchant.faction];
+  return em ? `<img class="em" src="${Icons.dataURL(em)}" alt="">` : '';
 }
 // lo que producen tus edificios por hora (a precio base)
 function production(s) {
@@ -239,7 +245,7 @@ export class ProfilePanel {
     return this.head() + view.call(this, this.state);
   }
   casa(s) {
-    return `<h3>Tu casa comercial</h3>
+    return `<h3 class="house">${emblem(s)}Casa de ${escapeHTML(s.merchantName())}</h3>
       <div class="kv">Producción <span>+${production(s)} /hora</span></div>
       <div class="kv">Mantenimiento <span>−${s.upkeep()} /hora</span></div>
       <div class="kv">Sueldos <span>−${s.fleetWagePerHour} /hora</span></div>

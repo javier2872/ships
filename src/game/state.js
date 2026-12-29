@@ -19,6 +19,7 @@
 //   state_siege.js      asedios de piratas y griegos a las ciudades
 //   state_escort.js     escoltar a un mercante de una ciudad a otra
 //   state_defense.js    defensa de las ciudades: armero, granero, murallas (pestaña Defensa)
+//   state_merchant.js   el mercader: tu nombre y tu facción
 //   state_city.js       las ciudades crecen: pueblo, villa, ciudad, metrópolis (city_level.js)
 //   save.js             leer, comprobar y escribir la partida guardada
 //   balance.js          todos los números del juego
@@ -38,6 +39,7 @@ import { VoyageMethods } from './state_voyage.js';
 import { UnderworldMethods } from './state_underworld.js';
 import { ShipMethods } from './state_ship.js';
 import { CombatMethods } from './state_combat.js';
+import { MerchantMethods } from './state_merchant.js';
 import { NewsMethods } from './state_news.js';
 import { FleetMethods, defineShipKeys } from './state_fleet.js';
 import { traceMethods, brief } from '../core/trace.js';
@@ -122,6 +124,7 @@ export class GameState {
       newsSeq: s.newsSeq,
       rumorHeard: s.rumorHeard, // turno del último rumor de piratas que oíste en la taberna (state_news.js)
     });
+    this.merchant = s.merchant; // { name, faction } | null (partida nueva sin elegir: ui/intro.js)
     this.isNew = s.isNew; // no había partida guardada: la primera vez que se juega (tutorial)
     this.setupCities(s, cities);
     // con el juego cerrado la partida estuvo en pausa: sigue a la hora en que se guardó
@@ -209,6 +212,7 @@ mixin(
   RoyalMethods,
   SiegeMethods,
   EscortMethods,
+  MerchantMethods,
 );
 defineShipKeys(GameState); // state.cargo, state.hull… = los del barco que manejas
 
@@ -217,7 +221,19 @@ defineShipKeys(GameState); // state.cargo, state.hull… = los del barco que man
 const TRACED = [
   ...['accept', 'deliver', 'failMission', 'acceptSmuggle', 'acceptEscort', 'acceptLetter', 'escortDone', 'escortLost', 'escortAttack'],
   ...['buy', 'sell', 'toShip', 'toWarehouse', 'buyWarehouse', 'build', 'fence', 'giveDefense', 'buildWork', 'upgradePort'],
-  ...['repair', 'upgradeShip', 'buyShip', 'selectShip', 'renameShip', 'buyDefense', 'buyArrows', 'buyBundles', 'buyWeapon', 'sellWeapon'],
+  ...[
+    'repair',
+    'upgradeShip',
+    'buyShip',
+    'selectShip',
+    'renameShip',
+    'setMerchant',
+    'buyDefense',
+    'buyArrows',
+    'buyBundles',
+    'buyWeapon',
+    'sellWeapon',
+  ],
   ...[
     'hire',
     'fire',

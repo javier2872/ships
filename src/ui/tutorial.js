@@ -140,7 +140,7 @@ export class Tutorial {
     if (this.t < Tutorial.TICK) return;
     this.t = 0;
     if (this.data.status === 'run' || this.data.status === 'done') this.checkTips();
-    if (this.running && !this.tip) this.checkStep();
+    if (this.running && !this.tip && this.state.merchant) this.checkStep();
     this.render();
   }
   checkStep() {
@@ -284,6 +284,7 @@ export class Tutorial {
   // ---------------------------------------------------------------- dibujo
   // lo que se ve ahora: un consejo, un paso del tutorial o nada
   current() {
+    if (!this.state.merchant) return null; // antes, la pantalla de inicio (ui/intro.js)
     if (this.tip) return { item: this.tip, tip: true };
     return this.running ? { item: this.step, tip: false } : null;
   }

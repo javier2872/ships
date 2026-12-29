@@ -34,13 +34,14 @@ def check(name, cond, info=None):
     print(('  ✔ ' if cond else '  ✘ ') + name + ('' if cond or info is None else f'  →  {info}'), flush=True)
 
 
-def open_page(browser, w=844, h=390, sail=True, ship=2, crew=None, towns=False, tutorial=False):
+def open_page(browser, w=844, h=390, sail=True, ship=2, crew=None, towns=False, tutorial=False, intro=False):
     """Abre la demo. La partida empieza con el barco atracado en Tiro; con sail=True (lo normal en
     las pruebas) se pone en modo navegar mar adentro, delante del puerto de Tiro. Con ship=n el barco
     pasa al nivel n con todos sus bancos llenos (por defecto 2, el gaulo de 12 marineros y bodega 60
     con el que se escribieron la mayoría de las pruebas); ship=None deja la partida nueva tal cual
     (gaulo pequeño, 8 marineros, bodega 40). crew = marineros (si no, los que caben). El tutorial
-    (ui/tutorial.js) se da por saltado salvo con tutorial=True."""
+    (ui/tutorial.js) se da por saltado salvo con tutorial=True, y el mercader (la pantalla de inicio,
+    ui/intro.js) se da por elegido salvo con intro=True."""
     pg = browser.new_page(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
     pg.errors = []
     pg.on('pageerror', lambda e: pg.errors.append(str(e)))
@@ -50,6 +51,9 @@ def open_page(browser, w=844, h=390, sail=True, ship=2, crew=None, towns=False, 
     pg.goto(URL)
     pg.wait_for_function('() => window.__demo && window.__demo.ui', timeout=20000)
     pg.wait_for_timeout(800)
+    if not intro:
+        pg.evaluate("() => { const s = window.__demo.state; if (!s.merchant) s.setMerchant('Hiram', 'fenicios'); }")
+        pg.wait_for_function("() => !window.__demo.intro.isOpen")
     pg.evaluate("() => { const s = window.__demo.state; window.__demo.pirates.next = 1e9; window.__demo.storms.next = 1e9; s.newsNext = 1e15; s.siegeNext = 1e15; s.siege = null; }")  # sin piratas, noticias ni asedios que lleguen solos (test_piratas.py y test_ciudad.py los ponen)
     if not towns:
         pg.evaluate("""() => { const d = window.__demo, s = d.state;

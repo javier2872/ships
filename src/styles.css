@@ -2716,3 +2716,182 @@ svg.papiro {
     min-height: 44px;
   }
 }
+
+/* Pantalla de inicio de la primera partida (ui/intro.js): nombre del mercader y facción */
+#intro {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(8, 18, 28, 0.6);
+  align-items: center;
+  justify-content: center;
+}
+#intro.on {
+  display: flex;
+}
+#intro .box {
+  width: min(640px, 92vw);
+  max-height: 94vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 12px 20px 14px;
+  border-radius: 14px;
+  background: #f3e6c4;
+  border: 3px solid #b8913f;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  color: #3a2414;
+  font:
+    14px Georgia,
+    serif;
+}
+#intro h2 {
+  margin: 0;
+  font-size: 22px;
+  color: #5a2069;
+  text-align: center;
+}
+#intro .sub {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 13px;
+  color: #6b5236;
+}
+#intro label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: bold;
+}
+#intro .row {
+  display: flex;
+  gap: 8px;
+}
+#intro .name {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 2px solid #b8913f;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #3a2414;
+  font:
+    18px Georgia,
+    serif;
+}
+#intro .dice {
+  width: 52px;
+  height: 44px;
+  border: 2px solid #b8913f;
+  border-radius: 8px;
+  background: #e9d6a8;
+  padding: 4px;
+}
+#intro .dice svg {
+  width: 30px;
+  height: 30px;
+}
+#intro .warn {
+  display: none;
+  margin: 4px 0 0;
+  color: #a02a1a;
+  font-weight: bold;
+}
+#intro .warn.on {
+  display: block;
+}
+#intro .facs {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+#intro .flabel {
+  margin-top: 10px;
+}
+#intro .fac {
+  flex: 1;
+  min-height: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 2px solid #b8a27a;
+  border-radius: 10px;
+  background: #e8dcbe;
+  color: #8a7a62;
+  font:
+    13px Georgia,
+    serif;
+}
+#intro .fac b {
+  font-size: 16px;
+}
+#intro .fac small {
+  font-size: 12px;
+}
+#intro .fac:disabled small {
+  font-style: italic;
+}
+#intro .fac .em {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #bcae94;
+  color: #f3e6c4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#intro .fac .em img {
+  width: 32px;
+  height: 32px;
+}
+#intro .fac .em svg {
+  width: 22px;
+  height: 22px;
+}
+#intro .fac .lock {
+  width: 10px;
+  height: 12px;
+  vertical-align: -1px;
+}
+#intro .fac.on {
+  border: 3px solid #7b2d8e;
+  background: #efe0f2;
+  color: #3a2414;
+  box-shadow: 0 0 0 3px rgba(201, 162, 74, 0.35);
+}
+#intro .fac.on .em {
+  background: #7b2d8e;
+}
+#intro .go {
+  display: block;
+  margin: 0 auto;
+  min-width: 220px;
+  min-height: 52px;
+  border-radius: 10px;
+  border: 2px solid #8a6a2a;
+  background: #7b2d8e;
+  color: #fff3d6;
+  font:
+    bold 18px Georgia,
+    serif;
+}
+@media (max-height: 360px) {
+  #intro h2 {
+    font-size: 18px;
+  }
+  #intro .fac {
+    min-height: 64px;
+  }
+}
+
+/* tu casa en el perfil del mapa: el símbolo de tu facción delante */
+#regionMap .profile h3.house img.em {
+  width: 16px;
+  height: 16px;
+  margin-right: 5px;
+  vertical-align: -3px;
+}

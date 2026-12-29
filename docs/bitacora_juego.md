@@ -487,6 +487,13 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 - **El tiempo solo corre mientras juegas.** Al cerrar el juego o dejarlo en segundo plano, la partida se queda en pausa y al volver sigue exactamente donde estaba: los plazos de las misiones, el préstamo, la escolta, las cartas del rey y la prisión no corren, y tampoco avanzan los viajes y rutas de tus capitanes, las noticias, los asedios, los mercados ni tus edificios (que tampoco cobran mantenimiento). Así no se pierde ninguna misión por cerrar el juego.
 - El registro de la pestaña Misiones dice **cuánto hace** («hace 5 min») en tiempo de juego, en lugar de la hora.
 
+### Tu nombre y tu facción ✅
+- La primera vez que juegas sale **«Tu casa comercial»**: escribes el **nombre del mercader** (viene uno fenicio al azar —Abdmelqart, Hiram, Magón…— y los dados dan otro; hasta 24 letras) y eliges la **facción**. Por ahora solo los **fenicios** (con el alef); **griegos** y **egipcios** salen en gris, «Próximamente».
+- Si cierras el juego sin elegir, vuelve a salir. Luego empieza el tutorial: «Bienvenido, Abdmelqart».
+- En el mapa de la región, tu casa se llama **«Casa de Abdmelqart»** con el símbolo de tu facción.
+- **El nombre no se puede cambiar** después: elígelo bien.
+- Las partidas de antes también lo preguntan, una sola vez, al abrirlas (sin volver a empezar el tutorial).
+
 ### Tutorial de la primera partida ✅
 - Sale solo en una **partida nueva**. Son tarjetas de pergamino; lo que se explica se ilumina con un marco dorado y el resto se oscurece (todo se puede seguir tocando).
 - Unas tarjetas se leen («Siguiente») y otras piden **hacerlo**: entrar en la ciudad, tocar las pestañas, aceptar el encargo, zarpar, abrir el mapa, atracar, comprar y entregar.
@@ -657,6 +664,7 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 | 2026-12-20 | **Biblos y Dor** en el mapa (de Biblos a Dor, 112 × 200 km); las ciudades **dejan de fabricar** un producto si les faltan sus materias; **escoltar a un mercante** hasta otra ciudad defendiéndolo de los piratas |
 | 2026-12-26 | **Exportar e importar la partida** en Ajustes, para cambiar de móvil o reinstalar el juego sin perderla |
 | 2026-12-26 | Arreglos: la **corriente** te deja pegado al islote, pero ya no te mete dentro, y a un pirata al que ya has vencido **no se le puede abordar otra vez** para sacarle más botín |
+| 2026-12-29 | **Tu nombre y tu facción**: la primera partida empieza eligiendo el nombre del mercader y la facción (solo fenicios; griegos y egipcios, próximamente); «Casa de …» en el mapa; el nombre no se cambia después |
 | 2026-12-27 | Arreglos: **rutas** con órdenes que una ciudad ya no compra o no vende (el capitán avisa y la ventana de la ruta dice cuál), el **riesgo** de cada contrabando en Misiones y partidas importadas con datos imposibles que congelaban el juego |
 | 2026-12-27 | Las ciudades crecen con **dos cosas básicas** desde el principio: Biblos y Aczib necesitan sal, y Aco y Dor lana |
 | 2026-12-26 | **Todo cerca**: cada ciudad tiene lo que necesita a 55 km o menos (madera en Dor, trigo en Sidón y Biblos, herramientas en Aco, lana y hierro en Berito) y todas pueden crecer siendo pueblos; **icono del juego**: un gaulo delante de un sol que es un siclo de plata con un delfín |
