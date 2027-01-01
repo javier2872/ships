@@ -59,31 +59,31 @@ def test_ciudad(b):
       return { buy: [...w.querySelectorAll('.buy [data-good]')].map(e => e.dataset.good), sell: [...w.querySelectorAll('.sell [data-good]')].map(e => e.dataset.good),
                produce: window.__demo.land.cities.find(c => c.id === 'tiro').produce, needs: window.__demo.land.cities.find(c => c.id === 'tiro').needs }; }""")
     check('el mercado de Tiro compra lo que produce y vende lo que necesita', m['buy'] == m['produce'] and m['sell'] == m['needs'], m)
-    pre = pg.evaluate("() => { const s = window.__demo.state, m = s.markets.tiro; return { cost: m.costToBuy('telas', 5), price: m.buyPrice('telas'), stock: m.stock('telas'), money: s.money }; }")
-    pg.click('#cityWin [data-act=buy][data-id=telas][data-n="5"]'); pg.wait_for_timeout(200)
-    post = pg.evaluate("() => { const s = window.__demo.state, m = s.markets.tiro; return { price: m.buyPrice('telas'), stock: m.stock('telas'), money: s.money, telas: s.have('telas'), note: (document.querySelector('#cityWin .note') || {}).textContent }; }")
-    check('comprar 5 telas: se pagan, van a la bodega y bajan las existencias de Tiro',
-          post['money'] == pre['money'] - pre['cost'] and post['telas'] == 5 and post['stock'] == pre['stock'] - 5, [pre, post])
+    pre = pg.evaluate("() => { const s = window.__demo.state, m = s.markets.tiro; return { cost: m.costToBuy('purpura', 5), price: m.buyPrice('purpura'), stock: m.stock('purpura'), money: s.money }; }")
+    pg.click('#cityWin [data-act=buy][data-id=purpura][data-n="5"]'); pg.wait_for_timeout(200)
+    post = pg.evaluate("() => { const s = window.__demo.state, m = s.markets.tiro; return { price: m.buyPrice('purpura'), stock: m.stock('purpura'), money: s.money, purpura: s.have('purpura'), note: (document.querySelector('#cityWin .note') || {}).textContent }; }")
+    check('comprar 5 de púrpura: se pagan, van a la bodega y bajan las existencias de Tiro',
+          post['money'] == pre['money'] - pre['cost'] and post['purpura'] == 5 and post['stock'] == pre['stock'] - 5, [pre, post])
     check('al comprar, el precio sube', post['price'] >= pre['price'] and pre['cost'] > 5 * (pre['price'] - 1), [pre, post])
-    check('aparece un aviso con lo comprado', bool(post['note']) and 'Telas' in post['note'], post['note'])
+    check('aparece un aviso con lo comprado', bool(post['note']) and 'Púrpura' in post['note'], post['note'])
     r = pg.evaluate("""() => { const s = window.__demo.state, out = {};
-      const money = s.money; s.money = 0; out.sinDinero = s.buy('tiro', 'pescado', 1); s.money = money;
-      const cargo = { ...s.cargo }; s.cargo = { telas: s.capacity }; out.llena = s.buy('tiro', 'pescado', 1); s.cargo = cargo;
-      out.noProduce = s.buy('tiro', 'lana', 1); out.noNecesita = s.sell('tiro', 'telas', 1); return out; }""")
+      const money = s.money; s.money = 0; out.sinDinero = s.buy('tiro', 'cobre', 1); s.money = money;
+      const cargo = { ...s.cargo }; s.cargo = { herramientas: s.capacity }; out.llena = s.buy('tiro', 'cobre', 1); s.cargo = cargo;
+      out.noProduce = s.buy('tiro', 'lana', 1); out.noNecesita = s.sell('tiro', 'purpura', 1); return out; }""")
     check('no se compra sin monedas, con la bodega llena ni lo que la ciudad no produce; no se vende lo que no necesita',
           r == {'sinDinero': 0, 'llena': 0, 'noProduce': 0, 'noNecesita': 0}, r)
 
-    # vender las telas en Aco, que las necesita
+    # vender la púrpura en Aco, que la necesita
     pg.click('#cityWin .x')
     pg.evaluate(f"({DOCK})('aco')")
     pg.click('#enterCity'); pg.wait_for_timeout(200)
     pg.click('#cityWin [data-tab=mercado]'); pg.wait_for_timeout(200)
-    pre = pg.evaluate("() => { const s = window.__demo.state; return { value: s.markets.aco.valueToSell('telas', 5), money: s.money, stock: s.markets.aco.stock('telas') }; }")
-    pg.click('#cityWin [data-act=sell][data-id=telas][data-n="999"]'); pg.wait_for_timeout(200)
-    post = pg.evaluate("() => { const s = window.__demo.state; return { money: s.money, telas: s.have('telas'), stock: s.markets.aco.stock('telas') }; }")
-    check('en Aco se venden las 5 telas con «Todo»: se cobran y suben sus existencias',
-          post['money'] == pre['money'] + pre['value'] and post['telas'] == 0 and post['stock'] == pre['stock'] + 5, [pre, post])
-    check('comprar telas en Tiro y venderlas en Aco da beneficio', post['money'] > 1000, post['money'])
+    pre = pg.evaluate("() => { const s = window.__demo.state; return { value: s.markets.aco.valueToSell('purpura', 5), money: s.money, stock: s.markets.aco.stock('purpura') }; }")
+    pg.click('#cityWin [data-act=sell][data-id=purpura][data-n="999"]'); pg.wait_for_timeout(200)
+    post = pg.evaluate("() => { const s = window.__demo.state; return { money: s.money, purpura: s.have('purpura'), stock: s.markets.aco.stock('purpura') }; }")
+    check('en Aco se venden las 5 de púrpura con «Todo»: se cobran y suben sus existencias',
+          post['money'] == pre['money'] + pre['value'] and post['purpura'] == 0 and post['stock'] == pre['stock'] + 5, [pre, post])
+    check('comprar púrpura en Tiro y venderla en Aco da beneficio', post['money'] > 1000, post['money'])
 
     # tripulación (caras, moral, capitán, paga, contratar y despedir)
     pg.click('#cityWin [data-tab=muelle]'); pg.wait_for_timeout(200)
@@ -139,10 +139,10 @@ def test_ciudad(b):
     check('la bodega del gaulo grande muestra 80 de espacio: 3 de trigo (2 cada uno) llenan 6 huecos, y el dibujo del barco', r == {'llenos': 6, 'huecos': 80, 'dibujo': True}, r)
 
     # paso del tiempo (real): 10 min jugando
-    r = pg.evaluate("""() => { const s = window.__demo.state, m = s.markets.tiro; m.goods.pescado.stock = 20; m.goods.lana.stock = 40; m.goods.sal.stock = 500; m.goods.telas.target = 0; /* el pescado salado gasta sal; sin telas, la lana solo la consume la ciudad */
-      const a = { money: s.money, produce: m.stock('pescado'), need: m.stock('lana') };
-      s.advance(600); return { a, b: { money: s.money, produce: m.stock('pescado'), need: m.stock('lana') }, crew: s.crew, t: m.goods.lana.target }; }""")
-    check('10 min jugando: se pagan los sueldos (1 moneda por marinero cada 5 min), la ciudad produce lo suyo (el pescado salado, gastando sal) y consume lo que necesita (Tiro, grande: ×1,5)',
+    r = pg.evaluate("""() => { const s = window.__demo.state, m = s.markets.tiro; m.goods.cobre.stock = 20; m.goods.lana.stock = 40; /* Tiro no tiene taller que gaste lana: solo la consume la ciudad */
+      const a = { money: s.money, produce: m.stock('cobre'), need: m.stock('lana') };
+      s.advance(600); return { a, b: { money: s.money, produce: m.stock('cobre'), need: m.stock('lana') }, crew: s.crew, t: m.goods.lana.target }; }""")
+    check('10 min jugando: se pagan los sueldos (1 moneda por marinero cada 5 min), la ciudad produce lo suyo (el cobre) y consume lo que necesita (Tiro, grande: ×1,5)',
           r['b']['money'] == r['a']['money'] - 2 * r['crew'] and r['b']['produce'] == r['a']['produce'] + 40 and r['t'] == 45 and r['b']['need'] == r['a']['need'] - 30, r)
 
     # noticias que mueven los precios: una fiesta en la ciudad de la ventana sube algo que necesita
@@ -231,12 +231,12 @@ def test_ciudad(b):
     check('Mercado sin almacén: no hay selector de destino', not pg.query_selector('#cityWin .buyTo'))
     pg.evaluate("() => { window.__demo.state.buyWarehouse('tiro'); window.__demo.cityWin.render(); }")
     pg.click('#cityWin .buyTo [data-to=warehouse]'); pg.wait_for_timeout(100)
-    pg.click('#cityWin [data-act=buy][data-id=telas][data-n="5"]'); pg.wait_for_timeout(100)
-    r = pg.evaluate("() => { const s = window.__demo.state; return { wh: s.stored('tiro', 'telas'), ship: s.cargo.telas || 0, on: document.querySelector('#cityWin .buyTo .on').dataset.to }; }")
-    check('Mercado con almacén: «Llevar a: Almacén» y comprar +5 telas las deja en el almacén', r == {'wh': 5, 'ship': 0, 'on': 'warehouse'}, r)
+    pg.click('#cityWin [data-act=buy][data-id=herramientas][data-n="5"]'); pg.wait_for_timeout(100)
+    r = pg.evaluate("() => { const s = window.__demo.state; return { wh: s.stored('tiro', 'herramientas'), ship: s.cargo.herramientas || 0, on: document.querySelector('#cityWin .buyTo .on').dataset.to }; }")
+    check('Mercado con almacén: «Llevar a: Almacén» y comprar +5 herramientas las deja en el almacén', r == {'wh': 5, 'ship': 0, 'on': 'warehouse'}, r)
     pg.click('#cityWin .buyTo [data-to=ship]'); pg.wait_for_timeout(100)
-    pg.click('#cityWin [data-act=buy][data-id=telas][data-n="1"]'); pg.wait_for_timeout(100)
-    r = pg.evaluate("() => window.__demo.state.cargo.telas || 0")
+    pg.click('#cityWin [data-act=buy][data-id=herramientas][data-n="1"]'); pg.wait_for_timeout(100)
+    r = pg.evaluate("() => window.__demo.state.cargo.herramientas || 0")
     check('…y con «Barco», a la bodega', r == 1, r)
     pg.click('#cityWin .tabs [data-tab=astillero]'); pg.wait_for_timeout(100)
     r = pg.evaluate("() => { const sec = document.querySelector('#cityWin .crewArms'); return { bar: !!sec.querySelector('.hullBar'), rep: !!sec.querySelector('[data-repair]'), names: [...sec.querySelectorAll('[data-weapon] .nm')].map(e => e.firstChild.textContent.trim()), fire: !!sec.querySelector('[data-arrows]') }; }")
@@ -339,16 +339,17 @@ def test_crecer(b):
       return { buy: [...w.querySelectorAll('.buy [data-good]')].map(e => e.dataset.good), sell: [...w.querySelectorAll('.sell [data-good]')].map(e => e.dataset.good),
                hint: w.querySelector('.buy .hint').textContent, crece: w.querySelector('.sell .hint').textContent, casas: c.buildings.length,
                templo: c.buildings.some(q => q.temple) }; }""")
-    check('Tiro empieza siendo un pueblo: no produce nada y necesita lana, sal, trigo y frutas',
-          r['buy'] == [] and r['sell'] == ['lana', 'sal', 'trigo', 'frutas'] and 'no produce nada' in r['hint'] and 'pueblo · 0/60' in r['crece'], r)
+    check('Tiro empieza siendo un pueblo: no produce nada y necesita madera, trigo, lana y frutas',
+          r['buy'] == [] and r['sell'] == ['madera', 'trigo', 'lana', 'frutas'] and 'no produce nada' in r['hint'] and 'pueblo · 0/60' in r['crece'], r)
     check('un pueblo se dibuja pequeño (9 casas) y sin templo', r['casas'] <= 9 and not r['templo'], r)
     pg.click('#cityWin .tabs [data-tab=ciudad]'); pg.wait_for_timeout(150)
     t = pg.evaluate("() => document.querySelector('#cityWin [data-growth]').textContent.replace(/\\s+/g, ' ')")
     check('la pestaña Ciudad dice su tamaño y lo que le falta para crecer', 'Pueblo · 0/60' in t and 'Llévale 60 más' in t, t)
     r = pg.evaluate("""() => [...document.querySelectorAll('#cityWin [data-building]')].map(e => ({ id: e.dataset.building, locked: e.classList.contains('locked'),
       off: e.querySelector('button').disabled, txt: e.querySelector('button').textContent.trim() }))""")
-    check('los edificios de lo que Tiro producirá salen desactivados, con el tamaño que le falta (telas y púrpura: metrópolis; pescado: villa)',
-          [(b['id'], b['locked'], b['off'], b['txt']) for b in r] == [('pescado', True, True, 'Villa'), ('telas', True, True, 'Metrópolis'), ('purpura', True, True, 'Metrópolis')], r)
+    check('los edificios de lo que Tiro producirá salen desactivados, con el tamaño que le falta (cobre: villa; aceite, vino y herramientas: ciudad; púrpura: metrópolis)',
+          [(b['id'], b['locked'], b['off'], b['txt']) for b in r] == [('cobre', True, True, 'Villa'), ('aceite', True, True, 'Ciudad'), ('vino', True, True, 'Ciudad'),
+                                                                     ('herramientas', True, True, 'Ciudad'), ('purpura', True, True, 'Metrópolis')], r)
 
     # venderle 60 de lana: pasa a ser una villa
     pg.evaluate("() => { const s = window.__demo.state; s.shipLevel = 3; s.cargo = { lana: 40 }; s.changed(); }")
@@ -360,15 +361,16 @@ def test_crecer(b):
     r = pg.evaluate("""() => { const w = document.getElementById('cityWin'), d = window.__demo, s = d.state, c = d.land.cities.find(c => c.id === 'tiro');
       return { nivel: s.cityInfo('tiro').name, puntos: s.growth.tiro, buy: [...w.querySelectorAll('.buy [data-good]')].map(e => e.dataset.good),
                aviso: document.getElementById('away').textContent, casas: c.buildings.length, templo: c.buildings.some(q => q.temple) }; }""")
-    check('venderle lo que necesita la hace crecer: con 60 Tiro ya es una villa y vende pescado salado',
-          r['nivel'] == 'Villa' and r['puntos'] == 60 and r['buy'] == ['pescado'], r)
+    check('venderle lo que necesita la hace crecer: con 60 Tiro ya es una villa y vende cobre',
+          r['nivel'] == 'Villa' and r['puntos'] == 60 and r['buy'] == ['cobre'], r)
     check('al crecer sale el aviso «Tiro ya es una villa» con lo nuevo y se dibuja más grande, con su templo',
-          'Tiro ya es una villa' in r['aviso'] and 'pescado salado' in r['aviso'] and r['casas'] > 9 and r['templo'], r)
+          'Tiro ya es una villa' in r['aviso'] and 'cobre' in r['aviso'].lower() and r['casas'] > 9 and r['templo'], r)
 
     pg.evaluate("() => { const d = window.__demo; d.state.money = 5000; d.state.buyWarehouse('tiro'); d.cityWin.open(d.land.cities.find(c => c.id === 'tiro'), 'ciudad'); }")
     pg.wait_for_timeout(200)
     r = pg.evaluate("""() => Object.fromEntries([...document.querySelectorAll('#cityWin [data-building]')].map(e => [e.dataset.building, e.querySelector('button').disabled]))""")
-    check('ya villa, el saladero se puede construir y los de la metrópolis siguen desactivados', r == {'telas': True, 'purpura': True, 'pescado': False}, r)
+    check('ya villa, la mina de cobre se puede construir y los de más tamaño siguen desactivados',
+          r == {'cobre': False, 'aceite': True, 'vino': True, 'herramientas': True, 'purpura': True}, r)
     pg.evaluate("() => window.__demo.cityWin.close()")
     # la ficha de la ciudad: tamaño y lo que tendrá al crecer
     r = pg.evaluate("""async () => { const d = window.__demo, c = d.land.cities.find(c => c.id === 'tiro'); d.cityWin.close(); d.ui.openCard(c);

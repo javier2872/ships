@@ -108,6 +108,7 @@ const pirates = (app.pirates = new Pirates(land)); // aparecen, te persiguen y d
 const storms = (app.storms = new Storms(land));
 wind.storm = (x, y) => storms.at(x, y);
 pirates.storms = convoy.storms = escort.storms = storms; // los demás barcos las notan y las esquivan
+pirates.wind = wind; // navegan a vela o a remo según sople (mejora 5, 2027-01-01)
 wind.STORM_WIND = BALANCE.STORM.WIND;
 storms.onThunder = k => {
   if (music.fx) music.fx.thunder(k);
@@ -279,6 +280,7 @@ function draw(t) {
   escort.draw(ctx, { cam, VW, VH }); // el mercante que escoltas
   if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinking.renderState(ship.renderState()));
   drawPirates(ctx, { cam, VW, VH, t, ship }, pirates);
+  escort.drawTag(ctx, { cam, VW, VH }); // su cartel, encima de todos los barcos
   storms.draw(ctx, cam, VW, VH, t); // la sombra de las tormentas, la lluvia y los rayos
   perf.mark('dibujo: barcos');
   land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === 'sail' ? null : ship.port, safe: ui.safeRect(VW, VH) });

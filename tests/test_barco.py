@@ -275,3 +275,33 @@ def test_barco(b):
     check('«Detener ruta»: se queda en la ciudad a la que llega', r[0] is None and r[1] in ('tiro', 'aco'), r)
     check('[rutas] sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()
+    test_ojo_de_proa(b)
+
+# el ojo de la proa (mejora 8 de Javier, 2027-01-01: desaparecía en algunos rumbos). Se pinta de magenta
+# con la paleta del barco (st.pal: solo el ojo usa ese color entre las piezas del casco) y se cuentan sus
+# píxeles con el barco a zoom 5 en 32 rumbos
+EYE_PROBE = """() => { const d = window.__demo, out = [], z = 5, W = 260, H = 260, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true }), base = d.ship.renderState(), k = Math.sin(48 * Math.PI / 180);
+  for (let i = 0; i < 32; i++) {
+    const h = i * Math.PI / 16, st = Object.assign({}, base, { h, len: 1, reef: 0, stow: 1, rowK: 0, heel: 0, pitch: 0, bob: 0, yard: 1.4,
+      dmg1: false, dmg2: false, dmg3: false, pal: { '241,228,200': [255, 0, 255] }, sailB: [200, 200, 200] });
+    g.fillStyle = '#3d6f95'; g.fillRect(0, 0, W, H);
+    d.ShipModel.render(g, W / 2 - Math.cos(h) * 47 * z, H / 2 + Math.sin(h) * 47 * z * k, z, st);
+    const px = g.getImageData(0, 0, W, H).data; let n = 0;
+    for (let j = 0; j < px.length; j += 4) if (px[j] > 60 && px[j + 1] < 50 && px[j + 2] > 60 && Math.abs(px[j] - px[j + 2]) < 40) n++;
+    out.push([Math.round(i * 11.25 * 10) / 10, n]);
+  }
+  return out; }"""
+
+
+def test_ojo_de_proa(b):
+    print('\n[barco] el ojo de la proa se ve en todos los rumbos')
+    pg = open_page(b)
+    counts = pg.evaluate(EYE_PROBE)
+    away = [h for h, n in counts if 50 < h < 130]  # la proa se aleja de la cámara: el ojo no se ve
+    hidden = [(h, n) for h, n in counts if not (50 < h < 130) and n < 20]
+    check('el ojo de la proa se ve en todos los rumbos (salvo con la proa alejándose)', not hidden, hidden)
+    side = dict(counts)
+    check('y se ve igual de los dos costados (simétrico)', all(abs(side[h] - side[(540 - h) % 360]) <= 12 for h, _ in counts if h in side and (540 - h) % 360 in side), counts)
+    check('sin errores de JavaScript', not pg.errors, pg.errors)
+    pg.close()

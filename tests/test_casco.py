@@ -78,21 +78,29 @@ def test_casco(b):
           r['mode'] == 'docked' and r['port'] is not None and r['nivel'] == 1 and r['hull'] == 100 and r['carga'] == 0 and r['monedas'] == 2800
           and r['wreck'] is None and not r['dialog'] and 'salvo' in r['aviso'], r)
 
-    # 7. dársena: reparar con madera del mercado en Berito; en Tiro sin madera no se puede
+    # 7. dársena: reparar con madera del mercado en Biblos (desde el 2027-01-01; antes Berito); en Tiro sin madera no se puede
     r = js("""const st = d.state, W = d.cityWin, city = id => d.land.cities.find(c => c.id === id);
       const dockAt = c => { const B = c.berths[0]; Object.assign(d.ship, { mode: 'docked', port: c, berth: B, x: B.x, y: B.y, h: B.h }); };
       st.cargo = {}; st.money = 1000; st.hull = 40;
       dockAt(city('tiro')); W.open(city('tiro'), 'astillero'); await sleep(200);
       const tiro = { tab: !!document.querySelector('#cityWin [data-tab=astillero].on'), off: document.querySelector('#cityWin [data-act=repair]').disabled,
-                     txt: document.querySelector('#cityWin [data-repair]').textContent };
-      dockAt(city('berito')); W.open(city('berito'), 'astillero'); await sleep(200);
+                     txt: document.querySelector('#cityWin [data-repair]').textContent,
+                     wood: [...document.querySelectorAll('#cityWin .hint')].map(e => e.textContent).find(t => t.startsWith('Madera:')) };
+      dockAt(city('biblos')); W.open(city('biblos'), 'astillero'); await sleep(200);
       document.querySelector('#cityWin [data-repair="10"] button').click(); await sleep(100);
       const h10 = st.hull; document.querySelector('#cityWin [data-repair=all] button').click(); await sleep(100);
-      const pic = document.querySelector('#cityWin .dock .shipPic');
-      return { tiro, h10, hAll: st.hull, money: st.money, pic: !!pic && pic.width > 0, bar: document.querySelector('#cityWin .hullBar b').textContent };""")
+      const pic = document.querySelector('#cityWin .dock .shipPic'), drawn = pic && pic.toDataURL();
+      W.render(); await sleep(50); // pintado otra vez, con el casco ya arreglado en el barco del mar
+      const again = document.querySelector('#cityWin .dock .shipPic').toDataURL();
+      return { tiro, h10, hAll: st.hull, money: st.money, pic: !!pic && pic.width > 0, bar: document.querySelector('#cityWin .hullBar b').textContent, fresh: drawn === again };""")
     check('astillero en Tiro sin madera: no se puede reparar y explica por qué', r['tiro']['tab'] and r['tiro']['off'] and 'madera' in r['tiro']['txt'], r['tiro'])
-    check('astillero en Berito: se compra la madera y se repara 10 y luego todo (con el dibujo del barco)',
+    # fallo (2027-01-01): decía «se compra en Berito» aunque Berito ya no vende madera
+    check('astillero en Tiro: dice dónde se vende la madera ahora (Aczib, Biblos y Sarepta; no Berito)',
+          all(n in r['tiro']['wood'] for n in ['Aczib', 'Biblos', 'Sarepta']) and 'Berito' not in r['tiro']['wood'], r['tiro'])
+    check('astillero en Biblos: se compra la madera y se repara 10 y luego todo (con el dibujo del barco)',
           r['h10'] == 50 and r['hAll'] == 100 and r['money'] < 1000 and r['pic'] and r['bar'] == '100/100', r)
+    # fallo visto por Javier (2027-01-01): al reparar, el dibujo del barco seguía roto hasta la siguiente acción
+    check('al reparar, el dibujo del barco del Astillero sale ya arreglado', r['fresh'], r)
     # los caminos por el mar (el mercante de una escolta, los de tu grupo) rodean los remolinos
     r = js("""const L = d.land, w = L.hazards.whirls[0], A = [w.x - 1200, w.y], Bp = [w.x + 1200, w.y];
       const way = L.shortcut(L.searchSea(A, Bp), A); let min = 1e9;

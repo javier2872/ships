@@ -32,6 +32,11 @@ export const ShipModel = (() => {
     return W * Math.pow(Math.max(0, 1 - Math.pow(t, 2.3)), 0.65);
   };
   const zg = x => 12 + 7 * Math.pow(Math.abs(x) / L, 3);
+  // un punto pegado al costado (un poco por fuera, `out`) a la altura z: lo usan los daños y el ojo de proa
+  const onHull = (x, side, z, out = 0.45) => {
+    const t = Math.min(1, Math.max(0, z / (zg(x) - 3)));
+    return [x, side * (halfW(x) * (0.78 + 0.18 * t) + out), z];
+  };
   const MX = 4; // posición del mástil
 
   // ---------------------------------------------------------------- geometría estática
@@ -150,9 +155,14 @@ export const ShipModel = (() => {
       });
     }
   }
-  // ojos de proa
+  // ojos de proa: pegados al costado y mirando hacia donde mira el casco en ese punto (hacia fuera y
+  // algo hacia delante, porque allí se estrecha), con el bias de los parches de daños para que no los
+  // tape la madera (mejora 8 de Javier, 2027-01-01: antes desaparecían en algunos rumbos)
+  const EYE_X = 49,
+    EYE_Z = 4.8,
+    slope = onHull(EYE_X + 0.5, 1, EYE_Z, 0)[1] - onHull(EYE_X - 0.5, 1, EYE_Z, 0)[1]; // cuánto se estrecha el costado ahí
   for (const s of [1, -1])
-    disc([49, s * (halfW(49) * 0.9 + 0.3), 4.8], [0.25, s, 0.1], 3.2, 1.5, CREAM, { bias: -0.6, dotR: 0.8, dotCol: '#1a0f06' });
+    disc(onHull(EYE_X, s, EYE_Z, 0.3), [-slope, s, 0.1], 3.2, 1.5, CREAM, { bias: -6.5, dotR: 0.8, dotCol: '#1a0f06' });
   // remos (se cortan con el agua al dibujar): tantos como remeros, la mitad en cada banda,
   // repartidos a lo largo del casco (oarsFor(n), se calcula una vez por número de remos)
   const OAR_SETS = {};
@@ -298,10 +308,6 @@ export const ShipModel = (() => {
   // boquetes y la borda partida, y boquetes grandes. Son parches pegados al costado (un poco por
   // fuera, bias −6,5 para que no los tape la madera) que solo se dibujan con su nivel de daño.
   const JAG = [1, 0.7, 1.12, 0.8, 1.2, 0.74, 1.05, 0.86, 1.16]; // borde irregular (siempre el mismo)
-  const onHull = (x, side, z, out = 0.45) => {
-    const t = Math.min(1, Math.max(0, z / (zg(x) - 3)));
-    return [x, side * (halfW(x) * (0.78 + 0.18 * t) + out), z];
-  };
   function patch(x, side, z, size, c) {
     const [rx, rz] = [size[0] * 1.9, size[1] * 1.5],
       pts = JAG.map((k, i) => {

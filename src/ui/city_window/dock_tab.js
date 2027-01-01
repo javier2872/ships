@@ -150,7 +150,14 @@ function repairView(w) {
     <p class="hint">${damageText(h)}</p>
     ${row(plan10, `Reparar ${Math.min(B.REPAIR_PER_WOOD, s.hullMissing)} puntos`, 10)}
     ${row(planAll, `Reparar todo (${s.hullMissing} puntos)`, 'all')}
-    <p class="hint">Madera: ${src.cargo} en tu bodega (se usa primero), ${src.warehouse} en tu almacén de ${w.city.name}${src.sells ? ` y ${src.market} en el mercado (si falta, se compra)` : '; el mercado no vende madera (se compra en Berito)'}. Cada madera repara ${B.REPAIR_PER_WOOD} puntos; la mano de obra cuesta ${B.REPAIR_COINS * 10} monedas por cada ${B.REPAIR_PER_WOOD}.</p>`;
+    <p class="hint">Madera: ${src.cargo} en tu bodega (se usa primero), ${src.warehouse} en tu almacén de ${w.city.name}${src.sells ? ` y ${src.market} en el mercado (si falta, se compra)` : `; el mercado no vende madera (${woodSellers(s)})`}. Cada madera repara ${B.REPAIR_PER_WOOD} puntos; la mano de obra cuesta ${B.REPAIR_COINS * 10} monedas por cada ${B.REPAIR_PER_WOOD}.</p>`;
+}
+
+// dónde se vende madera ahora (según el tamaño de cada ciudad): «se compra en Sarepta, Aczib y Biblos»
+function woodSellers(s) {
+  const names = s.cities.filter(c => c.produce.includes('madera')).map(c => c.name);
+  if (!names.length) return 'ninguna ciudad la vende ahora';
+  return `se compra en ${names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : names[0]}`;
 }
 
 // acciones de la pestaña (data-act): cada una devuelve el texto que se enseña, o ''

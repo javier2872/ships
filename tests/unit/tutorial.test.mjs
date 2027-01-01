@@ -24,7 +24,7 @@ test('tutorial: el primer encargo va el primero, no se repite y solo si la ciuda
   assert.equal(s.tutorialOffer('tiro', 'frutas', 5), id, 'si ya está, el mismo');
   assert.ok(s.accept('tiro', id));
   assert.equal(s.tutorialOffer('tiro', 'frutas', 5), id, 'aceptado, también el mismo');
-  assert.equal(s.tutorialOffer('tiro', 'madera', 5), null, 'Tiro (pueblo) no necesita madera');
+  assert.equal(s.tutorialOffer('tiro', 'sal', 5), null, 'Tiro no necesita sal');
 });
 
 test('tutorial: un encargo de frutas a Tiro que ya había, pero de otra cantidad, no vale', () => {

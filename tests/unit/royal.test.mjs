@@ -174,8 +174,11 @@ test('los que van a por la carta: salen al zarpar, no te pierden y solo paran en
 });
 
 test('la trirreme griega: más rápida, más larga y con espolón; no sale sola', () => {
-  const T = B.PIRATES.TYPES.trirreme;
-  assert.ok(T.speed > Math.max(...['lembos', 'hemiolia', 'gran'].map(k => B.PIRATES.TYPES[k].speed)));
+  // con el viento de proa (a remo; desde el 2027-01-01 navegan con el viento, Pirates.seaSpeed) es la más rápida
+  const pr0 = new Pirates(openSea(), () => 0.5);
+  pr0.wind = { sample: () => ({ dir: Math.PI, s: 1 }) }; // de proa para un barco con rumbo 0
+  const speed = type => pr0.seaSpeed(pr0.add(type, 0, 0, 0), B.PIRATES.TYPES[type]);
+  assert.ok(speed('trirreme') > Math.max(...['lembos', 'hemiolia', 'gran'].map(speed)));
   assert.equal(B.PIRATES.RAM.trirreme, 30);
   const pr = new Pirates(openSea(), () => 0.999);
   for (let lv = 1; lv <= 4; lv++) assert.notEqual(pr.pickType(lv), 'trirreme');

@@ -8,7 +8,7 @@
 // PREFS.tutorial el paso, el primer encargo y los consejos vistos; si no hay nada guardado y la
 // partida es nueva, empieza.
 // El tutorial solo lee la partida; lo único que pone es su primer encargo (state.tutorialOffer):
-// llevar a la ciudad de salida algo que necesita y produce la ciudad más cercana (en Tiro, frutas
+// llevar a la ciudad de salida algo que necesita y produce la ciudad más cercana (en Tiro, madera
 // de Sarepta).
 import { PREFS, readJSON, writeJSON } from '../core/prefs.js';
 import { TRACE } from '../core/trace.js';

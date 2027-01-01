@@ -44,14 +44,17 @@ export const Missions = {
     const others = cities.filter(o => o !== c && o.port),
       coin = r(),
       gives = (c.produce || []).length,
-      wants = (c.needs || []).length;
+      wants = Missions.buyable(c, others).length;
     if (wants && (coin < 0.5 || !gives)) return Missions.deliverOffer(c, others, now, id, r);
     const moved = gives ? Missions.transportOffer(c, others, now, id, r) : null;
     return moved || (wants ? Missions.deliverOffer(c, others, now, id, r) : null);
   },
+  // lo que la ciudad necesita y ya vende alguna otra con su tamaño de ahora: solo eso se pide llevar
+  // (mejora 4 de Javier, 2027-01-01: crecer lleva su tiempo y antes se pedían cosas que nadie vendía)
+  buyable: (c, others) => (c.needs || []).filter(g => others.some(o => (o.produce || []).includes(g))),
   // llevar N de lo que la ciudad necesita
   deliverOffer(c, others, now, id, r) {
-    const good = pickOf(r, c.needs),
+    const good = pickOf(r, Missions.buyable(c, others)),
       qty = Math.max(5, Math.round(((5 + Math.floor(r() * 4) * 5) * (B.NEEDS_BY_SIZE[c.size] || 1)) / 5) * 5); // 5-20, más en las ciudades grandes
     return Missions.deliverOf(c, others, { now, id, good, qty });
   },

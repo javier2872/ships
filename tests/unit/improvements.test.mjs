@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
 import { Goods } from '../../src/data/goods.js';
 import { serialize, sanitize } from '../../src/game/save.js';
-import { fresh, town, tick, elapse, withRand, CITIES } from './helpers.mjs';
+import { fresh, town, newGame, tick, elapse, withRand, CITIES } from './helpers.mjs';
 
 const E = B.MORALE.ELATED,
   K = B.UNDERWORLD.SMUGGLE.KINDS,
@@ -132,14 +132,14 @@ test('las ciudades grandes necesitan más', () => {
 test('comprar al almacén: va al almacén, no ocupa bodega y respeta su espacio', () => {
   const s = fresh();
   s.money = 5000;
-  assert.equal(s.maxBuy('tiro', 'telas', 'warehouse'), 0); // sin almacén
+  assert.equal(s.maxBuy('tiro', 'herramientas', 'warehouse'), 0); // sin almacén
   s.buyWarehouse('tiro');
-  assert.equal(s.buy('tiro', 'telas', 5, 'warehouse'), 5);
-  assert.equal(s.stored('tiro', 'telas'), 5);
-  assert.equal(s.cargo.telas || 0, 0);
+  assert.equal(s.buy('tiro', 'herramientas', 5, 'warehouse'), 5);
+  assert.equal(s.stored('tiro', 'herramientas'), 5);
+  assert.equal(s.cargo.herramientas || 0, 0);
   s.voyage = { id: 1, from: 'tiro', to: 'sidon', start: s.t, end: s.t + MIN, ok: true, dmg: 0, via: null };
-  assert.equal(s.maxBuy('tiro', 'telas'), 0); // con el barco de viaje, a la bodega no…
-  assert.ok(s.maxBuy('tiro', 'telas', 'warehouse') > 0); // …al almacén sí
+  assert.equal(s.maxBuy('tiro', 'herramientas'), 0); // con el barco de viaje, a la bodega no…
+  assert.ok(s.maxBuy('tiro', 'herramientas', 'warehouse') > 0); // …al almacén sí
 });
 
 test('con menos de 8 marineros no se puede zarpar', () => {
@@ -180,4 +180,22 @@ test('mapa: todo lo que necesita cada ciudad se produce a 55 km o menos', () => 
       if (Math.round(d) > 55) far.push(`${c.id}: ${g} a ${Math.round(d)} km`); // en km redondeados, como los enseña el juego
     }
   assert.deepEqual(far, []);
+});
+// 2027-01-01 (pedido por Javier: «parece que Sidón produce todo»): también al empezar, con el tamaño
+// de partida de cada ciudad (BALANCE.CITY_START), lo que necesita lo vende otra a 55 km o menos, y
+// ninguna vende más de 4 cosas ni menos de 2
+test('partida nueva: lo que necesita cada ciudad se vende a 55 km o menos y cada una vende de 2 a 4 cosas', () => {
+  const s = newGame(),
+    km = (a, b) => Math.hypot(a.port[0] - b.port[0], a.port[1] - b.port[1]) / 100,
+    far = [],
+    sells = [];
+  for (const c of s.cities) {
+    if (c.produce.length < 2 || c.produce.length > 4) sells.push(`${c.id}: ${c.produce.join(', ')}`);
+    for (const g of c.needs) {
+      const d = Math.min(...s.cities.filter(o => o !== c && o.produce.includes(g)).map(o => km(c, o)));
+      if (Math.round(d) > 55) far.push(`${c.id}: ${g} a ${d === Infinity ? 'ninguna' : Math.round(d) + ' km'}`);
+    }
+  }
+  assert.deepEqual(far, []);
+  assert.deepEqual(sells, []);
 });

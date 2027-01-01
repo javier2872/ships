@@ -88,6 +88,7 @@ export const PortTab = {
     g.fillRect(0, H * 0.62, W, H * 0.38);
     const ship = w.getShip(),
       z = Math.min(W / (150 * Math.max(1, w.state.shipLen)), H / 85); // el gran gaulo es más largo
+    ship.hullPct = w.state.hull; // el casco de ahora: recién reparado, ya se ve arreglado (main.js lo pone en cada fotograma)
     const st = Object.assign(ship.renderState(), {
       h: Math.PI + 0.25,
       heel: 0,

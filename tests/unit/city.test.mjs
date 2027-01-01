@@ -77,7 +77,7 @@ test('mercancías: cada una con su nivel y nunca hecha de algo de un nivel más 
   );
 });
 
-test('si todas fueran pueblos: Tiro no produce nada, Sidón solo trigo y todas necesitan algo', () => {
+test('si todas fueran pueblos: Tiro y Sidón no producen nada y todas necesitan algo', () => {
   const s = town(),
     c = id => CITIES.find(x => x.id === id);
   for (const x of CITIES) {
@@ -86,10 +86,17 @@ test('si todas fueran pueblos: Tiro no produce nada, Sidón solo trigo y todas n
     assert.ok([...x.produce, ...x.needs].every(id => Goods.tier(id) === 1));
   }
   assert.deepEqual(c('tiro').produce, []);
-  assert.deepEqual(c('sidon').produce, ['trigo']); // su llanura costera (mapa del 2026-12-26)
-  assert.deepEqual(c('tiro').needs, ['lana', 'sal', 'trigo', 'frutas']);
-  assert.deepEqual(c('berito').produce, ['madera', 'sal', 'frutas', 'lana']);
-  assert.deepEqual([c('berito').needs, c('biblos').needs, c('dor').needs], [['trigo'], ['frutas', 'sal'], ['trigo', 'lana']]);
+  assert.deepEqual(c('sidon').produce, []); // vive del mar y de sus talleres (mapa del 2027-01-01)
+  assert.deepEqual(c('tiro').needs, ['madera', 'trigo', 'lana', 'frutas']);
+  assert.deepEqual(c('berito').produce, ['trigo', 'sal']);
+  assert.deepEqual(
+    [c('berito').needs, c('biblos').needs, c('dor').needs],
+    [
+      ['madera', 'frutas'],
+      ['trigo', 'sal'],
+      ['trigo', 'madera'],
+    ],
+  );
   assert.deepEqual(s.markets.tiro.produce, []);
   assert.equal(s.maxBuy('tiro', 'telas'), 0, 'un pueblo no vende telas');
   assert.equal(s.cityInfo('tiro').next.name, 'Villa');
@@ -105,15 +112,15 @@ test('crecer: vendiéndole lo que necesita y con encargos de llevar; abre su mer
   assert.equal(s.cityLevel('tiro'), 2);
   assert.deepEqual(s.cityGrew, { city: 'tiro', level: 2, seq: 1 });
   assert.match(s.log[0].text, /Tiro ya es una villa/);
-  assert.deepEqual(s.markets.tiro.produce, ['pescado']);
-  assert.ok(s.maxBuy('tiro', 'pescado') > 0);
+  assert.deepEqual(s.markets.tiro.produce, ['cobre']);
+  assert.ok(s.maxBuy('tiro', 'cobre') > 0);
   // un encargo de llevar también cuenta
   const m = {
     id: 99,
     type: 'deliver',
     from: 'tiro',
     to: 'tiro',
-    good: 'sal',
+    good: 'frutas',
     qty: 10,
     offered: s.t,
     mins: 20,
@@ -122,13 +129,13 @@ test('crecer: vendiéndole lo que necesita y con encargos de llevar; abre su mer
     infl: 5,
   };
   s.active.push(m);
-  s.cargo = { sal: 10 };
+  s.cargo = { frutas: 10 };
   assert.equal(s.deliver(99, 'tiro'), true);
   assert.equal(s.growth.tiro, 110);
   s.growCity('tiro', 740);
   assert.equal(s.cityInfo('tiro').name, 'Metrópolis');
   assert.equal(s.cityInfo('tiro').next, null);
-  assert.deepEqual(s.markets.tiro.produce, ['telas', 'purpura', 'pescado']);
+  assert.deepEqual(s.markets.tiro.produce, ['cobre', 'aceite', 'vino', 'herramientas', 'purpura']);
 });
 
 test('encargos y contrabando de un pueblo que no produce nada', () => {
@@ -200,10 +207,10 @@ test('cityInfo con números exactos; crecer con 0, con negativos o en una ciudad
 
 test('setGrowth: pone los tamaños de golpe, abre los mercados y rehace los encargos sin avisar', () => {
   const s = town();
-  s.setGrowth({ tiro: 850, sidon: 120, aco: 850 }); // Aco también: necesita la púrpura y las telas de Tiro
+  s.setGrowth({ tiro: 850, sidon: 120, aco: 850 }); // Aco también: necesita la púrpura de Tiro
   assert.equal(s.cityGrew, null);
-  assert.deepEqual(s.markets.tiro.produce, ['telas', 'purpura', 'pescado']);
-  assert.deepEqual(s.markets.sidon.produce, ['pescado', 'trigo']);
+  assert.deepEqual(s.markets.tiro.produce, ['cobre', 'aceite', 'vino', 'herramientas', 'purpura']);
+  assert.deepEqual(s.markets.sidon.produce, ['pescado']);
   assert.ok(
     s.offers.tiro.some(m => m.type === 'transport' && m.to === 'aco'),
     'una metrópolis ya ofrece transportes (a quien necesita lo que produce)',
@@ -226,10 +233,9 @@ test('bindCity: sin datos del mapa es un pueblo sin nada; sus campos se copian c
 test('partida nueva: cada ciudad puede crecer con al menos dos cosas que ya se venden', () => {
   const s = newGame(),
     sells = (g, me) => CITIES.some(o => o !== me && s.cityById(o.id).produce.includes(g));
-  const few = CITIES.filter(c => s.cityInfo(c.id).name !== 'Metrópolis' && c.id !== 'berito')
+  const few = CITIES.filter(c => s.cityInfo(c.id).name !== 'Metrópolis')
     .map(c => [c.id, s.cityById(c.id).needs.filter(g => sells(g, c))])
     .filter(([, g]) => g.length < 2);
   assert.deepEqual(few, []);
-  assert.deepEqual(s.cityById('berito').needs, ['trigo']);
-  assert.equal(CITIES.filter(o => s.cityById(o.id).produce.includes('trigo')).length, 3);
+  assert.deepEqual(s.cityById('berito').needs, ['madera', 'frutas']); // antes solo trigo: ahora también Berito
 });

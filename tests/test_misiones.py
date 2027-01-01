@@ -22,17 +22,17 @@ def test_misiones(b):
     # aceptar un transporte en Tiro: te dan la carga
     pg.evaluate(f"({DOCK})('tiro')")
     pg.evaluate("""() => { const s = window.__demo.state, c = window.__demo.land.cities.find(c => c.id === 'tiro');
-      s.offers.tiro[0] = { id: 900, type: 'transport', from: 'tiro', to: 'aco', good: 'telas', qty: 10, offered: s.t, mins: 20, due: 0, reward: 170, infl: 7 };
+      s.offers.tiro[0] = { id: 900, type: 'transport', from: 'tiro', to: 'aco', good: 'purpura', qty: 10, offered: s.t, mins: 20, due: 0, reward: 170, infl: 7 };
       s.offers.tiro[1] = { id: 901, type: 'deliver', from: 'tiro', to: 'tiro', good: 'lana', qty: 5, offered: s.t, mins: 30, due: 0, reward: 110, infl: 7 }; }""")
     pg.click('#enterCity'); pg.wait_for_timeout(200)
     pg.click('#cityWin .tabs [data-tab=misiones]'); pg.wait_for_timeout(200)
     r = pg.evaluate("() => ({ offers: [...document.querySelectorAll('#cityWin [data-offer]')].map(e => +e.dataset.offer), infl: document.querySelector('#cityWin .infl').textContent })")
     check('la pestaña Misiones muestra los encargos y tu influencia', 900 in r['offers'] and 'influencia en Tiro: 0' in r['infl'], r)
     pg.click('#cityWin [data-act=accept][data-id="900"]'); pg.wait_for_timeout(750)
-    r = pg.evaluate("""() => { const s = window.__demo.state; return { activas: s.active.map(m => m.id), telas: s.have('telas'), ofertas: s.offers.tiro.map(m => m.id),
+    r = pg.evaluate("""() => { const s = window.__demo.state; return { activas: s.active.map(m => m.id), purpura: s.have('purpura'), ofertas: s.offers.tiro.map(m => m.id),
       entregar: document.querySelector('#cityWin [data-act=deliver][data-id="900"]').disabled }; }""")
-    check('al aceptar el transporte te dan 10 telas y pasa a «Tus misiones» (no se entrega en Tiro)',
-          r['activas'] == [900] and r['telas'] == 10 and 900 not in r['ofertas'] and r['entregar'], r)
+    check('al aceptar el transporte te dan 10 de púrpura y pasa a «Tus misiones» (no se entrega en Tiro)',
+          r['activas'] == [900] and r['purpura'] == 10 and 900 not in r['ofertas'] and r['entregar'], r)
     pg.click('#cityWin [data-act=accept][data-id="901"]'); pg.wait_for_timeout(750)
     r = pg.evaluate("() => { const s = window.__demo.state; s.offers.tiro.push({ id: 902, type: 'deliver', from: 'tiro', to: 'tiro', good: 'sal', qty: 5, offered: s.t, mins: 30, due: 0, reward: 60, infl: 6 });"
                     " s.offers.tiro.push({ id: 903, type: 'deliver', from: 'tiro', to: 'tiro', good: 'trigo', qty: 5, offered: s.t, mins: 30, due: 0, reward: 60, infl: 6 });"
@@ -56,9 +56,9 @@ def test_misiones(b):
     pg.click('#cityWin .tabs [data-tab=misiones]'); pg.wait_for_timeout(150)
     m0 = pg.evaluate("() => window.__demo.state.money")
     pg.click('#cityWin [data-act=deliver][data-id="900"]'); pg.wait_for_timeout(150)
-    r = pg.evaluate("() => { const s = window.__demo.state; return { money: s.money, telas: s.have('telas'), tiro: s.influenceAt('tiro'), aco: s.influenceAt('aco') }; }")
-    check('entregar las telas en Aco: +170 monedas, influencia en Tiro (+7) y en Aco (+2)',
-          r == {'money': m0 + 170, 'telas': 0, 'tiro': 14, 'aco': 2}, r)
+    r = pg.evaluate("() => { const s = window.__demo.state; return { money: s.money, purpura: s.have('purpura'), tiro: s.influenceAt('tiro'), aco: s.influenceAt('aco') }; }")
+    check('entregar la púrpura en Aco: +170 monedas, influencia en Tiro (+7) y en Aco (+2)',
+          r == {'money': m0 + 170, 'purpura': 0, 'tiro': 14, 'aco': 2}, r)
 
     # plazo vencido
     r = pg.evaluate("""() => { const s = window.__demo.state; s.influence.sidon = 3; s.cargo = {};
@@ -83,11 +83,11 @@ def test_misiones(b):
 
     # influencia y precios
     r = pg.evaluate("""() => { const s = window.__demo.state; s.influence.tiro = 0;
-      const a = { buy: s.buyPrice('tiro', 'telas'), sell: s.sellPrice('tiro', 'lana') }; s.influence.tiro = 100;
-      const b = { buy: s.buyPrice('tiro', 'telas'), sell: s.sellPrice('tiro', 'lana') }; return { a, b }; }""")
+      const a = { buy: s.buyPrice('tiro', 'purpura'), sell: s.sellPrice('tiro', 'lana') }; s.influence.tiro = 100;
+      const b = { buy: s.buyPrice('tiro', 'purpura'), sell: s.sellPrice('tiro', 'lana') }; return { a, b }; }""")
     check('con 100 de influencia compras ~15 % más barato y vendes ~15 % más caro',
           r['b']['buy'] < r['a']['buy'] and r['b']['sell'] > r['a']['sell'] and abs(r['b']['buy'] / r['a']['buy'] - 0.85) < 0.06, r)
-    r = pg.evaluate("() => { const s = window.__demo.state; s.influence.aco = 0; s.cargo = { ceramica: 20 }; s.sell('aco', 'ceramica', 20); return s.influenceAt('aco'); }")
+    r = pg.evaluate("() => { const s = window.__demo.state; s.influence.aco = 0; s.cargo = { lana: 20 }; s.sell('aco', 'lana', 20); return s.influenceAt('aco'); }")
     check('vender a una ciudad lo que necesita sube tu influencia (+1 por cada 10)', r == 2, r)
     levels = pg.evaluate("() => { const s = window.__demo.state, t = []; for (const i of [0, 25, 60, 90]) { s.influence.aco = i; window.__demo.cityWin.render(); t.push(document.querySelector('#cityWin .infl').textContent.split('·')[1].trim().split(/\\s/)[0]); } return t; }")
     check('niveles de influencia: Desconocido, Conocido, Respetado, Ilustre', levels == ['Desconocido', 'Conocido', 'Respetado', 'Ilustre'], levels)
@@ -248,6 +248,13 @@ def test_escolta(b):
     pg.wait_for_function("() => window.__demo.ship.mode === 'sail'", timeout=20000); pg.wait_for_timeout(300)
     r = pg.evaluate("() => { const d = window.__demo, s = d.state, m = d.escort.mark(); return { phase: s.escort.phase, mode: d.ship.mode, m, notas: document.getElementById('notes').classList.contains('on') && document.querySelector('#notes .c').textContent }; }")
     check('al zarpar tú, el mercante zarpa y sale en los avisos del mar', r['phase'] == 'sail' and r['m'] is not None and r['notas'] == '1', r)
+    # su cartel se pinta después de todos los barcos: tu barco no lo tapa al pasar por encima (mejora 3 de Javier, 2027-01-01)
+    r = pg.evaluate("""() => { const d = window.__demo, log = [], C = CanvasRenderingContext2D.prototype, ft = C.fillText, rd = d.ShipModel.render;
+      C.fillText = function (t, ...a) { if (String(t).startsWith('Mercante')) log.push('cartel'); return ft.call(this, t, ...a); };
+      d.ShipModel.render = function (...a) { log.push('barco'); return rd.apply(this, a); };
+      try { d.drawFrame(performance.now()); } finally { C.fillText = ft; d.ShipModel.render = rd; }
+      return { cartel: log.indexOf('cartel'), ultimo: log.lastIndexOf('barco'), barcos: log.filter(x => x === 'barco').length }; }""")
+    check('el cartel del mercante se pinta después de todos los barcos (tu barco ya no lo tapa)', r['cartel'] > r['ultimo'] and r['barcos'] >= 2, r)
     # a su lado, llega la emboscada
     pg.evaluate("""() => { const d = window.__demo, s = d.state, e = s.escort;
       s.advance(e.dur * e.ambushAt / 1000 + 1 - (s.t - e.depart) / 1000);

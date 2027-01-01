@@ -97,21 +97,25 @@ FACTIONS = {"fenicios": {"nombre": "Fenicios", "color": "#7b2d8e"}}
 # (estaban a 77 y 67 km). Lo vigila improvements.test.mjs («mapa: … a 55 km o menos»).
 # 2026-12-27: para crecer con dos cosas básicas desde el principio, Biblos y Aczib necesitan sal y
 # Aco y Dor lana (Berito no puede: ya produce todo lo básico menos el trigo)
+# 2027-01-01 (pedido por Javier: «parece que Sidón produce todo»): reparto nuevo. Cada ciudad
+# empieza produciendo de 2 a 4 cosas (con su tamaño de partida, BALANCE.CITY_START) y como
+# metrópolis de 4 a 6; Sidón, la metrópolis, vive del mar y de sus talleres (pescado, bronce, telas,
+# púrpura) y compra lo demás. Siguen las reglas de antes: lo que necesita cada ciudad lo produce otra
+# a 55 km o menos (también al empezar, con los tamaños de partida) y todas necesitan al menos dos
+# cosas básicas para crecer (ahora también Berito, que antes solo necesitaba trigo).
 GOODS = {
-    "tiro":    {"produce": ["telas", "purpura", "pescado"],                                        "needs": ["lana", "sal", "trigo", "bronce", "frutas", "vino", "aceite"]},
-    "sarepta": {"produce": ["ceramica", "aceite", "telas", "purpura", "frutas"],                   "needs": ["lana", "trigo", "carne", "cuero"]},
-    "aczib":   {"produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"],               "needs": ["trigo", "herramientas", "pescado", "purpura", "sal"]},
-    "sidon":   {"produce": ["bronce", "telas", "purpura", "herramientas", "pescado", "trigo"],     "needs": ["lana", "hierro", "cobre", "madera", "sal", "vino", "aceite"]},
-    "aco":     {"produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal", "herramientas"], "needs": ["madera", "ceramica", "telas", "purpura", "lana"]},
-    "berito":  {"produce": ["madera", "cobre", "vino", "sal", "frutas", "lana", "hierro"],         "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"]},
-    "biblos":  {"produce": ["madera", "vino", "trigo"],                                            "needs": ["cobre", "frutas", "sal"]},
-    "dor":     {"produce": ["purpura", "sal", "madera"],                                           "needs": ["aceite", "herramientas", "trigo", "lana"]},
+    "tiro":    {"produce": ["cobre", "aceite", "vino", "herramientas", "purpura"],          "needs": ["madera", "hierro", "trigo", "lana", "frutas", "bronce", "telas", "carne", "cuero"]},
+    "sarepta": {"produce": ["lana", "madera", "ceramica", "vino"],                          "needs": ["frutas", "sal", "pescado", "herramientas", "bronce"]},
+    "aczib":   {"produce": ["frutas", "madera", "carne", "cuero", "vino"],                  "needs": ["trigo", "sal", "pescado", "ceramica", "herramientas", "purpura"]},
+    "sidon":   {"produce": ["pescado", "bronce", "telas", "purpura"],                       "needs": ["sal", "cobre", "lana", "madera", "trigo", "vino", "aceite"]},
+    "aco":     {"produce": ["trigo", "hierro", "carne", "cuero", "herramientas"],           "needs": ["madera", "frutas", "lana", "sal", "aceite", "purpura"]},
+    "berito":  {"produce": ["trigo", "sal", "cobre", "ceramica", "aceite", "herramientas"], "needs": ["madera", "frutas", "vino", "bronce", "telas"]},
+    "biblos":  {"produce": ["madera", "frutas", "carne", "cuero", "vino"],                  "needs": ["trigo", "sal", "aceite", "herramientas"]},
+    "dor":     {"produce": ["sal", "lana", "pescado", "purpura"],                           "needs": ["trigo", "madera", "hierro", "herramientas", "vino"]},
 }
-# vino y aceite: las grandes ciudades los compraban fuera (Ezequiel 27: Tiro recibía aceite de Judá
-# e Israel y vino de Helbón por Damasco); Berito, sin olivares propios en el juego, compra aceite.
-# Cobre en Berito (casi todo llegaba de Chipre, que aún no está en el mapa) para el bronce de los
-# metalistas de Sidón (antes, plata).
-# Aco necesita madera y Aczib trigo para que, siendo pueblos, ya necesiten algo básico y puedan crecer.
+# vino y aceite: Sidón los compraba fuera (Ezequiel 27: Tiro recibía aceite de Judá e Israel y vino de
+# Helbón por Damasco). El cobre llegaba sobre todo de Chipre, que aún no está en el mapa: aquí lo venden
+# Tiro y Berito para el bronce de los metalistas de Sidón.
 # Lo que produce y necesita cada ciudad es lo que tendrá como metrópolis: de pueblo solo tiene lo
 # básico (src/game/city_level.js, Goods.TIER)
 

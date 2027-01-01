@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BALANCE as B } from '../../src/game/balance.js';
+import { Ship } from '../../src/ship/physics.js';
 import { Pirates } from '../../src/world/pirates.js';
 import { MathX } from '../../src/core/math.js';
 import { fresh, withRand, openSea } from './helpers.mjs';
@@ -616,6 +617,63 @@ test('el pirata no mete el casco en la costa ni pasa por encima de un muelle', (
     }
     assert.equal(bad, 0, `en ${x},${y}: casco en tierra o en el muelle ${bad} de 120 veces`);
   }
+});
+
+// mejora 7 de Javier (2027-01-01): le embistió y el pirata acabó en tierra. Al apartarlo de tu barco
+// (keepGap) o pegarlo a tu costado al abordar (stickTo) no se miraba la costa
+test('empujado por tu barco contra la costa, el pirata no entra en tierra', () => {
+  const L = coast(),
+    pr = new Pirates(L, () => 0.5);
+  // tu barco se le echa encima desde el mar; apartarlo 55 u lo metería en tierra (x > 1000)
+  const p = pr.add('lembos', 990, 0, Math.PI / 2, 'mal'),
+    ship = { ...atSea(950, 0), h: 0 };
+  assert.ok(!hullHits(L, p), 'empieza en el agua');
+  pr.keepGap(p, ship);
+  assert.ok(!hullHits(L, p), `apartado a ${p.x.toFixed(0)},${p.y.toFixed(0)}: el casco en tierra`);
+  const d = Math.hypot(p.x - ship.x, p.y - ship.y);
+  assert.ok(d >= P.SHIP_GAP - 1e-6, `tu barco se le ha metido encima (${d.toFixed(1)} u): choca con él y se queda a su lado`);
+});
+
+test('abordándote del lado de la costa, el pirata no se pega a tu costado encima de la tierra', () => {
+  const s = fresh(),
+    L = coast(),
+    pr = new Pirates(L, () => 0.5),
+    ship = { ...atSea(960, 0), h: Math.PI / 2 }; // rumbo al norte, pegado a la costa (al este)
+  const p = pr.add('lembos', 990, 30, Math.PI / 2, 'mal');
+  Object.assign(p, { mode: 'board', boardT: 0, side: 0, v: 0, preyId: null });
+  let bad = 0;
+  for (let i = 0; i < 30; i++) {
+    pr.update(0.1, ship, s);
+    if (hullHits(L, p)) bad++;
+  }
+  assert.equal(bad, 0, `el casco del pirata en tierra ${bad} de 30 veces`);
+});
+
+// mejora 5 de Javier (2027-01-01): el pirata iba más rápido de lo que dejan el viento y las mareas
+test('el pirata navega con el viento: de proa rema (más despacio) y de popa no va más rápido que tú a vela', () => {
+  const s = fresh();
+  const top = dir => {
+    const pr = new Pirates(sea([0, -1e5]), () => 0.5);
+    pr.wind = { sample: () => ({ dir, s: 1 }) }; // viento máximo; dir = hacia dónde sopla
+    const p = pr.add('hemiolia', 0, 0, 0, 'mal'),
+      ship = atSea(440, 0); // al este, a tiro: va derecho a por ti (rumbo 0)
+    Object.assign(p, { mode: 'close', chaseT: 99 });
+    let v = 0;
+    for (let i = 0; i < 80; i++) {
+      ship.x = p.x + 400; // que no lo alcance
+      pr.update(0.1, ship, s);
+      v = Math.max(v, p.v);
+    }
+    return { v, sailing: p.sailing };
+  };
+  const ahead = top(Math.PI), // sopla hacia el oeste: de proa
+    astern = top(0); // sopla hacia el este: de popa
+  const row = Ship.rowSpeedFor(P.TYPES.hemiolia.oars, 1, Math.PI) * P.ROW_K * P.CLOSE_SPEED_K;
+  assert.ok(!ahead.sailing && ahead.v <= row + 1e-6, `de proa va a remo, como mucho ${row.toFixed(1)} u/s: ${ahead.v.toFixed(1)}`);
+  assert.ok(ahead.v / Ship.KNOT < 5, `de proa, menos de 5 nudos: ${(ahead.v / Ship.KNOT).toFixed(1)}`);
+  assert.ok(astern.sailing, 'de popa, a vela');
+  assert.ok(astern.v <= Ship.BASE * 2 * P.CLOSE_SPEED_K + 1e-6, `de popa, como tu barco a vela: ${astern.v.toFixed(1)}`);
+  assert.ok(astern.v > ahead.v * 1.5, 'con el viento a favor va mucho más deprisa');
 });
 
 test('un pirata que se te acerca no se mete encima de tu barco (salvo al abordarte)', () => {

@@ -85,11 +85,11 @@ Al empezar se elige uno de tres caminos:
 Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350-333 a.C.), pero cada una tenía su especialidad. Esto es lo que se sabe por las fuentes antiguas (la Biblia, Homero, textos asirios) y la arqueología; de las ciudades pequeñas hay menos datos.
 
 - **Tiro**: la **púrpura**, el tinte del caracol múrex, carísimo, con el que teñía **telas de lana** para reyes y sacerdotes; y la **pesca**: la Biblia (Nehemías 13) cuenta que los de Tiro vendían pescado en Jerusalén. Era además el **gran mercado intermediario** del Mediterráneo (Ezequiel 27) y fundó colonias por todo el Mediterráneo (Cartago, según la tradición hacia el 814 a.C.). Pagaba tributo en **plata** a Asiria. Como era una isla, le faltaban **cereales, frutas** y tierra para pastos.
-- **Sidón**: su nombre viene de «pesca». **Púrpura** (se ha encontrado un enorme montón de conchas de múrex junto a la ciudad) y **telas bordadas** que ya alababa Homero; trabajo de los metales (plata de Tarsis y **bronce**: sus cuencos de bronce grabados se han encontrado por todo el Mediterráneo); herreros, astilleros y marineros. En el juego hace **bronce** con el **cobre** que vende Berito.
+- **Sidón**: su nombre viene de «pesca». **Púrpura** (se ha encontrado un enorme montón de conchas de múrex junto a la ciudad) y **telas bordadas** que ya alababa Homero; trabajo de los metales (plata de Tarsis y **bronce**: sus cuencos de bronce grabados se han encontrado por todo el Mediterráneo); herreros, astilleros y marineros. En el juego hace **bronce** con el **cobre** que venden Tiro y Berito.
 - **Sarepta**: las excavaciones hallaron un barrio industrial con **hornos de alfarero** (ánforas y vajilla), instalaciones de **púrpura** y **prensas de aceite**; huertos al pie de las montañas. Famosa por la historia bíblica de Elías y la viuda.
 - **Aczib**: puerto agrícola y ganadero junto a las colinas de Galilea: **cerámica** fenicia de calidad (aparece en sus tumbas), **aceite, vino**, y rebaños de cabras y ovejas (**lana, carne y cuero**).
 - **Aco**: puerto natural de Galilea y del valle de Jezreel, la zona más fértil: **trigo, aceite**, ganado (**carne y cuero**), **sal** de las salinas de la bahía, y **hierro** que llegaba por las caravanas del interior.
-- **Berito**: la menos documentada en esta época. En el juego vende además el **cobre** (casi todo el de la época llegaba de Chipre, que todavía no está en el mapa). **Madera** de las montañas del Líbano, **vino**, **frutas** de sus huertos y **sal**.
+- **Berito**: la menos documentada en esta época. En el juego vende el **cobre** (casi todo el de la época llegaba de Chipre, que todavía no está en el mapa), **trigo**, **sal**, **cerámica**, **aceite** y **herramientas** (reparto del 2027-01-01).
 - **Biblos** (desde el 2026-12-20): la más antigua de las ciudades fenicias, al norte de Berito. Exportaba la **madera de cedro** del Líbano (y la resina) a Egipto desde hacía siglos, y **vino**; le faltaban **trigo**, **cobre** para sus bronces y **telas** de lujo. Su diosa era la Señora de Biblos (Baalat Gebal); su rey cuando llegó Alejandro, Aynel.
 - **Dor** (desde el 2026-12-20): puerto del sur, al otro lado del monte Carmelo, que el Gran Rey persa dio a Sidón. Excavaciones con talleres de **púrpura** y **salinas** en la costa; necesitaba **madera**, **aceite** y **herramientas**.
 
@@ -113,16 +113,18 @@ Estas ciudades vivían del mar desde hacía siglos (y así seguían hacia el 350
 
 | Ciudad | ▲ Produce (se compra barato) | ▼ Necesita (se vende caro) |
 |---|---|---|
-| Biblos | Madera, Vino, Trigo | Cobre, Frutas, Sal |
-| Berito | Madera, Cobre, Vino, Sal, Frutas, Lana, Hierro | Cerámica, Herramientas, Trigo, Púrpura, Aceite de oliva |
-| Sidón | Bronce, Telas, Púrpura, Herramientas, Pescado salado, Trigo | Lana, Hierro, Cobre, Madera, Sal, Vino, Aceite de oliva |
-| Sarepta | Cerámica, Aceite de oliva, Telas, Púrpura, Frutas | Lana, Trigo, Carne, Cuero |
-| Tiro | Telas, Púrpura, Pescado salado | Lana, Sal, Trigo, Bronce, Frutas, Vino, Aceite de oliva |
-| Aczib | Cerámica, Aceite de oliva, Vino, Lana, Carne, Cuero | Trigo, Herramientas, Pescado salado, Púrpura, Sal |
-| Aco | Trigo, Aceite de oliva, Hierro, Carne, Cuero, Sal, Herramientas | Madera, Cerámica, Telas, Púrpura, Lana |
-| Dor | Púrpura, Sal, Madera | Aceite de oliva, Herramientas, Trigo, Lana |
+| Biblos | Madera, Frutas, Carne, Cuero, Vino | Trigo, Sal, Aceite de oliva, Herramientas |
+| Berito | Trigo, Sal, Cobre, Cerámica, Aceite de oliva, Herramientas | Madera, Frutas, Vino, Bronce, Telas |
+| Sidón | Pescado salado, Bronce, Telas, Púrpura | Sal, Cobre, Lana, Madera, Trigo, Vino, Aceite de oliva |
+| Sarepta | Lana, Madera, Cerámica, Vino | Frutas, Sal, Pescado salado, Herramientas, Bronce |
+| Tiro | Cobre, Aceite de oliva, Vino, Herramientas, Púrpura | Madera, Hierro, Trigo, Lana, Frutas, Bronce, Telas, Carne, Cuero |
+| Aczib | Frutas, Madera, Carne, Cuero, Vino | Trigo, Sal, Pescado salado, Cerámica, Herramientas, Púrpura |
+| Aco | Trigo, Hierro, Carne, Cuero, Herramientas | Madera, Frutas, Lana, Sal, Aceite de oliva, Púrpura |
+| Dor | Sal, Lana, Pescado salado, Púrpura | Trigo, Madera, Hierro, Herramientas, Vino |
 
 **Todo cerca** (2026-12-26, pedido por Javier: había que cruzar todo el mapa, por ejemplo de Dor a Berito o Biblos para conseguir madera): todo lo que necesita cada ciudad lo produce otra a **55 km o menos** (antes, 13 cosas pasaban de 60 km: la madera de Dor estaba a 154 y el trigo de Biblos a 144), y todas necesitan algo básico, así que pueden crecer aunque sean pueblos. Cambios: **Dor** produce madera (los robledales del monte Carmelo) y necesita trigo; **Aco** fabrica herramientas con su hierro; **Sidón** (su llanura costera) y **Biblos** producen trigo; **Berito** produce lana y hierro de los montes del Líbano; **Biblos** necesita frutas; **Aco** ya no compra bronce ni **Biblos** telas (estaban a 77 y 67 km). Desde el 2026-12-27, para que crezcan con **dos cosas básicas** desde el principio, **Biblos** y **Aczib** necesitan sal y **Aco** y **Dor** lana; **Berito** sigue creciendo solo con trigo (lo venden tres ciudades), porque ya produce todo lo demás básico.
+
+**Reparto nuevo** (2027-01-01, pedido por Javier: «parece que Sidón produce todo»): cada ciudad empieza vendiendo **de 2 a 4 cosas** (con su tamaño de partida) y como metrópolis **de 4 a 6**. **Sidón**, la metrópolis, vive del mar y de sus talleres (pescado salado, bronce, telas y púrpura) y compra todo lo demás; **Tiro** vende cobre, aceite, vino, herramientas y púrpura, y compra casi toda su comida, como la isla que era; **Berito** pasa a ser la del trigo, la sal, el cobre, la cerámica, el aceite y las herramientas; **Sarepta** y **Aczib** venden madera, y **Biblos**, **Aczib** y **Aco** carne y cuero. Siguen las reglas de antes: lo que necesita cada ciudad lo vende otra a **55 km o menos** (también al empezar) y todas pueden crecer desde el principio con **dos cosas básicas** (ahora también Berito, con madera y frutas). Los edificios que ya tenías de algo que la ciudad deja de producir siguen produciendo. En el tutorial, el primer encargo pasa a ser llevar **5 de madera de Sarepta a Tiro** (antes frutas, que Sarepta ya no vende).
 
 **Las ciudades crecen** ✅ (2026-12-20): empiezan con tamaños distintos (desde el 2026-12-26: **Sidón metrópolis, Tiro ciudad, Biblos y Aco villas** y las demás pueblos; en las partidas de antes, todas pueblos) y crecen con lo que les llevas. Cada mercancía tiene un nivel y una ciudad solo la produce o la necesita desde ese tamaño:
 
@@ -382,6 +384,8 @@ Pestaña **Defensa** de la ciudad (2026-12-20): prepara la ciudad para aguantar 
   - **Lembos pirata** ★: barca ligera y rápida, vela parda, 8 remos, casco 40. Flechas normales.
   - **Hemiolia pirata** ★★: el barco pirata típico del siglo IV a.C., vela negra y roja, 14 remos, escudos y espolón, casco 70. Flechas normales.
   - **Gran hemiolia** ★★★: la del jefe pirata, más larga, 20 remos, casco 100. Flechas normales y **de fuego** (una andanada de cada dos).
+- **Navegan con el viento** ✅ (desde el 2027-01-01; antes iban siempre a la misma velocidad): a vela como tu barco o a remo, lo que vaya más deprisa. Con el viento de popa, a vela, no te alcanzan; con el viento de proa, remando (sus remeros son mejores que los tuyos), sí. Se les ve la vela izada o los remos.
+- **En el agua** ✅: ni al empujarlos tu barco ni al engancharse a tu costado acaban en la playa; si detrás tienen la costa, los dos barcos se quedan chocados.
 - **Van armados** ✅: cada barco pirata sale **mal armados** (palos y cuchillos), **armados** (algunas espadas, lanzas y escudos) o **armados hasta los dientes** (casi todos con espada y escudo). Los lembos suelen ir mal armados y las grandes hemiolias, bien armadas. Sus armas valen lo mismo que las tuyas en un abordaje (espada +1, lanza +0,5, escudo +0,5): un pirata mal armado vale 1,2, uno armado 1,5 y uno armado hasta los dientes 2,25. Los bien armados dejan más botín (×1,4; los mal armados ×0,8). Se ve en su rótulo, en verde, amarillo o rojo, y **al avistarlos un marinero tuyo lo grita**: «¡Por Baal! ¡Vienen armados hasta los dientes!», «Esos no llevan ni un escudo. ¡Traen más hambre que bronce!»…
 
 ![Piratas mal armados, armados y armados hasta los dientes, y el grito del vigía](img/piratas_armados.png)
@@ -497,7 +501,7 @@ Todo lo que se toca mide al menos 44 px de alto y ningún texto baja de 11 px. *
 ### Tutorial de la primera partida ✅
 - Sale solo en una **partida nueva**. Son tarjetas de pergamino; lo que se explica se ilumina con un marco dorado y el resto se oscurece (todo se puede seguir tocando).
 - Unas tarjetas se leen («Siguiente») y otras piden **hacerlo**: entrar en la ciudad, tocar las pestañas, aceptar el encargo, zarpar, abrir el mapa, atracar, comprar y entregar.
-- Recorrido: bienvenida → entrar en Tiro → monedas, bodega e influencia → **Mercado** (▲ lo que produce, ▼ lo que necesita) → **Misiones**: aceptar «Llevar 5 de frutas a Tiro» → **Ciudad**: almacén y edificios → las demás pestañas → zarpar → **timón, viento, vela, remar y casco** → **mapa de la región** → navegar a **Sarepta**, atracar y **comprar 5 frutas** → volver a Tiro y **entregar** → «¡Encargo cumplido!».
+- Recorrido: bienvenida → entrar en Tiro → monedas, bodega e influencia → **Mercado** (▲ lo que produce, ▼ lo que necesita) → **Misiones**: aceptar «Llevar 5 de madera a Tiro» → **Ciudad**: almacén y edificios → las demás pestañas → zarpar → **timón, viento, vela, remar y casco** → **mapa de la región** → navegar a **Sarepta**, atracar y **comprar 5 de madera** → volver a Tiro y **entregar** → «¡Encargo cumplido!».
 - Mientras navegas o estás atracado, la tarjeta es pequeña y va arriba (o encima de «Atracar» / «Entrar» junto al puerto) para que se vea el barco.
 - **«Saltar tutorial»** en todas las tarjetas (con dos toques, para no saltarlo sin querer); **«Repetir tutorial»** en Ajustes del mapa. Si cierras el juego a mitad, sigue por donde ibas.
 - **Consejos sueltos** que salen una sola vez, la primera vez que pasa: un pirata va a por ti, un abordaje, fuego a bordo, un arrecife o un bajo de arena, la primera noticia o asedio y los Bajos fondos.
@@ -664,6 +668,7 @@ Pestaña **Palacio** de la ciudad (2026-12-20), entre Misiones y Bajos fondos. C
 | 2026-12-20 | **Biblos y Dor** en el mapa (de Biblos a Dor, 112 × 200 km); las ciudades **dejan de fabricar** un producto si les faltan sus materias; **escoltar a un mercante** hasta otra ciudad defendiéndolo de los piratas |
 | 2026-12-26 | **Exportar e importar la partida** en Ajustes, para cambiar de móvil o reinstalar el juego sin perderla |
 | 2026-12-26 | Arreglos: la **corriente** te deja pegado al islote, pero ya no te mete dentro, y a un pirata al que ya has vencido **no se le puede abordar otra vez** para sacarle más botín |
+| 2027-01-01 | **Reparto nuevo de las mercancías**: cada ciudad vende de 2 a 4 cosas al empezar y de 4 a 6 como metrópolis (Sidón ya no lo produce todo), todo a 55 km o menos. Los **piratas navegan con el viento** (a vela o a remo) y ya no acaban en tierra; el cartel del **mercante** se ve encima de tu barco; los **encargos** solo piden lo que ya vende otra ciudad; el **ojo de la proa** se ve en todos los rumbos. Arreglos: el panel de «¡Cortad los cabos!» se quedaba en la pantalla y el dibujo del Astillero no se actualizaba al reparar |
 | 2026-12-29 | **Tu nombre y tu facción**: la primera partida empieza eligiendo el nombre del mercader y la facción (solo fenicios; griegos y egipcios, próximamente); «Casa de …» en el mapa; el nombre no se cambia después |
 | 2026-12-27 | Arreglos: **rutas** con órdenes que una ciudad ya no compra o no vende (el capitán avisa y la ventana de la ruta dice cuál), el **riesgo** de cada contrabando en Misiones y partidas importadas con datos imposibles que congelaban el juego |
 | 2026-12-27 | Las ciudades crecen con **dos cosas básicas** desde el principio: Biblos y Aczib necesitan sal, y Aco y Dor lana |

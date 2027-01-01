@@ -34,7 +34,7 @@ def test_edificios(b):
     r = pg.evaluate("""() => { const s = window.__demo.state, c = window.__demo.land.cities.find(c => c.id === 'sidon');
       for (let i = 0; i < 5; i++) s.build(c, 'purpura');
       return { purpura: s.count('sidon', 'purpura'), madera: s.build(c, 'madera') }; }""")
-    # madera: Sidón la necesita y no la produce (el trigo sí lo produce desde el 2026-12-26)
+    # madera: Sidón la necesita y no la produce
     check('como máximo 3 edificios iguales y solo de lo que produce la ciudad', r == {'purpura': 3, 'madera': False}, r)
 
     # una hora: las minas producen y se paga el mantenimiento (y los sueldos, jugando)
@@ -44,10 +44,12 @@ def test_edificios(b):
           18 <= r['purpura'] <= 19 and abs(r['pagado'] - r['esperado']) <= 1 and r['up'] == 5 + 3 * 28 and r['h'] == 6.3 and r['coste'] == 750, r)
 
     # taller: gasta de tu almacén lo que necesita
-    r = pg.evaluate("""() => { const s = window.__demo.state, c = window.__demo.land.cities.find(c => c.id === 'sidon'), W = s.warehouses.sidon;
+    # (en Tiro: desde el 2027-01-01 Sidón no hace herramientas)
+    r = pg.evaluate("""() => { const s = window.__demo.state, c = window.__demo.land.cities.find(c => c.id === 'tiro');
+      s.money += 2000; s.buyWarehouse('tiro'); const W = s.warehouses.tiro;
       s.build(c, 'herramientas'); W.hierro = 1; W.madera = 5; s.advance(1800);
-      const a = { herr: s.stored('sidon', 'herramientas'), hierro: s.stored('sidon', 'hierro'), madera: s.stored('sidon', 'madera'), falta: s.lastReport.sidon.herramientas.short };
-      s.advance(1800); return { a, b: { herr: s.stored('sidon', 'herramientas'), falta: s.lastReport.sidon.herramientas.short } }; }""")
+      const a = { herr: s.stored('tiro', 'herramientas'), hierro: s.stored('tiro', 'hierro'), madera: s.stored('tiro', 'madera'), falta: s.lastReport.tiro.herramientas.short };
+      s.advance(1800); return { a, b: { herr: s.stored('tiro', 'herramientas'), falta: s.lastReport.tiro.herramientas.short } }; }""")
     check('la herrería gasta hierro y madera de tu almacén: con 1 de hierro hace 1 herramienta',
           r['a']['herr'] == 1 and r['a']['hierro'] == 0 and r['a']['madera'] == 4, r)
     check('sin hierro la herrería no fabrica y se avisa de lo que falta', r['b']['herr'] == 1 and r['b']['falta'] == ['hierro'], r)

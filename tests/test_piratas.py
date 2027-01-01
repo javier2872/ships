@@ -96,6 +96,9 @@ def test_piratas(b):
     pg.click('#boardBar [data-act=cut]'); pg.wait_for_timeout(200)
     r = pg.evaluate("() => { const p = window.__demo.pirates.list[0]; return { modo: p.mode, cool: p.cutCool > 0, aviso: document.getElementById('away').textContent }; }")
     check('tocándolo a tiempo te sueltas y tardan en volver a intentarlo', r['modo'] == 'close' and r['cool'] and 'Cabos cortados' in r['aviso'], r)
+    # fallo visto por Javier (2027-01-01): tras cortar los cabos, el botón se quedaba en la pantalla
+    r = pg.evaluate("() => document.getElementById('boardBar').classList.contains('on')")
+    check('tras cortar los cabos, el panel del abordaje se va', r is False, r)
     pg.evaluate("""() => { const d = window.__demo, p = d.pirates.list[0]; Object.assign(p, { mode: 'board', boardT: 2.6, cutCool: 0 }); }""")
     pg.wait_for_timeout(200)
     r = pg.evaluate("() => [...document.querySelectorAll('#boardBar [data-order]')].map(b => b.dataset.order)")

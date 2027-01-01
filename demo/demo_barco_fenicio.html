@@ -7,7 +7,7 @@
 <!-- CSP (Content Security Policy): la página solo ejecuta su propio código; nada de otras webs,
      ni eval, ni plugins, ni código colado en el HTML: build.mjs cambia script-src por la huella
      SHA-256 del código del juego. Los iconos son imágenes data: dibujadas en canvas. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-EKzrfX6prygG/mLuyXiUQgoYik5wRiJrAl8JvTZGAOQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-hIbFyAS+6LajY8SLtzfjmLIV35bj7k7waxnN8dFhDKk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ships – costa de Fenicia</title>
 <style>
@@ -2932,8 +2932,13 @@ svg.papiro {
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __esm = (fn, res) => function __init() {
-    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  var __esm = (fn, res, err) => function __init() {
+    if (err) throw err[0];
+    try {
+      return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+    } catch (e) {
+      throw err = [e], e;
+    }
   };
   var __export = (target, all) => {
     for (var name in all)
@@ -4710,7 +4715,7 @@ svg.papiro {
   })();
 
   // src/data/maps/fenicia.js
-  var MAP = { "name": "Costa de Fenicia", "version": 2, "shiftY": 2773.75, "cityScale": 4, "reliefs": [{ "name": "Monte Carmelo", "x": 4460.9, "y": 16087.8, "r": 900, "h": 0.95 }], "labels": [{ "text": "Montes del Líbano", "x": 10315.8, "y": 5880.4 }, { "text": "Monte Carmelo", "x": 5018.5, "y": 15699.4 }], "era": "c. 350-333 a.C.", "w": 11152, "h": 19971, "metersPerUnit": 10, "land": [[10893.7, -970.5], [10741.6, -738.9], [10582.8, -869], [10364.2, -680.7], [10250.9, -386.8], [10207, -40.1], [10201.7, 309], [10172.1, 366.2], [10040.5, 461.1], [10011.1, 542.3], [10011.1, 921.6], [10040.5, 1078.2], [10172.1, 1322], [10201.7, 1452], [10160.8, 1796.5], [10008.8, 2282.7], [10011.1, 2553.6], [10040.5, 2595.1], [10090.4, 2626.7], [10133.6, 2679.1], [10138.1, 2780.2], [10099.6, 2825.8], [9945.3, 2828.1], [9884, 2849.8], [9816.7, 2959.9], [9704.8, 3225.3], [9625.3, 3318.4], [9683.6, 3323.7], [9697.1, 3340.5], [9694.2, 3386.5], [9645.8, 3477.3], [9557.3, 3698.1], [9498.3, 3772.5], [9362.9, 3820.3], [9276, 3814.6], [9143.5, 3805], [9053.6, 3855.2], [8990, 3855.2], [8933.3, 3805], [8826.7, 3759], [8704.1, 3739.1], [8604.3, 3772.5], [8554.4, 3860.1], [8585.5, 3951.3], [8642.9, 4057.9], [8673.2, 4188.8], [8670.9, 4269.6], [8655, 4730], [8618, 4949.5], [8251.2, 5843], [8257.2, 5976.1], [8100.6, 6076.3], [7991.7, 6531.8], [7847.3, 6657.3], [7905.4, 6733.2], [7550.8, 7696.2], [7531.1, 7839.3], [7426.7, 8167.5], [7184, 8422.1], [6700.7, 8792.7], [6738.6, 8931.8], [6679.5, 9069.1], [6510.1, 9322.8], [6475.4, 9477.1], [6469.2, 9776], [6446.5, 9922.3], [6271.1, 10407.1], [6131.2, 10613.5], [5932.2, 10762], [6125.9, 11043.7], [6085, 11374.6], [5805.2, 11980.9], [5771.9, 11909.6], [5741.7, 11895.2], [5685.7, 11905.5], [5741.7, 11980.9], [5678.2, 12074.8], [5620.7, 12201.3], [5554.1, 12311.8], [5348.4, 12398.6], [5248.6, 12496], [5165.3, 12621.1], [5107.9, 12745.3], [5115.4, 12779.1], [5115.4, 12807.1], [5129.1, 12820.6], [5171.5, 12814.3], [5160.1, 12863.1], [5160.1, 12881.1], [5151, 12886.5], [5107.9, 12896.9], [5171.5, 12972.7], [5128.4, 13007.6], [5078.4, 13077], [5038.3, 13117.7], [5076.1, 13310], [5036.8, 13522.7], [4911.3, 13881.5], [4846.9, 14557.4], [4790.3, 14722.2], [4905.2, 14780], [4921.9, 14913.6], [4884, 15054.9], [4805.4, 15346], [4765.3, 15440.5], [4439.3, 15792.5], [4356.2, 15810.2], [4214, 15782.2], [4025.6, 15657.6], [3907.6, 15628.6], [3769.3, 15706.3], [3694.4, 15930.8], [3643.7, 16925.3], [3430.4, 17830], [3447.1, 17993.4], [3400.1, 18141.5], [3344.2, 18636.7], [3291.2, 18743.8], [3003.9, 20189.2], [13940.3, 20189.2], [13940.3, -970.5]], "islands": [[[6000.8, 10848.7], [5997.2, 10790.8], [5964.3, 10738.9], [5919.6, 10694.3], [5869.9, 10654.2], [5809.4, 10623.6], [5738.7, 10613], [5669.1, 10621.7], [5605.8, 10634.5], [5539.4, 10640.8], [5463.9, 10649.9], [5394.4, 10679.5], [5356.1, 10732.3], [5354.2, 10793.2], [5368.9, 10848.7], [5381.1, 10899.5], [5394.9, 10950.7], [5425.5, 10998.7], [5475.8, 11035.9], [5535.2, 11063.4], [5598.1, 11089], [5669.1, 11109.9], [5746.4, 11110.4], [5813.6, 11080.6], [5857.9, 11031.6], [5888.5, 10983.9], [5925.4, 10944.1], [5970.3, 10901.8]]], "cities": [{ "id": "tiro", "name": "Tiro", "faction": "fenicios", "x": 5669.1, "y": 10848.7, "desc": "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.", "trade": { "produce": ["telas", "purpura", "pescado"], "needs": ["lana", "sal", "trigo", "bronce", "frutas", "vino", "aceite"] }, "port": [5576.1, 10518.1] }, { "id": "sarepta", "name": "Sarepta", "faction": "fenicios", "x": 6830.7, "y": 8765, "desc": "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.", "trade": { "produce": ["ceramica", "aceite", "telas", "purpura", "frutas"], "needs": ["lana", "trigo", "carne", "cuero"] }, "port": [6617, 8798.3] }, { "id": "aczib", "name": "Aczib", "faction": "fenicios", "x": 5185.8, "y": 13336.2, "desc": "Puerto fenicio al sur de Tiro, en la frontera con Israel.", "trade": { "produce": ["ceramica", "aceite", "vino", "lana", "carne", "cuero"], "needs": ["trigo", "herramientas", "pescado", "purpura", "sal"] }, "port": [4999.9, 13325.1] }, { "id": "sidon", "name": "Sidón", "faction": "fenicios", "x": 7676.5, "y": 7644.5, "desc": "La gran rival de Tiro: púrpura, pesca y astilleros.", "trade": { "produce": ["bronce", "telas", "purpura", "herramientas", "pescado", "trigo"], "needs": ["lana", "hierro", "cobre", "madera", "sal", "vino", "aceite"] }, "port": [7462.7, 7589] }, { "id": "aco", "name": "Aco", "faction": "fenicios", "x": 4897.7, "y": 14723.1, "desc": "Puerto en la bahía, puerta de las caravanas hacia Damasco.", "trade": { "produce": ["trigo", "aceite", "hierro", "carne", "cuero", "sal", "herramientas"], "needs": ["madera", "ceramica", "telas", "purpura", "lana"] }, "port": [4702.5, 14756.3] }, { "id": "berito", "name": "Berito", "faction": "fenicios", "x": 8875.3, "y": 3938.7, "desc": "Puerto del norte junto al cabo, entre Biblos y Sidón.", "trade": { "produce": ["madera", "cobre", "vino", "sal", "frutas", "lana", "hierro"], "needs": ["ceramica", "herramientas", "trigo", "purpura", "aceite"] }, "port": [8884.6, 3772.3] }, { "id": "biblos", "name": "Biblos", "faction": "fenicios", "x": 10232.2, "y": 1442.4, "desc": "La más antigua de las ciudades fenicias: madera de cedro del Líbano y vino para Egipto.", "trade": { "produce": ["madera", "vino", "trigo"], "needs": ["cobre", "frutas", "sal"] }, "port": [10111.4, 1398] }, { "id": "dor", "name": "Dor", "faction": "fenicios", "x": 3457.2, "y": 18195.8, "desc": "Puerto del sur bajo Sidón (el Gran Rey se la dio): púrpura y salinas.", "trade": { "produce": ["purpura", "sal", "madera"], "needs": ["aceite", "herramientas", "trigo", "lana"] }, "port": [3327.1, 18151.4] }], "factions": { "fenicios": { "nombre": "Fenicios", "color": "#7b2d8e" } }, "start": { "x": 5576.1, "y": 10451.5, "heading": 3.141592653589793 } };
+  var MAP = { "name": "Costa de Fenicia", "version": 2, "shiftY": 2773.75, "cityScale": 4, "reliefs": [{ "name": "Monte Carmelo", "x": 4460.9, "y": 16087.8, "r": 900, "h": 0.95 }], "labels": [{ "text": "Montes del Líbano", "x": 10315.8, "y": 5880.4 }, { "text": "Monte Carmelo", "x": 5018.5, "y": 15699.4 }], "era": "c. 350-333 a.C.", "w": 11152, "h": 19971, "metersPerUnit": 10, "land": [[10893.7, -970.5], [10741.6, -738.9], [10582.8, -869], [10364.2, -680.7], [10250.9, -386.8], [10207, -40.1], [10201.7, 309], [10172.1, 366.2], [10040.5, 461.1], [10011.1, 542.3], [10011.1, 921.6], [10040.5, 1078.2], [10172.1, 1322], [10201.7, 1452], [10160.8, 1796.5], [10008.8, 2282.7], [10011.1, 2553.6], [10040.5, 2595.1], [10090.4, 2626.7], [10133.6, 2679.1], [10138.1, 2780.2], [10099.6, 2825.8], [9945.3, 2828.1], [9884, 2849.8], [9816.7, 2959.9], [9704.8, 3225.3], [9625.3, 3318.4], [9683.6, 3323.7], [9697.1, 3340.5], [9694.2, 3386.5], [9645.8, 3477.3], [9557.3, 3698.1], [9498.3, 3772.5], [9362.9, 3820.3], [9276, 3814.6], [9143.5, 3805], [9053.6, 3855.2], [8990, 3855.2], [8933.3, 3805], [8826.7, 3759], [8704.1, 3739.1], [8604.3, 3772.5], [8554.4, 3860.1], [8585.5, 3951.3], [8642.9, 4057.9], [8673.2, 4188.8], [8670.9, 4269.6], [8655, 4730], [8618, 4949.5], [8251.2, 5843], [8257.2, 5976.1], [8100.6, 6076.3], [7991.7, 6531.8], [7847.3, 6657.3], [7905.4, 6733.2], [7550.8, 7696.2], [7531.1, 7839.3], [7426.7, 8167.5], [7184, 8422.1], [6700.7, 8792.7], [6738.6, 8931.8], [6679.5, 9069.1], [6510.1, 9322.8], [6475.4, 9477.1], [6469.2, 9776], [6446.5, 9922.3], [6271.1, 10407.1], [6131.2, 10613.5], [5932.2, 10762], [6125.9, 11043.7], [6085, 11374.6], [5805.2, 11980.9], [5771.9, 11909.6], [5741.7, 11895.2], [5685.7, 11905.5], [5741.7, 11980.9], [5678.2, 12074.8], [5620.7, 12201.3], [5554.1, 12311.8], [5348.4, 12398.6], [5248.6, 12496], [5165.3, 12621.1], [5107.9, 12745.3], [5115.4, 12779.1], [5115.4, 12807.1], [5129.1, 12820.6], [5171.5, 12814.3], [5160.1, 12863.1], [5160.1, 12881.1], [5151, 12886.5], [5107.9, 12896.9], [5171.5, 12972.7], [5128.4, 13007.6], [5078.4, 13077], [5038.3, 13117.7], [5076.1, 13310], [5036.8, 13522.7], [4911.3, 13881.5], [4846.9, 14557.4], [4790.3, 14722.2], [4905.2, 14780], [4921.9, 14913.6], [4884, 15054.9], [4805.4, 15346], [4765.3, 15440.5], [4439.3, 15792.5], [4356.2, 15810.2], [4214, 15782.2], [4025.6, 15657.6], [3907.6, 15628.6], [3769.3, 15706.3], [3694.4, 15930.8], [3643.7, 16925.3], [3430.4, 17830], [3447.1, 17993.4], [3400.1, 18141.5], [3344.2, 18636.7], [3291.2, 18743.8], [3003.9, 20189.2], [13940.3, 20189.2], [13940.3, -970.5]], "islands": [[[6000.8, 10848.7], [5997.2, 10790.8], [5964.3, 10738.9], [5919.6, 10694.3], [5869.9, 10654.2], [5809.4, 10623.6], [5738.7, 10613], [5669.1, 10621.7], [5605.8, 10634.5], [5539.4, 10640.8], [5463.9, 10649.9], [5394.4, 10679.5], [5356.1, 10732.3], [5354.2, 10793.2], [5368.9, 10848.7], [5381.1, 10899.5], [5394.9, 10950.7], [5425.5, 10998.7], [5475.8, 11035.9], [5535.2, 11063.4], [5598.1, 11089], [5669.1, 11109.9], [5746.4, 11110.4], [5813.6, 11080.6], [5857.9, 11031.6], [5888.5, 10983.9], [5925.4, 10944.1], [5970.3, 10901.8]]], "cities": [{ "id": "tiro", "name": "Tiro", "faction": "fenicios", "x": 5669.1, "y": 10848.7, "desc": "Reina del mar. Ciudad-isla, capital de la púrpura y madre de Cartago.", "trade": { "produce": ["cobre", "aceite", "vino", "herramientas", "purpura"], "needs": ["madera", "hierro", "trigo", "lana", "frutas", "bronce", "telas", "carne", "cuero"] }, "port": [5576.1, 10518.1] }, { "id": "sarepta", "name": "Sarepta", "faction": "fenicios", "x": 6830.7, "y": 8765, "desc": "Pequeño puerto de alfareros y tintoreros, dependiente de Sidón.", "trade": { "produce": ["lana", "madera", "ceramica", "vino"], "needs": ["frutas", "sal", "pescado", "herramientas", "bronce"] }, "port": [6617, 8798.3] }, { "id": "aczib", "name": "Aczib", "faction": "fenicios", "x": 5185.8, "y": 13336.2, "desc": "Puerto fenicio al sur de Tiro, en la frontera con Israel.", "trade": { "produce": ["frutas", "madera", "carne", "cuero", "vino"], "needs": ["trigo", "sal", "pescado", "ceramica", "herramientas", "purpura"] }, "port": [4999.9, 13325.1] }, { "id": "sidon", "name": "Sidón", "faction": "fenicios", "x": 7676.5, "y": 7644.5, "desc": "La gran rival de Tiro: púrpura, pesca y astilleros.", "trade": { "produce": ["pescado", "bronce", "telas", "purpura"], "needs": ["sal", "cobre", "lana", "madera", "trigo", "vino", "aceite"] }, "port": [7462.7, 7589] }, { "id": "aco", "name": "Aco", "faction": "fenicios", "x": 4897.7, "y": 14723.1, "desc": "Puerto en la bahía, puerta de las caravanas hacia Damasco.", "trade": { "produce": ["trigo", "hierro", "carne", "cuero", "herramientas"], "needs": ["madera", "frutas", "lana", "sal", "aceite", "purpura"] }, "port": [4702.5, 14756.3] }, { "id": "berito", "name": "Berito", "faction": "fenicios", "x": 8875.3, "y": 3938.7, "desc": "Puerto del norte junto al cabo, entre Biblos y Sidón.", "trade": { "produce": ["trigo", "sal", "cobre", "ceramica", "aceite", "herramientas"], "needs": ["madera", "frutas", "vino", "bronce", "telas"] }, "port": [8884.6, 3772.3] }, { "id": "biblos", "name": "Biblos", "faction": "fenicios", "x": 10232.2, "y": 1442.4, "desc": "La más antigua de las ciudades fenicias: madera de cedro del Líbano y vino para Egipto.", "trade": { "produce": ["madera", "frutas", "carne", "cuero", "vino"], "needs": ["trigo", "sal", "aceite", "herramientas"] }, "port": [10111.4, 1398] }, { "id": "dor", "name": "Dor", "faction": "fenicios", "x": 3457.2, "y": 18195.8, "desc": "Puerto del sur bajo Sidón (el Gran Rey se la dio): púrpura y salinas.", "trade": { "produce": ["sal", "lana", "pescado", "purpura"], "needs": ["trigo", "madera", "hierro", "herramientas", "vino"] }, "port": [3327.1, 18151.4] }], "factions": { "fenicios": { "nombre": "Fenicios", "color": "#7b2d8e" } }, "start": { "x": 5576.1, "y": 10451.5, "heading": 3.141592653589793 } };
 
   // src/core/noise.js
   var Noise = /* @__PURE__ */ (() => {
@@ -4910,7 +4915,6 @@ svg.papiro {
           // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
           len: 0.75,
           oars: 8,
-          speed: 62 * SEA_K,
           sight: 450,
           fire: false,
           loot: 120
@@ -4927,7 +4931,6 @@ svg.papiro {
           // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
           len: 1,
           oars: 14,
-          speed: 58 * SEA_K,
           sight: 550,
           fire: false,
           loot: 300
@@ -4944,7 +4947,6 @@ svg.papiro {
           // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
           len: 1.25,
           oars: 20,
-          speed: 56 * SEA_K,
           sight: 650,
           fire: true,
           loot: 600
@@ -4966,7 +4968,6 @@ svg.papiro {
           len: 1.4,
           oars: 40,
           // se dibujan 20 por banda (eran 170 remeros en tres filas)
-          speed: 74 * SEA_K,
           sight: 900,
           fire: false,
           loot: 500
@@ -4991,6 +4992,11 @@ svg.papiro {
       KEEP: 210,
       // se quedan a esta distancia para disparar (sin abordaje todavía)
       PATROL_SPEED: 28 * SEA_K,
+      // cómo navegan (mejora 5 de Javier, 2027-01-01; antes, una velocidad fija por tipo): a vela como tu
+      // barco o a remo, lo que vaya más deprisa con el viento que tienen (Pirates.seaSpeed). Reman ROW_K
+      // veces mejor que tus marineros (barcos ligeros y remeros de guerra): con viento de popa a vela no te
+      // alcanzan; con el viento de proa, remando, sí
+      ROW_K: 1.3,
       ARROW_RANGE: 280,
       // alcance de las flechas (las tuyas y las suyas)
       SPEAR_RANGE: 120,
@@ -6066,7 +6072,11 @@ svg.papiro {
     }
     // velocidad a remo (u/s) con los remos que lleva y el viento: de proa frena, de popa ayuda
     rowSpeed(windS = this.wind.s, rel = this.rel || 0) {
-      const kn = BALANCE.ROW_MAX_KN * Math.pow(Math.max(0, this.oars) / BALANCE.ROW_REF_OARS, BALANCE.ROW_CREW_EXP);
+      return _Ship.rowSpeedFor(this.oars, windS, rel);
+    }
+    // …con `oars` remos (también la de los piratas, world/pirates.js)
+    static rowSpeedFor(oars, windS, rel) {
+      const kn = BALANCE.ROW_MAX_KN * Math.pow(Math.max(0, oars) / BALANCE.ROW_REF_OARS, BALANCE.ROW_CREW_EXP);
       return kn * _Ship.KNOT * (1 + BALANCE.ROW_WIND_K * windS * Math.cos(rel));
     }
     // ---------------------------------------------------------------- atracar / zarpar
@@ -6251,6 +6261,10 @@ svg.papiro {
       return W2 * Math.pow(Math.max(0, 1 - Math.pow(t, 2.3)), 0.65);
     };
     const zg = (x) => 12 + 7 * Math.pow(Math.abs(x) / L, 3);
+    const onHull = (x, side, z, out = 0.45) => {
+      const t = Math.min(1, Math.max(0, z / (zg(x) - 3)));
+      return [x, side * (halfW(x) * (0.78 + 0.18 * t) + out), z];
+    };
     const MX = 4;
     const P10 = [], SUB = [];
     let TAG = null;
@@ -6341,8 +6355,9 @@ svg.papiro {
         });
       }
     }
+    const EYE_X = 49, EYE_Z = 4.8, slope = onHull(EYE_X + 0.5, 1, EYE_Z, 0)[1] - onHull(EYE_X - 0.5, 1, EYE_Z, 0)[1];
     for (const s of [1, -1])
-      disc([49, s * (halfW(49) * 0.9 + 0.3), 4.8], [0.25, s, 0.1], 3.2, 1.5, CREAM, { bias: -0.6, dotR: 0.8, dotCol: "#1a0f06" });
+      disc(onHull(EYE_X, s, EYE_Z, 0.3), [-slope, s, 0.1], 3.2, 1.5, CREAM, { bias: -6.5, dotR: 0.8, dotCol: "#1a0f06" });
     const OAR_SETS = {};
     const oarsFor = (n) => {
       const k = Math.max(1, Math.floor(n / 2));
@@ -6468,10 +6483,6 @@ svg.papiro {
     line([MX, 0, 70], [L + 3, 0, 19], "#2e1f12", 0.6, { bias: -0.1 });
     line([MX, 0, 70], [-L - 3, 0, 22], "#2e1f12", 0.6, { bias: -0.1 });
     const JAG = [1, 0.7, 1.12, 0.8, 1.2, 0.74, 1.05, 0.86, 1.16];
-    const onHull = (x, side, z, out = 0.45) => {
-      const t = Math.min(1, Math.max(0, z / (zg(x) - 3)));
-      return [x, side * (halfW(x) * (0.78 + 0.18 * t) + out), z];
-    };
     function patch(x, side, z, size, c) {
       const [rx, rz] = [size[0] * 1.9, size[1] * 1.5], pts = JAG.map((k, i) => {
         const a = 2 * Math.PI * i / JAG.length;
@@ -8457,6 +8468,7 @@ svg.papiro {
     },
     // tu barco (navegando): lo arrastra y le tuerce la proa → cuánto le queda de velocidad (1 fuera).
     // hits(ship): ¿el casco toca algo? (Land.hullHits), para no meterlo en el islote
+    /** @param {(ship: any) => boolean} [hits] */
     step(dt, ship2, list, hits = () => false) {
       const w = ship2.mode === "sail" ? Currents.at(list, ship2.x, ship2.y) : null;
       ship2.current = w ? w.f : 0;
@@ -8465,6 +8477,7 @@ svg.papiro {
       return 1 - C2.SLOW * w.f;
     },
     // los demás barcos: también los arrastra, pero menos (sus capitanes conocen estas aguas)
+    /** @param {(ship: any) => boolean} [hits] */
     npc(dt, o, list, hits = () => false) {
       const w = Currents.at(list, o.x, o.y);
       if (w) Currents.drag(dt, o, w, { k: C2.NPC_K, hits });
@@ -9245,14 +9258,17 @@ svg.papiro {
     // genera un encargo de la ciudad c (now: hora en ms; rng: generador con semilla). Un pueblo que
     // aún no produce nada (o nada que necesite otra) solo pide que le lleven; sin nada que pedir ni dar, null
     make(c, cities, now, id, r) {
-      const others = cities.filter((o) => o !== c && o.port), coin3 = r(), gives = (c.produce || []).length, wants = (c.needs || []).length;
+      const others = cities.filter((o) => o !== c && o.port), coin3 = r(), gives = (c.produce || []).length, wants = Missions.buyable(c, others).length;
       if (wants && (coin3 < 0.5 || !gives)) return Missions.deliverOffer(c, others, now, id, r);
       const moved = gives ? Missions.transportOffer(c, others, now, id, r) : null;
       return moved || (wants ? Missions.deliverOffer(c, others, now, id, r) : null);
     },
+    // lo que la ciudad necesita y ya vende alguna otra con su tamaño de ahora: solo eso se pide llevar
+    // (mejora 4 de Javier, 2027-01-01: crecer lleva su tiempo y antes se pedían cosas que nadie vendía)
+    buyable: (c, others) => (c.needs || []).filter((g) => others.some((o) => (o.produce || []).includes(g))),
     // llevar N de lo que la ciudad necesita
     deliverOffer(c, others, now, id, r) {
-      const good = pickOf(r, c.needs), qty = Math.max(5, Math.round((5 + Math.floor(r() * 4) * 5) * (BALANCE.NEEDS_BY_SIZE[c.size] || 1) / 5) * 5);
+      const good = pickOf(r, Missions.buyable(c, others)), qty = Math.max(5, Math.round((5 + Math.floor(r() * 4) * 5) * (BALANCE.NEEDS_BY_SIZE[c.size] || 1) / 5) * 5);
       return Missions.deliverOf(c, others, { now, id, good, qty });
     },
     // el encargo de llevar qty de good a la ciudad c (también lo usa el tutorial, ui/tutorial.js)
@@ -14059,7 +14075,7 @@ svg.papiro {
       <div class="kv">Tutorial <button class="setBtn" data-act="tutorial">Repetir tutorial</button></div>
       <div class="kv">Idioma <span>Español</span></div>
       <p class="none">Más idiomas, próximamente.</p>
-      <div class="kv">Versión <span>${true ? "29/12/2026, 14:40".replace(",", "") : "—"}</span></div>
+      <div class="kv">Versión <span>${true ? "01/01/2027, 21:54".replace(",", "") : "—"}</span></div>
       ${this.saves.view()}
       <h3>Registro</h3>
       <p class="none">Lo último que ha pasado en la partida (${TRACE.text() ? TRACE.lines.length : 0} líneas). Si algo falla, cópialo y pégaselo a Claude.</p>
@@ -14957,6 +14973,7 @@ svg.papiro {
       g.fillStyle = sea3;
       g.fillRect(0, H2 * 0.62, W2, H2 * 0.38);
       const ship2 = w.getShip(), z = Math.min(W2 / (150 * Math.max(1, w.state.shipLen)), H2 / 85);
+      ship2.hullPct = w.state.hull;
       const st = Object.assign(ship2.renderState(), {
         h: Math.PI + 0.25,
         heel: 0,
@@ -15073,7 +15090,12 @@ svg.papiro {
     <p class="hint">${damageText(h)}</p>
     ${row3(plan10, `Reparar ${Math.min(BALANCE.REPAIR_PER_WOOD, s.hullMissing)} puntos`, 10)}
     ${row3(planAll, `Reparar todo (${s.hullMissing} puntos)`, "all")}
-    <p class="hint">Madera: ${src.cargo} en tu bodega (se usa primero), ${src.warehouse} en tu almacén de ${w.city.name}${src.sells ? ` y ${src.market} en el mercado (si falta, se compra)` : "; el mercado no vende madera (se compra en Berito)"}. Cada madera repara ${BALANCE.REPAIR_PER_WOOD} puntos; la mano de obra cuesta ${BALANCE.REPAIR_COINS * 10} monedas por cada ${BALANCE.REPAIR_PER_WOOD}.</p>`;
+    <p class="hint">Madera: ${src.cargo} en tu bodega (se usa primero), ${src.warehouse} en tu almacén de ${w.city.name}${src.sells ? ` y ${src.market} en el mercado (si falta, se compra)` : `; el mercado no vende madera (${woodSellers(s)})`}. Cada madera repara ${BALANCE.REPAIR_PER_WOOD} puntos; la mano de obra cuesta ${BALANCE.REPAIR_COINS * 10} monedas por cada ${BALANCE.REPAIR_PER_WOOD}.</p>`;
+  }
+  function woodSellers(s) {
+    const names = s.cities.filter((c) => c.produce.includes("madera")).map((c) => c.name);
+    if (!names.length) return "ninguna ciudad la vende ahora";
+    return `se compra en ${names.length > 1 ? `${names.slice(0, -1).join(", ")} y ${names.at(-1)}` : names[0]}`;
   }
   var ACTIONS = {
     repair(s, d, w) {
@@ -16352,7 +16374,7 @@ svg.papiro {
       e.preventDefault();
       const ev = b.dataset.act === "cut" ? this.pirates.cutLines() : this.pirates.giveOrder(b.dataset.order, this.state);
       if (ev) this.onEvent(ev);
-      this.key = "";
+      this.key = null;
     }
     update() {
       this.syncWater();
@@ -17120,12 +17142,21 @@ svg.papiro {
     mark() {
       return this.state.escort && this.sh ? { x: this.sh.x, y: this.sh.y } : null;
     }
-    draw(ctx2, { cam: cam2, VW: VW2, VH: VH2 }) {
-      if (!this.state.escort || !this.sh) return;
+    // dónde se ve en la pantalla → { sx, sy, z } o null si no está o cae fuera
+    onScreen({ cam: cam2, VW: VW2, VH: VH2 }) {
+      if (!this.state.escort || !this.sh) return null;
       const z = cam2.z, [sx, sy] = screenOf(cam2, VW2, VH2)(this.sh.x, this.sh.y), pad = 140 * z;
-      if (sx < -pad || sx > VW2 + pad || sy < -pad || sy > VH2 + pad) return;
-      ShipModel.render(ctx2, sx, sy, z, this.sh.renderState());
-      this.drawLabel(ctx2, sx, sy - 70 * z - 18);
+      return sx < -pad || sx > VW2 + pad || sy < -pad || sy > VH2 + pad ? null : { sx, sy, z };
+    }
+    draw(ctx2, view) {
+      const at = this.onScreen(view);
+      if (at) ShipModel.render(ctx2, at.sx, at.sy, at.z, this.sh.renderState());
+    }
+    // su cartel, después de todos los barcos (main.js), para que tu barco no lo tape al pasar por encima
+    // (mejora 3 de Javier, 2027-01-01)
+    drawTag(ctx2, view) {
+      const at = this.onScreen(view);
+      if (at) this.drawLabel(ctx2, at.sx, at.sy - 70 * at.z - 18);
     }
     // rótulo verde con su nombre y su casco, encima del barco
     drawLabel(ctx2, x, y) {
@@ -17511,11 +17542,13 @@ svg.papiro {
   var P9 = BALANCE.PIRATES;
   var STORM3 = BALANCE.STORM;
   var angDiff = (a, b) => MathX.wrap(a - b);
+  var CALM = { dir: 0, s: 0 };
   var portPos2 = (c) => c.port;
   var Pirates = class _Pirates {
     constructor(land2, rand = Math.random) {
       this.land = land2;
       this.rand = rand;
+      this.wind = null;
       this.list = [];
       this.shots = [];
       this.seq = 0;
@@ -17547,6 +17580,8 @@ svg.papiro {
         // rumbo (rad)
         v: 0,
         // velocidad (u/s)
+        sailing: false,
+        // a vela (true) o a remo (seaSpeed)
         mode: "patrol",
         // patrol | chase | close | board | flee | sinking
         wp: { x, y },
@@ -17783,12 +17818,16 @@ svg.papiro {
     hullOf(p) {
       return { x: p.x, y: p.y, v: p.v, fwd: [Math.cos(p.h), -Math.sin(p.h)], len: P9.TYPES[p.type].len };
     }
-    // no se mete encima del barco que persigue (para eso está el abordaje, que lo pega a su costado)
+    // no se mete encima del barco que persigue (para eso está el abordaje, que lo pega a su costado);
+    // si apartarlo lo metería en tierra, no se mueve y es el otro barco el que se queda a su lado, como
+    // al chocar (mejora 7 de Javier, 2027-01-01: antes acababa en la playa)
     keepGap(p, ship2) {
       const dx = p.x - ship2.x, dy = p.y - ship2.y, d = Math.hypot(dx, dy);
       if (d >= P9.SHIP_GAP || !(d > 0)) return;
-      p.x = ship2.x + dx / d * P9.SHIP_GAP;
-      p.y = ship2.y + dy / d * P9.SHIP_GAP;
+      if (this.moveIfWater(p, ship2.x + dx / d * P9.SHIP_GAP, ship2.y + dy / d * P9.SHIP_GAP)) return;
+      ship2.x = p.x - dx / d * P9.SHIP_GAP;
+      ship2.y = p.y - dy / d * P9.SHIP_GAP;
+      ship2.v = (ship2.v || 0) * P9.LAND_SLOW;
     }
     // rumbo y velocidad que quiere según su modo → { want, speed }
     course(p, d, T, ship2) {
@@ -17796,14 +17835,22 @@ svg.papiro {
       if (p.mode === "close") {
         const near = d < P9.BOARD_DIST * P9.SIDE_K;
         if (near) return { want: toYou + Math.PI / 2, speed: Math.max(ship2.v || 0, P9.SIDE_SPEED_MIN) };
-        return { want: toYou, speed: T.speed * P9.CLOSE_SPEED_K };
+        return { want: toYou, speed: this.seaSpeed(p, T) * P9.CLOSE_SPEED_K };
       }
       if (p.mode === "chase") {
         const around = d < P9.KEEP * 0.7 ? Math.PI * 0.75 : Math.PI / 2;
-        return { want: d > P9.KEEP ? toYou : toYou + around, speed: T.speed };
+        return { want: d > P9.KEEP ? toYou : toYou + around, speed: this.seaSpeed(p, T) };
       }
-      if (p.mode === "flee") return { want: toYou + Math.PI, speed: T.speed };
-      return { want: headingTo(p.x, p.y, p.wp.x, p.wp.y), speed: P9.PATROL_SPEED };
+      if (p.mode === "flee") return { want: toYou + Math.PI, speed: this.seaSpeed(p, T) };
+      return { want: headingTo(p.x, p.y, p.wp.x, p.wp.y), speed: Math.min(P9.PATROL_SPEED, this.seaSpeed(p, T)) };
+    }
+    // lo más deprisa que puede ir con el viento que tiene (mejora 5 de Javier, 2027-01-01: antes iban a
+    // una velocidad fija, también con el viento de proa): a vela, como tu barco (Ship.sailFactor), o a
+    // remo con sus remeros (ROW_K: más entrenados y más ligeros que los tuyos); p.sailing, para el dibujo
+    seaSpeed(p, T) {
+      const w = this.wind ? this.wind.sample(p.x, p.y) : CALM, rel = MathX.wrap(w.dir - p.h), sail = Ship.BASE * Ship.sailFactor(w.s, Math.cos(rel)), row3 = Ship.rowSpeedFor(T.oars, w.s, rel) * P9.ROW_K;
+      p.sailing = sail >= row3;
+      return Math.max(sail, row3);
     }
     // el rumbo más parecido a `want` que no lleva a tierra en los próximos AVOID_LOOK u
     // sin tierra y, si puede, sin remolinos ni meterse más en una tormenta (2026-12-25); si no hay
@@ -17832,14 +17879,27 @@ svg.papiro {
       if (H2) Currents.npc(dt, p, H2.currents, (q) => this.land.hullHits(this.hullOf(q)));
       if (dmg > 0) p.hull = Math.max(Math.min(1, p.hull), p.hull - dmg);
     }
-    // abordando: pegado a tu costado
+    // abordando: pegado a tu costado. Si de ese lado está la tierra, se pega al otro; si tampoco cabe,
+    // se queda donde está (mejora 7 de Javier, 2027-01-01: antes se metía en la playa)
     stickTo(p, ship2) {
       if (!p.side) p.side = Math.sign(Math.sin(headingTo(ship2.x, ship2.y, p.x, p.y) - ship2.h)) || 1;
-      const a = ship2.h + p.side * Math.PI / 2, k = P9.STICK_K;
-      p.x += (ship2.x + Math.cos(a) * P9.ALONGSIDE - p.x) * k;
-      p.y += (ship2.y - Math.sin(a) * P9.ALONGSIDE - p.y) * k;
+      const k = P9.STICK_K;
       p.h += angDiff(ship2.h, p.h) * k;
       p.v = ship2.v || 0;
+      for (const side of [p.side, -p.side]) {
+        const a = ship2.h + side * Math.PI / 2;
+        if (this.moveIfWater(p, p.x + (ship2.x + Math.cos(a) * P9.ALONGSIDE - p.x) * k, p.y + (ship2.y - Math.sin(a) * P9.ALONGSIDE - p.y) * k)) {
+          p.side = side;
+          return;
+        }
+      }
+    }
+    // lo lleva a (x, y) si allí su casco está en el agua → true si lo ha movido
+    moveIfWater(p, x, y) {
+      const hull = { ...this.hullOf(p), x, y };
+      if (this.land.hullHits(hull)) return false;
+      [p.x, p.y] = [x, y];
+      return true;
     }
     // lanzándose a por ti: las hemiolias te embisten con el espolón y, si se quedan pegadas
     // BOARD_HOLD s, te enganchan con garfios
@@ -18123,14 +18183,16 @@ svg.papiro {
       bsign: 1,
       luff: 0,
       flap: t * 3,
-      reef: p.mode === "patrol" ? 0.4 : 0,
+      reef: p.sailing ? 1 : 0,
+      // a vela con la vela izada; a remo, recogida (Pirates.seaSpeed)
       speed01: Math.min(1, p.v / (110 * BALANCE.SEA_K)),
-      rowK: 1,
+      rowK: p.sailing ? 0 : 1,
       rowDir: 1,
       rowMode: 1,
       rowPhase: p.rowT / 1.1 % 1,
       moor: null,
-      stow: 0,
+      stow: p.sailing ? 1 : 0,
+      // a vela, los remos recogidos
       oars: p.oarsT > 0 ? 0 : T.oars,
       // sin remos: se los has partido
       len: T.len,
@@ -20691,6 +20753,7 @@ svg.papiro {
   var storms = app.storms = new Storms(land);
   wind.storm = (x, y) => storms.at(x, y);
   pirates2.storms = convoy.storms = escort.storms = storms;
+  pirates2.wind = wind;
   wind.STORM_WIND = BALANCE.STORM.WIND;
   storms.onThunder = (k) => {
     if (music.fx) music.fx.thunder(k);
@@ -20838,6 +20901,7 @@ svg.papiro {
     escort.draw(ctx, { cam, VW, VH });
     if (!state.voyage) ShipModel.render(ctx, sx, sy, z, sinking.renderState(ship.renderState()));
     drawPirates(ctx, { cam, VW, VH, t, ship }, pirates2);
+    escort.drawTag(ctx, { cam, VW, VH });
     storms.draw(ctx, cam, VW, VH, t);
     perf.mark("dibujo: barcos");
     land.drawLabels(ctx, cam, VW, VH, { hidePortOf: ship.mode === "sail" ? null : ship.port, safe: ui.safeRect(VW, VH) });

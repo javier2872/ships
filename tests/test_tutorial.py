@@ -1,5 +1,5 @@
 """Tutorial de la primera partida (ui/tutorial.js): sale en una partida nueva, se recorre entero (entrar en
-Tiro, mercado, aceptar el encargo de frutas, edificios, zarpar, navegar, mapa, comprar en Sarepta y
+Tiro, mercado, aceptar el encargo de madera, edificios, zarpar, navegar, mapa, comprar en Sarepta y
 entregar en Tiro), la tarjeta no tapa lo iluminado, «Saltar tutorial» (dos toques) lo quita, «Repetir
 tutorial» en Ajustes lo vuelve a empezar y los consejos sueltos salen una sola vez. Antes, la pantalla de
 inicio (ui/intro.js): nombre del mercader y facción."""
@@ -39,8 +39,8 @@ def test_tutorial(b):
     seen = []
     walk(pg, [N, '#enterCity', N, '#cityWin [data-tab=mercado]', N, '#cityWin [data-tab=misiones]'], seen)
     g = pg.evaluate("() => window.__demo.tutorial.goal")
-    check('el primer encargo es llevar 5 frutas de Sarepta a Tiro, y está el primero en Misiones',
-          g['good'] == 'frutas' and g['from'] == 'sarepta' and g['to'] == 'tiro' and g['qty'] == 5
+    check('el primer encargo es llevar 5 de madera de Sarepta a Tiro, y está el primero en Misiones',
+          g['good'] == 'madera' and g['from'] == 'sarepta' and g['to'] == 'tiro' and g['qty'] == 5
           and pg.evaluate("id => window.__demo.state.offers.tiro[0].id === id", g['id']), g)
     walk(pg, [f'#cityWin [data-act=accept][data-id="{g["id"]}"]', '#cityWin [data-tab=ciudad]', N, N, '#cityWin .head .x', '#dock', 'wait:timon',
               N, N, N, N, N, '#minimap', N, '#regionMap .close'], seen)
@@ -51,7 +51,7 @@ def test_tutorial(b):
     r = pg.evaluate("""() => { const c = document.querySelector('#tut .card').getBoundingClientRect(), x = innerWidth / 2, y = innerHeight / 2;
       return { h: Math.round(c.height), libre: c.bottom < y - 40 || c.top > y + 40 || c.right < x - 40 || c.left > x + 40 }; }""")
     check('navegando, la tarjeta es pequeña y no tapa el barco (en el centro de la pantalla)', r['h'] < 100 and r['libre'], r)
-    walk(pg, [f"js:({DOCK})('sarepta')", '#enterCity', '#cityWin [data-tab=mercado]', "js:window.__demo.state.buy('sarepta', 'frutas', 5)",
+    walk(pg, [f"js:({DOCK})('sarepta')", '#enterCity', '#cityWin [data-tab=mercado]', "js:window.__demo.state.buy('sarepta', 'madera', 5)",
               '#cityWin .head .x', f"js:({DOCK})('tiro')", '#enterCity', '#cityWin [data-tab=misiones]',
               f'#cityWin [data-act=deliver][data-id="{g["id"]}"]'], seen)
     r = seen[-1]

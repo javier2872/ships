@@ -521,18 +521,18 @@ test('dársena: la madera sale de la bodega, luego del almacén y luego del merc
   assert.equal(s.hull, 70);
   assert.equal(s.have('madera'), 0);
   assert.equal(s.money, money - p.cost);
-  // Berito produce madera: se compra lo que falta
-  const stock = s.markets.berito.stock('madera');
-  const q = s.repairPlan('berito');
+  // Biblos produce madera: se compra lo que falta
+  const stock = s.markets.biblos.stock('madera');
+  const q = s.repairPlan('biblos');
   assert.deepEqual([q.points, q.wood.buy], [30, 3]);
   assert.equal(q.cost, q.buyCost + Math.ceil(30 * B.REPAIR_COINS));
-  assert.equal(s.repair('berito'), 30);
+  assert.equal(s.repair('biblos'), 30);
   assert.equal(s.hull, 100);
-  assert.equal(s.markets.berito.stock('madera'), stock - 3);
-  assert.equal(s.repairPlan('berito').ok, false, 'casco perfecto');
+  assert.equal(s.markets.biblos.stock('madera'), stock - 3);
+  assert.equal(s.repairPlan('biblos').ok, false, 'casco perfecto');
   s.hull = 50;
   s.money = 5;
-  assert.match(s.repairPlan('berito').why, /monedas/);
+  assert.match(s.repairPlan('biblos').why, /monedas/);
 });
 
 // ---------------------------------------------------------------- tripulación: moral, capitán y paga

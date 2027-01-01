@@ -15,17 +15,21 @@ import { MathX } from '../core/math.js';
 import { mixin } from '../core/mixin.js';
 import { Whirlpools } from './whirlpools.js';
 import { Currents } from './currents.js';
+import { Ship } from '../ship/physics.js';
 import { SpawnMethods, headingTo } from './pirates_spawn.js';
 
 const P = B.PIRATES,
   STORM = B.STORM;
 const angDiff = (a, b) => MathX.wrap(a - b);
+const CALM = { dir: 0, s: 0 }; // sin viento (pruebas sin él): en calma
 const portPos = c => c.port;
 
 export class Pirates {
   constructor(land, rand = Math.random) {
     this.land = land;
     this.rand = rand; // azar (las pruebas lo fijan)
+    /** @type {any} */
+    this.wind = null; // el viento (main.js): navegan a vela o a remo según sople; sin él, en calma
     /** @type {any[]} */
     this.list = []; // los piratas en el mar
     /** @type {any[]} */
@@ -60,6 +64,7 @@ export class Pirates {
       y,
       h, // rumbo (rad)
       v: 0, // velocidad (u/s)
+      sailing: false, // a vela (true) o a remo (seaSpeed)
       mode: 'patrol', // patrol | chase | close | board | flee | sinking
       wp: { x, y }, // punto de patrulla
       hull: T.hull,
@@ -255,14 +260,18 @@ export class Pirates {
   hullOf(p) {
     return { x: p.x, y: p.y, v: p.v, fwd: [Math.cos(p.h), -Math.sin(p.h)], len: P.TYPES[p.type].len };
   }
-  // no se mete encima del barco que persigue (para eso está el abordaje, que lo pega a su costado)
+  // no se mete encima del barco que persigue (para eso está el abordaje, que lo pega a su costado);
+  // si apartarlo lo metería en tierra, no se mueve y es el otro barco el que se queda a su lado, como
+  // al chocar (mejora 7 de Javier, 2027-01-01: antes acababa en la playa)
   keepGap(p, ship) {
     const dx = p.x - ship.x,
       dy = p.y - ship.y,
       d = Math.hypot(dx, dy);
     if (d >= P.SHIP_GAP || !(d > 0)) return;
-    p.x = ship.x + (dx / d) * P.SHIP_GAP;
-    p.y = ship.y + (dy / d) * P.SHIP_GAP;
+    if (this.moveIfWater(p, ship.x + (dx / d) * P.SHIP_GAP, ship.y + (dy / d) * P.SHIP_GAP)) return;
+    ship.x = p.x - (dx / d) * P.SHIP_GAP;
+    ship.y = p.y - (dy / d) * P.SHIP_GAP;
+    ship.v = (ship.v || 0) * P.LAND_SLOW;
   }
   // rumbo y velocidad que quiere según su modo → { want, speed }
   course(p, d, T, ship) {
@@ -270,14 +279,25 @@ export class Pirates {
     if (p.mode === 'close') {
       const near = d < P.BOARD_DIST * P.SIDE_K; // ya encima: se pone a tu costado
       if (near) return { want: toYou + Math.PI / 2, speed: Math.max(ship.v || 0, P.SIDE_SPEED_MIN) };
-      return { want: toYou, speed: T.speed * P.CLOSE_SPEED_K }; // directo a ti, más deprisa
+      return { want: toYou, speed: this.seaSpeed(p, T) * P.CLOSE_SPEED_K }; // directo a ti, remando a tope
     }
     if (p.mode === 'chase') {
       const around = d < P.KEEP * 0.7 ? Math.PI * 0.75 : Math.PI / 2; // a tiro, da vueltas a tu alrededor
-      return { want: d > P.KEEP ? toYou : toYou + around, speed: T.speed };
+      return { want: d > P.KEEP ? toYou : toYou + around, speed: this.seaSpeed(p, T) };
     }
-    if (p.mode === 'flee') return { want: toYou + Math.PI, speed: T.speed };
-    return { want: headingTo(p.x, p.y, p.wp.x, p.wp.y), speed: P.PATROL_SPEED };
+    if (p.mode === 'flee') return { want: toYou + Math.PI, speed: this.seaSpeed(p, T) };
+    return { want: headingTo(p.x, p.y, p.wp.x, p.wp.y), speed: Math.min(P.PATROL_SPEED, this.seaSpeed(p, T)) };
+  }
+  // lo más deprisa que puede ir con el viento que tiene (mejora 5 de Javier, 2027-01-01: antes iban a
+  // una velocidad fija, también con el viento de proa): a vela, como tu barco (Ship.sailFactor), o a
+  // remo con sus remeros (ROW_K: más entrenados y más ligeros que los tuyos); p.sailing, para el dibujo
+  seaSpeed(p, T) {
+    const w = this.wind ? this.wind.sample(p.x, p.y) : CALM,
+      rel = MathX.wrap(w.dir - p.h),
+      sail = Ship.BASE * Ship.sailFactor(w.s, Math.cos(rel)),
+      row = Ship.rowSpeedFor(T.oars, w.s, rel) * P.ROW_K;
+    p.sailing = sail >= row;
+    return Math.max(sail, row);
   }
   // el rumbo más parecido a `want` que no lleva a tierra en los próximos AVOID_LOOK u
   // sin tierra y, si puede, sin remolinos ni meterse más en una tormenta (2026-12-25); si no hay
@@ -309,15 +329,27 @@ export class Pirates {
     if (H) Currents.npc(dt, p, H.currents, q => this.land.hullHits(this.hullOf(q)));
     if (dmg > 0) p.hull = Math.max(Math.min(1, p.hull), p.hull - dmg);
   }
-  // abordando: pegado a tu costado
+  // abordando: pegado a tu costado. Si de ese lado está la tierra, se pega al otro; si tampoco cabe,
+  // se queda donde está (mejora 7 de Javier, 2027-01-01: antes se metía en la playa)
   stickTo(p, ship) {
     if (!p.side) p.side = Math.sign(Math.sin(headingTo(ship.x, ship.y, p.x, p.y) - ship.h)) || 1;
-    const a = ship.h + (p.side * Math.PI) / 2,
-      k = P.STICK_K;
-    p.x += (ship.x + Math.cos(a) * P.ALONGSIDE - p.x) * k;
-    p.y += (ship.y - Math.sin(a) * P.ALONGSIDE - p.y) * k;
+    const k = P.STICK_K;
     p.h += angDiff(ship.h, p.h) * k;
     p.v = ship.v || 0;
+    for (const side of [p.side, -p.side]) {
+      const a = ship.h + (side * Math.PI) / 2;
+      if (this.moveIfWater(p, p.x + (ship.x + Math.cos(a) * P.ALONGSIDE - p.x) * k, p.y + (ship.y - Math.sin(a) * P.ALONGSIDE - p.y) * k)) {
+        p.side = side;
+        return;
+      }
+    }
+  }
+  // lo lleva a (x, y) si allí su casco está en el agua → true si lo ha movido
+  moveIfWater(p, x, y) {
+    const hull = { ...this.hullOf(p), x, y };
+    if (this.land.hullHits(hull)) return false;
+    [p.x, p.y] = [x, y];
+    return true;
   }
   // lanzándose a por ti: las hemiolias te embisten con el espolón y, si se quedan pegadas
   // BOARD_HOLD s, te enganchan con garfios

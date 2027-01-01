@@ -30,6 +30,6 @@ def test_datos(b):
     check('todas las materias de las recetas se producen', not d['recetaSinFuente'], d['recetaSinFuente'])
     check('quien produce carne produce cuero', d['carneCuero'])
     r = pg.evaluate("() => { const M = window.__demo.MAP; return { prod: M.cities.filter(c => c.trade.produce.includes('purpura')).map(c => c.id).sort(), nec: M.cities.filter(c => c.trade.needs.includes('purpura')).map(c => c.id).sort() }; }")
-    check('la púrpura la producen Tiro, Sidón, Sarepta y Dor y la necesitan Aco, Berito y Aczib', r == {'prod': ['dor', 'sarepta', 'sidon', 'tiro'], 'nec': ['aco', 'aczib', 'berito']}, r)
+    check('la púrpura la producen Tiro, Sidón y Dor y la necesitan Aco y Aczib', r == {'prod': ['dor', 'sidon', 'tiro'], 'nec': ['aco', 'aczib']}, r)
     check('sin errores de JavaScript', not pg.errors, pg.errors)
     pg.close()

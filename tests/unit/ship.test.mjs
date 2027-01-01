@@ -41,14 +41,14 @@ test('ampliar: monedas y madera (bodega, almacén y mercado); sin madera o sin m
   assert.equal(s.warehouses.tiro.madera || 0, 0);
   assert.equal(s.capacity, 60);
   assert.equal(s.crewMax, 12);
-  // en Berito, que produce madera, se compra la que falta
-  const q = s.upgradePlan('berito');
+  // en Biblos, que produce madera, se compra la que falta
+  const q = s.upgradePlan('biblos');
   assert.equal(q.mats[0].buy, 20);
-  assert.equal(q.cost, 1500 + s.costToBuy('berito', 'madera', 20));
+  assert.equal(q.cost, 1500 + s.costToBuy('biblos', 'madera', 20));
   s.money = q.cost - 1;
-  assert.equal(s.upgradeShip('berito'), false, 'sin monedas suficientes');
+  assert.equal(s.upgradeShip('biblos'), false, 'sin monedas suficientes');
   s.money = q.cost;
-  assert.ok(s.upgradeShip('berito'));
+  assert.ok(s.upgradeShip('biblos'));
   assert.equal(s.shipLevel, 3);
   s.shipLevel = 4;
   assert.equal(s.upgradePlan('tiro'), null, 'el gran gaulo es el más grande');
@@ -83,18 +83,18 @@ test('nombre: se recorta y no puede quedar vacío', () => {
 test('defensas: una vez cada una; las pieles gastan cuero; el plomo protege el casco y frena', () => {
   const s = fresh();
   s.money = 2000;
-  assert.ok(s.buyDefense('tiro', 'escudos'));
+  assert.ok(s.buyDefense('sidon', 'escudos'));
   assert.equal(s.money, 2000 - 150);
-  assert.equal(s.buyDefense('tiro', 'escudos'), false, 'ya la tienes');
-  assert.equal(s.buyDefense('tiro', 'pieles'), false, 'sin cuero');
+  assert.equal(s.buyDefense('sidon', 'escudos'), false, 'ya la tienes');
+  assert.equal(s.buyDefense('sidon', 'pieles'), false, 'sin cuero');
   s.cargo = { cuero: 12 };
-  assert.ok(s.buyDefense('tiro', 'pieles'));
+  assert.ok(s.buyDefense('sidon', 'pieles'));
   assert.equal(s.cargo.cuero, 2);
-  assert.equal(s.buyDefense('tiro', 'toString'), false);
+  assert.equal(s.buyDefense('sidon', 'toString'), false);
   assert.equal(s.shipSpeedK, 1);
-  assert.equal(s.buyDefense('tiro', 'plomo'), false, 'sin herramientas (Tiro no las hace)');
+  assert.equal(s.buyDefense('sidon', 'plomo'), false, 'sin herramientas (Sidón no las hace)');
   s.cargo.herramientas = 10;
-  assert.ok(s.buyDefense('tiro', 'plomo'));
+  assert.ok(s.buyDefense('sidon', 'plomo'));
   assert.equal(s.cargo.herramientas || 0, 0, 'gasta 10 herramientas');
   assert.equal(s.shipSpeedK, 0.95);
   s.hull = 100;
@@ -105,9 +105,9 @@ test('defensas: una vez cada una; las pieles gastan cuero; el plomo protege el c
 test('flechas de fuego: por cajas, con aceite, ocupan bodega y se pierden en un naufragio', () => {
   const s = fresh();
   s.money = 1000;
-  assert.equal(s.buyArrows('tiro', 1), false, 'sin aceite');
+  assert.equal(s.buyArrows('sidon', 1), false, 'sin aceite (Sidón no lo hace)');
   s.cargo = { aceite: 3 };
-  assert.ok(s.buyArrows('tiro', 2));
+  assert.ok(s.buyArrows('sidon', 2));
   assert.equal(s.fireArrows, 40); // 2 cajas de 20 flechas
   assert.equal(s.cargo.aceite, 1);
   assert.equal(s.money, 1000 - 120);
@@ -115,7 +115,7 @@ test('flechas de fuego: por cajas, con aceite, ocupan bodega y se pierden en un 
   s.cargo = { madera: 13 }; // 39 de 40: no cabe otra caja (ocupan 1 las dos)
   s.cargo.aceite = 1;
   assert.equal(s.arrowRoom, 0);
-  assert.equal(s.buyArrows('tiro', 1), false);
+  assert.equal(s.buyArrows('sidon', 1), false);
   s.startWreck('tiro');
   s.resolveWreck(false);
   assert.equal(s.fireArrows, 0);

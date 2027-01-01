@@ -112,7 +112,6 @@ export const BALANCE = {
         arrows: 60, // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
         len: 0.75,
         oars: 8,
-        speed: 62 * SEA_K,
         sight: 450,
         fire: false,
         loot: 120,
@@ -128,7 +127,6 @@ export const BALANCE = {
         arrows: 100, // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
         len: 1,
         oars: 14,
-        speed: 58 * SEA_K,
         sight: 550,
         fire: false,
         loot: 300,
@@ -144,7 +142,6 @@ export const BALANCE = {
         arrows: 150, // flechas que lleva: con cada andanada gasta una por arquero; sin flechas, se lanza al abordaje
         len: 1.25,
         oars: 20,
-        speed: 56 * SEA_K,
         sight: 650,
         fire: true,
         loot: 600,
@@ -163,7 +160,6 @@ export const BALANCE = {
         arrows: 90,
         len: 1.4,
         oars: 40, // se dibujan 20 por banda (eran 170 remeros en tres filas)
-        speed: 74 * SEA_K,
         sight: 900,
         fire: false,
         loot: 500,
@@ -183,6 +179,11 @@ export const BALANCE = {
     LOSE_K: 2, // te pierden de vista a sight × LOSE_K
     KEEP: 210, // se quedan a esta distancia para disparar (sin abordaje todavía)
     PATROL_SPEED: 28 * SEA_K,
+    // cómo navegan (mejora 5 de Javier, 2027-01-01; antes, una velocidad fija por tipo): a vela como tu
+    // barco o a remo, lo que vaya más deprisa con el viento que tienen (Pirates.seaSpeed). Reman ROW_K
+    // veces mejor que tus marineros (barcos ligeros y remeros de guerra): con viento de popa a vela no te
+    // alcanzan; con el viento de proa, remando, sí
+    ROW_K: 1.3,
     ARROW_RANGE: 280, // alcance de las flechas (las tuyas y las suyas)
     SPEAR_RANGE: 120, // alcance de las lanzas (solo tuyas; cada lanza se usa una vez)
     RELOAD: { flechas: 4, fuego: 5, lanzas: 6, pirate: 5 }, // segundos entre andanadas

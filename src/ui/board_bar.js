@@ -25,7 +25,8 @@ export class BoardBar {
     this.panel.id = 'boardBar';
     this.panel.addEventListener('pointerdown', e => this.tap(e));
     document.body.append(this.water, this.panel);
-    this.key = '';
+    /** @type {string | null} */
+    this.key = ''; // lo pintado ('' = sin abordaje; null = repintar)
     this.waterKey = '';
   }
   tap(e) {
@@ -34,7 +35,8 @@ export class BoardBar {
     e.preventDefault();
     const ev = b.dataset.act === 'cut' ? this.pirates.cutLines() : this.pirates.giveOrder(b.dataset.order, this.state);
     if (ev) this.onEvent(ev);
-    this.key = ''; // repinta (la orden elegida se marca)
+    this.key = null; // repinta (la orden elegida se marca). No '', que es «sin abordaje»: tras cortar los
+    // cabos, update() lo veía igual y no escondía el panel (fallo visto por Javier, 2027-01-01)
   }
   update() {
     this.syncWater();

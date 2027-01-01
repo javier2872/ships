@@ -130,14 +130,23 @@ export class Escort {
     return this.state.escort && this.sh ? { x: this.sh.x, y: this.sh.y } : null;
   }
 
-  draw(ctx, { cam, VW, VH }) {
-    if (!this.state.escort || !this.sh) return;
+  // dónde se ve en la pantalla → { sx, sy, z } o null si no está o cae fuera
+  onScreen({ cam, VW, VH }) {
+    if (!this.state.escort || !this.sh) return null;
     const z = cam.z,
       [sx, sy] = screenOf(cam, VW, VH)(this.sh.x, this.sh.y),
       pad = 140 * z;
-    if (sx < -pad || sx > VW + pad || sy < -pad || sy > VH + pad) return;
-    ShipModel.render(ctx, sx, sy, z, this.sh.renderState());
-    this.drawLabel(ctx, sx, sy - 70 * z - 18);
+    return sx < -pad || sx > VW + pad || sy < -pad || sy > VH + pad ? null : { sx, sy, z };
+  }
+  draw(ctx, view) {
+    const at = this.onScreen(view);
+    if (at) ShipModel.render(ctx, at.sx, at.sy, at.z, this.sh.renderState());
+  }
+  // su cartel, después de todos los barcos (main.js), para que tu barco no lo tape al pasar por encima
+  // (mejora 3 de Javier, 2027-01-01)
+  drawTag(ctx, view) {
+    const at = this.onScreen(view);
+    if (at) this.drawLabel(ctx, at.sx, at.sy - 70 * at.z - 18);
   }
   // rótulo verde con su nombre y su casco, encima del barco
   drawLabel(ctx, x, y) {

@@ -87,7 +87,7 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 | Producción de los edificios, almacén | `game/state_production.js` (`produce`; sacar mercancía de tu almacén siempre con `takeStored`); coste y ritmo en `data/buildings.js` (`forGood`) |
 | Paso del tiempo mientras se juega y pausa con el juego cerrado o en segundo plano | `game/state_time.js` (`update`, `simulate`, `pause`) |
 | Partida guardada (qué se guarda, cómo se comprueba y la copia) | `game/save.js` (`sanitize`, `serialize`, `readSave`, `writeSave`) |
-| Generar encargos, plazos y premios | `game/missions.js` (`make`, `refresh`) |
+| Generar encargos, plazos y premios | `game/missions.js` (`make`, `refresh`; qué se puede pedir llevar: `buyable`) |
 | Aceptar, entregar y que venzan las misiones; influencia | `game/state_missions.js` |
 | Obstáculos del mar (rocas, arrecifes, islotes, bajos): dónde están y su dibujo | `world/hazards.js` (`Hazards`, `land.hazards`) |
 | Daños del casco en cada fotograma (choques, roces, arrecifes, bajos) | `ship/hull.js` (`Hull.step`), llamado desde `main.js` |
@@ -103,6 +103,7 @@ fichero principal con `mixin()` (`core/mixin.js`) u `Object.assign`.
 | Cómo gira la vela con el viento | `ship/physics.js` (`Ship.yardFor`, `trimSail`), números en `balance.js` (`YARD_*`) |
 | Espadas, Flechas, contrabando por tipos (armas, fardos, pasajeros) | `game/balance.js` (`WEAPONS`, `UNDERWORLD.SMUGGLE.KINDS`); cargas especiales en `data/goods.js` (`SPECIAL`, `isCargo`); `game/state_underworld.js` (`smuggleOffer`, `catchChance`) |
 | Moral por encima de 100 | `game/state_crew.js` (`moraleTop`, `moraleBonus`, `elated`, `cheer`); números en `balance.js` (`MORALE.ELATED`); se ve en `ui/city_window/crew_tab.js` (`topView`) |
+| Velocidad de los piratas (vela o remo con el viento) | `world/pirates.js` (`seaSpeed`), `ship/physics.js` (`sailFactor`, `rowSpeedFor`) |
 | Influencia: premio de misiones, producción y precios | `game/state_missions.js` (`rewardOf`), `game/state_production.js` (`perHourAt`), `game/state_trade.js` (`bonus`) |
 | Comprar al barco o al almacén | `game/state_trade.js` (`maxBuy`, `buy`, `roomFor`); `ui/city_window/market_tab.js` (`destPicker`) |
 | No zarpar con menos de 8 marineros | `game/state_crew.js` (`canSail`, `sailBlock`); `ui/hud.js` (botón Zarpar) |
@@ -289,7 +290,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `main.js` | `core/trace.js`, `core/math.js`, `core/camera.js`, `core/input.js`, `data/goods.js`, `data/maps/fenicia.js`, `world/wind.js`, `world/sea.js`, `world/land/land.js`, `ship/physics.js`, `ship/model3d.js`, `ship/hull.js`, `ui/hud.js`, `ui/press.js`, `ui/combat_bar.js`, `ui/board_bar.js`, `ui/wreck_dialog.js`, `ui/fleet_bar.js`, `world/fleet_view.js`, `world/convoy.js`, `world/escort.js`, `ui/route_window.js`, `world/pirates.js`, `world/pirates_draw.js`, `world/storms.js`, `world/whirlpools.js`, `world/currents.js`, `game/state.js`, `game/balance.js`, `game/sayings.js`, `core/resolution.js`, `ui/perf_meter.js`, `ui/tutorial.js`, `ui/intro.js`, `audio/music.js`, `audio/native_tts.js`, `data/buildings.js`, `app/placement.js`, `app/sinking.js`, `app/notices.js`, `app/sound_director.js`, `core/view.js` | — |
 | `ship/hull.js` | `game/balance.js`, `ship/physics.js`, `core/math.js` | `main.js`, `ui/city_window/dock_tab.js` |
 | `ship/model3d.js` | `core/view.js` | `main.js`, `ui/city_window/port_tab.js`, `ui/minimap.js`, `ui/ship_card.js`, `world/escort.js`, `world/fleet_view.js`, `world/hazards.js`, `world/land/cities.js`, `world/land/labels.js`, `world/land/land.js`, `world/land/terrain.js`, `world/pirates_draw.js`, `world/sea.js`, `world/storms.js` |
-| `ship/physics.js` | `game/balance.js`, `core/math.js` | `app/sound_director.js`, `main.js`, `ship/hull.js`, `ui/compass.js`, `ui/ship_card.js`, `world/convoy.js`, `world/escort.js`, `world/fleet_view.js`, `world/land/routes.js`, `world/sea.js` |
+| `ship/physics.js` | `game/balance.js`, `core/math.js` | `app/sound_director.js`, `main.js`, `ship/hull.js`, `ui/compass.js`, `ui/ship_card.js`, `world/convoy.js`, `world/escort.js`, `world/fleet_view.js`, `world/land/routes.js`, `world/pirates.js`, `world/sea.js` |
 | `ui/board_bar.js` | `game/balance.js` | `main.js` |
 | `ui/button_icons.js` | — | `ui/city_window/build_tab.js`, `ui/hud.js`, `world/land/labels.js` |
 | `ui/city_card.js` | `data/goods.js`, `data/buildings.js`, `game/missions.js`, `ui/icons.js`, `ui/format.js` | `ui/hud.js` |
@@ -335,7 +336,7 @@ Esta tabla se genera con `npm run deps` a partir de los `import`.
 | `world/land/land.js` | `core/math.js`, `ship/model3d.js`, `world/land/terrain.js`, `world/land/cities.js`, `game/city_level.js`, `world/land/labels.js`, `world/land/collision.js`, `world/land/routes.js`, `world/hazards.js`, `core/view.js` | `main.js` |
 | `world/land/routes.js` | `core/math.js`, `game/balance.js`, `ship/physics.js` | `world/land/land.js` |
 | `world/land/terrain.js` | `core/math.js`, `core/noise.js`, `ship/model3d.js`, `core/view.js` | `world/land/land.js` |
-| `world/pirates.js` | `game/balance.js`, `core/math.js`, `core/mixin.js`, `world/whirlpools.js`, `world/currents.js`, `world/pirates_spawn.js` | `main.js` |
+| `world/pirates.js` | `game/balance.js`, `core/math.js`, `core/mixin.js`, `world/whirlpools.js`, `world/currents.js`, `ship/physics.js`, `world/pirates_spawn.js` | `main.js` |
 | `world/pirates_draw.js` | `ship/model3d.js`, `game/balance.js`, `core/view.js` | `main.js` |
 | `world/pirates_spawn.js` | `game/balance.js` | `world/pirates.js` |
 | `world/sea.js` | `core/math.js`, `ship/physics.js`, `ship/model3d.js`, `core/view.js` | `main.js` |

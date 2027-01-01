@@ -61,14 +61,14 @@ function shipState(p, t) {
     bsign: 1,
     luff: 0,
     flap: t * 3,
-    reef: p.mode === 'patrol' ? 0.4 : 0,
+    reef: p.sailing ? 1 : 0, // a vela con la vela izada; a remo, recogida (Pirates.seaSpeed)
     speed01: Math.min(1, p.v / (110 * B.SEA_K)),
-    rowK: 1,
+    rowK: p.sailing ? 0 : 1,
     rowDir: 1,
     rowMode: 1,
     rowPhase: (p.rowT / 1.1) % 1,
     moor: null,
-    stow: 0,
+    stow: p.sailing ? 1 : 0, // a vela, los remos recogidos
     oars: p.oarsT > 0 ? 0 : T.oars, // sin remos: se los has partido
     len: T.len,
     shields: p.type !== 'lembos',

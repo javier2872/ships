@@ -277,7 +277,11 @@ export class Ship {
   }
   // velocidad a remo (u/s) con los remos que lleva y el viento: de proa frena, de popa ayuda
   rowSpeed(windS = this.wind.s, rel = this.rel || 0) {
-    const kn = B.ROW_MAX_KN * Math.pow(Math.max(0, this.oars) / B.ROW_REF_OARS, B.ROW_CREW_EXP);
+    return Ship.rowSpeedFor(this.oars, windS, rel);
+  }
+  // …con `oars` remos (también la de los piratas, world/pirates.js)
+  static rowSpeedFor(oars, windS, rel) {
+    const kn = B.ROW_MAX_KN * Math.pow(Math.max(0, oars) / B.ROW_REF_OARS, B.ROW_CREW_EXP);
     return kn * Ship.KNOT * (1 + B.ROW_WIND_K * windS * Math.cos(rel)); // nudos → u/s
   }
 

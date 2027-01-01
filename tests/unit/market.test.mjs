@@ -44,7 +44,7 @@ test('mercado: existencias guardadas, y las raras se ignoran', () => {
 });
 
 test('mercado: precio según existencias, con el margen de compra y venta y la rebaja por influencia', () => {
-  const m = new Market(city('tiro'));
+  const m = new Market(city('sidon'));
   const T = m.goods.telas.target,
     base = Goods.price('telas') * B.PRODUCE_K;
   assert.equal(m.priceAt('telas', T), base); // existencias normales: ×1
@@ -63,7 +63,7 @@ test('mercado: precio según existencias, con el margen de compra y venta y la r
 });
 
 test('mercado: cada unidad cambia el precio de la siguiente', () => {
-  const m = new Market(city('tiro'));
+  const m = new Market(city('sidon'));
   m.goods.telas.stock = 10;
   const expected = [10, 9, 8].reduce((t, s) => t + m.buyPrice('telas', s), 0);
   assert.equal(m.costToBuy('telas', 3), expected);
@@ -76,7 +76,7 @@ test('mercado: cada unidad cambia el precio de la siguiente', () => {
 });
 
 test('mercado: con el tiempo produce hasta su tope y consume lo que necesita, sin bajar de 0', () => {
-  const m = new Market(city('tiro'));
+  const m = new Market(city('sidon'));
   m.goods.telas.target = 0; // sin telas, para ver solo la lana que consume la ciudad
   const T = m.goods.purpura.target,
     N = m.goods.lana.target;
@@ -89,7 +89,7 @@ test('mercado: con el tiempo produce hasta su tope y consume lo que necesita, si
   assert.equal(m.goods.purpura.stock, Math.round(T * B.PRODUCE_CAP), 'tope de lo que produce');
   assert.equal(m.goods.lana.stock, 0, 'no baja de 0');
   // la fracción se acumula: dos medios pasos de una unidad dan una unidad
-  const m2 = new Market(city('tiro'));
+  const m2 = new Market(city('sidon'));
   m2.goods.telas.target = 0; // el taller de telas no gasta lana
   m2.goods.lana.stock = 20;
   const half = B.RECOVER_S / m2.goods.lana.target / 2;
@@ -100,7 +100,7 @@ test('mercado: con el tiempo produce hasta su tope y consume lo que necesita, si
 });
 
 test('mercado: un taller de la ciudad gasta sus materias y sin ellas se para', () => {
-  const m = new Market(city('tiro')); // telas ← lana + púrpura
+  const m = new Market(city('sidon')); // Sidón: telas ← lana + púrpura
   const g = m.goods.telas;
   g.stock = 0;
   m.goods.lana.stock = 5;
