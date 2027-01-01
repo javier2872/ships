@@ -27,6 +27,7 @@ export const Currents = {
   },
   // tu barco (navegando): lo arrastra y le tuerce la proa → cuánto le queda de velocidad (1 fuera).
   // hits(ship): ¿el casco toca algo? (Land.hullHits), para no meterlo en el islote
+  /** @param {(ship: any) => boolean} [hits] */
   step(dt, ship, list, hits = () => false) {
     const w = ship.mode === 'sail' ? Currents.at(list, ship.x, ship.y) : null;
     ship.current = w ? w.f : 0;
@@ -35,6 +36,7 @@ export const Currents = {
     return 1 - C.SLOW * w.f;
   },
   // los demás barcos: también los arrastra, pero menos (sus capitanes conocen estas aguas)
+  /** @param {(ship: any) => boolean} [hits] */
   npc(dt, o, list, hits = () => false) {
     const w = Currents.at(list, o.x, o.y);
     if (w) Currents.drag(dt, o, w, { k: C.NPC_K, hits });
